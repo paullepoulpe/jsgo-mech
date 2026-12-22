@@ -1,0 +1,400 @@
+diff --git a/go/closure/g_0casts.go b/go/closure/g_0casts.go
+index 469095475..211badb0f 100644
+--- a/go/closure/g_0casts.go
++++ b/go/closure/g_0casts.go
+@@ -3728,6 +3728,7 @@ var tch_p_Var = &tconv_[*Var]{
+ 	unbox: cast_[*Var],
+ 	hash:  func(v *Var) int32 { return objhashVia_(v) },
+ 	eq:    func(a, b *Var) bool { return objequalsVia_(a, obj_(b)) },
++	place: func(v *Var) *int32 { return &v.place_ },
+ }
+ 
+ // The classes whose == is Java's equals: a set or a map of a type parameter compares an
+diff --git a/go/closure/g_Compiler.go b/go/closure/g_Compiler.go
+index 8d09800e2..4aff75261 100644
+--- a/go/closure/g_Compiler.go
++++ b/go/closure/g_Compiler.go
+@@ -5,6 +5,7 @@ package closure
+ import (
+ 	"strconv"
+ 	"strings"
++	"sync/atomic"
+ )
+ 
+ type Compiler struct {
+@@ -20,6 +21,7 @@ type Compiler struct {
+ 	warningsGuard                  *WarningsGuard
+ 	allowableFeatures              *FeatureSet
+ 	inputsById                     MapT[*InputId, *CompilerInput]
++	lastInput_                     atomic.Pointer[lastInput_]
+ 	scriptNodeByFilename           MapT[string, Node]
+ 	hoistedExternsByChunk          *SimpleSetMultimap[*JSChunk, *CompilerInput]
+ 	inputPathByWebpackId           *TMap[string, string]
+@@ -530,6 +532,7 @@ func (this *Compiler) rebuildInputsFromChunks() {
+ 
+ func (this *Compiler) initInputsByIdMap() {
+ 	this.inputsById.clear()
++	this.lastInput_.Store(nil)
+ 	for input := range this.externs.All() {
+ 		var previous *CompilerInput = this.putCompilerInput(input)
+ 		if previous != nil {
+@@ -1246,10 +1249,25 @@ func (this *Compiler) getInput_impl(id *InputId) *CompilerInput {
+ 	if id == nil {
+ 		return nil
+ 	}
+-	return Map_getK_[*InputId, *CompilerInput](this.inputsById, id)
++	if last := this.lastInput_.Load(); last != nil && last.id == id {
++		return last.input
++	}
++	input := Map_getK_[*InputId, *CompilerInput](this.inputsById, id)
++	if input != nil {
++		this.lastInput_.Store(&lastInput_{id, input})
++	}
++	return input
++}
++
++// lastInput_ is what getInput found last, until inputsById changes (post-flip); one object, since
++// the threads of the parser ask too.
++type lastInput_ struct {
++	id    *InputId
++	input *CompilerInput
+ }
+ 
+ func (this *Compiler) putCompilerInput(input *CompilerInput) *CompilerInput {
++	defer this.lastInput_.Store(nil)
+ 	input.setCompiler(this.up_AbstractCompiler())
+ 	return this.inputsById.put_t(input.getInputId(), input)
+ }
+@@ -2712,6 +2730,7 @@ func (this *Compiler) removeSyntheticCodeInput_1(mergeContentIntoFirstInput bool
+ 	NodeUtil_markFunctionsDeleted(astRoot, this.up_AbstractCompiler())
+ 	input.getChunk().remove(input)
+ 	Map_removeK_[*InputId, *CompilerInput](this.inputsById, input.getInputId())
++	this.lastInput_.Store(nil)
+ }
+ 
+ func (this *Compiler) getLastPassName_impl() string {
+@@ -3109,6 +3128,7 @@ func (this *Compiler) deserializeCompilerState(state []int8) {
+ 	this.externsRoot = this.externAndJsRoot.getFirstChild()
+ 	this.jsRoot = this.externAndJsRoot.getLastChild()
+ 	this.inputsById.clear()
++	this.lastInput_.Store(nil)
+ 	this.externs.asListT().clear()
+ 	this.colorRegistry = deserializedAst.getColorRegistry().orNull()
+ 	this.typedAstFilesystem = deserializedAst.getFilesystem()
+diff --git a/go/closure/g_InlineFunctions.go b/go/closure/g_InlineFunctions.go
+index b3687ac50..e221f5c51 100644
+--- a/go/closure/g_InlineFunctions.go
++++ b/go/closure/g_InlineFunctions.go
+@@ -5,7 +5,7 @@ package closure
+ import "strconv"
+ 
+ type InlineFunctions struct {
+-	fns                         TMap[string, *InlineFunctions_FunctionState]
++	fns                         TMap[strId_, *InlineFunctions_FunctionState]
+ 	anonFns                     map[Node]string
+ 	compiler_                   *AbstractCompiler
+ 	injector                    *FunctionInjector
+@@ -16,7 +16,7 @@ type InlineFunctions struct {
+ }
+ 
+ func (this *InlineFunctions) finit_InlineFunctions() {
+-	initTMap_(&this.fns, tc_string, tc_p_InlineFunctions_FunctionState)
++	initTMap_(&this.fns, tc_strId, tc_p_InlineFunctions_FunctionState)
+ 	this.anonFns = map[Node]string{}
+ }
+ 
+@@ -46,7 +46,7 @@ func new_InlineFunctions(compiler *AbstractCompiler, safeNameIdSupplier Supplier
+ }
+ 
+ func (this *InlineFunctions) getOrCreateFunctionState(fnName string) *InlineFunctions_FunctionState {
+-	return this.fns.ComputeIfAbsent(fnName, Function[string, *InlineFunctions_FunctionState](func(k string) *InlineFunctions_FunctionState {
++	return this.fns.ComputeIfAbsent(strId_(strid_(fnName)), Function[strId_, *InlineFunctions_FunctionState](func(k strId_) *InlineFunctions_FunctionState {
+ 		return new_InlineFunctions_FunctionState()
+ 	}))
+ }
+@@ -64,7 +64,11 @@ func (this *InlineFunctions) process_2(externs Node, root Node) {
+ 	if this.fns.IsEmpty() {
+ 		return
+ 	}
+-	var fnNames *TSet[string] = immutableSetCopyOf_(tc_string, Collection(Set_un_(this.fns.keySetT())))
++	var names *TList[string] = newTList_(tc_string)
++	for id := range this.fns.Keys() {
++		names.add(strid_str_(uint32(id)))
++	}
++	var fnNames *TSet[string] = immutableSetCopyOf_(tc_string, Collection(names.asList()))
+ 	this.injector.setKnownConstantFunctions(fnNames)
+ 	this.trimCandidatesUsingOnCost()
+ 	if this.fns.IsEmpty() {
+@@ -232,7 +236,7 @@ func InlineFunctions_isCandidateUsage(name Node) bool {
+ }
+ 
+ func (this *InlineFunctions) trimCandidatesNotMeetingMinimumRequirements() {
+-	var i IteratorT[Map_EntryT[string, *InlineFunctions_FunctionState]]
++	var i IteratorT[Map_EntryT[strId_, *InlineFunctions_FunctionState]]
+ 	{
+ 		i = this.fns.entrySetT().iterator_t()
+ 		for i.hasNext() {
+@@ -245,7 +249,7 @@ func (this *InlineFunctions) trimCandidatesNotMeetingMinimumRequirements() {
+ }
+ 
+ func (this *InlineFunctions) trimCandidatesUsingOnCost() {
+-	var i IteratorT[Map_EntryT[string, *InlineFunctions_FunctionState]]
++	var i IteratorT[Map_EntryT[strId_, *InlineFunctions_FunctionState]]
+ 	{
+ 		i = this.fns.entrySetT().iterator_t()
+ 		for i.hasNext() {
+@@ -302,7 +306,7 @@ func (this *InlineFunctions) resolveInlineConflictsForFunction(functionState *In
+ 		return
+ 	}
+ 	var fnNode Node = functionState.getFn().getFunctionNode()
+-	var names *TSet[string] = this.findCalledFunctions(fnNode)
++	var names *TSet[strId_] = this.findCalledFunctions(fnNode)
+ 	if !names.IsEmpty() {
+ 		for name := range names.All() {
+ 			var fsCalled *InlineFunctions_FunctionState = this.fns.Get(name)
+@@ -317,18 +321,18 @@ func (this *InlineFunctions) resolveInlineConflictsForFunction(functionState *In
+ 	}
+ }
+ 
+-func (this *InlineFunctions) findCalledFunctions(node Node) *TSet[string] {
+-	var changed *TSet[string] = newTSet_(tc_string)
++func (this *InlineFunctions) findCalledFunctions(node Node) *TSet[strId_] {
++	var changed *TSet[strId_] = newTSet_(tc_strId)
+ 	InlineFunctions_findCalledFunctions(NodeUtil_getFunctionBody(node), changed)
+ 	return changed
+ }
+ 
+-func InlineFunctions_findCalledFunctions(node Node, changed *TSet[string]) {
++func InlineFunctions_findCalledFunctions(node Node, changed *TSet[strId_]) {
+ 	if changed == nil {
+ 		panic(new_IllegalArgumentException_0())
+ 	}
+ 	if node.isName() && InlineFunctions_isCandidateUsage(node) {
+-		changed.Add(node.getString())
++		changed.Add(strId_(node.getStringId_()))
+ 	}
+ 	{
+ 		var c Node = node.getFirstChild()
+@@ -353,8 +357,8 @@ func (this *InlineFunctions) decomposeExpressions() {
+ func (this *InlineFunctions) removeInlinedFunctions() {
+ 	it_1 := this.fns.eachEntry()
+ 	for it_1.next() {
+-		var entry *TEntry[string, *InlineFunctions_FunctionState] = it_1.entry()
+-		var name string = entry.getKey()
++		var entry *TEntry[strId_, *InlineFunctions_FunctionState] = it_1.entry()
++		var name string = strid_str_(uint32(entry.getKey()))
+ 		var functionState *InlineFunctions_FunctionState = entry.getValue()
+ 		if functionState.canRemove() {
+ 			var fn InlineFunctions_Function = functionState.getFn()
+@@ -538,7 +542,7 @@ func (this *InlineFunctions_CallVisitorCallback_fn) visitCallSite(p0 *NodeTraver
+ type InlineFunctions_CallVisitor struct {
+ 	NodeTraversal_AbstractPostOrderCallback
+ 	callback        func(*NodeTraversal, Node, *InlineFunctions_FunctionState)
+-	functionMap     *TMap[string, *InlineFunctions_FunctionState]
++	functionMap     *TMap[strId_, *InlineFunctions_FunctionState]
+ 	anonFunctionMap map[Node]string
+ }
+ 
+@@ -560,14 +564,14 @@ func (this *InlineFunctions_CallVisitor) up_NodeTraversal_AbstractPostOrderCallb
+ 	return &this.NodeTraversal_AbstractPostOrderCallback
+ }
+ 
+-func (this *InlineFunctions_CallVisitor) init_InlineFunctions_CallVisitor(fns *TMap[string, *InlineFunctions_FunctionState], anonFns map[Node]string, callback func(*NodeTraversal, Node, *InlineFunctions_FunctionState)) {
++func (this *InlineFunctions_CallVisitor) init_InlineFunctions_CallVisitor(fns *TMap[strId_, *InlineFunctions_FunctionState], anonFns map[Node]string, callback func(*NodeTraversal, Node, *InlineFunctions_FunctionState)) {
+ 	this.NodeTraversal_AbstractPostOrderCallback.init_NodeTraversal_AbstractPostOrderCallback()
+ 	this.functionMap = fns
+ 	this.anonFunctionMap = anonFns
+ 	this.callback = callback
+ }
+ 
+-func new_InlineFunctions_CallVisitor(fns *TMap[string, *InlineFunctions_FunctionState], anonFns map[Node]string, callback func(*NodeTraversal, Node, *InlineFunctions_FunctionState)) *InlineFunctions_CallVisitor {
++func new_InlineFunctions_CallVisitor(fns *TMap[strId_, *InlineFunctions_FunctionState], anonFns map[Node]string, callback func(*NodeTraversal, Node, *InlineFunctions_FunctionState)) *InlineFunctions_CallVisitor {
+ 	this := &InlineFunctions_CallVisitor{}
+ 	this.self_ = this
+ 	this.init_InlineFunctions_CallVisitor(fns, anonFns, callback)
+@@ -578,24 +582,24 @@ func (this *InlineFunctions_CallVisitor) visit_impl(t *NodeTraversal, n Node, pa
+ 	switch n.ns_().token {
+ 	case tokOrd1_OPTCHAIN_CALL, tokOrd1_CALL:
+ 		var child Node = n.getFirstChild()
+-		var name string = nullstr_
++		var name strId_ // 0: none
+ 		if child.isName() {
+-			name = optstrOf_(child.getString())
++			name = strId_(child.getStringId_())
+ 		} else if child.isFunction() {
+-			name = mapStr_(this.anonFunctionMap, child)
++			name = strId_(strid_(mapStr_(this.anonFunctionMap, child)))
+ 		} else if NodeUtil_isFunctionObjectCall(n) {
+ 			if !NodeUtil_isNormalOrOptChainGet(child) {
+ 				panic(new_IllegalStateException_0())
+ 			}
+ 			var fnIdentifyingNode Node = child.getFirstChild()
+ 			if fnIdentifyingNode.isName() {
+-				name = optstrOf_(fnIdentifyingNode.getString())
++				name = strId_(fnIdentifyingNode.getStringId_())
+ 			} else if fnIdentifyingNode.isFunction() {
+-				name = mapStr_(this.anonFunctionMap, fnIdentifyingNode)
++				name = strId_(strid_(mapStr_(this.anonFunctionMap, fnIdentifyingNode)))
+ 			}
+ 		}
+-		if name != nullstr_ {
+-			var functionState *InlineFunctions_FunctionState = this.functionMap.Get(optstrGet_(name))
++		if name != 0 {
++			var functionState *InlineFunctions_FunctionState = this.functionMap.Get(name)
+ 			if functionState != nil {
+ 				this.callback(t, n, functionState)
+ 			}
+@@ -623,12 +627,12 @@ func (this *InlineFunctions_FindCandidatesReferences) up_NodeTraversal_AbstractP
+ 	return &this.NodeTraversal_AbstractPostOrderCallback
+ }
+ 
+-func (this *InlineFunctions_FindCandidatesReferences) init_InlineFunctions_FindCandidatesReferences(fns *TMap[string, *InlineFunctions_FunctionState], anonFns map[Node]string) {
++func (this *InlineFunctions_FindCandidatesReferences) init_InlineFunctions_FindCandidatesReferences(fns *TMap[strId_, *InlineFunctions_FunctionState], anonFns map[Node]string) {
+ 	this.InlineFunctions_CallVisitor.init_InlineFunctions_CallVisitor(fns, anonFns, nil)
+ 	this.callback = this.visitCallSite
+ }
+ 
+-func new_InlineFunctions_FindCandidatesReferences(outer_ *InlineFunctions, fns *TMap[string, *InlineFunctions_FunctionState], anonFns map[Node]string) *InlineFunctions_FindCandidatesReferences {
++func new_InlineFunctions_FindCandidatesReferences(outer_ *InlineFunctions, fns *TMap[strId_, *InlineFunctions_FunctionState], anonFns map[Node]string) *InlineFunctions_FindCandidatesReferences {
+ 	this := &InlineFunctions_FindCandidatesReferences{}
+ 	this.self_ = this
+ 	this.outer_ = outer_
+@@ -688,8 +692,7 @@ func (this *InlineFunctions_FindCandidatesReferences) checkNameUsage(n Node, par
+ 	if InlineFunctions_isCandidateUsage(n) {
+ 		return
+ 	}
+-	var name string = n.getString()
+-	var functionState *InlineFunctions_FunctionState = this.outer_.fns.Get(name)
++	var functionState *InlineFunctions_FunctionState = this.outer_.fns.Get(strId_(n.getStringId_()))
+ 	if functionState == nil {
+ 		return
+ 	}
+diff --git a/go/closure/g_PolyfillUsageFinder.go b/go/closure/g_PolyfillUsageFinder.go
+index 11c93c098..504153127 100644
+--- a/go/closure/g_PolyfillUsageFinder.go
++++ b/go/closure/g_PolyfillUsageFinder.go
+@@ -309,6 +309,7 @@ type PolyfillUsageFinder_Polyfills struct {
+ 	methods         *SimpleListMultimap[string, *PolyfillUsageFinder_Polyfill]
+ 	statics         *TMap[string, *PolyfillUsageFinder_Polyfill]
+ 	suffixes        *TSet[string]
++	names_          idSet_ // the ids of the keys of statics, suffixes and methods (post-flip)
+ 	byNativeVersion *SimpleListMultimap[string, *PolyfillUsageFinder_Polyfill]
+ }
+ 
+@@ -321,6 +322,15 @@ func (this *PolyfillUsageFinder_Polyfills) init_PolyfillUsageFinder_Polyfills(me
+ 		suffixList.add(arg[strings.LastIndexByte(arg, '.')+1:])
+ 	}
+ 	this.suffixes = immutableSetCopyOf_(tc_string, Collection(suffixList.asList()))
++	for name := range statics.Keys() {
++		this.names_.add(strid_(name))
++	}
++	for name := range this.suffixes.All() {
++		this.names_.add(strid_(name))
++	}
++	for name := range methods.map__.Keys() {
++		this.names_.add(strid_(name))
++	}
+ }
+ 
+ func new_PolyfillUsageFinder_Polyfills(methods *SimpleListMultimap[string, *PolyfillUsageFinder_Polyfill], statics *TMap[string, *PolyfillUsageFinder_Polyfill], byNativeVersion *SimpleListMultimap[string, *PolyfillUsageFinder_Polyfill]) PolyfillUsageFinder_Polyfills {
+@@ -576,9 +586,13 @@ func new_PolyfillUsageFinder_Traverser(outer_ *PolyfillUsageFinder, compiler *Ab
+ func (this *PolyfillUsageFinder_Traverser) visitGuarded_impl(traversal *NodeTraversal, node Node, parent Node) {
+ 	switch node.ns_().token {
+ 	case tokOrd1_NAME:
+-		this.visitName(traversal, node)
++		if this.outer_.polyfills.names_.has(node.getStringId_()) {
++			this.visitName(traversal, node)
++		}
+ 	case tokOrd1_GETPROP, tokOrd1_OPTCHAIN_GETPROP:
+-		this.visitGetPropChain(traversal, node)
++		if this.outer_.polyfills.names_.has(node.getStringId_()) {
++			this.visitGetPropChain(traversal, node)
++		}
+ 	default:
+ 	}
+ }
+diff --git a/go/closure/g_Var.go b/go/closure/g_Var.go
+index ebc404dbf..1f69f656b 100644
+--- a/go/closure/g_Var.go
++++ b/go/closure/g_Var.go
+@@ -4,6 +4,7 @@ package closure
+ 
+ type Var struct {
+ 	AbstractVar
++	place_ int32 // see tconv_.place (post-flip)
+ 	scope_ *Scope
+ }
+ 
+diff --git a/go/closure/rt_scopeid.go b/go/closure/rt_scopeid.go
+index 74345872c..4d8cbfb6f 100644
+--- a/go/closure/rt_scopeid.go
++++ b/go/closure/rt_scopeid.go
+@@ -105,3 +105,18 @@ func (this *NodeTraversal) getVarId_(id strId_) *Var {
+ 	}
+ 	return this.getScope().getVarId_(id)
+ }
++
++// idSet_ is a set of string ids that is made once and then asked about every name of a program.
++type idSet_ struct{ bits []uint64 }
++
++func (s *idSet_) add(id uint32) {
++	if n := int(id>>6) + 1; n > len(s.bits) {
++		s.bits = append(s.bits, make([]uint64, n-len(s.bits))...)
++	}
++	s.bits[id>>6] |= 1 << (id & 63)
++}
++
++func (s *idSet_) has(id uint32) bool {
++	i := id >> 6
++	return int(i) < len(s.bits) && s.bits[i]>>(id&63)&1 != 0
++}
+diff --git a/go/closure/rt_tlist.go b/go/closure/rt_tlist.go
+index 65f281324..9fce18e02 100644
+--- a/go/closure/rt_tlist.go
++++ b/go/closure/rt_tlist.go
+@@ -26,6 +26,9 @@ type tconv_[T any] struct {
+ 	// a.equals(b) for a non-null a. Nil for keys compared by ==.
+ 	hash func(T) int32
+ 	eq   func(a, b T) bool
++	// For a key object with room for it: where the object keeps the index at which a table found it
++	// last. The next lookup looks there first; whatever the number is, the key there is compared.
++	place func(T) *int32
+ 	// Of an enum: the order of its constants (tenumSetNoneOf_), made on first use.
+ 	ordinals func(a, b T) int32
+ 	// The empty immutable list, set and map of this element type (of a map: of this value
+diff --git a/go/closure/rt_tmap.go b/go/closure/rt_tmap.go
+index dd79f4836..dac95119c 100644
+--- a/go/closure/rt_tmap.go
++++ b/go/closure/rt_tmap.go
+@@ -192,7 +192,19 @@ func tmapFrom_[K comparable, V any](kc *tconv_[K], vc *tconv_[V], from Map, imm
+ 
+ func (m *TMap[K, V]) find(k K) int32 {
+ 	if m.kc.hash != nil {
+-		return m.findH(k)
++		var zk K
++		if m.kc.place == nil || k == zk {
++			return m.findH(k)
++		}
++		p := m.kc.place(k)
++		if i := *p; uint32(i) < uint32(len(m.keys)) && m.keys[i] == k && !m.isDead(int(i)) {
++			return i
++		}
++		i := m.findH(k)
++		if i >= 0 {
++			*p = i
++		}
++		return i
+ 	}
+ 	if m.x != nil {
+ 		if m.x.slots != nil {
+@@ -367,6 +379,10 @@ func (m *TMap[K, V]) insert_(k K, v V) V {
+ 			x.dead = append(x.dead, false)
+ 		}
+ 		m.putH(n)
++		var zk K
++		if m.kc.place != nil && k != zk {
++			*m.kc.place(k) = n
++		}
+ 		return m.vc.null
+ 	}
+ 	if x := m.x; x != nil {

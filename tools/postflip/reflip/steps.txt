@@ -1143,3 +1143,5 @@ cb095eafc patch 590-cb095eafc-manual.patch
 963c9bd79 patch 595-963c9bd79-manual.patch
 # 596. postflip (runtime and manual): the slots of a flow scope are kept by name id; the root and the Java hash of a name are remembered by its id; a slot and its declared variable are found in one lookup
 f2c9a925b patch 596-f2c9a925b-manual.patch
+# 597. postflip (runtime and manual): a variable remembers its place in the table that found it last; the input asked for last; polyfill names are a set of ids; the functions to inline are found by name id
+8c83e315f patch 597-8c83e315f-manual.patch
