@@ -1,0 +1,1015 @@
+diff --git a/go/closure/g_0casts.go b/go/closure/g_0casts.go
+index 3fbf021a4..515ab7abc 100644
+--- a/go/closure/g_0casts.go
++++ b/go/closure/g_0casts.go
+@@ -870,13 +870,6 @@ func FunctionTypeBuilder_UnknownFunctionContents_as_FunctionTypeBuilder_Function
+ 	return v
+ }
+ 
+-func GatherGetterAndSetterProperties_GatherCallback_as_NodeTraversal_Callback(v *GatherGetterAndSetterProperties_GatherCallback) NodeTraversal_Callback {
+-	if v == nil {
+-		return nil
+-	}
+-	return v
+-}
+-
+ func GlobalNamespace_Name_as_StaticSlot(v *GlobalNamespace_Name) StaticSlot {
+ 	if v == nil {
+ 		return nil
+diff --git a/go/closure/g_ClosureCodeRemoval.go b/go/closure/g_ClosureCodeRemoval.go
+index e941de1df..c9ed49dac 100644
+--- a/go/closure/g_ClosureCodeRemoval.go
++++ b/go/closure/g_ClosureCodeRemoval.go
+@@ -31,14 +31,12 @@ func new_ClosureCodeRemoval(compiler *AbstractCompiler, removeAbstractMethods bo
+ }
+ 
+ func (this *ClosureCodeRemoval) process_2(externs Node, root Node) {
+-	var passes *TList[NodeTraversal_Callback] = newTList_(tc_NodeTraversal_Callback)
+ 	if this.removeAbstractMethods {
+-		passes.add(NodeTraversal_Callback(new_ClosureCodeRemoval_FindAbstractMethods(this)))
++		NodeUtil_visitPostOrder_Node_Visitor(root, new_ClosureCodeRemoval_FindAbstractMethods(this).visit)
+ 	}
+ 	if this.removeAssertionCalls {
+-		passes.add(NodeTraversal_Callback(new_ClosureCodeRemoval_FindAssertionCalls(this)))
++		NodeUtil_visitPostOrder_Node_Visitor(root, new_ClosureCodeRemoval_FindAssertionCalls(this).visit)
+ 	}
+-	CombinedCompilerPass_traverse(this.compiler_, root, passes)
+ 	for assignment := range sliceAll_(this.abstractMethodAssignmentNodes) {
+ 		assignment.remove()
+ 	}
+@@ -118,30 +116,20 @@ func (this *ClosureCodeRemoval_RemovableAssignment) remove() {
+ }
+ 
+ type ClosureCodeRemoval_FindAbstractMethods struct {
+-	NodeTraversal_AbstractPostOrderCallback
+ 	outer_ *ClosureCodeRemoval
+ }
+ 
+-func (this *ClosureCodeRemoval_FindAbstractMethods) up_NodeTraversal_AbstractPostOrderCallback() *NodeTraversal_AbstractPostOrderCallback {
+-	if this == nil {
+-		return nil
+-	}
+-	return &this.NodeTraversal_AbstractPostOrderCallback
+-}
+-
+ func (this *ClosureCodeRemoval_FindAbstractMethods) init_ClosureCodeRemoval_FindAbstractMethods() {
+-	this.NodeTraversal_AbstractPostOrderCallback.init_NodeTraversal_AbstractPostOrderCallback()
+ }
+ 
+ func new_ClosureCodeRemoval_FindAbstractMethods(outer_ *ClosureCodeRemoval) *ClosureCodeRemoval_FindAbstractMethods {
+ 	this := &ClosureCodeRemoval_FindAbstractMethods{}
+-	this.self_ = this
+ 	this.outer_ = outer_
+ 	this.init_ClosureCodeRemoval_FindAbstractMethods()
+ 	return this
+ }
+ 
+-func (this *ClosureCodeRemoval_FindAbstractMethods) visit_impl(t *NodeTraversal, n Node, parent Node) {
++func (this *ClosureCodeRemoval_FindAbstractMethods) visit(n Node) {
+ 	if n.isAssign() {
+ 		var nameNode Node = n.getFirstChild()
+ 		var valueNode Node = n.getLastChild()
+@@ -150,7 +138,7 @@ func (this *ClosureCodeRemoval_FindAbstractMethods) visit_impl(t *NodeTraversal,
+ 		} else if (((n.getJSDocInfo() != nil) && n.getJSDocInfo().isAbstract()) && NodeUtil_isEmptyFunctionExpression(valueNode)) && !n.getJSDocInfo().isConstructor() {
+ 			*this.outer_.abstractMethodAssignmentNodes = append(*this.outer_.abstractMethodAssignmentNodes, new_ClosureCodeRemoval_RemovableAssignment(this.outer_, n.getFirstChild(), n))
+ 		}
+-	} else if n.isMemberFunctionDef() && parent.isClassMembers() {
++	} else if n.isMemberFunctionDef() && n.getParent().isClassMembers() {
+ 		if (n.getJSDocInfo() != nil) && n.getJSDocInfo().isAbstract() {
+ 			*this.outer_.abstractMemberFunctionNodes = append(*this.outer_.abstractMemberFunctionNodes, n)
+ 		}
+@@ -158,32 +146,22 @@ func (this *ClosureCodeRemoval_FindAbstractMethods) visit_impl(t *NodeTraversal,
+ }
+ 
+ type ClosureCodeRemoval_FindAssertionCalls struct {
+-	NodeTraversal_AbstractPostOrderCallback
+ 	outer_         *ClosureCodeRemoval
+ 	assertionNames *CodingConvention_AssertionFunctionLookup
+ }
+ 
+-func (this *ClosureCodeRemoval_FindAssertionCalls) up_NodeTraversal_AbstractPostOrderCallback() *NodeTraversal_AbstractPostOrderCallback {
+-	if this == nil {
+-		return nil
+-	}
+-	return &this.NodeTraversal_AbstractPostOrderCallback
+-}
+-
+ func (this *ClosureCodeRemoval_FindAssertionCalls) init_ClosureCodeRemoval_FindAssertionCalls() {
+-	this.NodeTraversal_AbstractPostOrderCallback.init_NodeTraversal_AbstractPostOrderCallback()
+ 	this.assertionNames = CodingConvention_AssertionFunctionLookup_of(this.outer_.compiler_.getCodingConvention().getAssertionFunctions())
+ }
+ 
+ func new_ClosureCodeRemoval_FindAssertionCalls(outer_ *ClosureCodeRemoval) *ClosureCodeRemoval_FindAssertionCalls {
+ 	this := &ClosureCodeRemoval_FindAssertionCalls{}
+-	this.self_ = this
+ 	this.outer_ = outer_
+ 	this.init_ClosureCodeRemoval_FindAssertionCalls()
+ 	return this
+ }
+ 
+-func (this *ClosureCodeRemoval_FindAssertionCalls) visit_impl(t *NodeTraversal, n Node, parent Node) {
++func (this *ClosureCodeRemoval_FindAssertionCalls) visit(n Node) {
+ 	if !n.isCall() {
+ 		return
+ 	}
+@@ -192,21 +170,3 @@ func (this *ClosureCodeRemoval_FindAssertionCalls) visit_impl(t *NodeTraversal,
+ 		*this.outer_.assertionCalls = append(*this.outer_.assertionCalls, n)
+ 	}
+ }
+-
+-// visit: an object that is exactly a ClosureCodeRemoval_FindAbstractMethods calls its visit_impl directly (post-flip); others dispatch.
+-func (this *ClosureCodeRemoval_FindAbstractMethods) visit(p0 *NodeTraversal, p1 Node, p2 Node) {
+-	if p, _ := this.self_.(*ClosureCodeRemoval_FindAbstractMethods); p == this {
+-		this.visit_impl(p0, p1, p2)
+-		return
+-	}
+-	this.self_.visit_impl(p0, p1, p2)
+-}
+-
+-// visit: an object that is exactly a ClosureCodeRemoval_FindAssertionCalls calls its visit_impl directly (post-flip); others dispatch.
+-func (this *ClosureCodeRemoval_FindAssertionCalls) visit(p0 *NodeTraversal, p1 Node, p2 Node) {
+-	if p, _ := this.self_.(*ClosureCodeRemoval_FindAssertionCalls); p == this {
+-		this.visit_impl(p0, p1, p2)
+-		return
+-	}
+-	this.self_.visit_impl(p0, p1, p2)
+-}
+diff --git a/go/closure/g_ControlFlowAnalysis.go b/go/closure/g_ControlFlowAnalysis.go
+index bfe15b5e7..3013ba1f1 100644
+--- a/go/closure/g_ControlFlowAnalysis.go
++++ b/go/closure/g_ControlFlowAnalysis.go
+@@ -587,9 +587,8 @@ func ControlFlowAnalysis_computeFallThrough(n Node) Node {
+ }
+ 
+ func (this *ControlFlowAnalysis) createEdge(fromNode Node, branch ControlFlowGraph_Branch, toNode Node) {
+-	this.cfg.createNode_Object_rDiGraphNode_rLinkedDiGraphNode(fromNode)
+-	this.cfg.createNode_Object_rDiGraphNode_rLinkedDiGraphNode(toNode)
+-	this.cfg.connectIfNotFound(fromNode, branch, toNode)
++	src := this.cfg.createNode_Object_rDiGraphNode_rLinkedDiGraphNode(fromNode)
++	this.cfg.connectIfNotFoundLinkedDiGraphNode(src, branch, this.cfg.createNode_Object_rDiGraphNode_rLinkedDiGraphNode(toNode))
+ }
+ 
+ func (this *ControlFlowAnalysis) connectToPossibleExceptionHandler(cfgNode Node, target Node) {
+diff --git a/go/closure/g_GatherGetterAndSetterProperties.go b/go/closure/g_GatherGetterAndSetterProperties.go
+index 0a9035849..6f0c7dda3 100644
+--- a/go/closure/g_GatherGetterAndSetterProperties.go
++++ b/go/closure/g_GatherGetterAndSetterProperties.go
+@@ -35,34 +35,24 @@ func GatherGetterAndSetterProperties_update(compiler *AbstractCompiler, externs
+ 
+ func GatherGetterAndSetterProperties_gather(compiler *AbstractCompiler, root Node) *TMap[string, AccessorSummary_PropertyAccessKind] {
+ 	var gatherCallback *GatherGetterAndSetterProperties_GatherCallback = new_GatherGetterAndSetterProperties_GatherCallback()
+-	NodeTraversal_traverse(compiler, root, GatherGetterAndSetterProperties_GatherCallback_as_NodeTraversal_Callback(gatherCallback))
++	NodeUtil_visitPostOrder_Node_Visitor(root, gatherCallback.visit)
+ 	return immutableMapCopyOfT_(tc_string, tc_p_AccessorSummary_PropertyAccessKind, &gatherCallback.properties)
+ }
+ 
+ type GatherGetterAndSetterProperties_GatherCallback struct {
+-	NodeTraversal_AbstractPostOrderCallback
+ 	properties TMap[string, AccessorSummary_PropertyAccessKind]
+ }
+ 
+-func (this *GatherGetterAndSetterProperties_GatherCallback) up_NodeTraversal_AbstractPostOrderCallback() *NodeTraversal_AbstractPostOrderCallback {
+-	if this == nil {
+-		return nil
+-	}
+-	return &this.NodeTraversal_AbstractPostOrderCallback
+-}
+-
+ func (this *GatherGetterAndSetterProperties_GatherCallback) finit_GatherGetterAndSetterProperties_GatherCallback() {
+ 	initTMap_(&this.properties, tc_string, tc_p_AccessorSummary_PropertyAccessKind)
+ }
+ 
+ func (this *GatherGetterAndSetterProperties_GatherCallback) init_GatherGetterAndSetterProperties_GatherCallback() {
+-	this.NodeTraversal_AbstractPostOrderCallback.init_NodeTraversal_AbstractPostOrderCallback()
+ 	this.finit_GatherGetterAndSetterProperties_GatherCallback()
+ }
+ 
+ func new_GatherGetterAndSetterProperties_GatherCallback() *GatherGetterAndSetterProperties_GatherCallback {
+ 	this := &GatherGetterAndSetterProperties_GatherCallback{}
+-	this.self_ = this
+ 	this.init_GatherGetterAndSetterProperties_GatherCallback()
+ 	return this
+ }
+@@ -73,7 +63,7 @@ func (this *GatherGetterAndSetterProperties_GatherCallback) record(property stri
+ 	}))
+ }
+ 
+-func (this *GatherGetterAndSetterProperties_GatherCallback) visit_impl(t *NodeTraversal, n Node, parent Node) {
++func (this *GatherGetterAndSetterProperties_GatherCallback) visit(n Node) {
+ 	switch n.ns_().token {
+ 	case tokOrd1_GETTER_DEF:
+ 		this.recordGetterDef(n)
+@@ -146,12 +136,3 @@ func (this *GatherGetterAndSetterProperties_GatherCallback) visitDefinePropertie
+ 		}
+ 	}
+ }
+-
+-// visit: an object that is exactly a GatherGetterAndSetterProperties_GatherCallback calls its visit_impl directly (post-flip); others dispatch.
+-func (this *GatherGetterAndSetterProperties_GatherCallback) visit(p0 *NodeTraversal, p1 Node, p2 Node) {
+-	if p, _ := this.self_.(*GatherGetterAndSetterProperties_GatherCallback); p == this {
+-		this.visit_impl(p0, p1, p2)
+-		return
+-	}
+-	this.self_.visit_impl(p0, p1, p2)
+-}
+diff --git a/go/closure/g_InlineObjectLiterals.go b/go/closure/g_InlineObjectLiterals.go
+index 38d55a44f..c1df21d88 100644
+--- a/go/closure/g_InlineObjectLiterals.go
++++ b/go/closure/g_InlineObjectLiterals.go
+@@ -19,31 +19,67 @@ func new_InlineObjectLiterals(compiler *AbstractCompiler, safeNameIdSupplier Sup
+ }
+ 
+ func (this *InlineObjectLiterals) process_2(externs Node, root Node) {
+-	var names *TSet[string] = newTSet_(tc_string)
++	var names *TSet[strId_] = newTSet_(tc_strId)
+ 	if !InlineObjectLiterals_collectObjectLiteralNames(root, names) {
+ 		return
+ 	}
+ 	var callback *ReferenceCollector = new_ReferenceCollector_AbstractCompiler_Behavior_ScopeCreator(this.compiler_, ReferenceCollector_Behavior(new_InlineObjectLiterals_InliningBehavior(this)), ScopeCreator(new_SyntacticScopeCreator_AbstractCompiler(this.compiler_)))
+-	InlineObjectLiterals_collectHoistedFunctionNames(root, names)
++	var hoistedFunctionNames *TSet[strId_] = newTSet_(tc_strId)
++	InlineObjectLiterals_collectHoistedFunctionNames(root, hoistedFunctionNames)
++	var skippableStatements map[Node]struct{} = map[Node]struct{}{}
++	InlineObjectLiterals_collectSkippableStatements(externs, hoistedFunctionNames, skippableStatements)
++	InlineObjectLiterals_collectSkippableStatements(root, hoistedFunctionNames, skippableStatements)
++	for name := range hoistedFunctionNames.All() {
++		names.Add(name)
++	}
+ 	callback.collectOnlyNames(names)
++	callback.skipStatements(skippableStatements)
+ 	callback.process_2(externs, root)
+ }
+ 
+-func InlineObjectLiterals_collectObjectLiteralNames(n Node, names *TSet[string]) bool {
++func InlineObjectLiterals_collectSkippableStatements(n Node, hoistedFunctionNames *TSet[strId_], skippable map[Node]struct{}) {
++	for c := n.getFirstChild(); c != 0; c = c.getNext() {
++		if !n.isScript() {
++			InlineObjectLiterals_collectSkippableStatements(c, hoistedFunctionNames, skippable)
++		} else if !InlineObjectLiterals_hasCandidateOrName(c, hoistedFunctionNames) {
++			skippable[c] = struct{}{}
++		}
++	}
++}
++
++func InlineObjectLiterals_hasCandidateOrName(n Node, names *TSet[strId_]) bool {
++	for c := n.getFirstChild(); c != 0; c = c.getNext() {
++		if c.isObjectLit() && InlineObjectLiterals_isLocalObjectLiteralName(n) {
++			return true
++		}
++		if c.isName() && names.Has(strId_(c.getStringId_())) {
++			return true
++		}
++		if c.hasChildren() && InlineObjectLiterals_hasCandidateOrName(c, names) {
++			return true
++		}
++	}
++	return false
++}
++
++func InlineObjectLiterals_isLocalObjectLiteralName(n Node) bool {
++	var name Node = n
++	if n.isAssign() {
++		name = n.getFirstChild()
++	}
++	return name.isName() && !n.getParent().getParent().isScript()
++}
++
++func InlineObjectLiterals_collectObjectLiteralNames(n Node, names *TSet[strId_]) bool {
+ 	var found bool = false
+ 	for c := n.getFirstChild(); c != 0; c = c.getNext() {
+-		if c.isObjectLit() {
++		if c.isObjectLit() && InlineObjectLiterals_isLocalObjectLiteralName(n) {
+ 			var name Node = n
+ 			if n.isAssign() {
+ 				name = n.getFirstChild()
+ 			}
+-			if name.isName() {
+-				var statement Node = n.getParent()
+-				if !statement.getParent().isScript() {
+-					names.Add(name.getString())
+-					found = true
+-				}
+-			}
++			names.Add(strId_(name.getStringId_()))
++			found = true
+ 		}
+ 		if c.hasChildren() && InlineObjectLiterals_collectObjectLiteralNames(c, names) {
+ 			found = true
+@@ -52,10 +88,10 @@ func InlineObjectLiterals_collectObjectLiteralNames(n Node, names *TSet[string])
+ 	return found
+ }
+ 
+-func InlineObjectLiterals_collectHoistedFunctionNames(n Node, names *TSet[string]) {
++func InlineObjectLiterals_collectHoistedFunctionNames(n Node, names *TSet[strId_]) {
+ 	for c := n.getFirstChild(); c != 0; c = c.getNext() {
+ 		if NodeUtil_isHoistedFunctionDeclaration(c) {
+-			names.Add(c.getFirstChild().getString())
++			names.Add(strId_(c.getFirstChild().getStringId_()))
+ 		}
+ 		if c.hasChildren() {
+ 			InlineObjectLiterals_collectHoistedFunctionNames(c, names)
+diff --git a/go/closure/g_J2clChecksPass.go b/go/closure/g_J2clChecksPass.go
+index 8a3538a8f..94913854b 100644
+--- a/go/closure/g_J2clChecksPass.go
++++ b/go/closure/g_J2clChecksPass.go
+@@ -29,18 +29,24 @@ func new_J2clChecksPass(compiler *AbstractCompiler) *J2clChecksPass {
+ }
+ 
+ func (this *J2clChecksPass) visit_impl(unused *NodeTraversal, n Node, parent Node) {
+-	for typeName := range J2clChecksPass_REFERENCE_EQUALITY_TYPE_PATTERNS.Keys() {
+-		this.checkReferenceEquality(n, typeName, J2clChecksPass_REFERENCE_EQUALITY_TYPE_PATTERNS.Get(typeName))
++	if ((n.isSHEQ() || n.isEQ()) || n.isSHNE()) || n.isNE() {
++		this.checkReferenceEquality(n)
+ 	}
+ }
+ 
+-func (this *J2clChecksPass) checkReferenceEquality(n Node, typeName string, fileName string) {
+-	if ((n.isSHEQ() || n.isEQ()) || n.isSHNE()) || n.isNE() {
+-		var firstJsType *JSType = n.getFirstChild().getJSType()
+-		var lastJsType *JSType = n.getLastChild().getJSType()
+-		var hasType bool = (this.isType(firstJsType, fileName) || this.isType(lastJsType, fileName))
+-		var hasNullType bool = (this.isNullType(firstJsType) || this.isNullType(lastJsType))
+-		if hasType && !hasNullType {
++func (this *J2clChecksPass) checkReferenceEquality(n Node) {
++	var firstJsType *JSType = n.getFirstChild().getJSType()
++	var lastJsType *JSType = n.getLastChild().getJSType()
++	if this.isNullType(firstJsType) || this.isNullType(lastJsType) {
++		return
++	}
++	var firstSourceName string = J2clChecksPass_getTypeSourceName(firstJsType)
++	var lastSourceName string = J2clChecksPass_getTypeSourceName(lastJsType)
++	if firstSourceName == "" && lastSourceName == "" {
++		return
++	}
++	for typeName, fileName := range J2clChecksPass_REFERENCE_EQUALITY_TYPE_PATTERNS.All() {
++		if strings.HasSuffix(firstSourceName, fileName) || strings.HasSuffix(lastSourceName, fileName) {
+ 			this.compiler_.report(JSError_make_Node_DiagnosticType_StringArr(n, J2clChecksPass_J2CL_REFERENCE_EQUALITY, []string{typeName}))
+ 		}
+ 	}
+@@ -53,26 +59,19 @@ func (this *J2clChecksPass) isNullType(jsType *JSType) bool {
+ 	return (jsType.isNullType() || jsType.isVoidType())
+ }
+ 
+-func (this *J2clChecksPass) isType(jsType *JSType, fileName string) bool {
++func J2clChecksPass_getTypeSourceName(jsType *JSType) string {
+ 	if jsType == nil {
+-		return false
++		return ""
+ 	}
+-	jsType = jsType.restrictByNotNullOrUndefined()
+-	if jsType.toMaybeObjectType() == nil {
+-		return false
++	var objectType *ObjectType = jsType.restrictByNotNullOrUndefined().toMaybeObjectType()
++	if objectType == nil {
++		return ""
+ 	}
+-	var sourceName string = this.getSourceName(jsType)
+-	return (sourceName != nullstr_ && strings.HasSuffix(optstrGet_(sourceName), fileName))
+-}
+-
+-func (this *J2clChecksPass) getSourceName(jsType *JSType) string {
+-	var constructor *FunctionType = jsType.toMaybeObjectType().getConstructor()
++	var constructor *FunctionType = objectType.getConstructor()
+ 	if constructor == nil {
+ 		return ""
+ 	}
+-	return optstrFilter_(optstrOf_(NodeUtil_getSourceName(constructor.getSource())), func(s string) bool {
+-		return s != ""
+-	})
++	return NodeUtil_getSourceName(constructor.getSource())
+ }
+ 
+ func (this *J2clChecksPass) process_2(externs Node, root Node) {
+diff --git a/go/closure/g_JsDocTokenStream.go b/go/closure/g_JsDocTokenStream.go
+index c1447b4e0..f69096c30 100644
+--- a/go/closure/g_JsDocTokenStream.go
++++ b/go/closure/g_JsDocTokenStream.go
+@@ -3,7 +3,9 @@
+ package closure
+ 
+ type JsDocTokenStream struct {
+-	string_         string
++	string_         string // not made yet while stringDue_ (post-flip: Java has null)
++	stringDue_      bool
++	stringLength    int32
+ 	stringBuffer    []uint16
+ 	ungetBuffer     []int32
+ 	sourceString    string
+@@ -26,7 +28,6 @@ type JsDocTokenStream struct {
+ func (this *JsDocTokenStream) zero_JsDocTokenStream() {
+ 	this.string_ = nullstr_
+ 	this.sourceString = nullstr_
+-	this.sourceStringU16 = utf16Kept_(this.sourceString)
+ }
+ 
+ func (this *JsDocTokenStream) finit_JsDocTokenStream() {
+@@ -102,8 +103,7 @@ func (this *JsDocTokenStream) getJsDocToken() JsDocToken {
+ 					this.addToString(c)
+ 				} else {
+ 					this.ungetChar(c)
+-					this.string_ = this.getStringFromBuffer()
+-					this.stringBufferTop = 0
++					this.endString()
+ 					return JsDocToken_ANNOTATION
+ 				}
+ 			}
+@@ -167,18 +167,28 @@ func (this *JsDocTokenStream) getJsDocToken() JsDocToken {
+ 				var c2 int32 = this.getChar()
+ 				if !JsDocTokenStream_isJSDocString(c2) {
+ 					this.ungetChar(c2)
+-					this.string_ = this.getStringFromBuffer()
+-					this.stringBufferTop = 0
++					this.endString()
+ 					return JsDocToken_STRING
+ 				} else {
+ 					for do_7 := true; do_7; do_7 = true {
++						if this.ungetCursor == 0 && this.lineEndChar < 0 {
++							for c2 != 46 && this.sourceCursor < this.sourceEnd {
++								next := this.sourceStringU16.charAt(this.sourceCursor)
++								if next >= 128 || !jsDocWordChar_[next] {
++									break
++								}
++								this.addToString(c2)
++								c2 = int32(next)
++								this.cursor++
++								this.sourceCursor++
++							}
++						}
+ 						c1 = c2
+ 						c2 = this.getChar()
+ 						if (c1 == 46) && (c2 == 60) {
+ 							this.ungetChar(c2)
+ 							this.ungetChar(c1)
+-							this.string_ = this.getStringFromBuffer()
+-							this.stringBufferTop = 0
++							this.endString()
+ 							return JsDocToken_STRING
+ 						} else {
+ 							if JsDocTokenStream_isJSDocString(c2) {
+@@ -186,8 +196,7 @@ func (this *JsDocTokenStream) getJsDocToken() JsDocToken {
+ 							} else {
+ 								this.ungetChar(c2)
+ 								this.addToString(c1)
+-								this.string_ = this.getStringFromBuffer()
+-								this.stringBufferTop = 0
++								this.endString()
+ 								return JsDocToken_STRING
+ 							}
+ 						}
+@@ -211,9 +220,8 @@ func (this *JsDocTokenStream) getRemainingJSDocLine() string {
+ 			fallthrough
+ 		case JsDocTokenStream_EOF_CHAR, 10:
+ 			this.ungetChar(c)
+-			this.string_ = this.getStringFromBuffer()
+-			this.stringBufferTop = 0
+-			return this.string_
++			this.endString()
++			return this.getString()
+ 		default:
+ 			this.addToString(c)
+ 		}
+@@ -232,13 +240,27 @@ func (this *JsDocTokenStream) getCharno() int32 {
+ }
+ 
+ func (this *JsDocTokenStream) getString() string {
++	if this.stringDue_ {
++		this.stringDue_ = false
++		this.string_ = new_String_charArr_int_int(this.stringBuffer, 0, this.stringLength)
++	}
+ 	return this.string_
+ }
+ 
+-func (this *JsDocTokenStream) getStringFromBuffer() string {
+-	return new_String_charArr_int_int(this.stringBuffer, 0, this.stringBufferTop)
++func (this *JsDocTokenStream) endString() {
++	this.stringDue_ = true
++	this.stringLength = this.stringBufferTop
++	this.stringBufferTop = 0
+ }
+ 
++// jsDocWordChar_ holds the ASCII characters for which isJSDocString is true.
++var jsDocWordChar_ = func() (t [128]bool) {
++	for c := range t {
++		t[c] = JsDocTokenStream_isJSDocString(int32(c))
++	}
++	return
++}()
++
+ func (this *JsDocTokenStream) addToString(c int32) {
+ 	var n int32 = this.stringBufferTop
+ 	if n == int32(len(this.stringBuffer)) {
+diff --git a/go/closure/g_Keywords.go b/go/closure/g_Keywords.go
+index af609df85..ad10f681a 100644
+--- a/go/closure/g_Keywords.go
++++ b/go/closure/g_Keywords.go
+@@ -115,9 +115,15 @@ func Keywords_getTokenType(value string) TokenType {
+ }
+ 
+ func Keywords_getString(value string) Keywords {
++	if len(value) > Keywords_MAX_LENGTH {
++		return 0
++	}
+ 	return Keywords_KEYWORDS_BY_NAME.Get(value)
+ }
+ 
++// Keywords_MAX_LENGTH is the length of the longest keywords.
++const Keywords_MAX_LENGTH = 10
++
+ func Keywords_get(token TokenType) Keywords {
+ 	return Keywords_KEYWORDS_BY_TYPE.Get(token)
+ }
+diff --git a/go/closure/g_LinkedDirectedGraph.go b/go/closure/g_LinkedDirectedGraph.go
+index 799d599bb..028ad3d9f 100644
+--- a/go/closure/g_LinkedDirectedGraph.go
++++ b/go/closure/g_LinkedDirectedGraph.go
+@@ -122,6 +122,32 @@ func (this *LinkedDirectedGraph[N, E]) connectIfNotConnectedInDirection(srcValue
+ 	}
+ }
+ 
++func (this *LinkedDirectedGraph[N, E]) connectIfNotFoundLinkedDiGraphNode(src *LinkedDirectedGraph_LinkedDiGraphNode[N, E], edgeValue E, dest *LinkedDirectedGraph_LinkedDiGraphNode[N, E]) {
++	if !this.hasEdge_(src, edgeValue, dest) && !this.hasEdge_(dest, edgeValue, src) {
++		this.connectDiGraphNode(src, edgeValue, dest)
++	}
++}
++
++// hasEdge_ is isConnectedInDirection of two nodes for the edges equal to edgeValue (post-flip:
++// without a Predicate object).
++func (this *LinkedDirectedGraph[N, E]) hasEdge_(source *LinkedDirectedGraph_LinkedDiGraphNode[N, E], edgeValue E, dest *LinkedDirectedGraph_LinkedDiGraphNode[N, E]) bool {
++	out, in := source.getOutEdges_rListOf_LinkedDiGraphEdge(), dest.getInEdges_rListOf_LinkedDiGraphEdge()
++	if out.size() < in.size() {
++		for _, e := range out.items {
++			if e.getDestination() == dest && e.getValue() == edgeValue {
++				return true
++			}
++		}
++	} else {
++		for _, e := range in.items {
++			if e.getSource() == source && e.getValue() == edgeValue {
++				return true
++			}
++		}
++	}
++	return false
++}
++
+ func (this *LinkedDirectedGraph[N, E]) disconnect_impl(n1 N, n2 N) {
+ 	this.disconnectInDirection(n1, n2)
+ 	this.disconnectInDirection(n2, n1)
+diff --git a/go/closure/g_NodeUtil.go b/go/closure/g_NodeUtil.go
+index 6e73235dd..e8865e5e9 100644
+--- a/go/closure/g_NodeUtil.go
++++ b/go/closure/g_NodeUtil.go
+@@ -3142,7 +3142,12 @@ func NodeUtil_visitPreOrder_Node_Visitor_Predicate(node Node, visitor NodeUtil_V
+ }
+ 
+ func NodeUtil_visitPostOrder_Node_Visitor(node Node, visitor func(Node)) {
+-	NodeUtil_visitPostOrder_Node_Visitor_Predicate(node, visitor, Predicates_alwaysTrue[Node]())
++	for c := node.getFirstChild(); c != 0; {
++		var next Node = c.getNext()
++		NodeUtil_visitPostOrder_Node_Visitor(c, visitor)
++		c = next
++	}
++	visitor(node)
+ }
+ 
+ func NodeUtil_visitPostOrder_Node_Visitor_Predicate(node Node, visitor func(Node), traverseChildrenPred Predicate_base[Node]) {
+diff --git a/go/closure/g_ReferenceCollector.go b/go/closure/g_ReferenceCollector.go
+index 98c065d0d..025e769ec 100644
+--- a/go/closure/g_ReferenceCollector.go
++++ b/go/closure/g_ReferenceCollector.go
+@@ -11,7 +11,8 @@ type ReferenceCollector struct {
+ 	varFilter                               Predicate_base[*Var]
+ 	callback                                ReferenceCollector_CollectorCallback
+ 	collectedHoistedFunctions               map[Node]struct{}
+-	onlyNames                               *TSet[string]
++	onlyNames                               *TSet[strId_]
++	skippedStatements                       map[Node]struct{}
+ 	narrowScope_                            *Scope
+ 	collectHoistedFunctionsInReferenceOrder bool
+ 	slab_Reference_                         slab_[Reference] // what one collector finds is dropped together (post-flip)
+@@ -201,7 +202,14 @@ func place_new_ReferenceCollector_CollectorCallback(this *ReferenceCollector_Col
+ 	this.init_ReferenceCollector_CollectorCallback()
+ }
+ 
++func (this *ReferenceCollector) skipStatements(statements map[Node]struct{}) {
++	this.skippedStatements = statements
++}
++
+ func (this *ReferenceCollector_CollectorCallback) shouldTraverse(nodeTraversal *NodeTraversal, n Node, parent Node) bool {
++	if this.outer_.skippedStatements != nil && parent != 0 && parent.isScript() && has_(this.outer_.skippedStatements, n) {
++		return false
++	}
+ 	if this.outer_.collectHoistedFunctionsInReferenceOrder && NodeUtil_isHoistedFunctionDeclaration(n) {
+ 		if !setAdd_(this.outer_.collectedHoistedFunctions, n) {
+ 			return false
+@@ -227,13 +235,13 @@ func (this *ReferenceCollector_CollectorCallback) exitScope(t *NodeTraversal) {
+ 	this.outer_.behavior.afterExitScope(t, ReferenceCollector_as_ReferenceMap(this.outer_))
+ }
+ 
+-func (this *ReferenceCollector) collectOnlyNames(names *TSet[string]) {
++func (this *ReferenceCollector) collectOnlyNames(names *TSet[strId_]) {
+ 	this.onlyNames = names
+ }
+ 
+ func (this *ReferenceCollector_CollectorCallback) visit(t *NodeTraversal, n Node, parent Node) {
+ 	var addedReference *Reference = nil
+-	if (n.isName() || n.isImportStar()) && !ReferenceCollector_isNonLocalModuleSpecifierName(n, parent) && ((this.outer_.onlyNames == nil) || this.outer_.onlyNames.Has(n.getString())) {
++	if (n.isName() || n.isImportStar()) && !ReferenceCollector_isNonLocalModuleSpecifierName(n, parent) && ((this.outer_.onlyNames == nil) || this.outer_.onlyNames.Has(strId_(n.getStringId_()))) {
+ 		var v *Var = t.getVarId_(strId_(n.getStringId_()))
+ 		if v != nil {
+ 			addedReference = this.outer_.addReference(v, n, t)
+diff --git a/go/closure/g_ReplaceCssNames.go b/go/closure/g_ReplaceCssNames.go
+index 51c5c9bd4..02e2868c5 100644
+--- a/go/closure/g_ReplaceCssNames.go
++++ b/go/closure/g_ReplaceCssNames.go
+@@ -46,7 +46,9 @@ func (this *ReplaceCssNames) process_2(externs Node, root Node) {
+ 		}
+ 		getCssNameInstance.replaceWithExpression()
+ 	}
+-	NodeTraversal_traverse(this.compiler_, root, NodeTraversal_Callback(new_ReplaceCssNames_CountCssNamesBySymbol(this)))
++	if len(this.classesObjectsQualifiedNames) != 0 {
++		NodeTraversal_traverse(this.compiler_, root, NodeTraversal_Callback(new_ReplaceCssNames_CountCssNamesBySymbol(this)))
++	}
+ }
+ 
+ func (this *ReplaceCssNames) gatherGetCssNameInstances(root Node) *[]*ReplaceCssNames_GetCssNameInstance {
+diff --git a/go/closure/g_Scanner.go b/go/closure/g_Scanner.go
+index 470fe2ae9..2ca4a7e18 100644
+--- a/go/closure/g_Scanner.go
++++ b/go/closure/g_Scanner.go
+@@ -684,6 +684,13 @@ func (this *Scanner_parser) scanIdentifierOrKeyword(beginToken int32, ch uint16)
+ 	} else {
+ 		unicodeEscapeLen = 0
+ 	}
++	if !containsUnicodeEscape {
++		end := this.index_
++		for end < this.contentsU16.length() && this.contentsU16.charAt(end) <= 127 && Identifiers_isIdentifierPart(this.contentsU16.charAt(end)) {
++			end++
++		}
++		this.index_ = end
++	}
+ 	ch = this.peekChar()
+ 	for ((Identifiers_isIdentifierPart(ch) || (ch == '\\')) || ((ch == '{') && (unicodeEscapeLen == 2))) || ((ch == '}') && bracedUnicodeEscape) {
+ 		if ch == '\\' {
+diff --git a/go/closure/g_TokenStream.go b/go/closure/g_TokenStream.go
+index 0304c299c..bd600fb84 100644
+--- a/go/closure/g_TokenStream.go
++++ b/go/closure/g_TokenStream.go
+@@ -16,325 +16,18 @@ func new_TokenStream() *TokenStream {
+ }
+ 
+ func TokenStream_isKeyword(name string) bool {
+-	var id bool = false
+-	var s string = name
+-	sU16 := utf16Of_(s)
+-complete_:
+-	for range 1 {
+-		var X string = nullstr_
+-		var c int32
+-	partial_:
+-		switch sU16.length() {
+-		case 2:
+-			c = int32(sU16.charAt(1))
+-			if c == 102 {
+-				if byteAt_(s, 0) == 'i' {
+-					id = true
+-					break complete_
+-				}
+-			} else if c == 110 {
+-				if byteAt_(s, 0) == 'i' {
+-					id = true
+-					break complete_
+-				}
+-			} else if c == 111 {
+-				if byteAt_(s, 0) == 'd' {
+-					id = true
+-					break complete_
+-				}
+-			}
+-			break partial_
+-		case 3:
+-			switch byteAt_(s, 0) {
+-			case 'f':
+-				if (sU16.charAt(2) == 'r') && (byteAt_(s, 1) == 'o') {
+-					id = true
+-					break complete_
+-				}
+-				break partial_
+-			case 'i':
+-				if (sU16.charAt(2) == 't') && (byteAt_(s, 1) == 'n') {
+-					id = true
+-					break complete_
+-				}
+-				break partial_
+-			case 'n':
+-				if (sU16.charAt(2) == 'w') && (byteAt_(s, 1) == 'e') {
+-					id = true
+-					break complete_
+-				}
+-				break partial_
+-			case 't':
+-				if (sU16.charAt(2) == 'y') && (byteAt_(s, 1) == 'r') {
+-					id = true
+-					break complete_
+-				}
+-				break partial_
+-			case 'v':
+-				if (sU16.charAt(2) == 'r') && (byteAt_(s, 1) == 'a') {
+-					id = true
+-					break complete_
+-				}
+-				break partial_
+-			}
+-			break partial_
+-		case 4:
+-			switch byteAt_(s, 0) {
+-			case 'b':
+-				X = "byte"
+-				id = true
+-				break partial_
+-			case 'c':
+-				c = int32(sU16.charAt(3))
+-				if c == 101 {
+-					if (sU16.charAt(2) == 's') && (byteAt_(s, 1) == 'a') {
+-						id = true
+-						break complete_
+-					}
+-				} else if c == 114 {
+-					if (sU16.charAt(2) == 'a') && (byteAt_(s, 1) == 'h') {
+-						id = true
+-						break complete_
+-					}
+-				}
+-				break partial_
+-			case 'e':
+-				c = int32(sU16.charAt(3))
+-				if c == 101 {
+-					if (sU16.charAt(2) == 's') && (byteAt_(s, 1) == 'l') {
+-						id = true
+-						break complete_
+-					}
+-				} else if c == 109 {
+-					if (sU16.charAt(2) == 'u') && (byteAt_(s, 1) == 'n') {
+-						id = true
+-						break complete_
+-					}
+-				}
+-				break partial_
+-			case 'g':
+-				X = "goto"
+-				id = true
+-				break partial_
+-			case 'l':
+-				X = "long"
+-				id = true
+-				break partial_
+-			case 'n':
+-				X = "null"
+-				id = true
+-				break partial_
+-			case 't':
+-				c = int32(sU16.charAt(3))
+-				if c == 101 {
+-					if (sU16.charAt(2) == 'u') && (byteAt_(s, 1) == 'r') {
+-						id = true
+-						break complete_
+-					}
+-				} else if c == 115 {
+-					if (sU16.charAt(2) == 'i') && (byteAt_(s, 1) == 'h') {
+-						id = true
+-						break complete_
+-					}
+-				}
+-				break partial_
+-			case 'v':
+-				X = "void"
+-				id = true
+-				break partial_
+-			case 'w':
+-				X = "with"
+-				id = true
+-				break partial_
+-			}
+-			break partial_
+-		case 5:
+-			switch sU16.charAt(2) {
+-			case 'a':
+-				X = "class"
+-				id = true
+-				break partial_
+-			case 'e':
+-				X = "break"
+-				id = true
+-				break partial_
+-			case 'i':
+-				X = "while"
+-				id = true
+-				break partial_
+-			case 'l':
+-				X = "false"
+-				id = true
+-				break partial_
+-			case 'n':
+-				c = int32(sU16.charAt(0))
+-				if c == 99 {
+-					X = "const"
+-					id = true
+-				} else if c == 102 {
+-					X = "final"
+-					id = true
+-				}
+-				break partial_
+-			case 'o':
+-				c = int32(sU16.charAt(0))
+-				if c == 102 {
+-					X = "float"
+-					id = true
+-				} else if c == 115 {
+-					X = "short"
+-					id = true
+-				}
+-				break partial_
+-			case 'p':
+-				X = "super"
+-				id = true
+-				break partial_
+-			case 'r':
+-				X = "throw"
+-				id = true
+-				break partial_
+-			case 't':
+-				X = "catch"
+-				id = true
+-				break partial_
+-			}
+-			break partial_
+-		case 6:
+-			switch sU16.charAt(1) {
+-			case 'a':
+-				X = "native"
+-				id = true
+-				break partial_
+-			case 'e':
+-				c = int32(sU16.charAt(0))
+-				if c == 100 {
+-					X = "delete"
+-					id = true
+-				} else if c == 114 {
+-					X = "return"
+-					id = true
+-				}
+-				break partial_
+-			case 'h':
+-				X = "throws"
+-				id = true
+-				break partial_
+-			case 'm':
+-				X = "import"
+-				id = true
+-				break partial_
+-			case 'o':
+-				X = "double"
+-				id = true
+-				break partial_
+-			case 't':
+-				X = "static"
+-				id = true
+-				break partial_
+-			case 'u':
+-				X = "public"
+-				id = true
+-				break partial_
+-			case 'w':
+-				X = "switch"
+-				id = true
+-				break partial_
+-			case 'x':
+-				X = "export"
+-				id = true
+-				break partial_
+-			case 'y':
+-				X = "typeof"
+-				id = true
+-				break partial_
+-			}
+-			break partial_
+-		case 7:
+-			switch sU16.charAt(1) {
+-			case 'a':
+-				X = "package"
+-				id = true
+-				break partial_
+-			case 'e':
+-				X = "default"
+-				id = true
+-				break partial_
+-			case 'i':
+-				X = "finally"
+-				id = true
+-				break partial_
+-			case 'o':
+-				X = "boolean"
+-				id = true
+-				break partial_
+-			case 'r':
+-				X = "private"
+-				id = true
+-				break partial_
+-			case 'x':
+-				X = "extends"
+-				id = true
+-				break partial_
+-			}
+-			break partial_
+-		case 8:
+-			switch byteAt_(s, 0) {
+-			case 'a':
+-				X = "abstract"
+-				id = true
+-				break partial_
+-			case 'c':
+-				X = "continue"
+-				id = true
+-				break partial_
+-			case 'd':
+-				X = "debugger"
+-				id = true
+-				break partial_
+-			case 'f':
+-				X = "function"
+-				id = true
+-				break partial_
+-			case 'v':
+-				X = "volatile"
+-				id = true
+-				break partial_
+-			}
+-			break partial_
+-		case 9:
+-			c = int32(sU16.charAt(0))
+-			if c == 105 {
+-				X = "interface"
+-				id = true
+-			} else if c == 112 {
+-				X = "protected"
+-				id = true
+-			} else if c == 116 {
+-				X = "transient"
+-				id = true
+-			}
+-			break partial_
+-		case 10:
+-			c = int32(sU16.charAt(1))
+-			if c == 109 {
+-				X = "implements"
+-				id = true
+-			} else if c == 110 {
+-				X = "instanceof"
+-				id = true
+-			}
+-			break partial_
+-		case 12:
+-			X = "synchronized"
+-			id = true
+-			break partial_
+-		}
+-		if (X != nullstr_ && (optstrGet_(X) != s)) && !(optstrGet_(X) == s) {
+-			return false
+-		}
++	switch name {
++	case "abstract", "boolean", "break", "byte", "case", "catch", "char", "class", "const",
++		"continue", "debugger", "default", "delete", "do", "double", "else", "enum", "export",
++		"extends", "false", "final", "finally", "float", "for", "function", "goto", "if",
++		"implements", "import", "in", "instanceof", "int", "interface", "long", "native", "new",
++		"null", "package", "private", "protected", "public", "return", "short", "static",
++		"super", "switch", "synchronized", "this", "throw", "throws", "transient", "true", "try",
++		"typeof", "var", "void", "volatile", "while", "with":
++		return true
++	default:
++		return false
+ 	}
+-	return id
+ }
+ 
+ func TokenStream_isJSIdentifier(s string) bool {
+diff --git a/go/closure/rt_jsdoclazy_test.go b/go/closure/rt_jsdoclazy_test.go
+new file mode 100644
+index 000000000..f7e1785ab
+--- /dev/null
++++ b/go/closure/rt_jsdoclazy_test.go
+@@ -0,0 +1,15 @@
++package closure
++
++import "testing"
++
++func TestJsDocLazyString(t *testing.T) {
++	s := new_JsDocTokenStream_String(" foo.bar.<b> @param baz*/")
++	for _, w := range []struct {
++		k JsDocToken
++		s string
++	}{{JsDocToken_STRING, "foo.bar"}, {JsDocToken_LEFT_ANGLE, "foo.bar"}, {JsDocToken_STRING, "b"}, {JsDocToken_RIGHT_ANGLE, "b"}, {JsDocToken_ANNOTATION, "param"}, {JsDocToken_STRING, "baz"}, {JsDocToken_EOC, "baz"}} {
++		if k := s.getJsDocToken(); k != w.k || s.getString() != w.s {
++			t.Errorf("token %v %q, want %v %q", k, s.getString(), w.k, w.s)
++		}
++	}
++}

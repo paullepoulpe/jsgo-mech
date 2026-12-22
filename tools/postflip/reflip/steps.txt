@@ -1139,3 +1139,5 @@ cb095eafc patch 590-cb095eafc-manual.patch
 51da34703 patch 593-51da34703-manual.patch
 # 594. postflip (runtime and manual): qualified names are found by the ids of their parts (a table of parts to name instead of a string built and hashed for each question); Scope.declare and Var take the id; one search per insert into a TMap
 6114aeace patch 594-6114aeace-manual.patch
+# 595. postflip (runtime and manual): the ports of preps 28 to 33: J2CL reference checks, control flow edges, object literal candidates, plain walks, CSS names, the JSDoc token stream and the scanner
+963c9bd79 patch 595-963c9bd79-manual.patch
