@@ -1111,3 +1111,5 @@ d0732d460 run t constbits && f
 43ffddb6b patch 580-43ffddb6b-manual.patch
 # 581. postflip (runtime and manual): fewer and smaller objects: a qualified name is one string of its size, decompression reads into an array of the content's size, property lookups give two values, interned strings are kept unboxed, lists start in their owner
 77e5cde8c patch 581-77e5cde8c-manual.patch
+# 582. postflip (runtime and manual): fewer objects: a builder's list comes with its first array, argument and parameter lists are walked by cursors, multimaps, live sets, queues and small hashed maps are one object with their storage, and log messages are made only when logged
+17432c7ac patch 582-17432c7ac-manual.patch

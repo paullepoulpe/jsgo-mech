@@ -1,0 +1,722 @@
+diff --git a/go/closure/g_ControlFlowAnalysis.go b/go/closure/g_ControlFlowAnalysis.go
+index 1168e921f..8f37de638 100644
+--- a/go/closure/g_ControlFlowAnalysis.go
++++ b/go/closure/g_ControlFlowAnalysis.go
+@@ -14,17 +14,23 @@ type ControlFlowAnalysis struct {
+ 	root                    Node
+ 	shouldTraverseFunctions bool
+ 	edgeAnnotations         bool
+-	exceptionHandler_       []Node // what exceptionHandler points to (post-flip)
++	astPosition_            LinkedIdentityHashMap[Node, any] // what astPosition points to (post-flip)
++	exceptionHandler_       []Node                           // what exceptionHandler points to (post-flip)
++}
++
++// astPositionOf_ is the key of priorityComparator (post-flip).
++func (this *ControlFlowAnalysis) astPositionOf_(digraphNode *LinkedDirectedGraph_LinkedDiGraphNode[Node, ControlFlowGraph_Branch]) int32 {
++	nn_, nn1_ := this.astPosition.get(digraphNode.getValue()), digraphNode.getValue()
++	if nn_ == nil {
++		panic(new_NullPointerException_String(tostr_(nn1_)))
++	}
++	return unbox_[int32](nn_)
+ }
+ 
+ func (this *ControlFlowAnalysis) finit_ControlFlowAnalysis() {
+-	this.priorityComparator = Comparator_comparingInt[*LinkedDirectedGraph_LinkedDiGraphNode[Node, ControlFlowGraph_Branch]](ToIntFunction[*LinkedDirectedGraph_LinkedDiGraphNode[Node, ControlFlowGraph_Branch]](func(digraphNode *LinkedDirectedGraph_LinkedDiGraphNode[Node, ControlFlowGraph_Branch]) int32 {
+-		nn_, nn1_ := this.astPosition.get(digraphNode.getValue()), digraphNode.getValue()
+-		if nn_ == nil {
+-			panic(new_NullPointerException_String(tostr_(nn1_)))
+-		}
+-		return unbox_[int32](nn_)
+-	}))
++	this.priorityComparator = func(a, b *LinkedDirectedGraph_LinkedDiGraphNode[Node, ControlFlowGraph_Branch]) int32 {
++		return Integer_compare(this.astPositionOf_(a), this.astPositionOf_(b))
++	}
+ 	this.exceptionHandler = &this.exceptionHandler_
+ 	this.finallyMap = SimpleSetMultimap_createInsertionOrdered[Node, Node]()
+ }
+@@ -55,7 +61,9 @@ func (this *ControlFlowAnalysis) computeCfg(root Node) {
+ 		panic(new_IllegalArgumentException_String(Strings_lenientFormat("Unexpected control flow graph root %s", root.box_())))
+ 	}
+ 	this.root = root
+-	this.astPosition = new_LinkedIdentityHashMap[Node, any]()
++	this.astPosition_ = LinkedIdentityHashMap[Node, any]{}
++	place_new_LinkedIdentityHashMap(&this.astPosition_)
++	this.astPosition = &this.astPosition_
+ 	this.astPositionCounter = 0
+ 	this.cfg = new_ControlFlowAnalysis_AstControlFlowGraph(ControlFlowAnalysis_computeFallThrough(root), this.edgeAnnotations).up_ControlFlowGraph()
+ 	NodeTraversal_traverse(this.compiler_, root, NodeTraversal_Callback(this))
+@@ -74,6 +82,7 @@ func (this *ControlFlowAnalysis) computeCfg(root Node) {
+ 		}
+ 	}
+ 	this.astPosition = nil
++	this.astPosition_ = LinkedIdentityHashMap[Node, any]{}
+ 	for el_3 := range elemsT_(this.cfg.getNodes_rCollectionOf_DiGraphNode_rCollectionOf_LinkedDiGraphNode()) {
+ 		var candidate *LinkedDirectedGraph_LinkedDiGraphNode[Node, ControlFlowGraph_Branch] = el_3
+ 		if !candidate.hasPriority() {
+diff --git a/go/closure/g_FunctionType.go b/go/closure/g_FunctionType.go
+index f34cd3dc1..08c76bc47 100644
+--- a/go/closure/g_FunctionType.go
++++ b/go/closure/g_FunctionType.go
+@@ -284,7 +284,7 @@ func (this *FunctionType) getMaxArity() int32 {
+ 	if params.isEmpty() {
+ 		return 0
+ 	}
+-	var lastParam *FunctionType_Parameter = Iterables_getLastT_[*FunctionType_Parameter](params.asIterable())
++	var lastParam *FunctionType_Parameter = params.items[len(params.items)-1]
+ 	if !lastParam.isVariadic() {
+ 		return params.size()
+ 	}
+@@ -922,8 +922,8 @@ func (this *FunctionType) checkExtendsLoop_2(cache *TSet[*FunctionType], path *[
+ }
+ 
+ func (this *FunctionType) acceptsArguments(argumentTypes *TList[*JSType]) bool {
+-	var arguments IteratorT[*JSType] = argumentTypes.iterator_t()
+-	var parameters IteratorT[*FunctionType_Parameter] = this.getParameters().iterator_t()
++	var arguments *tlistIter_[*JSType] = argumentTypes.cursor()
++	var parameters *tlistIter_[*FunctionType_Parameter] = this.getParameters().cursor()
+ 	var parameter *FunctionType_Parameter = nil
+ 	var argument *JSType = nil
+ 	for arguments.hasNext() && (parameters.hasNext() || ((parameter != nil) && parameter.isVariadic())) {
+diff --git a/go/closure/g_InlineAndCollapseProperties.go b/go/closure/g_InlineAndCollapseProperties.go
+index f907e50ad..e05470957 100644
+--- a/go/closure/g_InlineAndCollapseProperties.go
++++ b/go/closure/g_InlineAndCollapseProperties.go
+@@ -1068,18 +1068,27 @@ func (this *InlineAndCollapseProperties_CollapseProperties) flattenReferencesToC
+ }
+ 
+ func (this *InlineAndCollapseProperties_CollapseProperties) logDecisionForName_3(name *GlobalNamespace_Name, inlinability GlobalNamespace_Inlinability, message string) {
++	if !this.outer_.decisionsLog.isLogging() {
++		return
++	}
+ 	this.logDecisionForNameSupplier(name, Supplier[string](func() string {
+ 		return ("inlinability " + objstr_(obj_(inlinability)) + ": " + sstr_(message))
+ 	}))
+ }
+ 
+ func (this *InlineAndCollapseProperties_CollapseProperties) logDecisionForName(name *GlobalNamespace_Name, message string) {
++	if !this.outer_.decisionsLog.isLogging() {
++		return
++	}
+ 	this.outer_.decisionsLog.log(Supplier[string](func() string {
+ 		return (sstr_(name.getFullName()) + ": " + sstr_(message))
+ 	}))
+ }
+ 
+ func (this *InlineAndCollapseProperties_CollapseProperties) logDecisionForNameSupplier(name *GlobalNamespace_Name, messageSupplier Supplier[string]) {
++	if !this.outer_.decisionsLog.isLogging() {
++		return
++	}
+ 	this.outer_.decisionsLog.log(Supplier[string](func() string {
+ 		return (sstr_(name.getFullName()) + ": " + sstr_(messageSupplier.get()))
+ 	}))
+diff --git a/go/closure/g_InvocationTemplateTypeMatcher.go b/go/closure/g_InvocationTemplateTypeMatcher.go
+index 6f2d29de0..2ba11a042 100644
+--- a/go/closure/g_InvocationTemplateTypeMatcher.go
++++ b/go/closure/g_InvocationTemplateTypeMatcher.go
+@@ -50,14 +50,16 @@ func (this *InvocationTemplateTypeMatcher) match() *TMap[*TemplateType, *JSType]
+ 		this.matchTemplateTypesRecursive(typeOfThisRequiredByTheFunction, typeOfThisProvidedByTheCall)
+ 	}
+ 	if this.invocation.isTaggedTemplateLit() {
+-		var calleeParameters IteratorT[*FunctionType_Parameter] = this.calleeType.getParameters().iterator_t()
++		var calleeParameters *tlistIter_[*FunctionType_Parameter] = this.calleeType.getParameters().cursor()
+ 		if !calleeParameters.hasNext() {
+ 			return this.copyMatchedTypes()
+ 		}
+ 		this.matchTemplateTypesRecursive(calleeParameters.next_t().getJSType(), this.registry.getNativeType(JSTypeNative_I_TEMPLATE_ARRAY_TYPE))
+-		this.matchTemplateTypesFromNodes(iterableAs_(tc_p_FunctionType_Parameter, Iterables_skip(Iterable(this.calleeType.getParameters().asList()), 1)), NodeUtil_getInvocationArgsAsIterable(this.invocation))
++		args := NodeUtil_invocationArgs_(this.invocation)
++		this.matchTemplateTypesFromNodesIterator(calleeParameters, &args) // the first is taken
+ 	} else if this.invocation.hasMoreThanOneChild() {
+-		this.matchTemplateTypesFromNodes(this.calleeType.getParameters().asIterable(), NodeUtil_getInvocationArgsAsIterable(this.invocation))
++		args := NodeUtil_invocationArgs_(this.invocation)
++		this.matchTemplateTypesFromNodesIterator(this.calleeType.getParameters().cursor(), &args)
+ 	}
+ 	return this.copyMatchedTypes()
+ }
+@@ -86,7 +88,7 @@ func (this *InvocationTemplateTypeMatcher) matchTemplateTypesRecursive(paramType
+ 		if (argFunctionType != nil) && argFunctionType.isSubtype(paramType) {
+ 			this.matchTemplateTypesRecursive(paramFunctionType.getTypeOfThis(), argFunctionType.getTypeOfThis())
+ 			this.matchTemplateTypesRecursive(paramFunctionType.getReturnType(), argFunctionType.getReturnType())
+-			this.matchTemplateTypesFromParameters(paramFunctionType.getParameters().iterator_t(), argFunctionType.getParameters().iterator_t())
++			this.matchTemplateTypesFromParameters(paramFunctionType.getParameters().cursor(), argFunctionType.getParameters().cursor())
+ 		}
+ 	} else if paramType.isRecordType() && !paramType.isNominalType() {
+ 		if this.seenTypes.add(paramType) {
+@@ -119,11 +121,7 @@ func (this *InvocationTemplateTypeMatcher) matchTemplateTypesRecursive(paramType
+ 	}
+ }
+ 
+-func (this *InvocationTemplateTypeMatcher) matchTemplateTypesFromNodes(declParams IterableT[*FunctionType_Parameter], callParams IterableT[Node]) {
+-	this.matchTemplateTypesFromNodesIterator(declParams.iterator_t(), callParams.iterator_t())
+-}
+-
+-func (this *InvocationTemplateTypeMatcher) matchTemplateTypesFromNodesIterator(declParams IteratorT[*FunctionType_Parameter], callParams IteratorT[Node]) {
++func (this *InvocationTemplateTypeMatcher) matchTemplateTypesFromNodesIterator(declParams *tlistIter_[*FunctionType_Parameter], callParams *nodeArgs_) {
+ 	for declParams.hasNext() && callParams.hasNext() {
+ 		var declParam *FunctionType_Parameter = declParams.next_t()
+ 		this.matchTemplateTypesRecursive(declParam.getJSType(), this.getTypeOrUnknown(callParams.next_t()))
+@@ -135,7 +133,7 @@ func (this *InvocationTemplateTypeMatcher) matchTemplateTypesFromNodesIterator(d
+ 	}
+ }
+ 
+-func (this *InvocationTemplateTypeMatcher) matchTemplateTypesFromParameters(declParams IteratorT[*FunctionType_Parameter], callParams IteratorT[*FunctionType_Parameter]) {
++func (this *InvocationTemplateTypeMatcher) matchTemplateTypesFromParameters(declParams *tlistIter_[*FunctionType_Parameter], callParams *tlistIter_[*FunctionType_Parameter]) {
+ 	for declParams.hasNext() && callParams.hasNext() {
+ 		var declParam *FunctionType_Parameter = declParams.next_t()
+ 		this.matchTemplateTypesRecursive(declParam.getJSType(), callParams.next_t().getJSType())
+diff --git a/go/closure/g_JSDocInfo.go b/go/closure/g_JSDocInfo.go
+index 129b6bdb2..2bac6b2b7 100644
+--- a/go/closure/g_JSDocInfo.go
++++ b/go/closure/g_JSDocInfo.go
+@@ -695,7 +695,7 @@ func (this *JSDocInfo) getTypeExpressions() CollectionT[*JSTypeExpression] {
+ }
+ 
+ func (this *JSDocInfo) getTypeNodes() CollectionT[Node] {
+-	var nodes *TList[Node] = newTList_(tc_Node)
++	var nodes *TList[Node] = newTListN_(tc_Node, 4)
+ 	for type_ := range elemsT_(this.getTypeExpressions()) {
+ 		nodes.add(type_.getRoot())
+ 	}
+diff --git a/go/closure/g_LinkedDirectedGraph.go b/go/closure/g_LinkedDirectedGraph.go
+index 425c79411..3cb6a9c7f 100644
+--- a/go/closure/g_LinkedDirectedGraph.go
++++ b/go/closure/g_LinkedDirectedGraph.go
+@@ -183,7 +183,11 @@ func (this *LinkedDirectedGraph[N, E]) getEdges_Object_Object_rListOf_DiGraphEdg
+ }
+ 
+ func (this *LinkedDirectedGraph[N, E]) getEdges_rListOf_DiGraphEdge_rListOf_LinkedDiGraphEdge() *TList[*LinkedDirectedGraph_LinkedDiGraphEdge[N, E]] {
+-	var result *TList[*LinkedDirectedGraph_LinkedDiGraphEdge[N, E]] = newTList_(tc_p_LinkedDirectedGraph_LinkedDiGraphEdge_N__E_[N, E]())
++	n := 0
++	for node := range this.nodes_.Values() {
++		n += len(node.outEdgeList.items)
++	}
++	var result *TList[*LinkedDirectedGraph_LinkedDiGraphEdge[N, E]] = newTListN_(tc_p_LinkedDirectedGraph_LinkedDiGraphEdge_N__E_[N, E](), int32(n))
+ 	for node := range this.nodes_.Values() {
+ 		result.asListT().addAll(Collection(List_un_(node.getOutEdges_rListOf_LinkedDiGraphEdge().asListT())))
+ 	}
+diff --git a/go/closure/g_LiveVariablesAnalysis.go b/go/closure/g_LiveVariablesAnalysis.go
+index bb8bae0fb..e25a46747 100644
+--- a/go/closure/g_LiveVariablesAnalysis.go
++++ b/go/closure/g_LiveVariablesAnalysis.go
+@@ -10,6 +10,7 @@ type LiveVariablesAnalysis struct {
+ 	scopeVariables map[string]any
+ 	orderedVars    *[]*Var
+ 	allVarsInFn    *TMap[string, *Var]
++	gen_, kill_    BitSet // of flowThrough_impl
+ }
+ 
+ func (this *LiveVariablesAnalysis) up_DataFlowAnalysis() *DataFlowAnalysis[Node, *LiveVariablesAnalysis_LiveVariableLattice] {
+@@ -70,11 +71,11 @@ func (this *LiveVariablesAnalysis) isForward_impl() bool {
+ }
+ 
+ func (this *LiveVariablesAnalysis) createEntryLattice_impl() *LiveVariablesAnalysis_LiveVariableLattice {
+-	return new_LiveVariablesAnalysis_LiveVariableLattice(new_BitSet_int(int32(len(*this.orderedVars))))
++	return newLiveVariableLattice_((len(*this.orderedVars) + 63) / 64)
+ }
+ 
+ func (this *LiveVariablesAnalysis) createInitialEstimateLattice_impl() *LiveVariablesAnalysis_LiveVariableLattice {
+-	return new_LiveVariablesAnalysis_LiveVariableLattice(new_BitSet_int(int32(len(*this.orderedVars))))
++	return newLiveVariableLattice_((len(*this.orderedVars) + 63) / 64)
+ }
+ 
+ func (this *LiveVariablesAnalysis) createFlowJoiner_impl() DataFlowAnalysis_FlowJoiner[*LiveVariablesAnalysis_LiveVariableLattice] {
+@@ -85,8 +86,8 @@ func (this *LiveVariablesAnalysis) createFlowJoiner_impl() DataFlowAnalysis_Flow
+ }
+ 
+ func (this *LiveVariablesAnalysis) flowThrough_impl(node Node, input *LiveVariablesAnalysis_LiveVariableLattice) *LiveVariablesAnalysis_LiveVariableLattice {
+-	var gen *BitSet = new_BitSet_int(input.liveSet.size())
+-	var kill *BitSet = new_BitSet_int(input.liveSet.size())
++	gen, kill := &this.gen_, &this.kill_ // used up within this call: the arrays serve again (post-flip)
++	gen.w, kill.w = gen.w[:0], kill.w[:0]
+ 	var conditional bool = false
+ 	var edgeList *TList[*LinkedDirectedGraph_LinkedDiGraphEdge[Node, ControlFlowGraph_Branch]] = this.getCfg().getOutEdges_Object_rListOf_LinkedDiGraphEdge(node)
+ 	for el_1 := range edgeList.All() {
+@@ -292,11 +293,29 @@ func place_new_LiveVariablesAnalysis_LiveVariableLattice(this *LiveVariablesAnal
+ 	this.init_LiveVariablesAnalysis_LiveVariableLattice(liveSet)
+ }
+ 
++// newLiveVariableLattice_ is a lattice with an empty set, with room for the given number of words, in one
++// object for up to two (post-flip).
++func newLiveVariableLattice_(words int) *LiveVariablesAnalysis_LiveVariableLattice {
++	o := &struct {
++		LiveVariablesAnalysis_LiveVariableLattice
++		s BitSet
++		a [2]uint64
++	}{}
++	o.s.w = o.a[:0]
++	if words > len(o.a) {
++		o.s.w = make([]uint64, 0, words)
++	}
++	o.liveSet = &o.s
++	return &o.LiveVariablesAnalysis_LiveVariableLattice
++}
++
+ func LiveVariablesAnalysis_LiveVariableLattice_createFromLattice(other *LiveVariablesAnalysis_LiveVariableLattice) *LiveVariablesAnalysis_LiveVariableLattice {
+ 	if other == nil {
+ 		panic(new_NullPointerException_0())
+ 	}
+-	return new_LiveVariablesAnalysis_LiveVariableLattice(cast_[*BitSet](Object_clone(obj_(other.liveSet))))
++	copied := newLiveVariableLattice_(len(other.liveSet.w))
++	copied.liveSet.w = append(copied.liveSet.w, other.liveSet.w...)
++	return copied
+ }
+ 
+ func (this *LiveVariablesAnalysis_LiveVariableLattice) equals(other any) bool {
+diff --git a/go/closure/g_NodeUtil.go b/go/closure/g_NodeUtil.go
+index 04a0de96c..6e8874aff 100644
+--- a/go/closure/g_NodeUtil.go
++++ b/go/closure/g_NodeUtil.go
+@@ -4052,6 +4052,42 @@ func NodeUtil_removeNestedChangeScopeNodes(scopeNodes []Node) *TList[Node] {
+ 	return tlistFrom_(tc_Node, Collection(uniqueScopeNodes.asSet()))
+ }
+ 
++// nodeArgs_ iterates over NodeUtil_getInvocationArgsAsIterable(invocation) without a list: over the
++// argument nodes themselves, for code that does not move them meanwhile (post-flip).
++type nodeArgs_ struct {
++	n  Node            // the next argument
++	it IteratorT[Node] // of a tagged template
++}
++
++func NodeUtil_invocationArgs_(invocation Node) nodeArgs_ {
++	if invocation.isTaggedTemplateLit() {
++		return nodeArgs_{it: NodeUtil_getInvocationArgsAsIterable(invocation).iterator_t()}
++	}
++	if !NodeUtil_isCallOrNew(invocation) {
++		panic(new_IllegalStateException_String(tostr_(invocation)))
++	}
++	return nodeArgs_{n: invocation.getSecondChild()}
++}
++
++func (a *nodeArgs_) hasNext() bool {
++	if a.it != nil {
++		return a.it.hasNext()
++	}
++	return a.n != 0
++}
++
++func (a *nodeArgs_) next_t() Node {
++	if a.it != nil {
++		return a.it.next_t()
++	}
++	if a.n == 0 {
++		panic(new_NoSuchElementException_0().self())
++	}
++	n := a.n
++	a.n = n.getNext()
++	return n
++}
++
+ func NodeUtil_getInvocationArgsAsIterable(invocation Node) IterableT[Node] {
+ 	if invocation.isTaggedTemplateLit() {
+ 		if v := new_NodeUtil_TemplateArgsIterable(invocation.getLastChild()); v != nil {
+diff --git a/go/closure/g_OptimizeCalls.go b/go/closure/g_OptimizeCalls.go
+index b2df12577..b2d834e48 100644
+--- a/go/closure/g_OptimizeCalls.go
++++ b/go/closure/g_OptimizeCalls.go
+@@ -174,7 +174,7 @@ func new_OptimizeCalls_ReferenceMap() *OptimizeCalls_ReferenceMap {
+ 
+ func (this *OptimizeCalls_ReferenceMap) addReference(data *TMap[string, ListT[Node]], name string, n Node) {
+ 	var refs ListT[Node] = data.ComputeIfAbsent(name, Function[string, ListT[Node]](func(k string) ListT[Node] {
+-		return newTList_(tc_Node).asListT()
++		return newTListN_(tc_Node, 4).asListT()
+ 	}))
+ 	refs.add_t(n)
+ }
+diff --git a/go/closure/g_PureFunctionIdentifier.go b/go/closure/g_PureFunctionIdentifier.go
+index 790eb9ae2..faeb21132 100644
+--- a/go/closure/g_PureFunctionIdentifier.go
++++ b/go/closure/g_PureFunctionIdentifier.go
+@@ -88,10 +88,14 @@ func PureFunctionIdentifier_formatSourceLocation(node Node) string {
+ }
+ 
+ func PureFunctionIdentifier_collectCallableLeaves(expr Node, astAnalyzer *AstAnalyzer) *TList[Node] {
+-	var callables *TList[Node] = newTList_(tc_Node)
++	var callables *TList[Node] = newTListN_(tc_Node, 4)
+ 	var allLegal bool = PureFunctionIdentifier_collectCallableLeavesInternal(expr, callables, astAnalyzer)
+ 	if allLegal {
+-		return immutableListCopyOfT_(tc_Node, callables)
++		if callables.isEmpty() {
++			return tlistEmptyImm_(tc_Node)
++		}
++		callables.imm = true // no one else has it: no copy (post-flip)
++		return callables
+ 	}
+ 	return nil
+ }
+diff --git a/go/closure/g_RemoveUnusedCode.go b/go/closure/g_RemoveUnusedCode.go
+index b6cb2069c..f429f17f8 100644
+--- a/go/closure/g_RemoveUnusedCode.go
++++ b/go/closure/g_RemoveUnusedCode.go
+@@ -2937,7 +2937,9 @@ func (this *RemoveUnusedCode_RealVarInfo) isRemovable() bool {
+ func (this *RemoveUnusedCode_RealVarInfo) setIsExplicitlyNotRemovable(reasonSupplier Supplier[string]) {
+ 	if this.isEntirelyRemovable {
+ 		this.isEntirelyRemovable = false
+-		this.outer_.unremovableLog.logString((sstr_(this.varName_) + ": " + sstr_(reasonSupplier.get())))
++		if this.outer_.unremovableLog.isLogging() { // else the string is made for nothing (post-flip)
++			this.outer_.unremovableLog.logString((sstr_(this.varName_) + ": " + sstr_(reasonSupplier.get())))
++		}
+ 		for r := range sliceAll_(this.removables) {
+ 			this.outer_.considerForIndependentRemoval(r)
+ 		}
+diff --git a/go/closure/g_SimpleListMultimap.go b/go/closure/g_SimpleListMultimap.go
+index a213f08ea..387d67050 100644
+--- a/go/closure/g_SimpleListMultimap.go
++++ b/go/closure/g_SimpleListMultimap.go
+@@ -49,7 +49,7 @@ func (this *SimpleListMultimap[K, V]) put(key K, value V) *SimpleListMultimap[K,
+ 	}
+ 	var values ListT[V] = this.map__.Get(key)
+ 	if values == nil {
+-		values = newTList_(tcT_[V]()).asListT()
++		values = newTListN_(tcT_[V](), 4).asListT()
+ 		this.map__.Put(key, values)
+ 	}
+ 	values.add_t(value)
+@@ -172,7 +172,7 @@ func new_SimpleListMultimap_1[K comparable, V comparable](outer_ *SimpleListMult
+ }
+ 
+ func (this *SimpleListMultimap_1[K, V]) iterator() Iterator {
+-	return &concatIter_[V]{lists: this.outer_.map__.valuesT().iterator_t()}
++	return &concatIter_[K, V]{m: &this.outer_.map__}
+ }
+ 
+ func (this *SimpleListMultimap_1[K, V]) size() int32 {
+diff --git a/go/closure/g_SimpleMultiset.go b/go/closure/g_SimpleMultiset.go
+index c8cd573ba..008fbb5cd 100644
+--- a/go/closure/g_SimpleMultiset.go
++++ b/go/closure/g_SimpleMultiset.go
+@@ -120,7 +120,7 @@ func (this *SimpleMultiset[E]) removeAll(elements IterableT[E]) bool {
+ }
+ 
+ func (this *SimpleMultiset[E]) count(element E) int32 {
+-	var count any = this.counts.asMapT().get(boxT_(element))
++	var count any = this.counts.Get(element)
+ 	if count == nil {
+ 		return 0
+ 	}
+diff --git a/go/closure/g_SimpleSetMultimap.go b/go/closure/g_SimpleSetMultimap.go
+index d63638d5e..dd201b51c 100644
+--- a/go/closure/g_SimpleSetMultimap.go
++++ b/go/closure/g_SimpleSetMultimap.go
+@@ -35,6 +35,17 @@ func (this *SimpleSetMultimap[K, V]) init_SimpleSetMultimap(sorted bool, inserti
+ }
+ 
+ func new_SimpleSetMultimap[K comparable, V comparable](sorted bool, insertionOrdered bool) *SimpleSetMultimap[K, V] {
++	if insertionOrdered && !sorted { // as init_SimpleSetMultimap, in one object (post-flip)
++		o := &struct {
++			SimpleSetMultimap[K, V]
++			m TMap[K, SetT[V]]
++			e TSet[*SimpleSetMultimap_Entry[any, any]]
++		}{}
++		initTMap_(&o.m, tchT_[K](), tc_SetT_V_[V]())
++		initTSet_(&o.e, tch_p_SimpleSetMultimap_Entry)
++		o.map__, o.entryOrder = o.m.asMapT(), &o.e
++		return &o.SimpleSetMultimap
++	}
+ 	this := &SimpleSetMultimap[K, V]{}
+ 	this.init_SimpleSetMultimap(sorted, insertionOrdered)
+ 	return this
+diff --git a/go/closure/g_SubtypeChecker.go b/go/closure/g_SubtypeChecker.go
+index a62efc83c..989af2788 100644
+--- a/go/closure/g_SubtypeChecker.go
++++ b/go/closure/g_SubtypeChecker.go
+@@ -339,8 +339,8 @@ func (this *SubtypeChecker) isArrowTypeSubtype(subtype *ArrowType, nonArrowSuper
+ 	if !this.isSubtypeCaching(subtype.getReturnType(), supertype.getReturnType()) {
+ 		return false
+ 	}
+-	var subtypeParameters IteratorT[*FunctionType_Parameter] = subtype.getParameterList().iterator_t()
+-	var supertypeParameters IteratorT[*FunctionType_Parameter] = supertype.getParameterList().iterator_t()
++	var subtypeParameters *tlistIter_[*FunctionType_Parameter] = subtype.getParameterList().cursor()
++	var supertypeParameters *tlistIter_[*FunctionType_Parameter] = supertype.getParameterList().cursor()
+ 	var subtypeParam *FunctionType_Parameter
+ 	if subtypeParameters.hasNext() {
+ 		subtypeParam = subtypeParameters.next_t()
+diff --git a/go/closure/g_TypeCheck.go b/go/closure/g_TypeCheck.go
+index 1d6f76a3b..20a3a8eb1 100644
+--- a/go/closure/g_TypeCheck.go
++++ b/go/closure/g_TypeCheck.go
+@@ -1467,12 +1467,12 @@ func (this *TypeCheck) visitCall(t *NodeTraversal, n Node) {
+ }
+ 
+ func (this *TypeCheck) visitArgumentList(call Node, functionType *FunctionType) {
+-	var parameters IteratorT[*FunctionType_Parameter] = functionType.getParameters().iterator_t()
+-	var arguments IteratorT[Node] = NodeUtil_getInvocationArgsAsIterable(call).iterator_t()
+-	this.checkArgumentsMatchParameters(call, functionType, arguments, parameters, 0)
++	var parameters *tlistIter_[*FunctionType_Parameter] = functionType.getParameters().cursor()
++	arguments := NodeUtil_invocationArgs_(call)
++	this.checkArgumentsMatchParameters(call, functionType, &arguments, parameters, 0)
+ }
+ 
+-func (this *TypeCheck) checkArgumentsMatchParameters(call Node, functionType *FunctionType, arguments IteratorT[Node], parameters IteratorT[*FunctionType_Parameter], firstParameterIndex int32) {
++func (this *TypeCheck) checkArgumentsMatchParameters(call Node, functionType *FunctionType, arguments *nodeArgs_, parameters *tlistIter_[*FunctionType_Parameter], firstParameterIndex int32) {
+ 	var spreadArgumentCount int32 = 0
+ 	var normalArgumentCount int32 = firstParameterIndex
+ 	var checkArgumentTypeAgainstParameter bool = true
+@@ -1618,7 +1618,7 @@ func (this *TypeCheck) visitTaggedTemplateLit(n Node) {
+ 		return
+ 	}
+ 	var tagFnType *FunctionType = tagType.toMaybeFunctionType()
+-	var parameters IteratorT[*FunctionType_Parameter] = tagFnType.getParameters().iterator_t()
++	var parameters *tlistIter_[*FunctionType_Parameter] = tagFnType.getParameters().cursor()
+ 	if !parameters.hasNext() {
+ 		this.report(n, TypeCheck_WRONG_ARGUMENT_COUNT, []string{optstrOr_(this.typeRegistry.getReadableTypeNameNoDeref(tag), "null"), strconv.Itoa(int(NodeUtil_getInvocationArgsCount(n))), "0", " and no more than 0 argument(s)"})
+ 		return
+@@ -1628,7 +1628,8 @@ func (this *TypeCheck) visitTaggedTemplateLit(n Node) {
+ 	if parameterType != nil {
+ 		this.validator.expectITemplateArraySupertype(tag, parameterType, "Invalid type for the first parameter of tag function")
+ 	}
+-	this.checkArgumentsMatchParameters(n, tagFnType, NodeUtil_getInvocationArgsAsIterable(n).iterator_t(), parameters, 1)
++	arguments := NodeUtil_invocationArgs_(n)
++	this.checkArgumentsMatchParameters(n, tagFnType, &arguments, parameters, 1)
+ }
+ 
+ func (this *TypeCheck) visitBinaryOperator(op Token_rhino, n Node) {
+diff --git a/go/closure/g_TypeInference.go b/go/closure/g_TypeInference.go
+index ae0227dd3..62aface7f 100644
+--- a/go/closure/g_TypeInference.go
++++ b/go/closure/g_TypeInference.go
+@@ -1362,14 +1362,14 @@ func (this *TypeInference) updateTypeOfArguments(n Node, fnType *FunctionType) {
+ 	if !NodeUtil_isInvocation(n) {
+ 		panic(new_IllegalStateException_String(tostr_(n)))
+ 	}
+-	var parameters IteratorT[*FunctionType_Parameter] = fnType.getParameters().iterator_t()
++	var parameters *tlistIter_[*FunctionType_Parameter] = fnType.getParameters().cursor()
+ 	if n.isTaggedTemplateLit() {
+ 		if !parameters.hasNext() {
+ 			return
+ 		}
+ 		parameters.next_t()
+ 	}
+-	var arguments IteratorT[Node] = NodeUtil_getInvocationArgsAsIterable(n).iterator_t()
++	arguments := NodeUtil_invocationArgs_(n)
+ 	var iParameter *FunctionType_Parameter
+ 	var iArgument Node
+ 	for parameters.hasNext() && arguments.hasNext() {
+diff --git a/go/closure/g_UnionType.go b/go/closure/g_UnionType.go
+index 63fa8064c..bdf7d3092 100644
+--- a/go/closure/g_UnionType.go
++++ b/go/closure/g_UnionType.go
+@@ -425,10 +425,11 @@ type UnionType_Builder struct {
+ 	isNativeUnknownType           bool
+ 	areAllUnknownsChecked         bool
+ 	alternatesResolvedBeforeBuild bool
++	first_                        [4]*JSType // the room of the first alternates (post-flip)
+ }
+ 
+ func (this *UnionType_Builder) finit_UnionType_Builder() {
+-	initTList_(&this.alternates, tc_p_JSType)
++	initTListIn_(&this.alternates, tc_p_JSType, this.first_[:0])
+ 	this.finalAlternates = nil
+ 	this.containsVoidType = false
+ 	this.isAllType_ = false
+diff --git a/go/closure/rt_blocks_test.go b/go/closure/rt_blocks_test.go
+index fc4592b2e..7702ef575 100644
+--- a/go/closure/rt_blocks_test.go
++++ b/go/closure/rt_blocks_test.go
+@@ -111,14 +111,16 @@ func TestSortByStrings(t *testing.T) {
+ 
+ func TestConcatIter(t *testing.T) {
+ 	strs := tcT_[string]()
+-	lists := newTList_(tcT_[ListT[string]]())
+-	for _, l := range [][]string{{}, {"a", "b"}, {}, {"c"}, {}} {
++	lists := newTMap_(tc_string, tcT_[ListT[string]]())
++	for i, l := range [][]string{{"x"}, {}, {"a", "b"}, {}, {"y"}, {"c"}, {}} {
+ 		x := newTList_(strs)
+ 		x.items = l
+-		lists.add(x.asListT())
++		lists.Put(string(rune('0'+i)), x.asListT())
+ 	}
++	lists.Delete("0")
++	lists.Delete("4")
+ 	got := ""
+-	it := &concatIter_[string]{lists: lists.iterator_t()}
++	it := &concatIter_[string, string]{m: lists}
+ 	for it.hasNext() {
+ 		got += it.next().(string)
+ 	}
+diff --git a/go/closure/rt_concat.go b/go/closure/rt_concat.go
+index c6ca79d3b..bb95cff6c 100644
+--- a/go/closure/rt_concat.go
++++ b/go/closure/rt_concat.go
+@@ -2,24 +2,30 @@ package closure
+ 
+ import "slices"
+ 
+-// concatIter_ is Iterables.unmodifiableIterable(Iterables.concat(lists)).iterator().
+-type concatIter_[V any] struct {
+-	lists IteratorT[ListT[V]]
+-	l     ListT[V]
+-	i     int32
++// concatIter_ is Iterables.unmodifiableIterable(Iterables.concat(m.values())).iterator().
++type concatIter_[K comparable, V any] struct {
++	m  *TMap[K, ListT[V]]
++	at int // the position after l's in m
++	l  ListT[V]
++	i  int32
+ }
+ 
+-func (it *concatIter_[V]) hasNext() bool {
++func (it *concatIter_[K, V]) hasNext() bool {
+ 	for it.l == nil || it.i >= it.l.size() {
+-		if !it.lists.hasNext() {
++		it.at = max(it.at, it.m.first())
++		for it.at < len(it.m.keys) && it.m.isDead(it.at) {
++			it.at++
++		}
++		if it.at >= len(it.m.keys) {
+ 			return false
+ 		}
+-		it.l, it.i = it.lists.next_t(), 0
++		it.l, it.i = it.m.vals[it.at], 0
++		it.at++
+ 	}
+ 	return true
+ }
+ 
+-func (it *concatIter_[V]) next() any {
++func (it *concatIter_[K, V]) next() any {
+ 	if !it.hasNext() {
+ 		panic(new_NoSuchElementException_0().self())
+ 	}
+@@ -27,7 +33,7 @@ func (it *concatIter_[V]) next() any {
+ 	return boxT_(it.l.get_t(it.i - 1))
+ }
+ 
+-func (it *concatIter_[V]) remove() { throwUOE_() }
++func (it *concatIter_[K, V]) remove() { throwUOE_() }
+ 
+ // sortByStrings_ is xs.sort(comparing(k1).thenComparing(k2)), for keys that do not change during
+ // the sort: each is made once.
+diff --git a/go/closure/rt_timm.go b/go/closure/rt_timm.go
+index e20970d1b..9718def69 100644
+--- a/go/closure/rt_timm.go
++++ b/go/closure/rt_timm.go
+@@ -85,7 +85,10 @@ func immutableListOf_[T any](c *tconv_[T], xs ...T) *ImmutableList[T] {
+ 	if len(xs) == 0 {
+ 		return tlistEmptyImm_(c)
+ 	}
+-	return &TList[T]{items: xs, c: c, imm: true}
++	l := newTListN_(c, int32(len(xs))) // a copy: so the caller's array of arguments stays on its stack
++	l.items = append(l.items, xs...)
++	l.imm = true
++	return l
+ }
+ 
+ // immutableListCopyOf_ is ImmutableList.copyOf(from): an immutable collection gives its asList() (an
+@@ -158,6 +161,13 @@ func (l *TList[T]) asImm() *ErasedImmutableList {
+ type ImmutableList_Builder[T any] struct {
+ 	items []T
+ 	c     *tconv_[T]
++	l     *TList[T] // the list the next build() returns, made in one object with the first array
++}
++
++// start makes the first array, for n elements.
++func (b *ImmutableList_Builder[T]) start(n int32) {
++	b.l = newTListN_(b.c, n)
++	b.items = b.l.items
+ }
+ 
+ func immutableListBuilder_[T any](c *tconv_[T]) *ImmutableList_Builder[T] {
+@@ -166,7 +176,11 @@ func immutableListBuilder_[T any](c *tconv_[T]) *ImmutableList_Builder[T] {
+ 
+ // immutableListBuilderN_ is ImmutableList.builderWithExpectedSize(n).
+ func immutableListBuilderN_[T any](c *tconv_[T], n int32) *ImmutableList_Builder[T] {
+-	return &ImmutableList_Builder[T]{c: c, items: make([]T, 0, n)}
++	b := &ImmutableList_Builder[T]{c: c}
++	if n > 0 {
++		b.start(n)
++	}
++	return b
+ }
+ 
+ func (b *ImmutableList_Builder[T]) add(x T) *ImmutableList_Builder[T] {
+@@ -174,7 +188,7 @@ func (b *ImmutableList_Builder[T]) add(x T) *ImmutableList_Builder[T] {
+ 		panic(new_NullPointerException_0().self()) // (Guava's checkNotNull: no message)
+ 	}
+ 	if cap(b.items) == 0 {
+-		b.items = make([]T, 0, 4) // as Guava's builder starts
++		b.start(4) // as Guava's builder starts
+ 	}
+ 	b.items = append(b.items, x)
+ 	return b
+@@ -182,8 +196,15 @@ func (b *ImmutableList_Builder[T]) add(x T) *ImmutableList_Builder[T] {
+ 
+ // addAll adds each element of an erased Iterable as add does.
+ func (b *ImmutableList_Builder[T]) addAll(from Iterable) *ImmutableList_Builder[T] {
+-	if v, ok := from.(*tlistView_[T]); ok && v.c == b.c {
+-		return b.addAllT(v.tl())
++	switch l := from.(type) {
++	case *tlistView_[T]:
++		if l.c == b.c {
++			return b.addAllT(l.tl())
++		}
++	case *TList[T]:
++		if l != nil && l.c == b.c {
++			return b.addAllT(l)
++		}
+ 	}
+ 	if ic, ok := from.(*ImmutableCollection); ok && ic != nil {
+ 		if l, ok := ic.typed_.v.(*ImmutableList[T]); ok && ic.typed_.conv == any(b.c) {
+@@ -195,7 +216,7 @@ func (b *ImmutableList_Builder[T]) addAll(from Iterable) *ImmutableList_Builder[
+ 			panic(new_NullPointerException_0().self())
+ 		}
+ 		if cap(b.items) == 0 {
+-			b.items = make([]T, 0, 4)
++			b.start(4)
+ 		}
+ 		b.items = append(b.items, b.c.unbox(x))
+ 	}
+@@ -214,7 +235,12 @@ func (b *ImmutableList_Builder[T]) build() *ImmutableList[T] {
+ 	if len(b.items) == 0 {
+ 		return tlistEmptyImm_(b.c)
+ 	}
+-	return &TList[T]{items: b.items[:len(b.items):len(b.items)], c: b.c, imm: true}
++	l := b.l
++	if b.l = nil; l == nil { // built before, or a builder with items of its own
++		l = &TList[T]{c: b.c}
++	}
++	l.items, l.imm = b.items[:len(b.items):len(b.items)], true
++	return l
+ }
+ 
+ // ---- sets
+diff --git a/go/closure/rt_tmap.go b/go/closure/rt_tmap.go
+index 5aec516db..e6cf4bf6c 100644
+--- a/go/closure/rt_tmap.go
++++ b/go/closure/rt_tmap.go
+@@ -266,7 +266,15 @@ func (m *TMap[K, V]) findH(k K) int32 {
+ 
+ // putH records the hash code of the key just appended at position n (keys compared by equals).
+ func (m *TMap[K, V]) putH(n int32) {
+-	x := m.ext()
++	if m.x == nil { // made with room for the hash codes of a small map
++		x := &struct {
++			tmapExt_[K, V]
++			a [4]int32
++		}{}
++		x.hs = x.a[:0]
++		m.x = &x.tmapExt_
++	}
++	x := m.x
+ 	h := m.hashOf(m.keys[n])
+ 	x.hs = append(x.hs, h)
+ 	if x.slots == nil {
+diff --git a/go/closure/rt_tpq.go b/go/closure/rt_tpq.go
+index dccfc87d5..18670e456 100644
+--- a/go/closure/rt_tpq.go
++++ b/go/closure/rt_tpq.go
+@@ -8,7 +8,14 @@ type TPQueue[T comparable] struct {
+ 	cmp Comparator[T]
+ }
+ 
+-func newTPQueue_[T comparable](cmp Comparator[T]) *TPQueue[T] { return &TPQueue[T]{cmp: cmp} }
++func newTPQueue_[T comparable](cmp Comparator[T]) *TPQueue[T] {
++	q := &struct { // made with room for a few
++		TPQueue[T]
++		a [8]T
++	}{}
++	q.cmp, q.es = cmp, q.a[:0]
++	return &q.TPQueue
++}
+ 
+ func (q *TPQueue[T]) isEmpty() bool { return len(q.es) == 0 }
+ 
