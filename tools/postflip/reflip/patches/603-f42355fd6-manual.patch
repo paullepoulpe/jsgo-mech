@@ -1,0 +1,1403 @@
+diff --git a/go/closure/g_DataFlowAnalysis.go b/go/closure/g_DataFlowAnalysis.go
+index a29e845aa..8cdfb98e6 100644
+--- a/go/closure/g_DataFlowAnalysis.go
++++ b/go/closure/g_DataFlowAnalysis.go
+@@ -346,15 +346,15 @@ func (this *DataFlowAnalysis_LinearFlowState[L]) toString() string {
+ 	return String_format("IN: %s OUT: %s", boxNull_(this.in), boxNull_(this.out))
+ }
+ 
+-type DataFlowAnalysis_UniqueQueue[T comparable] struct {
+-	seenSet TSet[T]
+-	queue   workQueue_[T]
++type DataFlowAnalysis_UniqueQueue[T queued_] struct {
++	id    uint32 // what queuedIn_ of a node in the queue is (post-flip: no set of them)
++	queue workQueue_[T]
+ }
+ 
+ func (this *DataFlowAnalysis_UniqueQueue[T]) isa_DataFlowAnalysis_UniqueQueue_() {}
+ 
+ func (this *DataFlowAnalysis_UniqueQueue[T]) finit_DataFlowAnalysis_UniqueQueue() {
+-	initTSet_(&this.seenSet, tchT_[T]())
++	this.id = queueIds_.Add(1)
+ }
+ 
+ func (this *DataFlowAnalysis_UniqueQueue[T]) init_DataFlowAnalysis_UniqueQueue(priority Comparator[T]) {
+@@ -366,7 +366,7 @@ func (this *DataFlowAnalysis_UniqueQueue[T]) init_DataFlowAnalysis_UniqueQueue(p
+ 	}
+ }
+ 
+-func new_DataFlowAnalysis_UniqueQueue[T comparable](priority Comparator[T]) *DataFlowAnalysis_UniqueQueue[T] {
++func new_DataFlowAnalysis_UniqueQueue[T queued_](priority Comparator[T]) *DataFlowAnalysis_UniqueQueue[T] {
+ 	this := &DataFlowAnalysis_UniqueQueue[T]{}
+ 	this.init_DataFlowAnalysis_UniqueQueue(priority)
+ 	return this
+@@ -378,19 +378,20 @@ func (this *DataFlowAnalysis_UniqueQueue[T]) isEmpty() bool {
+ 
+ func (this *DataFlowAnalysis_UniqueQueue[T]) removeFirst() T {
+ 	var t T = this.queue.poll_t()
+-	this.seenSet.Delete(t)
++	*t.queuedIn_() = 0
+ 	return t
+ }
+ 
+ func (this *DataFlowAnalysis_UniqueQueue[T]) add(t T) {
+-	if this.seenSet.Add(t) {
++	if in := t.queuedIn_(); *in != this.id {
++		*in = this.id
+ 		this.queue.add_t(t)
+ 	}
+ }
+ 
+ func (this *DataFlowAnalysis_UniqueQueue[T]) clear() {
+-	this.seenSet.Clear()
+ 	this.queue.clear()
++	this.id = queueIds_.Add(1)
+ }
+ 
+ type DataFlowAnalysis_1 struct {
+diff --git a/go/closure/g_DeadPropertyAssignmentElimination.go b/go/closure/g_DeadPropertyAssignmentElimination.go
+index fb3cd6a8d..e22741922 100644
+--- a/go/closure/g_DeadPropertyAssignmentElimination.go
++++ b/go/closure/g_DeadPropertyAssignmentElimination.go
+@@ -95,7 +95,7 @@ func (this *DeadPropertyAssignmentElimination_FunctionVisitor) enterChangedScope
+ 
+ type DeadPropertyAssignmentElimination_Property struct {
+ 	name_     string
+-	writes    *TDeque[*DeadPropertyAssignmentElimination_PropertyWrite]
++	writes    TDeque[*DeadPropertyAssignmentElimination_PropertyWrite]
+ 	children_ TSet[*DeadPropertyAssignmentElimination_Property]
+ }
+ 
+@@ -104,7 +104,7 @@ func (this *DeadPropertyAssignmentElimination_Property) zero_DeadPropertyAssignm
+ }
+ 
+ func (this *DeadPropertyAssignmentElimination_Property) finit_DeadPropertyAssignmentElimination_Property() {
+-	this.writes = newTDeque_(tc_p_DeadPropertyAssignmentElimination_PropertyWrite)
++	this.writes.c = tc_p_DeadPropertyAssignmentElimination_PropertyWrite
+ 	initTSet_(&this.children_, tc_p_DeadPropertyAssignmentElimination_Property)
+ }
+ 
+diff --git a/go/closure/g_FeatureSet.go b/go/closure/g_FeatureSet.go
+index c4ebb89d2..629a83248 100644
+--- a/go/closure/g_FeatureSet.go
++++ b/go/closure/g_FeatureSet.go
+@@ -2,6 +2,8 @@
+ 
+ package closure
+ 
++import "slices"
++
+ type FeatureSet struct {
+ 	features_ *TSet[FeatureSet_Feature]
+ }
+@@ -67,10 +69,16 @@ func (this *FeatureSet) versionForDebugging() string {
+ }
+ 
+ func (this *FeatureSet) without_2(featureToRemove FeatureSet_Feature, moreFeaturesToRemove []FeatureSet_Feature) *FeatureSet {
++	if !this.features_.Has(featureToRemove) && !slices.ContainsFunc(moreFeaturesToRemove, this.features_.Has) {
++		return this // (post-flip)
++	}
+ 	return new_FeatureSet(FeatureSet_difference(this.features_, tenumSetOfArr_(tc_p_FeatureSet_Feature, featureToRemove.enum_(), arrmap_(moreFeaturesToRemove, (FeatureSet_Feature).enum_)).asSetT()))
+ }
+ 
+ func (this *FeatureSet) without(other *FeatureSet) *FeatureSet {
++	if !this.containsAtLeastOneOf(other) {
++		return this // (post-flip)
++	}
+ 	return new_FeatureSet(FeatureSet_difference(this.features_, other.features_.asSetT()))
+ }
+ 
+@@ -79,6 +87,9 @@ func (this *FeatureSet) withoutTypes() *FeatureSet {
+ }
+ 
+ func (this *FeatureSet) union(other *FeatureSet) *FeatureSet {
++	if this.containsFeatureSet(other) {
++		return this // (post-flip)
++	}
+ 	return new_FeatureSet(FeatureSet_union(this.features_, other.features_.asSetT()))
+ }
+ 
+@@ -156,6 +167,9 @@ func (this *FeatureSet) withSet(newFeatures SetT[FeatureSet_Feature]) *FeatureSe
+ }
+ 
+ func (this *FeatureSet) withFeatureSet(newFeatures *FeatureSet) *FeatureSet {
++	if this.containsFeatureSet(newFeatures) {
++		return this // (post-flip)
++	}
+ 	return new_FeatureSet(FeatureSet_union(this.features_, newFeatures.features_.asSetT()))
+ }
+ 
+diff --git a/go/closure/g_FunctionTypeBuilder.go b/go/closure/g_FunctionTypeBuilder.go
+index c450404d0..7c1d9dd3c 100644
+--- a/go/closure/g_FunctionTypeBuilder.go
++++ b/go/closure/g_FunctionTypeBuilder.go
+@@ -2,7 +2,10 @@
+ 
+ package closure
+ 
+-import "strings"
++import (
++	"slices"
++	"strings"
++)
+ 
+ type FunctionTypeBuilder struct {
+ 	fnName                       string
+@@ -355,12 +358,8 @@ func (this *FunctionTypeBuilder) inferParameterTypes_2(paramsParent Node, info *
+ 	}
+ 	var builder *FunctionParamBuilder = new_FunctionParamBuilder_JSTypeRegistry(this.typeRegistry)
+ 	var warnedAboutArgList bool = false
+-	var allJsDocParams *TSet[string]
+-	if info == nil {
+-		allJsDocParams = newTSet_(tc_string)
+-	} else {
+-		allJsDocParams = tsetCopy_(tc_string, info.getParameterNames())
+-	}
++	var room [8]string
++	seen := room[:0] // the names taken out of allJsDocParams, in Java (post-flip)
+ 	var isVarArgs bool = false
+ 	var paramIndex int32 = 0
+ 	{
+@@ -394,7 +393,7 @@ func (this *FunctionTypeBuilder) inferParameterTypes_2(paramsParent Node, info *
+ 				}
+ 			}
+ 			if paramName != nullstr_ {
+-				allJsDocParams.Delete(optstrGet_(paramName))
++				seen = append(seen, optstrGet_(paramName))
+ 			}
+ 			var parameterType *JSType = nil
+ 			if (info != nil) && info.hasParameterType(paramName) {
+@@ -433,8 +432,12 @@ func (this *FunctionTypeBuilder) inferParameterTypes_2(paramsParent Node, info *
+ 			}
+ 		}
+ 	}
+-	for inexistentName := range allJsDocParams.All() {
+-		this.reportWarning(FunctionTypeBuilder_INEXISTENT_PARAM, []string{inexistentName, this.formatFnName()})
++	if info != nil {
++		for inexistentName := range elemsT_(info.parameterNames_()) {
++			if !slices.Contains(seen, inexistentName) {
++				this.reportWarning(FunctionTypeBuilder_INEXISTENT_PARAM, []string{inexistentName, this.formatFnName()})
++			}
++		}
+ 	}
+ 	this.parameters = builder.build()
+ 	return this
+diff --git a/go/closure/g_GlobalNamespace.go b/go/closure/g_GlobalNamespace.go
+index 56f113a99..6663c5a0f 100644
+--- a/go/closure/g_GlobalNamespace.go
++++ b/go/closure/g_GlobalNamespace.go
+@@ -1781,19 +1781,25 @@ func (this *GlobalNamespace_Name) canCollapseOrInlineChildNames() GlobalNamespac
+ 		this.logChildNamesDecision(GlobalNamespace_Inlinability_DO_NOT_INLINE, "getter/setter")
+ 		return GlobalNamespace_Inlinability_DO_NOT_INLINE
+ 	} else if this.globalSets != 1 {
+-		this.logChildNamesDecisionSupplier(GlobalNamespace_Inlinability_DO_NOT_INLINE, Supplier[string](func() string {
+-			return ("set " + istr_(int64(int32(this.globalSets))) + " times globally")
+-		}))
++		if this.outer_.logsDecisions_() {
++			this.logChildNamesDecisionSupplier(GlobalNamespace_Inlinability_DO_NOT_INLINE, Supplier[string](func() string {
++				return ("set " + istr_(int64(int32(this.globalSets))) + " times globally")
++			}))
++		}
+ 		return GlobalNamespace_Inlinability_DO_NOT_INLINE
+ 	} else if this.localSets != 0 {
+-		this.logChildNamesDecisionSupplier(GlobalNamespace_Inlinability_DO_NOT_INLINE, Supplier[string](func() string {
+-			return ("set " + istr_(int64(int32(this.localSets))) + " times locally")
+-		}))
++		if this.outer_.logsDecisions_() {
++			this.logChildNamesDecisionSupplier(GlobalNamespace_Inlinability_DO_NOT_INLINE, Supplier[string](func() string {
++				return ("set " + istr_(int64(int32(this.localSets))) + " times locally")
++			}))
++		}
+ 		return GlobalNamespace_Inlinability_DO_NOT_INLINE
+ 	} else if this.deleteProps != 0 {
+-		this.logChildNamesDecisionSupplier(GlobalNamespace_Inlinability_DO_NOT_INLINE, Supplier[string](func() string {
+-			return ("properties are deleted " + istr_(int64(int32(this.deleteProps))) + " times")
+-		}))
++		if this.outer_.logsDecisions_() {
++			this.logChildNamesDecisionSupplier(GlobalNamespace_Inlinability_DO_NOT_INLINE, Supplier[string](func() string {
++				return ("properties are deleted " + istr_(int64(int32(this.deleteProps))) + " times")
++			}))
++		}
+ 		return GlobalNamespace_Inlinability_DO_NOT_INLINE
+ 	}
+ 	if this.declaration_ == nil {
+@@ -1826,9 +1832,11 @@ func (this *GlobalNamespace_Name) canCollapseOrInlineChildNames() GlobalNamespac
+ 	}
+ 	if this.aliasingGets > 0 {
+ 		var unsafeInlinability GlobalNamespace_Inlinability = this.getUnsafeInlinabilityBasedOnDeclaredType()
+-		this.logChildNamesDecisionSupplier(unsafeInlinability, Supplier[string](func() string {
+-			return (istr_(int64(int32(this.aliasingGets))) + " aliasing gets exist")
+-		}))
++		if this.outer_.logsDecisions_() {
++			this.logChildNamesDecisionSupplier(unsafeInlinability, Supplier[string](func() string {
++				return (istr_(int64(int32(this.aliasingGets))) + " aliasing gets exist")
++			}))
++		}
+ 		return unsafeInlinability
+ 	}
+ 	if this.parent == nil {
+@@ -2318,3 +2326,7 @@ func (this *GlobalNamespace_BuildGlobalNamespace) shouldTraverse(p0 *NodeTravers
+ 	}
+ 	return this.self_.shouldTraverse_impl(p0, p1, p2)
+ }
++
++func (this *GlobalNamespace) logsDecisions_() bool {
++	return (this.decisionsLog != nil) && this.decisionsLog.isLogging()
++}
+diff --git a/go/closure/g_IRFactory.go b/go/closure/g_IRFactory.go
+index c5d4a733f..f7fe64bea 100644
+--- a/go/closure/g_IRFactory.go
++++ b/go/closure/g_IRFactory.go
+@@ -1892,12 +1892,12 @@ func (this *IRFactory_TransformDispatcher) processFunctionCall(callNode *CallExp
+ 	var node Node = this.outer_.newNode_2(Token_rhino_CALL, this.outer_.transform(callNode.operand))
+ 	node.setTrailingComma(callNode.arguments.hasTrailingComma_)
+ 	var argumentsTree *ArgumentListTree = callNode.arguments
+-	var zones *TList[SourcePosition_util] = this.getEndOfArgCommentZones(argumentsTree.arguments, argumentsTree.commaPositions, argumentsTree.location_.end())
+ 	var argCount int32 = 0
+ 	for child := range callNode.arguments.arguments.All() {
+ 		var childNode Node = this.outer_.transform(child)
+ 		node.addChildToBack(childNode)
+-		this.attachPossibleTrailingCommentsForArg(childNode, zones.get(argCount))
++		this.attachPossibleTrailingCommentsForArg(childNode, this.endOfArgCommentZone_(argumentsTree.arguments, argumentsTree.commaPositions, argumentsTree.location_.end(), argCount))
++		argCount++
+ 	}
+ 	this.annotateCalls(node)
+ 	return node
+@@ -1926,25 +1926,17 @@ func (this *IRFactory_TransformDispatcher) isNormalOrOptChainGet(n Node) bool {
+ 	return (((n.isGetProp() || n.isGetElem()) || n.isOptChainGetProp()) || n.isOptChainGetElem())
+ }
+ 
+-func (this *IRFactory_TransformDispatcher) getEndOfArgCommentZones(args *TList[*ParseTree], commaPositions *TList[SourcePosition_util], argListEndPosition SourcePosition_util) *TList[SourcePosition_util] {
+-	var zones *ImmutableList_Builder[SourcePosition_util] = immutableListBuilder_(tc_SourcePosition_util)
+-	var commaCount int32 = 0
+-	for arg := range args.All() {
+-		if args.size() > (commaCount + 1) {
+-			var nextParam *ParseTree = args.get((commaCount + 1))
+-			if nextParam.location_.startLine() > arg.location_.endLine() {
+-				var tempSourcePos SourcePosition_util = new_SourcePosition_util(nil, int32(2147483647), arg.location_.endLine(), int32(2147483647))
+-				zones.add(tempSourcePos)
+-			} else {
+-				var commaPosition SourcePosition_util = commaPositions.get(commaCount)
+-				zones.add(commaPosition)
+-			}
+-		} else {
+-			zones.add(argListEndPosition)
+-		}
+-		commaCount++
++// endOfArgCommentZone_ is the element i of getEndOfArgCommentZones (post-flip: no list of them).
++func (this *IRFactory_TransformDispatcher) endOfArgCommentZone_(args *TList[*ParseTree], commaPositions *TList[SourcePosition_util], argListEndPosition SourcePosition_util, i int32) SourcePosition_util {
++	if args.size() <= (i + 1) {
++		return argListEndPosition
++	}
++	var arg *ParseTree = args.get(i)
++	var nextParam *ParseTree = args.get((i + 1))
++	if nextParam.location_.startLine() > arg.location_.endLine() {
++		return new_SourcePosition_util(nil, int32(2147483647), arg.location_.endLine(), int32(2147483647))
+ 	}
+-	return zones.build()
++	return commaPositions.get(i)
+ }
+ 
+ func (this *IRFactory_TransformDispatcher) attachPossibleTrailingCommentsForArg(paramNode Node, endZone SourcePosition_util) {
+@@ -2122,7 +2114,6 @@ func (this *IRFactory_TransformDispatcher) processFormalParameterList(tree *Form
+ 		return params
+ 	}
+ 	var parameters *TList[*ParseTree] = tree.parameters
+-	var zones *TList[SourcePosition_util] = this.getEndOfArgCommentZones(parameters, tree.commaPositions, tree.location_.end())
+ 	var argCount int32 = 0
+ 	for param := range tree.parameters.All() {
+ 		var paramNode Node
+@@ -2134,7 +2125,7 @@ func (this *IRFactory_TransformDispatcher) processFormalParameterList(tree *Form
+ 			paramNode = this.outer_.transformNodeWithInlineComments(param)
+ 		default:
+ 			paramNode = this.outer_.transformNodeWithInlineComments(param)
+-			this.attachPossibleTrailingCommentsForArg(paramNode, zones.get(argCount))
++			this.attachPossibleTrailingCommentsForArg(paramNode, this.endOfArgCommentZone_(parameters, tree.commaPositions, tree.location_.end(), argCount))
+ 		}
+ 		if !((((paramNode.isName() || paramNode.isRest()) || paramNode.isArrayPattern()) || paramNode.isObjectPattern()) || paramNode.isDefaultValue()) {
+ 			panic(new_IllegalStateException_0())
+diff --git a/go/closure/g_InlineAndCollapseProperties.go b/go/closure/g_InlineAndCollapseProperties.go
+index bd84ba414..5a2c6fcc9 100644
+--- a/go/closure/g_InlineAndCollapseProperties.go
++++ b/go/closure/g_InlineAndCollapseProperties.go
+@@ -1137,42 +1137,63 @@ func (this *InlineAndCollapseProperties_CollapseProperties) flattenReferencesTo(
+ 	}
+ 	if n.props != nil {
+ 		for p := range sliceAll_(n.props) {
+-			this.flattenPrefixes(alias, joinStr_(sstr_(originalName), "", sstr_(p.getBaseName())), p, 1, isConstantName)
++			this.flattenPrefixes(alias, originalName, p, 1, isConstantName)
+ 		}
+ 	}
+ }
+ 
++// flattenPrefixes: originalName is the one of the name flattenReferencesTo is at, depth names above n;
++// that of n is made when a reference needs it (post-flip).
+ func (this *InlineAndCollapseProperties_CollapseProperties) flattenPrefixes(alias string, originalName string, n *GlobalNamespace_Name, depth int32, isConstantName bool) {
++	var made string
+ 	var decl *GlobalNamespace_Ref = n.getDeclaration_rRef()
+ 	if ((decl != nil) && (decl.getNode() != 0)) && decl.getNode().isGetProp() {
+-		this.flattenNameRefAtDepth(alias, decl.getNode(), depth, originalName, isConstantName)
++		this.flattenNameRefAtDepth(alias, decl.getNode(), depth, originalName, n, &made, isConstantName)
+ 	}
+ 	for r := range elemsT_(n.getRefs()) {
+ 		if r == decl {
+ 			continue
+ 		}
+-		this.flattenNameRefAtDepth(alias, r.getNode(), depth, originalName, isConstantName)
++		this.flattenNameRefAtDepth(alias, r.getNode(), depth, originalName, n, &made, isConstantName)
+ 	}
+ 	if n.props != nil {
+ 		for p := range sliceAll_(n.props) {
+-			this.flattenPrefixes(alias, joinStr_(sstr_(originalName), "", sstr_(p.getBaseName())), p, (depth + 1), isConstantName)
++			this.flattenPrefixes(alias, originalName, p, (depth + 1), isConstantName)
+ 		}
+ 	}
+ }
+ 
+-func (this *InlineAndCollapseProperties_CollapseProperties) flattenNameRefAtDepth(alias string, n Node, depth int32, originalName string, isConstantName bool) {
++// originalNameBelow_ is originalName with the base names of n and the depth-1 names above it.
++func originalNameBelow_(originalName string, n *GlobalNamespace_Name, depth int32) string {
++	var room [128]byte
++	b := append(room[:0], sstr_(originalName)...)
++	return sameStr_(appendBaseNames_(b, n, depth))
++}
++
++func appendBaseNames_(b []byte, n *GlobalNamespace_Name, depth int32) []byte {
++	if depth > 1 {
++		b = appendBaseNames_(b, n.parent, depth-1)
++	}
++	return append(b, sstr_(n.getBaseName())...)
++}
++
++func (this *InlineAndCollapseProperties_CollapseProperties) flattenNameRefAtDepth(alias string, n Node, depth int32, originalName string, name *GlobalNamespace_Name, made *string, isConstantName bool) {
+ 	var nType Token_rhino = n.getToken()
+ 	var isQName bool = ((nType == Token_rhino_NAME) || (nType == Token_rhino_GETPROP))
+ 	var isObjKey bool = NodeUtil_mayBeObjectLitKey(n)
+ 	if !isObjKey && !isQName {
+ 		panic(new_IllegalStateException_0())
+ 	}
++	nameDepth := depth
+ 	if isQName {
+ 		for i := int32(1); (i < depth) && n.hasChildren(); i++ {
+ 			n = n.getFirstChild()
+ 		}
+ 		if n.isGetProp() && n.getFirstChild().isGetProp() {
+-			this.flattenNameRef(alias, n.getFirstChild(), n, originalName, isConstantName)
++			if *made == "" {
++				*made = originalNameBelow_(originalName, name, nameDepth)
++			}
++			this.flattenNameRef(alias, n.getFirstChild(), n, *made, isConstantName)
+ 		}
+ 	}
+ }
+diff --git a/go/closure/g_JSDocInfo.go b/go/closure/g_JSDocInfo.go
+index da934a05a..e72202c29 100644
+--- a/go/closure/g_JSDocInfo.go
++++ b/go/closure/g_JSDocInfo.go
+@@ -2998,3 +2998,12 @@ func (this *JSDocInfo_TrimmedStringPosition) setItem(p0 any) {
+ 	}
+ 	this.self_.setItem_impl(p0)
+ }
++
++// parameterNames_ is getParameterNames as they are, not copied (post-flip).
++func (this *JSDocInfo) parameterNames_() IterableT[string] {
++	var params MapT[string, *JSTypeExpression] = mapAs_(tc_string, tc_p_JSTypeExpression, JSDocInfo_PARAMETERS.getT_(this))
++	if params != nil {
++		return params.keySet_t()
++	}
++	return tlistEmptyImm_(tc_string).asIterable()
++}
+diff --git a/go/closure/g_JSType.go b/go/closure/g_JSType.go
+index 141417710..ee2006925 100644
+--- a/go/closure/g_JSType.go
++++ b/go/closure/g_JSType.go
+@@ -114,9 +114,9 @@ type JSType_I interface {
+ 	getTemplateParamCount_impl() int32
+ 	getTemplateTypeMap_impl() *TemplateTypeMap
+ 	getTypeClass_impl() JSTypeClass
+-	getTypesUnderEquality_impl(*JSType) *JSType_TypePair
+-	getTypesUnderInequality_impl(*JSType) *JSType_TypePair
+-	getTypesUnderShallowInequality_impl(*JSType) *JSType_TypePair
++	getTypesUnderEquality_impl(*JSType) JSType_TypePair
++	getTypesUnderInequality_impl(*JSType) JSType_TypePair
++	getTypesUnderShallowInequality_impl(*JSType) JSType_TypePair
+ 	hasAnyTemplateTypesInternal_impl() bool
+ 	hasDisplayName_impl() bool
+ 	isAllType_impl() bool
+@@ -1051,9 +1051,9 @@ func (this *JSType) getRestrictedTypeGivenOutcome_impl(outcome Outcome_rhino) *J
+ 	}
+ }
+ 
+-func (this *JSType) getTypesUnderEquality_impl(that *JSType) *JSType_TypePair {
++func (this *JSType) getTypesUnderEquality_impl(that *JSType) JSType_TypePair {
+ 	if that.isUnionType() {
+-		var p *JSType_TypePair = that.toMaybeUnionType().getTypesUnderEquality(this)
++		var p JSType_TypePair = that.toMaybeUnionType().getTypesUnderEquality(this)
+ 		return new_JSType_TypePair(p.typeB, p.typeA)
+ 	}
+ 	switch this.testForEquality(that) {
+@@ -1065,9 +1065,9 @@ func (this *JSType) getTypesUnderEquality_impl(that *JSType) *JSType_TypePair {
+ 	panic(new_NullPointerException_0())
+ }
+ 
+-func (this *JSType) getTypesUnderInequality_impl(that *JSType) *JSType_TypePair {
++func (this *JSType) getTypesUnderInequality_impl(that *JSType) JSType_TypePair {
+ 	if that.isUnionType() {
+-		var p *JSType_TypePair = that.toMaybeUnionType().getTypesUnderInequality(this)
++		var p JSType_TypePair = that.toMaybeUnionType().getTypesUnderInequality(this)
+ 		return new_JSType_TypePair(p.typeB, p.typeA)
+ 	}
+ 	if this.isNullTypeOrVoidType() && that.isNullTypeOrVoidType() {
+@@ -1077,14 +1077,14 @@ func (this *JSType) getTypesUnderInequality_impl(that *JSType) *JSType_TypePair
+ 	return new_JSType_TypePair(this, that)
+ }
+ 
+-func (this *JSType) getTypesUnderShallowEquality(that *JSType) *JSType_TypePair {
++func (this *JSType) getTypesUnderShallowEquality(that *JSType) JSType_TypePair {
+ 	var commonType *JSType = this.getGreatestSubtype(that)
+ 	return new_JSType_TypePair(commonType, commonType)
+ }
+ 
+-func (this *JSType) getTypesUnderShallowInequality_impl(that *JSType) *JSType_TypePair {
++func (this *JSType) getTypesUnderShallowInequality_impl(that *JSType) JSType_TypePair {
+ 	if that.isUnionType() {
+-		var p *JSType_TypePair = that.toMaybeUnionType().getTypesUnderShallowInequality(this)
++		var p JSType_TypePair = that.toMaybeUnionType().getTypesUnderShallowInequality(this)
+ 		return new_JSType_TypePair(p.typeB, p.typeA)
+ 	}
+ 	if (this == that) && this.isNullTypeOrVoidType() {
+@@ -1762,15 +1762,15 @@ func (this *JSType) getRestrictedTypeGivenOutcome(p0 Outcome_rhino) *JSType {
+ 	return this.self_.getRestrictedTypeGivenOutcome_impl(p0)
+ }
+ 
+-func (this *JSType) getTypesUnderEquality(p0 *JSType) *JSType_TypePair {
++func (this *JSType) getTypesUnderEquality(p0 *JSType) JSType_TypePair {
+ 	return this.self_.getTypesUnderEquality_impl(p0)
+ }
+ 
+-func (this *JSType) getTypesUnderInequality(p0 *JSType) *JSType_TypePair {
++func (this *JSType) getTypesUnderInequality(p0 *JSType) JSType_TypePair {
+ 	return this.self_.getTypesUnderInequality_impl(p0)
+ }
+ 
+-func (this *JSType) getTypesUnderShallowInequality(p0 *JSType) *JSType_TypePair {
++func (this *JSType) getTypesUnderShallowInequality(p0 *JSType) JSType_TypePair {
+ 	return this.self_.getTypesUnderShallowInequality_impl(p0)
+ }
+ 
+@@ -1936,6 +1936,7 @@ func JSType_SubtypingMode_clinit() {
+ type JSType_TypePair struct {
+ 	typeA *JSType
+ 	typeB *JSType
++	none  bool // null in Java (post-flip)
+ }
+ 
+ func (this *JSType_TypePair) init_JSType_TypePair(typeA *JSType, typeB *JSType) {
+@@ -1943,8 +1944,8 @@ func (this *JSType_TypePair) init_JSType_TypePair(typeA *JSType, typeB *JSType)
+ 	this.typeB = typeB
+ }
+ 
+-func new_JSType_TypePair(typeA *JSType, typeB *JSType) *JSType_TypePair {
+-	this := &JSType_TypePair{}
++func new_JSType_TypePair(typeA *JSType, typeB *JSType) JSType_TypePair {
++	var this JSType_TypePair
+ 	this.init_JSType_TypePair(typeA, typeB)
+ 	return this
+ }
+diff --git a/go/closure/g_LinkedDirectedGraph.go b/go/closure/g_LinkedDirectedGraph.go
+index 67eeb1e31..610a6cb7c 100644
+--- a/go/closure/g_LinkedDirectedGraph.go
++++ b/go/closure/g_LinkedDirectedGraph.go
+@@ -432,6 +432,7 @@ type LinkedDirectedGraph_LinkedDiGraphNode[N comparable, E comparable] struct {
+ 	outEdgeList edgeList_[LinkedDirectedGraph_LinkedDiGraphEdge[N, E]]
+ 	value_      N
+ 	priority    int32
++	queued      uint32 // the queue it is in, or 0: see queuedIn_ (post-flip)
+ }
+ 
+ type LinkedDirectedGraph_LinkedDiGraphNode_vt_[N comparable, E comparable] interface {
+diff --git a/go/closure/g_LinkedFlowScope.go b/go/closure/g_LinkedFlowScope.go
+index cecd4eb00..c866f7925 100644
+--- a/go/closure/g_LinkedFlowScope.go
++++ b/go/closure/g_LinkedFlowScope.go
+@@ -5,20 +5,20 @@ package closure
+ import "strings"
+ 
+ type LinkedFlowScope struct {
+-	inputProvider  CompilerInputProvider
++	inputProvider  *AbstractCompiler
+ 	scopes         *HamtPMap[*TypedScope, *LinkedFlowScope_OverlayScope]
+ 	functionScope  *TypedScope
+ 	syntacticScope *TypedScope
+ }
+ 
+-func (this *LinkedFlowScope) init_LinkedFlowScope(inputProvider CompilerInputProvider, scopes *HamtPMap[*TypedScope, *LinkedFlowScope_OverlayScope], syntacticScope *TypedScope, functionScope *TypedScope) {
++func (this *LinkedFlowScope) init_LinkedFlowScope(inputProvider *AbstractCompiler, scopes *HamtPMap[*TypedScope, *LinkedFlowScope_OverlayScope], syntacticScope *TypedScope, functionScope *TypedScope) {
+ 	this.inputProvider = inputProvider
+ 	this.scopes = scopes
+ 	this.syntacticScope = syntacticScope
+ 	this.functionScope = functionScope
+ }
+ 
+-func new_LinkedFlowScope(inputProvider CompilerInputProvider, scopes *HamtPMap[*TypedScope, *LinkedFlowScope_OverlayScope], syntacticScope *TypedScope, functionScope *TypedScope) *LinkedFlowScope {
++func new_LinkedFlowScope(inputProvider *AbstractCompiler, scopes *HamtPMap[*TypedScope, *LinkedFlowScope_OverlayScope], syntacticScope *TypedScope, functionScope *TypedScope) *LinkedFlowScope {
+ 	this := &LinkedFlowScope{}
+ 	this.init_LinkedFlowScope(inputProvider, scopes, syntacticScope, functionScope)
+ 	return this
+@@ -51,7 +51,7 @@ func (this *LinkedFlowScope) flowsFromBottom() bool {
+ 	return this.functionScope.isBottom()
+ }
+ 
+-func LinkedFlowScope_createEntryLattice(inputProvider CompilerInputProvider, scope *TypedScope) *LinkedFlowScope {
++func LinkedFlowScope_createEntryLattice(inputProvider *AbstractCompiler, scope *TypedScope) *LinkedFlowScope {
+ 	return new_LinkedFlowScope(inputProvider, func() *HamtPMap[*TypedScope, *LinkedFlowScope_OverlayScope] {
+ 		if v := HamtPMap_empty[*TypedScope, *LinkedFlowScope_OverlayScope](); v != nil {
+ 			return v
+@@ -390,19 +390,19 @@ func LinkedFlowScope_clinit() {
+ 
+ type LinkedFlowScope_FlowScopeJoinOp struct {
+ 	result        *LinkedFlowScope
+-	inputProvider CompilerInputProvider
++	inputProvider *AbstractCompiler
+ }
+ 
+ func (this *LinkedFlowScope_FlowScopeJoinOp) finit_LinkedFlowScope_FlowScopeJoinOp() {
+ 	this.result = nil
+ }
+ 
+-func (this *LinkedFlowScope_FlowScopeJoinOp) init_LinkedFlowScope_FlowScopeJoinOp(inputProvider CompilerInputProvider) {
++func (this *LinkedFlowScope_FlowScopeJoinOp) init_LinkedFlowScope_FlowScopeJoinOp(inputProvider *AbstractCompiler) {
+ 	this.finit_LinkedFlowScope_FlowScopeJoinOp()
+ 	this.inputProvider = inputProvider
+ }
+ 
+-func new_LinkedFlowScope_FlowScopeJoinOp(inputProvider CompilerInputProvider) *LinkedFlowScope_FlowScopeJoinOp {
++func new_LinkedFlowScope_FlowScopeJoinOp(inputProvider *AbstractCompiler) *LinkedFlowScope_FlowScopeJoinOp {
+ 	this := &LinkedFlowScope_FlowScopeJoinOp{}
+ 	this.init_LinkedFlowScope_FlowScopeJoinOp(inputProvider)
+ 	return this
+diff --git a/go/closure/g_Node.go b/go/closure/g_Node.go
+index 60f3c9875..7a313fe36 100644
+--- a/go/closure/g_Node.go
++++ b/go/closure/g_Node.go
+@@ -900,14 +900,14 @@ func (this Node) deserializeProperties(propSet int64, isInClosureUnawareSubtree
+ 			if prop == nil {
+ 				panic(new_IllegalStateException_String(("Can not translate " + jtostr_(nodeProperty) + " to AST Prop")))
+ 			}
+-			this.propListHead_set_(new_Node_IntPropListItem(int8(prop.ordinal()), 1, this.propListHead_get_()).up_Node_PropListItem())
++			this.pushIntProp_(prop, 1)
+ 		}
+ 	}
+ 	if constantVarFlags != 0 {
+-		this.propListHead_set_(new_Node_IntPropListItem(int8(Node_Prop_CONSTANT_VAR_FLAGS.ordinal()), constantVarFlags, this.propListHead_get_()).up_Node_PropListItem())
++		this.pushIntProp_(Node_Prop_CONSTANT_VAR_FLAGS, constantVarFlags)
+ 	}
+ 	if sideEffectFlags != 0 {
+-		this.propListHead_set_(new_Node_IntPropListItem(int8(Node_Prop_SIDE_EFFECT_FLAGS.ordinal()), sideEffectFlags, this.propListHead_get_()).up_Node_PropListItem())
++		this.pushIntProp_(Node_Prop_SIDE_EFFECT_FLAGS, sideEffectFlags)
+ 	}
+ 	this.validateProperties(Consumer[string](func(errorMessage string) {
+ 		panic(new_IllegalStateException_String(("deserialize error: " + sstr_(errorMessage) + ": " + tostrH_(this))))
+@@ -1294,6 +1294,9 @@ func Node_toJsonTreeHelper(n Node, sb Appendable) {
+ }
+ 
+ func (this Node) setStaticSourceFileFrom(other Node) {
++	if from, ok := other.sourceFileAtTail_(); ok && this.takeSourceFile_(from) {
++		return // (post-flip: without list items)
++	}
+ 	if !other.propListHead_isnull_() && (this.propListHead_isnull_() || ((int32(this.propListHead_get_().propType) == Node_Prop_SOURCE_FILE.ordinal()) && (this.propListHead_get_().next_ == nil))) {
+ 		var tail *Node_PropListItem = other.propListHead_get_()
+ 		for tail.next_ != nil {
+@@ -1610,24 +1613,11 @@ func (this Node) getLastPropListItem() *Node_PropListItem {
+ }
+ 
+ func (this Node) validatePropListTailOrdering(shouldNodeBeClosureUnaware bool) bool {
+-	var prev *Node_PropListItem = nil
+-	var curr *Node_PropListItem = this.propListHead_get_()
+-	if curr == nil {
+-		return false
+-	}
+-	for curr.next_ != nil {
+-		prev = curr
+-		curr = curr.next_
+-	}
+-	if int32(curr.propType) != Node_Prop_SOURCE_FILE.ordinal() {
++	last, prev, ok := this.propListTail_()
++	if !ok || int32(last) != Node_Prop_SOURCE_FILE.ordinal() {
+ 		return false
+ 	}
+-	if shouldNodeBeClosureUnaware {
+-		if (prev == nil) || (int32(prev.propType) != Node_Prop_IS_IN_CLOSURE_UNAWARE_SUBTREE.ordinal()) {
+-			return false
+-		}
+-	}
+-	return true
++	return !shouldNodeBeClosureUnaware || int32(prev) == Node_Prop_IS_IN_CLOSURE_UNAWARE_SUBTREE.ordinal()
+ }
+ 
+ func Node_validateMemorySensitivePropertyGuarantees(node1 Node, shouldNode1BeClosureUnaware bool, node2 Node, shouldNode2BeClosureUnaware bool) bool {
+diff --git a/go/closure/g_PropertyMap.go b/go/closure/g_PropertyMap.go
+index 76af2979d..e1618e15e 100644
+--- a/go/closure/g_PropertyMap.go
++++ b/go/closure/g_PropertyMap.go
+@@ -257,18 +257,34 @@ func (this *PropertyMap) putProperty(name Property_Key, newProp *Property) {
+ }
+ 
+ func (this *PropertyMap) values() IterableT[*Property] {
++	if this.properties.IsEmpty() {
++		return tlistEmptyImm_(tc_p_Property).asIterable()
++	}
+ 	var props *TList[*Property] = newTListN_(tc_p_Property, this.properties.Len())
+-	for name := range this.propertyNames_().All() {
+-		props.add(this.getOwnPropertyString(name))
++	if this.names_ != nil {
++		for name := range this.names_.All() {
++			props.add(this.getOwnPropertyString(name))
++		}
++		return props.asIterable()
++	}
++	// in the order of the names, without the set of them (post-flip)
++	var room [32]strId_
++	ids := room[:0]
++	for id := range this.properties.Keys() {
++		ids = append(ids, id)
++	}
++	slices.SortFunc(ids, func(a, b strId_) int { return int(utf16Compare_(strid_str_(uint32(a)), strid_str_(uint32(b)))) })
++	for _, id := range ids {
++		props.add(this.properties.Get(id))
+ 	}
+ 	return props.asIterable()
+ }
+ 
+ func (this *PropertyMap) hashCode() int32 {
+ 	if this.knownSymbols == nil {
+-		return objhashDyn_(lgBox_(this.propertyNames_().asSetT()))
++		return this.namesHash_()
+ 	}
+-	return hashOf_(objhashDyn_(lgBox_(this.propertyNames_().asSetT())), objhashDyn_(lgBox_(this.knownSymbols.keySetT())))
++	return hashOf_(this.namesHash_(), objhashDyn_(lgBox_(this.knownSymbols.keySetT())))
+ }
+ 
+ func (this *PropertyMap) incrementCachedKeySetCounter() {
+@@ -321,3 +337,12 @@ func (this *PropertyMap_AllKeys) knownSymbolKeys() *TSet[*KnownSymbolType] {
+ func (this *PropertyMap_AllKeys) toString() string {
+ 	return "AllKeys[" + "stringKeys=" + objstr_(lgBox_(this.stringKeys_)) + ", knownSymbolKeys=" + objstr_(this.knownSymbolKeys_.asSet()) + "]"
+ }
++
++// namesHash_ is hashCode of the set of the names.
++func (this *PropertyMap) namesHash_() int32 {
++	var h int32
++	for id := range this.properties.Keys() {
++		h += objhashStr_(strid_str_(uint32(id)))
++	}
++	return h
++}
+diff --git a/go/closure/g_PureFunctionIdentifier.go b/go/closure/g_PureFunctionIdentifier.go
+index 116c364a8..4ce9cf4a8 100644
+--- a/go/closure/g_PureFunctionIdentifier.go
++++ b/go/closure/g_PureFunctionIdentifier.go
+@@ -14,6 +14,7 @@ type PureFunctionIdentifier struct {
+ 	validateArtificialPurityField        bool
+ 	assumeGettersArePure_                bool
+ 	hasProcessed                         bool
++	callees_                             TList[Node] // of getSummariesForCallee (post-flip)
+ }
+ 
+ func (this *PureFunctionIdentifier) finit_PureFunctionIdentifier() {
+@@ -188,14 +189,21 @@ func (this *PureFunctionIdentifier) getSummariesForCallee(invocation Node) *TLis
+ 	} else if PureFunctionIdentifier_isInvocationViaCallOrApply(invocation) {
+ 		callees = immutableListOf_[Node](tc_Node, invocation.getFirstFirstChild())
+ 	} else {
+-		callees = PureFunctionIdentifier_collectCallableLeaves(invocation.getFirstChild(), this.astAnalyzer)
++		callees = &this.callees_ // read here only (post-flip)
++		callees.c, callees.items = tc_Node, callees.items[:0]
++		if !PureFunctionIdentifier_collectCallableLeavesInternal(invocation.getFirstChild(), callees, this.astAnalyzer) {
++			callees = nil
++		}
+ 	}
+ 	if callees == nil {
+-		return immutableListOf_[*PureFunctionIdentifier_AmbiguatedFunctionSummary](tc_p_PureFunctionIdentifier_AmbiguatedFunctionSummary, this.unknownFunctionSummary)
++		return this.unknownFunctionSummary.alone_()
+ 	}
+ 	if callees.isEmpty() {
+ 		panic(new_IllegalStateException_String(objstr_("Unexpected empty callees for valid result")))
+ 	}
++	if callees.size() == 1 && !callees.get(0).isFunction() {
++		return this.summaryForReference_(callees.get(0)).alone_()
++	}
+ 	var results *ImmutableList_Builder[*PureFunctionIdentifier_AmbiguatedFunctionSummary] = immutableListBuilder_(tc_p_PureFunctionIdentifier_AmbiguatedFunctionSummary)
+ 	for callee := range callees.All() {
+ 		if callee.isFunction() {
+@@ -208,13 +216,7 @@ func (this *PureFunctionIdentifier) getSummariesForCallee(invocation Node) *TLis
+ 			}
+ 			results.addAll(summariesForFunction)
+ 		} else {
+-			var calleeName string = PureFunctionIdentifier_nameForReference(callee)
+-			results.add(func() *PureFunctionIdentifier_AmbiguatedFunctionSummary {
+-				if calleeName != nullstr_ {
+-					return mapGetOr_(this.summariesByName, optstrGet_(calleeName), this.unknownFunctionSummary)
+-				}
+-				return this.unknownFunctionSummary
+-			}())
++			results.add(this.summaryForReference_(callee))
+ 		}
+ 	}
+ 	return results.build()
+@@ -923,6 +925,7 @@ type PureFunctionIdentifier_AmbiguatedFunctionSummary struct {
+ 	impureFunctionReasonsForDebugging *TSet[Node]
+ 	bitmask                           int32
+ 	collectImpureDebuggingReason      bool
++	alone                             *TList[*PureFunctionIdentifier_AmbiguatedFunctionSummary] // see alone_ (post-flip)
+ }
+ 
+ func (this *PureFunctionIdentifier_AmbiguatedFunctionSummary) zero_PureFunctionIdentifier_AmbiguatedFunctionSummary() {
+@@ -1075,3 +1078,20 @@ func (this *PureFunctionIdentifier_Driver) process_2(externs Node, root Node) {
+ 	var shouldValidate CheckLevel = this.compiler_.getOptions().getWarningsGuard().level(JSError_make_DiagnosticType_StringArr(PureFunctionIdentifier_UNUSED_ARTIFICIAL_PURE_ANNOTATION, []string{"", ""}))
+ 	OptimizeCalls_builder().setCompiler(this.compiler_).setConsiderExterns(true).addPass(OptimizeCalls_CallGraphCompilerPass(new_PureFunctionIdentifier(this.compiler_, this.compiler_.getOptions().getAssumeGettersArePure(), (shouldValidate != CheckLevel_OFF)))).build().process_2(externs, root)
+ }
++
++// summaryForReference_ is the summary of the functions a name or a property may refer to.
++func (this *PureFunctionIdentifier) summaryForReference_(callee Node) *PureFunctionIdentifier_AmbiguatedFunctionSummary {
++	var calleeName string = PureFunctionIdentifier_nameForReference(callee)
++	if calleeName != nullstr_ {
++		return mapGetOr_(this.summariesByName, optstrGet_(calleeName), this.unknownFunctionSummary)
++	}
++	return this.unknownFunctionSummary
++}
++
++// alone_ is the immutable list of this summary only, made once.
++func (this *PureFunctionIdentifier_AmbiguatedFunctionSummary) alone_() *TList[*PureFunctionIdentifier_AmbiguatedFunctionSummary] {
++	if this.alone == nil {
++		this.alone = immutableListOf_[*PureFunctionIdentifier_AmbiguatedFunctionSummary](tc_p_PureFunctionIdentifier_AmbiguatedFunctionSummary, this)
++	}
++	return this.alone
++}
+diff --git a/go/closure/g_SemanticReverseAbstractInterpreter.go b/go/closure/g_SemanticReverseAbstractInterpreter.go
+index 259a86c60..db8998a46 100644
+--- a/go/closure/g_SemanticReverseAbstractInterpreter.go
++++ b/go/closure/g_SemanticReverseAbstractInterpreter.go
+@@ -24,35 +24,35 @@ func new_SemanticReverseAbstractInterpreter(typeRegistry *JSTypeRegistry) *Seman
+ 	return this
+ }
+ 
+-func SemanticReverseAbstractInterpreter_eq(p *JSType_TypePair) *JSType_TypePair {
++func SemanticReverseAbstractInterpreter_eq(p JSType_TypePair) JSType_TypePair {
+ 	if (p.typeA == nil) || (p.typeB == nil) {
+-		return nil
++		return JSType_TypePair{none: true}
+ 	}
+ 	return p.typeA.getTypesUnderEquality(p.typeB)
+ }
+ 
+-func SemanticReverseAbstractInterpreter_ne(p *JSType_TypePair) *JSType_TypePair {
++func SemanticReverseAbstractInterpreter_ne(p JSType_TypePair) JSType_TypePair {
+ 	if (p.typeA == nil) || (p.typeB == nil) {
+-		return nil
++		return JSType_TypePair{none: true}
+ 	}
+ 	return p.typeA.getTypesUnderInequality(p.typeB)
+ }
+ 
+-func SemanticReverseAbstractInterpreter_sheq(p *JSType_TypePair) *JSType_TypePair {
++func SemanticReverseAbstractInterpreter_sheq(p JSType_TypePair) JSType_TypePair {
+ 	if (p.typeA == nil) || (p.typeB == nil) {
+-		return nil
++		return JSType_TypePair{none: true}
+ 	}
+ 	return p.typeA.getTypesUnderShallowEquality(p.typeB)
+ }
+ 
+-func SemanticReverseAbstractInterpreter_shne(p *JSType_TypePair) *JSType_TypePair {
++func SemanticReverseAbstractInterpreter_shne(p JSType_TypePair) JSType_TypePair {
+ 	if (p.typeA == nil) || (p.typeB == nil) {
+-		return nil
++		return JSType_TypePair{none: true}
+ 	}
+ 	return p.typeA.getTypesUnderShallowInequality(p.typeB)
+ }
+ 
+-func SemanticReverseAbstractInterpreter_ineq(p *JSType_TypePair) *JSType_TypePair {
++func SemanticReverseAbstractInterpreter_ineq(p JSType_TypePair) JSType_TypePair {
+ 	return new_JSType_TypePair(func() *JSType {
+ 		if p.typeA != nil {
+ 			return p.typeA.restrictByNotUndefined()
+@@ -119,27 +119,27 @@ func (this *SemanticReverseAbstractInterpreter) getPreciserScopeKnowingCondition
+ 		}
+ 	case Token_rhino_EQ:
+ 		if outcome.isTruthy() {
+-			return this.caseEquality(condition, blindScope, Function_base[*JSType_TypePair, *JSType_TypePair](SemanticReverseAbstractInterpreter_eq))
++			return this.caseEquality(condition, blindScope, Function_base[JSType_TypePair, JSType_TypePair](SemanticReverseAbstractInterpreter_eq))
+ 		} else {
+-			return this.caseEquality(condition, blindScope, Function_base[*JSType_TypePair, *JSType_TypePair](SemanticReverseAbstractInterpreter_ne))
++			return this.caseEquality(condition, blindScope, Function_base[JSType_TypePair, JSType_TypePair](SemanticReverseAbstractInterpreter_ne))
+ 		}
+ 	case Token_rhino_NE:
+ 		if outcome.isTruthy() {
+-			return this.caseEquality(condition, blindScope, Function_base[*JSType_TypePair, *JSType_TypePair](SemanticReverseAbstractInterpreter_ne))
++			return this.caseEquality(condition, blindScope, Function_base[JSType_TypePair, JSType_TypePair](SemanticReverseAbstractInterpreter_ne))
+ 		} else {
+-			return this.caseEquality(condition, blindScope, Function_base[*JSType_TypePair, *JSType_TypePair](SemanticReverseAbstractInterpreter_eq))
++			return this.caseEquality(condition, blindScope, Function_base[JSType_TypePair, JSType_TypePair](SemanticReverseAbstractInterpreter_eq))
+ 		}
+ 	case Token_rhino_SHEQ:
+ 		if outcome.isTruthy() {
+-			return this.caseEquality(condition, blindScope, Function_base[*JSType_TypePair, *JSType_TypePair](SemanticReverseAbstractInterpreter_sheq))
++			return this.caseEquality(condition, blindScope, Function_base[JSType_TypePair, JSType_TypePair](SemanticReverseAbstractInterpreter_sheq))
+ 		} else {
+-			return this.caseEquality(condition, blindScope, Function_base[*JSType_TypePair, *JSType_TypePair](SemanticReverseAbstractInterpreter_shne))
++			return this.caseEquality(condition, blindScope, Function_base[JSType_TypePair, JSType_TypePair](SemanticReverseAbstractInterpreter_shne))
+ 		}
+ 	case Token_rhino_SHNE:
+ 		if outcome.isTruthy() {
+-			return this.caseEquality(condition, blindScope, Function_base[*JSType_TypePair, *JSType_TypePair](SemanticReverseAbstractInterpreter_shne))
++			return this.caseEquality(condition, blindScope, Function_base[JSType_TypePair, JSType_TypePair](SemanticReverseAbstractInterpreter_shne))
+ 		} else {
+-			return this.caseEquality(condition, blindScope, Function_base[*JSType_TypePair, *JSType_TypePair](SemanticReverseAbstractInterpreter_sheq))
++			return this.caseEquality(condition, blindScope, Function_base[JSType_TypePair, JSType_TypePair](SemanticReverseAbstractInterpreter_sheq))
+ 		}
+ 	case Token_rhino_NAME, Token_rhino_GETPROP:
+ 		return this.caseNameOrGetProp(condition, blindScope, outcome)
+@@ -149,7 +149,7 @@ func (this *SemanticReverseAbstractInterpreter) getPreciserScopeKnowingCondition
+ 		return this.firstPreciserScopeKnowingConditionOutcome(condition.getFirstChild(), blindScope, outcome.not())
+ 	case Token_rhino_LE, Token_rhino_LT, Token_rhino_GE, Token_rhino_GT:
+ 		if outcome.isTruthy() {
+-			return this.caseEquality(condition, blindScope, Function_base[*JSType_TypePair, *JSType_TypePair](SemanticReverseAbstractInterpreter_ineq))
++			return this.caseEquality(condition, blindScope, Function_base[JSType_TypePair, JSType_TypePair](SemanticReverseAbstractInterpreter_ineq))
+ 		}
+ 	case Token_rhino_INSTANCEOF:
+ 		return this.caseInstanceOf(condition.getFirstChild(), condition.getLastChild(), blindScope, outcome)
+@@ -161,9 +161,9 @@ func (this *SemanticReverseAbstractInterpreter) getPreciserScopeKnowingCondition
+ 		var left Node = condition.getParent().getPrevious()
+ 		var right Node = condition.getFirstChild()
+ 		if outcome.isTruthy() {
+-			return this.caseEquality_4(left, right, blindScope, Function_base[*JSType_TypePair, *JSType_TypePair](SemanticReverseAbstractInterpreter_sheq))
++			return this.caseEquality_4(left, right, blindScope, Function_base[JSType_TypePair, JSType_TypePair](SemanticReverseAbstractInterpreter_sheq))
+ 		} else {
+-			return this.caseEquality_4(left, right, blindScope, Function_base[*JSType_TypePair, *JSType_TypePair](SemanticReverseAbstractInterpreter_shne))
++			return this.caseEquality_4(left, right, blindScope, Function_base[JSType_TypePair, JSType_TypePair](SemanticReverseAbstractInterpreter_shne))
+ 		}
+ 	case Token_rhino_CALL:
+ 		var left Node = condition.getFirstChild()
+@@ -190,11 +190,11 @@ func (this *SemanticReverseAbstractInterpreter) caseIsArray(value Node, blindSco
+ 	return blindScope
+ }
+ 
+-func (this *SemanticReverseAbstractInterpreter) caseEquality(condition Node, blindScope FlowScope, merging Function_base[*JSType_TypePair, *JSType_TypePair]) FlowScope {
++func (this *SemanticReverseAbstractInterpreter) caseEquality(condition Node, blindScope FlowScope, merging Function_base[JSType_TypePair, JSType_TypePair]) FlowScope {
+ 	return this.caseEquality_4(condition.getFirstChild(), condition.getLastChild(), blindScope, merging)
+ }
+ 
+-func (this *SemanticReverseAbstractInterpreter) caseEquality_4(left Node, right Node, blindScope FlowScope, merging Function_base[*JSType_TypePair, *JSType_TypePair]) FlowScope {
++func (this *SemanticReverseAbstractInterpreter) caseEquality_4(left Node, right Node, blindScope FlowScope, merging Function_base[JSType_TypePair, JSType_TypePair]) FlowScope {
+ 	var leftType *JSType = this.getTypeIfRefinable(left, blindScope)
+ 	var leftIsRefineable bool
+ 	if leftType != nil {
+@@ -211,8 +211,8 @@ func (this *SemanticReverseAbstractInterpreter) caseEquality_4(left Node, right
+ 		rightIsRefineable = false
+ 		rightType = right.getJSType()
+ 	}
+-	var merged *JSType_TypePair = merging.apply(new_JSType_TypePair(leftType, rightType))
+-	if merged != nil {
++	var merged JSType_TypePair = merging.apply(new_JSType_TypePair(leftType, rightType))
++	if !merged.none {
+ 		return this.maybeRestrictTwoNames(blindScope, left, leftType, func() *JSType {
+ 			if leftIsRefineable {
+ 				return merged.typeA
+diff --git a/go/closure/g_TypeInference.go b/go/closure/g_TypeInference.go
+index 60962bcce..ba972da84 100644
+--- a/go/closure/g_TypeInference.go
++++ b/go/closure/g_TypeInference.go
+@@ -62,7 +62,7 @@ func (this *TypeInference) init_TypeInference(compiler *AbstractCompiler, cfg *C
+ 	this.assertionFunctionLookup = assertionFunctionLookup
+ 	this.unknownType = this.registry.getNativeObjectType(JSTypeNative_UNKNOWN_TYPE)
+ 	this.numberAdditionSupertype = this.registry.getNativeType(JSTypeNative_NUMBER_ADDITION_SUPERTYPE)
+-	this.bottomScope = LinkedFlowScope_as_FlowScope(LinkedFlowScope_createEntryLattice(compiler.self().(CompilerInputProvider), TypedScope_createLatticeBottom(syntacticScope.getRootNode())))
++	this.bottomScope = LinkedFlowScope_as_FlowScope(LinkedFlowScope_createEntryLattice(compiler, TypedScope_createLatticeBottom(syntacticScope.getRootNode())))
+ }
+ 
+ func new_TypeInference(compiler *AbstractCompiler, cfg *ControlFlowGraph[Node], reverseInterpreter ReverseAbstractInterpreter, syntacticScope *TypedScope, scopeCreator *TypedScopeCreator, assertionFunctionLookup *CodingConvention_AssertionFunctionLookup) *TypeInference {
+@@ -102,7 +102,7 @@ func (this *TypeInference) inferParameters(entryFlowScope FlowScope) FlowScope {
+ 		iifeArgumentNode = functionNode.getNext()
+ 	}
+ 	var functionType *FunctionType = JSType_toMaybeFunctionType(functionNode.getJSType())
+-	var parameterTypes IteratorT[*FunctionType_Parameter] = functionType.getParameters().iterator_t()
++	var parameterTypes = listCursor_[*FunctionType_Parameter]{l: functionType.getParameters()}
+ 	var parameter *FunctionType_Parameter
+ 	if parameterTypes.hasNext() {
+ 		parameter = parameterTypes.next_t()
+@@ -195,7 +195,7 @@ func (this *TypeInference) createInitialEstimateLattice_impl() FlowScope {
+ }
+ 
+ func (this *TypeInference) createEntryLattice_impl() FlowScope {
+-	var entryScope FlowScope = this.inferDeclarativelyUnboundVarsWithoutTypes(LinkedFlowScope_as_FlowScope(LinkedFlowScope_createEntryLattice(icast_CompilerInputProvider(this.compiler_.self()), this.containerScope)))
++	var entryScope FlowScope = this.inferDeclarativelyUnboundVarsWithoutTypes(LinkedFlowScope_as_FlowScope(LinkedFlowScope_createEntryLattice(this.compiler_, this.containerScope)))
+ 	return this.inferParameters(entryScope)
+ }
+ 
+@@ -282,7 +282,7 @@ func (this *TypeInference) isBranched_impl() bool {
+ }
+ 
+ func (this *TypeInference) createFlowJoiner_impl() DataFlowAnalysis_FlowJoiner[FlowScope] {
+-	if v := new_LinkedFlowScope_FlowScopeJoinOp(icast_CompilerInputProvider(this.compiler_.self())); v != nil {
++	if v := new_LinkedFlowScope_FlowScopeJoinOp(this.compiler_); v != nil {
+ 		return v
+ 	}
+ 	return nil
+diff --git a/go/closure/g_TypedScopeCreator.go b/go/closure/g_TypedScopeCreator.go
+index 314f42cd1..8509b23aa 100644
+--- a/go/closure/g_TypedScopeCreator.go
++++ b/go/closure/g_TypedScopeCreator.go
+@@ -151,7 +151,9 @@ func (this *TypedScopeCreator) createScopeInternal(root Node, typedParent *Typed
+ 		}
+ 		reservedNames := this.reservedNames_
+ 		reservedNames.Clear()
+-		tsetAddAllOfT_(reservedNames, Collection(List_un_(this.reservedNamesForScope.removeAll(root))))
++		for name := range elemsT_(this.reservedNamesForScope.removeAll(root)) {
++			reservedNames.Add(name)
++		}
+ 		if (module != nil) && module.metadata().isGoogModule() {
+ 			reservedNames.Add("exports")
+ 		} else if root.isFunction() && NodeUtil_isBundledGoogModuleCall(root.getParent()) {
+@@ -2296,7 +2298,7 @@ func (this *TypedScopeCreator_FunctionScopeBuilder) declareParameters(functionNo
+ 	}
+ 	var functionType *FunctionType = JSType_toMaybeFunctionType(functionNode.getJSType())
+ 	if functionType != nil {
+-		var jsdocParameters IteratorT[*FunctionType_Parameter] = functionType.getParameters().iterator_t()
++		var jsdocParameters = listCursor_[*FunctionType_Parameter]{l: functionType.getParameters()}
+ 		var jsDocParameter *FunctionType_Parameter = func() *FunctionType_Parameter {
+ 			if jsdocParameters.hasNext() {
+ 				return jsdocParameters.next_t()
+@@ -2334,19 +2336,28 @@ func (this *TypedScopeCreator_FunctionScopeBuilder) declareParameters(functionNo
+ 
+ func (this *TypedScopeCreator_FunctionScopeBuilder) declareTemplatesInFunctionBody(functionNode Node, functionType *FunctionType) {
+ 	var info *JSDocInfo = NodeUtil_getBestJSDocInfo(functionNode)
+-	var templateNames *TSet[string] = newTSet_(tc_string)
++	var templateNames *TSet[string] // made for the first name (post-flip)
+ 	var isPossiblePrototypeMethod bool = (!functionType.hasInstanceType() && ((info == nil) || !info.hasThisType()))
+ 	if isPossiblePrototypeMethod {
+ 		var ownerNode Node = NodeUtil_getBestLValue(functionNode)
+ 		for templateKey := range this.findOwnerTypeKeys(ownerNode).All() {
++			if templateNames == nil {
++				templateNames = newTSet_(tc_string)
++			}
+ 			templateNames.Add(optstrGet_(templateKey.getReferenceName()))
+ 		}
+ 	}
+ 	if info != nil {
+-		tsetAddListT_(templateNames, info.getTemplateTypeNames())
+-		tsetAddAllOfT_(templateNames, Collection(info.getTypeTransformations().asImm().keySet()))
++		var names, transformations = info.getTemplateTypeNames(), info.getTypeTransformations()
++		if templateNames == nil && !(names.isEmpty() && transformations.IsEmpty()) {
++			templateNames = newTSet_(tc_string)
++		}
++		if templateNames != nil {
++			tsetAddListT_(templateNames, names)
++			tsetAddAllOfT_(templateNames, Collection(transformations.asImm().keySet()))
++		}
+ 	}
+-	if templateNames.IsEmpty() {
++	if templateNames == nil || templateNames.IsEmpty() {
+ 		return
+ 	}
+ 	var input *CompilerInput = this.getCompilerInput()
+diff --git a/go/closure/g_UnionType.go b/go/closure/g_UnionType.go
+index 1f14e938c..cc2321716 100644
+--- a/go/closure/g_UnionType.go
++++ b/go/closure/g_UnionType.go
+@@ -304,12 +304,12 @@ func (this *UnionType) getPossibleToBooleanOutcomes_impl() BooleanLiteralSet {
+ 	return literals
+ }
+ 
+-func (this *UnionType) getTypesUnderEquality_impl(that *JSType) *JSType_TypePair {
++func (this *UnionType) getTypesUnderEquality_impl(that *JSType) JSType_TypePair {
+ 	var thisRestricted *UnionType_Builder = UnionType_builder(this.registry)
+ 	var thatRestricted *UnionType_Builder = UnionType_builder(this.registry)
+ 	for i := int32(0); i < this.alternates.size(); i++ {
+ 		var element *JSType = this.alternates.get(i)
+-		var p *JSType_TypePair = element.getTypesUnderEquality(that)
++		var p JSType_TypePair = element.getTypesUnderEquality(that)
+ 		if p.typeA != nil {
+ 			thisRestricted.addAlternate(p.typeA)
+ 		}
+@@ -320,12 +320,12 @@ func (this *UnionType) getTypesUnderEquality_impl(that *JSType) *JSType_TypePair
+ 	return new_JSType_TypePair(thisRestricted.build(), thatRestricted.build())
+ }
+ 
+-func (this *UnionType) getTypesUnderInequality_impl(that *JSType) *JSType_TypePair {
++func (this *UnionType) getTypesUnderInequality_impl(that *JSType) JSType_TypePair {
+ 	var thisRestricted *UnionType_Builder = UnionType_builder(this.registry)
+ 	var thatRestricted *UnionType_Builder = UnionType_builder(this.registry)
+ 	for i := int32(0); i < this.alternates.size(); i++ {
+ 		var element *JSType = this.alternates.get(i)
+-		var p *JSType_TypePair = element.getTypesUnderInequality(that)
++		var p JSType_TypePair = element.getTypesUnderInequality(that)
+ 		if p.typeA != nil {
+ 			thisRestricted.addAlternate(p.typeA)
+ 		}
+@@ -336,12 +336,12 @@ func (this *UnionType) getTypesUnderInequality_impl(that *JSType) *JSType_TypePa
+ 	return new_JSType_TypePair(thisRestricted.build(), thatRestricted.build())
+ }
+ 
+-func (this *UnionType) getTypesUnderShallowInequality_impl(that *JSType) *JSType_TypePair {
++func (this *UnionType) getTypesUnderShallowInequality_impl(that *JSType) JSType_TypePair {
+ 	var thisRestricted *UnionType_Builder = UnionType_builder(this.registry)
+ 	var thatRestricted *UnionType_Builder = UnionType_builder(this.registry)
+ 	for i := int32(0); i < this.alternates.size(); i++ {
+ 		var element *JSType = this.alternates.get(i)
+-		var p *JSType_TypePair = element.getTypesUnderShallowInequality(that)
++		var p JSType_TypePair = element.getTypesUnderShallowInequality(that)
+ 		if p.typeA != nil {
+ 			thisRestricted.addAlternate(p.typeA)
+ 		}
+@@ -834,7 +834,7 @@ func (this *UnionType) getPossibleToBooleanOutcomes() BooleanLiteralSet {
+ }
+ 
+ // getTypesUnderEquality: an object that is exactly a UnionType calls its getTypesUnderEquality_impl directly (post-flip); others dispatch.
+-func (this *UnionType) getTypesUnderEquality(p0 *JSType) *JSType_TypePair {
++func (this *UnionType) getTypesUnderEquality(p0 *JSType) JSType_TypePair {
+ 	if p, _ := this.self_.(*UnionType); p == this {
+ 		return this.getTypesUnderEquality_impl(p0)
+ 	}
+@@ -842,7 +842,7 @@ func (this *UnionType) getTypesUnderEquality(p0 *JSType) *JSType_TypePair {
+ }
+ 
+ // getTypesUnderInequality: an object that is exactly a UnionType calls its getTypesUnderInequality_impl directly (post-flip); others dispatch.
+-func (this *UnionType) getTypesUnderInequality(p0 *JSType) *JSType_TypePair {
++func (this *UnionType) getTypesUnderInequality(p0 *JSType) JSType_TypePair {
+ 	if p, _ := this.self_.(*UnionType); p == this {
+ 		return this.getTypesUnderInequality_impl(p0)
+ 	}
+@@ -850,7 +850,7 @@ func (this *UnionType) getTypesUnderInequality(p0 *JSType) *JSType_TypePair {
+ }
+ 
+ // getTypesUnderShallowInequality: an object that is exactly a UnionType calls its getTypesUnderShallowInequality_impl directly (post-flip); others dispatch.
+-func (this *UnionType) getTypesUnderShallowInequality(p0 *JSType) *JSType_TypePair {
++func (this *UnionType) getTypesUnderShallowInequality(p0 *JSType) JSType_TypePair {
+ 	if p, _ := this.self_.(*UnionType); p == this {
+ 		return this.getTypesUnderShallowInequality_impl(p0)
+ 	}
+diff --git a/go/closure/rt_cursor.go b/go/closure/rt_cursor.go
+new file mode 100644
+index 000000000..7cbef7fb1
+--- /dev/null
++++ b/go/closure/rt_cursor.go
+@@ -0,0 +1,52 @@
++package closure
++
++import "sync/atomic"
++
++// queued_ is a node that knows which work queue it is in, so that the queue needs no set of its nodes.
++type queued_ interface {
++	comparable
++	queuedIn_() *uint32
++}
++
++func (this *LinkedDirectedGraph_LinkedDiGraphNode[N, E]) queuedIn_() *uint32 { return &this.queued }
++
++// queueIds_ gives each queue its number: a node that a queue left behind is in no other one.
++var queueIds_ atomic.Uint32
++
++// listCursor_ is the iterator of a typed list as a value.
++type listCursor_[T any] struct {
++	l *TList[T]
++	i int
++}
++
++func (c *listCursor_[T]) hasNext() bool { return c.i < len(c.l.items) }
++
++func (c *listCursor_[T]) next_t() T {
++	if c.i >= len(c.l.items) {
++		panic(new_NoSuchElementException_0().self())
++	}
++	c.i++
++	return c.l.items[c.i-1]
++}
++
++// typedCopy_ is the elements of a typed collection of T, without boxing them; false for any other.
++func typedCopy_[T any](from Iterable) ([]T, bool) {
++	if _, erased := any((*T)(nil)).(*any); erased {
++		return nil, false // two collections of Object may box the same element differently
++	}
++	s, ok := from.(stepperT_[T])
++	if !ok {
++		return nil, false
++	}
++	var xs []T
++	if c, ok := from.(interface{ size() int32 }); ok {
++		xs = make([]T, 0, c.size())
++	}
++	for i := 0; ; {
++		x, next, ok := s.step_t(i)
++		if !ok {
++			return xs, true
++		}
++		xs, i = append(xs, x), next
++	}
++}
+diff --git a/go/closure/rt_cursor_test.go b/go/closure/rt_cursor_test.go
+new file mode 100644
+index 000000000..b7735248f
+--- /dev/null
++++ b/go/closure/rt_cursor_test.go
+@@ -0,0 +1,105 @@
++package closure
++
++import (
++	"math/rand"
++	"slices"
++	"testing"
++)
++
++// TestNodePropShortcuts compares the shortcuts of rt_node_props.go with what the lists say.
++func TestNodePropShortcuts(t *testing.T) {
++	random := rand.New(rand.NewSource(1))
++	file := StaticSourceFile(new_SimpleSourceFile("a.js", StaticSourceFile_SourceKind_STRONG))
++	props := []*Node_Prop{Node_Prop_IS_IN_CLOSURE_UNAWARE_SUBTREE, Node_Prop_SYNTHETIC, Node_Prop_CONSTANT_VAR_FLAGS, Node_Prop_SIDE_EFFECT_FLAGS, Node_Prop_FREE_CALL, Node_Prop_GOOG_MODULE}
++	list := func(n Node) (l []int32) {
++		for x := n.propListHead_get_(); x != nil; x = x.next_ {
++			l = append(l, int32(x.propType))
++			if _, ok := x.self_.(*Node_IntPropListItem); ok {
++				l = append(l, x.getIntValue())
++			}
++		}
++		return l
++	}
++	for i := 0; i < 2000; i++ {
++		a, b := IR_name("a"), IR_name("b")
++		if random.Intn(3) > 0 {
++			a.setStaticSourceFile(file)
++			b.setStaticSourceFile(file)
++		}
++		for k := random.Intn(7); k > 0; k-- {
++			p, v := props[random.Intn(len(props))], int32(1+random.Intn(20))
++			a.pushIntProp_(p, v)
++			b.propListHead_set_(new_Node_IntPropListItem(int8(p.ordinal()), v, b.propListHead_get_()).up_Node_PropListItem())
++		}
++		la, lb := list(a), list(b)
++		if !slices.Equal(la, lb) {
++			t.Fatalf("%v, want %v", la, lb)
++		}
++		last, prev, ok := a.propListTail_()
++		var types []int8
++		for x := b.propListHead_get_(); x != nil; x = x.next_ {
++			types = append(types, x.propType)
++		}
++		if n := len(types); ok != (n > 0) || n > 0 && last != types[n-1] || n > 1 && prev != types[n-2] || n < 2 && prev != -1 {
++			t.Fatalf("the tail of %v is %d, %d, %v", types, last, prev, ok)
++		}
++		c := IR_name("c")
++		c.setStaticSourceFileFrom(a)
++		if c.getStaticSourceFile() != a.getStaticSourceFile() || c.getStaticSourceFile() == nil && !c.propListHead_isnull_() {
++			t.Fatalf("the source file of %v was not copied: %v", la, list(c))
++		}
++	}
++}
++
++func TestListCursorAndCopies(t *testing.T) {
++	set := newTSet_(tc_string)
++	for _, s := range []string{"b", "a", "c", "d"} {
++		set.Add(s)
++	}
++	set.Delete("a")
++	want := []string{"b", "c", "d"}
++	l := immutableListCopyOf_(tc_string, Iterable(set.asSetT()))
++	if xs, ok := typedCopy_[string](Iterable(set.asSetT())); !ok || !slices.Equal(xs, want) || !slices.Equal(l.items, want) {
++		t.Fatalf("%v, %v and %v, want %v", xs, ok, l.items, want)
++	}
++	if a, b, c := Iterables_getFirstT_[string](set.asSetT(), "x"), Iterables_getT_[string](set.asSetT(), 1), Iterables_getLastT_[string](l.asIterable()); a != "b" || b != "c" || c != "d" {
++		t.Fatalf("%s, %s, %s", a, b, c)
++	}
++	var got []string
++	for c := (listCursor_[string]{l: l}); c.hasNext(); {
++		got = append(got, c.next_t())
++	}
++	if !slices.Equal(got, want) {
++		t.Fatalf("%v, want %v", got, want)
++	}
++}
++
++// TestPropertyMapNames compares the order and the hash of the properties with those of the set of names.
++func TestPropertyMapNames(t *testing.T) {
++	random := rand.New(rand.NewSource(1))
++	for i := 0; i < 200; i++ {
++		m := new_PropertyMap_0()
++		for k := random.Intn(50); k > 0; k-- {
++			name := "p" + istr_(int64(random.Intn(1000)))
++			m.putPropertyString(name, Property_createFromKey(Property_Key(new_Property_StringKey(name)), &JSType{}, false, 0))
++		}
++		var got, want []string
++		for p := range elemsT_(m.values()) {
++			got = append(got, p.getName())
++		}
++		h := m.namesHash_()
++		for name := range m.propertyNames_().All() {
++			want = append(want, name)
++		}
++		if !slices.Equal(got, want) || h != objhashDyn_(lgBox_(m.propertyNames_().asSetT())) {
++			t.Fatalf("%v, want %v", got, want)
++		}
++	}
++}
++
++func TestFeatureSetSame(t *testing.T) {
++	es6, es5 := FeatureSet_ES2015, FeatureSet_ES5
++	if es6.union(es5) != es6 || es5.without(es6.without(es5)) != es5 || !es6.without(es5).union(es5).equals_FeatureSet(es6) || es6.without(es5).equals_FeatureSet(es6) {
++		t.Error("a set of features that changes nothing is not the same one")
++	}
++}
+diff --git a/go/closure/rt_lgfn.go b/go/closure/rt_lgfn.go
+index 8f9ec44a6..ec49ce67d 100644
+--- a/go/closure/rt_lgfn.go
++++ b/go/closure/rt_lgfn.go
+@@ -17,6 +17,12 @@ import "sort"
+ 
+ // Iterables_getFirstT_ is Iterables.getFirst (Iterables_getFirst).
+ func Iterables_getFirstT_[T any](p0 IterableT[T], p1 T) T {
++	if s, ok := p0.(stepperT_[T]); ok {
++		if v, _, ok := s.step_t(0); ok {
++			return v
++		}
++		return p1
++	}
+ 	if it := p0.iterator_t(); it.hasNext() {
+ 		return it.next_t()
+ 	}
+@@ -31,6 +37,12 @@ func Iterables_getLastT_[T any](p0 IterableT[T]) T {
+ 		}
+ 		return l.get_t(l.size() - 1)
+ 	}
++	if l, ok := p0.(*TList[T]); ok {
++		if len(l.items) == 0 {
++			panic(new_NoSuchElementException_0().self())
++		}
++		return l.items[len(l.items)-1]
++	}
+ 	it := p0.iterator_t()
+ 	if !it.hasNext() {
+ 		panic(new_NoSuchElementException_0().self())
+@@ -71,6 +83,19 @@ func Iterables_getT_[T any](p0 IterableT[T], p1 int32) T {
+ 	if p1 < 0 {
+ 		panic(new_IndexOutOfBoundsException_String("position (" + istr_(int64(p1)) + ") must not be negative").self())
+ 	}
++	if s, ok := p0.(stepperT_[T]); ok {
++		var k int32
++		for i := 0; ; k++ {
++			v, next, ok := s.step_t(i)
++			if !ok {
++				break
++			}
++			if k == p1 {
++				return v
++			}
++			i = next
++		}
++	}
+ 	var n int32
+ 	for it := p0.iterator_t(); it.hasNext(); n++ {
+ 		v := it.next_t()
+diff --git a/go/closure/rt_node_props.go b/go/closure/rt_node_props.go
+index 254aad7c6..f206a7a2e 100644
+--- a/go/closure/rt_node_props.go
++++ b/go/closure/rt_node_props.go
+@@ -543,3 +543,69 @@ func (this Node) propListHead_set_(l *Node_PropListItem) {
+ 		}
+ 	}
+ }
++
++// pushIntProp_ is propListHead_set_(new IntPropListItem(prop, value, propListHead_get_())): it puts an
++// int property before the others, whether or not the list has it.
++func (this Node) pushIntProp_(prop *Node_Prop, value int32) {
++	r, o := this.propListHead_p_(), uint8(prop.ordinal_)
++	if r.rawList() == nil && value != 0 {
++		if kind, _, _ := r.lookup(o); kind == 0 {
++			r.putInt(o, value)
++			return
++		}
++	}
++	this.propListHead_set_(new_Node_IntPropListItem(int8(o), value, this.propListHead_get_()).up_Node_PropListItem())
++}
++
++// propListTail_ gives the last property of the list and the one before it (-1: none).
++func (this Node) propListTail_() (last, prev int8, ok bool) {
++	r := this.propListHead_p_()
++	if l := r.rawList(); l != nil {
++		last, prev = l.propType, -1
++		for l = l.next_; l != nil; l = l.next_ {
++			last, prev = l.propType, last
++		}
++		return last, prev, true
++	}
++	prev = -1
++	if r.aux&1 != 0 { // tail first
++		order := r.ext().order
++		if len(order) == 0 {
++			return 0, -1, false
++		}
++		if len(order) > 1 {
++			prev = int8(order[1])
++		}
++		return int8(order[0]), prev, true
++	}
++	n := r.inlineCount()
++	if n == 0 {
++		return 0, -1, false
++	}
++	if n > 1 {
++		prev = int8(r.inlineAt(n - 2))
++	}
++	return int8(r.inlineAt(n - 1)), prev, true
++}
++
++// sourceFileAtTail_ is the handle of the node's source file, if that is the last property of the list.
++func (this Node) sourceFileAtTail_() (uint32, bool) {
++	r := this.propListHead_p_()
++	if r.src == 0 || r.rawList() != nil {
++		return 0, false
++	}
++	last, _, _ := this.propListTail_()
++	return r.src, last == nodePropSource_
++}
++
++// takeSourceFile_ makes the source file with this handle the only property of a node that has no
++// other property.
++func (this Node) takeSourceFile_(src uint32) bool {
++	r := this.propListHead_p_()
++	if r.aux&1 != 0 || r.bits != 0 || r.inlineCount() > 1 || r.inlineCount() == 1 && r.src == 0 {
++		return false
++	}
++	*r = Node_props_{src: src}
++	r.pushFront(nodePropSource_, false)
++	return true
++}
+diff --git a/go/closure/rt_timm.go b/go/closure/rt_timm.go
+index 9718def69..a6e8efb84 100644
+--- a/go/closure/rt_timm.go
++++ b/go/closure/rt_timm.go
+@@ -101,6 +101,17 @@ func immutableListCopyOf_[T any](c *tconv_[T], from Iterable) *ImmutableList[T]
+ 	if v, ok := from.(*tlistView_[T]); ok && v.c == c {
+ 		return immutableListCopyOfArr_(c, v.items)
+ 	}
++	if xs, ok := typedCopy_[T](from); ok {
++		if len(xs) == 0 {
++			return tlistEmptyImm_(c)
++		}
++		for i, x := range xs {
++			if immNull_(c, x) {
++				throwNPE_("at index " + istr_(int64(i)))
++			}
++		}
++		return &TList[T]{items: xs, c: c, imm: true}
++	}
+ 	src := copySlice_(from)
+ 	if len(src) == 0 {
+ 		return tlistEmptyImm_(c)
+@@ -314,6 +325,9 @@ func immutableSetCopyOf_[K comparable](kc *tconv_[K], from Iterable) *ImmutableS
+ 		}
+ 		return immutableSetOf_(kc, xs...) // (its elements checked for null, as any other's)
+ 	}
++	if xs, ok := typedCopy_[K](from); ok {
++		return immutableSetOf_(kc, xs...)
++	}
+ 	src := copySlice_(from)
+ 	xs := make([]K, len(src))
+ 	for i, x := range src {

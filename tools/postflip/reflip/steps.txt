@@ -1155,3 +1155,5 @@ d15216882 patch 599-d15216882-manual.patch
 9d7237b89 patch 601-9d7237b89-manual.patch
 # 602. postflip (runtime and manual): a scope chains its variables, scopes and variables of 64 bytes, known Booleans as bools
 ef7487f1a patch 602-ef7487f1a-manual.patch
+# 603. postflip (runtime and manual): objects not made: pairs, comment zones, name sets, summaries, property items, queue sets
+f42355fd6 patch 603-f42355fd6-manual.patch
