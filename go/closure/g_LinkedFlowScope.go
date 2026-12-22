@@ -19,7 +19,7 @@ func (this *LinkedFlowScope) init_LinkedFlowScope(inputProvider *AbstractCompile
 }
 
 func new_LinkedFlowScope(inputProvider *AbstractCompiler, scopes *HamtPMap[*TypedScope, *LinkedFlowScope_OverlayScope], syntacticScope *TypedScope, functionScope *TypedScope) *LinkedFlowScope {
-	this := &LinkedFlowScope{}
+	this := flowScopes_.next()
 	this.init_LinkedFlowScope(inputProvider, scopes, syntacticScope, functionScope)
 	return this
 }
@@ -448,7 +448,7 @@ func (this *LinkedFlowScope_OverlayScope) init_LinkedFlowScope_OverlayScope_Type
 }
 
 func new_LinkedFlowScope_OverlayScope_TypedScope(scope *TypedScope) *LinkedFlowScope_OverlayScope {
-	this := &LinkedFlowScope_OverlayScope{}
+	this := flowOverlays_.next()
 	this.init_LinkedFlowScope_OverlayScope_TypedScope(scope)
 	return this
 }
@@ -462,7 +462,7 @@ func (this *LinkedFlowScope_OverlayScope) init_LinkedFlowScope_OverlayScope_Type
 }
 
 func new_LinkedFlowScope_OverlayScope_TypedScope_PMap(scope *TypedScope, slots *HamtPMap[strId_, *LinkedFlowScope_OverlaySlot]) *LinkedFlowScope_OverlayScope {
-	this := &LinkedFlowScope_OverlayScope{}
+	this := flowOverlays_.next()
 	this.init_LinkedFlowScope_OverlayScope_TypedScope_PMap(scope, slots)
 	return this
 }
@@ -494,7 +494,7 @@ func (this *LinkedFlowScope_OverlaySlot) init_LinkedFlowScope_OverlaySlot(name s
 }
 
 func new_LinkedFlowScope_OverlaySlot(name strId_, type_ *JSType) *LinkedFlowScope_OverlaySlot {
-	this := &LinkedFlowScope_OverlaySlot{}
+	this := flowSlots_.next()
 	this.init_LinkedFlowScope_OverlaySlot(name, type_)
 	return this
 }

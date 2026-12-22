@@ -2,6 +2,8 @@
 
 package closure
 
+import "unsafe"
+
 type QualifiedName struct {
 	self_ QualifiedName_I
 }
@@ -86,6 +88,22 @@ func (this *QualifiedName) join_1(separator any) string {
 	}
 	joinRoom_ = sb.b
 	return sameStr_(sb.b)
+}
+
+// joinDeclared_ is join(), or null if no scope or type has ever been asked for a name like it: then none
+// declares it, and the string is not made (post-flip).
+func (this *QualifiedName) joinDeclared_() string {
+	if _, ok := this.self_.(*QualifiedName_NodeQname); ok {
+		return optstrGet_(this.join())
+	}
+	var sb strBuilder_
+	sb.b, joinRoom_ = joinRoom_[:0], nil
+	this.appendTo(&sb, uint16('.'))
+	if sb.slow != nil || sb.shared || len(sb.b) == 0 {
+		return sb.toString()
+	}
+	joinRoom_ = sb.b
+	return strid_str_(strLookup_(unsafe.String(&sb.b[0], len(sb.b))))
 }
 
 func (this *QualifiedName) getprop(propertyName string) *QualifiedName {

@@ -45,6 +45,7 @@ type JSTypeRegistry struct {
 	droppedPropertiesOfUnions       map[string]struct{}
 	eachRefTypeIndexedByProperty    *SimpleSetMultimap[string, *ObjectType]
 	emptyTemplateTypeMap            *TemplateTypeMap
+	unionBuilder_                   *UnionType_Builder    // (post-flip)
 	replacer_                       *TemplateTypeReplacer // of init_TemplateTypeMap, while it is not in use (post-flip)
 	resolver                        *JSTypeResolver
 	nameTableGlobalRoot             Node
@@ -655,7 +656,7 @@ func (this *JSTypeRegistry) resolveViaClosureNamespace(reference string) *JSType
 			if namespace.isLegacy() {
 				return nil
 			} else {
-				return this.resolveViaPropertyGivenSlot(namespace.type_(), namespace.definitionNode(), componentsAfter_(reference, prefix))
+				return this.resolveViaPropertyGivenSlot(namespace.type_(), namespace.definitionNode(), reference[len(prefix):])
 			}
 		}
 		var lastDot int32 = int32(strings.LastIndex(prefix, "."))
@@ -664,14 +665,6 @@ func (this *JSTypeRegistry) resolveViaClosureNamespace(reference string) *JSType
 		}
 		prefix = prefix[:lastDot]
 	}
-}
-
-// componentsAfter_ is the list of the components of name after those of its prefix (post-flip).
-func componentsAfter_(name, prefix string) *TList[string] {
-	if len(name) == len(prefix) {
-		return tlistEmptyImm_(tc_string)
-	}
-	return immutableListOfRest_(tc_string, JSTypeRegistry_DOT_SPLITTER.splitStrs_(name[len(prefix)+1:]), 0)
 }
 
 func (this *JSTypeRegistry) resolveViaProperties(declarationScope StaticTypedScope, qualifiedName string) *JSType {
@@ -683,13 +676,13 @@ func (this *JSTypeRegistry) resolveViaProperties(declarationScope StaticTypedSco
 	if slot == nil {
 		return nil
 	}
-	var componentNames *TList[string] = immutableListOfRest_(tc_string, JSTypeRegistry_DOT_SPLITTER.splitStrs_(qualifiedName), 1)
 	var slotType *JSType = slot.getType()
-	return this.resolveViaPropertyGivenSlot(slotType, 0, componentNames)
+	return this.resolveViaPropertyGivenSlot(slotType, 0, qualifiedName[len(rootName):])
 }
 
-func (this *JSTypeRegistry) resolveViaPropertyGivenSlot(slotType *JSType, definitionNode Node, componentNames *TList[string]) *JSType {
-	if componentNames.isEmpty() {
+// resolveViaPropertyGivenSlot: components is what follows the slot in the name, each part with its dot (post-flip).
+func (this *JSTypeRegistry) resolveViaPropertyGivenSlot(slotType *JSType, definitionNode Node, components string) *JSType {
+	if components == "" {
 		var typedefType *JSType = JSTypeRegistry_resolveTypeFromNodeIfTypedef(definitionNode)
 		if typedefType != nil {
 			return typedefType
@@ -698,13 +691,17 @@ func (this *JSTypeRegistry) resolveViaPropertyGivenSlot(slotType *JSType, defini
 	if ((slotType == nil) || slotType.isAllType()) || slotType.isNoType() {
 		return nil
 	}
-	for i := int32(0); i < componentNames.size(); i++ {
-		var component string = componentNames.get(i)
+	for components != "" {
+		var component string = components[1:]
+		components = ""
+		if dot := strings.IndexByte(component, '.'); dot >= 0 {
+			component, components = component[:dot], component[dot:]
+		}
 		var parentObj *ObjectType = ObjectType_cast(slotType)
 		if ((parentObj == nil) || component == "") || !parentObj.hasOwnProperty(component) {
 			return nil
 		}
-		if i == (componentNames.size() - 1) {
+		if components == "" {
 			var def Node = parentObj.getPropertyDefSite(component)
 			var typedefType *JSType = JSTypeRegistry_resolveTypeFromNodeIfTypedef(def)
 			if typedefType != nil {

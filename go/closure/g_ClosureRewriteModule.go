@@ -19,6 +19,7 @@ type ClosureRewriteModule struct {
 	googRequireDynamicCalls           TList[Node]
 	globalTypedScope                  *TypedScope
 	preserveSugar                     bool
+	jsDocRefs_                        *ClosureRewriteModule_ReplaceJsDocRefs
 }
 
 func (this *ClosureRewriteModule) finit_ClosureRewriteModule() {
@@ -56,7 +57,12 @@ func ClosureRewriteModule_getBinaryModuleNamespace(namespaceId string) string {
 }
 
 func (this *ClosureRewriteModule) rewriteJsdoc(info *JSDocInfo, scope *Scope) {
-	var replacer *ClosureRewriteModule_ReplaceJsDocRefs = new_ClosureRewriteModule_ReplaceJsDocRefs(this, scope)
+	var replacer *ClosureRewriteModule_ReplaceJsDocRefs = this.jsDocRefs_ // one for all (post-flip)
+	if replacer == nil {
+		replacer = new_ClosureRewriteModule_ReplaceJsDocRefs(this, scope)
+		this.jsDocRefs_ = replacer
+	}
+	replacer.scope_ = scope
 	for typeNode := range info.typeNodes_ {
 		NodeUtil_visitPreOrder_Node_Visitor(typeNode, ClosureRewriteModule_ReplaceJsDocRefs_as_NodeUtil_Visitor(replacer))
 	}

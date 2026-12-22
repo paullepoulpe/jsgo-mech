@@ -562,7 +562,7 @@ type MakeDeclaredNamesUnique_ContextualRenameInverter_VariableInfo interface {
 type MakeDeclaredNamesUnique_ContextualRenamer struct {
 	self_        MakeDeclaredNamesUnique_ContextualRenamer_I
 	nameUsage    *SimpleMultiset[string]
-	declarations TMap[string, Optional[string]]
+	declarations TMap[string, string] // null for a name that stays (post-flip)
 	hoistRenamer MakeDeclaredNamesUnique_Renamer
 	scopeRoot    Node
 	global       bool
@@ -597,7 +597,7 @@ func (this *MakeDeclaredNamesUnique_ContextualRenamer) self() any {
 }
 
 func (this *MakeDeclaredNamesUnique_ContextualRenamer) finit_MakeDeclaredNamesUnique_ContextualRenamer() {
-	initTMap_(&this.declarations, tc_string, tc_Optional_string_)
+	initTMap_(&this.declarations, tc_string, tc_string)
 }
 
 func (this *MakeDeclaredNamesUnique_ContextualRenamer) init_MakeDeclaredNamesUnique_ContextualRenamer_0() {
@@ -675,7 +675,7 @@ func (this *MakeDeclaredNamesUnique_ContextualRenamer) addDeclaredName(name stri
 						}
 						this.reserveName(newName)
 					}
-					this.declarations.Put(name, optOf_[string](optstrBox_(newName)))
+					this.declarations.Put(name, newName)
 				}
 			}
 		}
@@ -686,7 +686,7 @@ func (this *MakeDeclaredNamesUnique_ContextualRenamer) getReplacementName(oldNam
 	if !this.declarations.Has(oldName) {
 		return nullstr_
 	}
-	return optstr_(this.declarations.Get(oldName))
+	return this.declarations.Get(oldName)
 }
 
 func MakeDeclaredNamesUnique_ContextualRenamer_getUniqueName(name string, id int32) string {

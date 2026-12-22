@@ -39,7 +39,7 @@ func (this *HamtPMap[K, V]) children() []*HamtPMap[K, V] {
 }
 
 func new_HamtPMap[K comparable, V comparable](key K, hash int32, value V, mask int32, children []*HamtPMap[K, V]) *HamtPMap[K, V] {
-	this := &HamtPMap[K, V]{}
+	this := newHamtNode_[K, V]()
 	this.zero_HamtPMap()
 	this.init_HamtPMap(key, hash, value, mask, children)
 	return this

@@ -2829,7 +2829,7 @@ func Parser_Config_Mode_clinit() {
 type Parser_CommentRecorder struct {
 	outer_                 *Parser
 	comments               *ImmutableList_Builder[*Comment]
-	lastCommentEndPosition *SourcePosition_util
+	lastCommentEndPosition int32 // the offset + 1; 0 for none (post-flip)
 }
 
 func (this *Parser_CommentRecorder) finit_Parser_CommentRecorder() {
@@ -2853,13 +2853,13 @@ func place_new_Parser_CommentRecorder(this *Parser_CommentRecorder, outer_ *Pars
 }
 
 func (this *Parser_CommentRecorder) recordComment(type_ Comment_Type, range_ SourceRange, value string) {
-	if (this.lastCommentEndPosition == nil) || (range_.endOffset > this.lastCommentEndPosition.offset) {
+	if (this.lastCommentEndPosition == 0) || (range_.endOffset > this.lastCommentEndPosition-1) {
 		value = strings.Trim(value, javaSpace_)
 		if strings.HasPrefix(value, Parser_SOURCE_MAPPING_URL_PREFIX) {
 			this.outer_.sourceMapURL = optstrOf_(value[len(Parser_SOURCE_MAPPING_URL_PREFIX):])
 		}
 		this.comments.add(new_Comment(value, range_, type_))
-		this.lastCommentEndPosition = range_.end().ref_()
+		this.lastCommentEndPosition = range_.endOffset + 1
 	}
 }
 

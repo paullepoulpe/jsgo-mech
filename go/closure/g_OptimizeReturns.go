@@ -44,7 +44,7 @@ func (this *OptimizeReturns) process_3(externs Node, root Node, definitions *Opt
 		}
 	}
 	for _, refs := range toOptimize {
-		for fn := range elemsT_(OptimizeCalls_ReferenceMap_getFunctionNodes(refs).values()) {
+		for fn := range OptimizeCalls_ReferenceMap_getFunctionNodes(refs).values_ {
 			this.rewriteReturns(fn)
 		}
 	}

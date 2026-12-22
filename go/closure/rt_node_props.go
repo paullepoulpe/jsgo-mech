@@ -87,6 +87,30 @@ type nodePropExt_ struct {
 	raw   *Node_PropListItem
 }
 
+// room_ cuts short slices from blocks, for lists that live as long as the tree (post-flip).
+type room_[T any] struct{ block []T }
+
+func (r *room_[T]) cut(n int) []T {
+	if len(r.block) < n {
+		r.block = make([]T, 512)
+	}
+	s := r.block[:0:n]
+	r.block = r.block[n:]
+	return s
+}
+
+var (
+	nodePropOrderRoom_ room_[uint8]
+	nodePropValRoom_   room_[nodePropVal_]
+)
+
+func (e *nodePropExt_) add(v nodePropVal_) {
+	if e.vals == nil {
+		e.vals = nodePropValRoom_.cut(1)
+	}
+	e.vals = append(e.vals, v)
+}
+
 var (
 	nodePropExts_  idTable_[nodePropExt_]
 	nodePropExts0_ = nodePropExts_.reserve0()
@@ -158,6 +182,9 @@ func (r *Node_props_) toExt() *nodePropExt_ {
 		}
 	}
 	e := nodePropExts_.ptr(idx)
+	if e.order == nil {
+		e.order = nodePropOrderRoom_.cut(8)
+	}
 	for i := int(r.inlineCount()) - 1; i >= 0; i-- {
 		e.order = append(e.order, r.inlineAt(uint32(i)))
 	}
@@ -391,7 +418,7 @@ func (r *Node_props_) putInt(o uint8, value int32) {
 		return
 	}
 	e := r.pushFront(o, true)
-	e.vals = append(e.vals, nodePropVal_{i: value, prop: o})
+	e.add(nodePropVal_{i: value, prop: o})
 }
 
 func (this Node) putProp(prop *Node_Prop, value any) {
@@ -420,7 +447,7 @@ func (r *Node_props_) putObj(o uint8, value any) {
 		return
 	}
 	e := r.pushFront(o, true)
-	e.vals = append(e.vals, nodePropVal_{obj: value, prop: o})
+	e.add(nodePropVal_{obj: value, prop: o})
 }
 
 func (this Node) removeProp(prop *Node_Prop) {

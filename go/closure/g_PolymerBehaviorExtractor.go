@@ -135,7 +135,7 @@ func (this *PolymerBehaviorExtractor) resolveBehaviorNameInternal(name string, m
 	var isGlobalDeclaration bool = (moduleLevelName == nil)
 	var declarationRef *GlobalNamespace_Ref = globalName.getDeclaration_rRef()
 	if declarationRef == nil {
-		for ref := range elemsT_(globalName.getRefs()) {
+		for ref := range globalName.refs_ {
 			if ref.isSet() {
 				isGlobalDeclaration = false
 				declarationRef = ref

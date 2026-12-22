@@ -1787,7 +1787,7 @@ func (this *TypeCheck) checkJsdocInfoContainsObjectWithBadKey(n Node) {
 		this.checkTypeContainsObjectWithBadKey(n, info.getType())
 		this.checkTypeContainsObjectWithBadKey(n, info.getReturnType())
 		this.checkTypeContainsObjectWithBadKey(n, info.getTypedefType())
-		for param := range info.getParameterNames().All() {
+		for param := range elemsT_(info.parameterNames_()) {
 			this.checkTypeContainsObjectWithBadKey(n, info.getParameterType(optstrOf_(param)))
 		}
 	}

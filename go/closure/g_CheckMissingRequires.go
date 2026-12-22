@@ -108,7 +108,7 @@ func (this *CheckMissingRequires) visitJsDocInfo(t *NodeTraversal, currentModule
 	if info.hasType() {
 		this.visitJsDocExpr(t, currentModule, info.getType(), CheckMissingRequires_Strength_WEAK_TYPE)
 	}
-	for param := range info.getParameterNames().All() {
+	for param := range elemsT_(info.parameterNames_()) {
 		if info.hasParameterType(optstrOf_(param)) {
 			this.visitJsDocExpr(t, currentModule, info.getParameterType(optstrOf_(param)), CheckMissingRequires_Strength_WEAK_TYPE)
 		}

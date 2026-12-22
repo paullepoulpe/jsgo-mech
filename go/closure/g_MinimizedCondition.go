@@ -2,6 +2,8 @@
 
 package closure
 
+var measuredNodes_ slab_[MinimizedCondition_MeasuredNode] // (post-flip)
+
 type MinimizedCondition struct {
 	positive *MinimizedCondition_MeasuredNode
 	negative *MinimizedCondition_MeasuredNode
@@ -42,10 +44,7 @@ func MinimizedCondition_unoptimized(n Node) MinimizedCondition {
 	if n.getParent() == 0 {
 		panic(new_NullPointerException_0())
 	}
-	two := &struct {
-		pos, neg MinimizedCondition_MeasuredNode
-	}{} // (post-flip)
-	pos, neg := &two.pos, &two.neg
+	pos, neg := measuredNodes_.next(), measuredNodes_.next() // (post-flip)
 	pos.init_MinimizedCondition_MeasuredNode(n, nil, 0, false)
 	neg.init_MinimizedCondition_MeasuredNode(0, nil, int32(2147483647), true)
 	return new_MinimizedCondition(pos, neg)
@@ -187,7 +186,7 @@ func (this *MinimizedCondition_MeasuredNode) init_MinimizedCondition_MeasuredNod
 }
 
 func new_MinimizedCondition_MeasuredNode(n Node, children []*MinimizedCondition_MeasuredNode, len_ int32, ch bool) *MinimizedCondition_MeasuredNode {
-	this := &MinimizedCondition_MeasuredNode{}
+	this := measuredNodes_.next()
 	this.init_MinimizedCondition_MeasuredNode(n, children, len_, ch)
 	return this
 }

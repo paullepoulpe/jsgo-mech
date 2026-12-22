@@ -1458,12 +1458,12 @@ func (this *TypeInference) inferTemplatedTypesForCall(n Node, fnType *FunctionTy
 	for key := range keys.All() {
 		inferred.Put(key, bindings.GetOr(key, this.unknownType.up_JSType()))
 	}
-	Map_replaceAllT_[*TemplateType, *JSType](inferred.asMapT(), BiFunction[*TemplateType, *JSType, *JSType](func(k *TemplateType, v *JSType) *JSType {
+	inferred.replaceAll_(func(k *TemplateType, v *JSType) *JSType {
 		if v.isSubtypeOf(k.getBound()) {
 			return v
 		}
 		return k.getBound()
-	}))
+	})
 	var typeTransformations *TMap[*TemplateType, *JSType] = this.evaluateTypeTransformations(keys, inferred, scope)
 	if typeTransformations != nil {
 		inferred.asMapT().putAll(typeTransformations.asMapT())

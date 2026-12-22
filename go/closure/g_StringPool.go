@@ -25,10 +25,11 @@ func StringPool_fromProto(proto *StringPoolProto) *StringPool {
 	var decoder Wtf8_Decoder = Wtf8_decoder(proto.getMaxLength())
 	var pool *TList[string] = newTList_(tc_string)
 	pool.add("")
+	var room strBlocks_ // (post-flip)
 	var stringsList ListT[*ByteString] = listAs_(tc_p_ByteString, proto.getStringsList())
 	for i := int32(0); i < stringsList.size(); i++ {
 		var s *ByteString = stringsList.get_t(i)
-		pool.add(decoder.decode(s))
+		pool.add(decoder.decode(s, &room))
 	}
 	return new_StringPool(proto.getMaxLength(), pool)
 }

@@ -12,7 +12,12 @@ type StaticTypedScope interface {
 }
 
 func StaticTypedScope_lookupQualifiedName_default(this StaticTypedScope, qname *QualifiedName) *JSType {
-	var slot StaticTypedSlot = this.getSlot_String_rStaticTypedSlot(optstrGet_(qname.join()))
+	var slot StaticTypedSlot
+	if scope, ok := this.(*TypedScope); !ok {
+		slot = this.getSlot_String_rStaticTypedSlot(optstrGet_(qname.join()))
+	} else if name := qname.joinDeclared_(); name != nullstr_ { // (post-flip)
+		slot = scope.getSlot_String_rStaticTypedSlot(name)
+	}
 	if (slot != nil) && !slot.isTypeInferred() {
 		return slot.getType()
 	} else if !qname.isSimple() {

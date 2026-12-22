@@ -330,7 +330,7 @@ func (this *FunctionTypeBuilder) inferThisType(info *JSDocInfo) *FunctionTypeBui
 
 func (this *FunctionTypeBuilder) inferParameterTypes(info *JSDocInfo) *FunctionTypeBuilder {
 	var lp Node = IR_paramList([]Node{})
-	for name := range info.getParameterNames().All() {
+	for name := range elemsT_(info.parameterNames_()) {
 		lp.addChildToBack(IR_name(name))
 	}
 	return this.inferParameterTypes_2(lp, info)

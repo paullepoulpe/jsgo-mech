@@ -1491,6 +1491,8 @@ func pbSkip_(data []byte, pos int, wt int, num int32) int {
 type pbParser_ struct {
 	limit int32 // recursion limit
 	alias bool  // bytes fields may share the input buffer
+
+	byteStrings_ slab_[ByteString] // (post-flip)
 }
 
 func (p *pbParser_) merge_(d *pbData_, data []byte, depth int32) {
@@ -1609,7 +1611,9 @@ func (p *pbParser_) readField_(d *pbData_, f *pbField_, data []byte, pos int, de
 		if n == 0 {
 			d.stBytes_(f, ByteString_EMPTY)
 		} else if p.alias {
-			d.stBytes_(f, &ByteString{b_: b})
+			x := p.byteStrings_.next()
+			x.b_ = b
+			d.stBytes_(f, x)
 		} else {
 			d.stBytes_(f, &ByteString{b_: append([]byte(nil), b...)})
 		}

@@ -204,7 +204,8 @@ func OptimizeCalls_ReferenceMap_getFunctionNodes(definitionSites ListT[Node]) *S
 	for def := range elemsT_(definitionSites) {
 		result.putAll(def, OptimizeCalls_ReferenceMap_definitionFunctionNodesFor(def).asIterable())
 	}
-	return result.immutableCopy()
+	result.frozen = true // nobody else has it: not copied (post-flip)
+	return result
 }
 
 func OptimizeCalls_ReferenceMap_definitionFunctionNodesFor(definitionSite Node) *TList[Node] {
@@ -214,6 +215,11 @@ func OptimizeCalls_ReferenceMap_definitionFunctionNodesFor(definitionSite Node) 
 	var parent Node = definitionSite.getParent()
 	if parent == 0 {
 		return tlistEmptyImm_(tc_Node)
+	}
+	switch parent.ns_().token {
+	case tokOrd1_CLASS, tokOrd1_FUNCTION, tokOrd1_CLASS_MEMBERS, tokOrd1_OBJECTLIT, tokOrd1_ASSIGN, tokOrd1_CONST, tokOrd1_LET, tokOrd1_VAR:
+	default:
+		return tlistEmptyImm_(tc_Node) // (post-flip)
 	}
 	var fns *ImmutableList_Builder[Node] = immutableListBuilder_(tc_Node)
 	switch parent.ns_().token {

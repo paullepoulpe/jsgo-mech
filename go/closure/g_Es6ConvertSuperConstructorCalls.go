@@ -226,7 +226,7 @@ func (this *Es6ConvertSuperConstructorCalls) isKnownToReturnOnlyUndefined(functi
 	}
 	var declarationRef *GlobalNamespace_Ref = globalName.getDeclaration_rRef()
 	if declarationRef == nil {
-		for ref := range elemsT_(globalName.getRefs()) {
+		for ref := range globalName.refs_ {
 			if ref.isSet() {
 				declarationRef = ref
 			}

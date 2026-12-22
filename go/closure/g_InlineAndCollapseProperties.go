@@ -186,9 +186,7 @@ func InlineAndCollapseProperties_isUnsafelyReassigned(name *GlobalNamespace_Name
 		return false
 	}
 	var foundOriginalDefinition bool = false
-	it_1 := jeachOf_(name.getRefs())
-	for it_1.next() {
-		var ref *GlobalNamespace_Ref = it_1.v
+	for ref := range name.refs_ {
 		if !ref.isSet() {
 			continue
 		}
@@ -430,7 +428,7 @@ func (this *InlineAndCollapseProperties_AggressiveInlineAliases) rewriteAllSubcl
 	}
 	var subclassNameObj *GlobalNamespace_Name = namespace.getOwnSlot_String_rName(subclassName)
 	if (subclassNameObj != nil) && (subclassNameObj.subclassingGetCount() > 0) {
-		for ref := range elemsT_(subclassNameObj.getRefs()) {
+		for ref := range subclassNameObj.refs_ {
 			if ref.isSubclassingGet() {
 				this.rewriteAllSubclassInheritedAccesses(superclassNameObj, ref, prop, namespace)
 			}
@@ -1005,7 +1003,7 @@ func (this *InlineAndCollapseProperties_CollapseProperties) checkNamespaces() *T
 			continue
 		}
 		var initialized bool = (name.getDeclaration_rRef() != nil)
-		for ref := range elemsT_(name.getRefs()) {
+		for ref := range name.refs_ {
 			if ref.isDeleteProp() {
 				if initialized {
 					this.warnAboutNamespaceRedefinition(name, ref)
@@ -1122,7 +1120,7 @@ func (this *InlineAndCollapseProperties_CollapseProperties) flattenReferencesTo(
 		}
 		return 0
 	}(), alias)
-	for r := range elemsT_(n.getRefs()) {
+	for r := range n.refs_ {
 		if r == n.getDeclaration_rRef() {
 			continue
 		}
@@ -1150,7 +1148,7 @@ func (this *InlineAndCollapseProperties_CollapseProperties) flattenPrefixes(alia
 	if ((decl != nil) && (decl.getNode() != 0)) && decl.getNode().isGetProp() {
 		this.flattenNameRefAtDepth(alias, decl.getNode(), depth, originalName, n, &made, isConstantName)
 	}
-	for r := range elemsT_(n.getRefs()) {
+	for r := range n.refs_ {
 		if r == decl {
 			continue
 		}

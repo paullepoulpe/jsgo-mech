@@ -34,8 +34,11 @@ type RemoveUnusedCode struct {
 		s []*RemoveUnusedCode_Continuation
 		a [2]*RemoveUnusedCode_Continuation
 	}]
-	slab_Continuation_ slab_[RemoveUnusedCode_Continuation]
-	slab_RealVarInfo_  slab_[RemoveUnusedCode_RealVarInfo]
+	slab_Continuation_             slab_[RemoveUnusedCode_Continuation]
+	slab_RealVarInfo_              slab_[RemoveUnusedCode_RealVarInfo]
+	slab_Assign_                   slab_[RemoveUnusedCode_Assign]
+	slab_IndirectAssign_           slab_[RemoveUnusedCode_IndirectAssign]
+	slab_NameDeclarationStatement_ slab_[RemoveUnusedCode_NameDeclarationStatement]
 }
 
 func (this *RemoveUnusedCode) finit_RemoveUnusedCode() {
@@ -1862,7 +1865,6 @@ func (this *RemoveUnusedCode_RemovableBuilder) buildWeakUsageCall(weakUsageCall 
 
 type RemoveUnusedCode_UnusedReadReference struct {
 	RemoveUnusedCode_Removable
-	outer_        *RemoveUnusedCode
 	referenceNode Node
 }
 
@@ -1874,7 +1876,6 @@ func (this *RemoveUnusedCode_UnusedReadReference) up_RemoveUnusedCode_Removable(
 }
 
 func (this *RemoveUnusedCode_UnusedReadReference) init_RemoveUnusedCode_UnusedReadReference(builder *RemoveUnusedCode_RemovableBuilder, referenceNode Node) {
-	this.RemoveUnusedCode_Removable.outer_ = this.outer_
 	this.RemoveUnusedCode_Removable.init_RemoveUnusedCode_Removable(0, builder)
 	if !RemoveUnusedCode_isThisDotProperty(referenceNode) && !RemoveUnusedCode_isDotPrototypeDotProperty(referenceNode) {
 		panic(new_IllegalStateException_String(tostr_(referenceNode)))
@@ -1914,7 +1915,6 @@ func (this *RemoveUnusedCode_UnusedReadReference) toString() string {
 
 type RemoveUnusedCode_InstanceofName struct {
 	RemoveUnusedCode_Removable
-	outer_         *RemoveUnusedCode
 	instanceofNode Node
 }
 
@@ -1926,7 +1926,6 @@ func (this *RemoveUnusedCode_InstanceofName) up_RemoveUnusedCode_Removable() *Re
 }
 
 func (this *RemoveUnusedCode_InstanceofName) init_RemoveUnusedCode_InstanceofName(builder *RemoveUnusedCode_RemovableBuilder, instanceofNode Node) {
-	this.RemoveUnusedCode_Removable.outer_ = this.outer_
 	this.RemoveUnusedCode_Removable.init_RemoveUnusedCode_Removable(0, builder)
 	if !instanceofNode.isInstanceOf() {
 		panic(new_IllegalArgumentException_String(tostr_(instanceofNode)))
@@ -1964,7 +1963,6 @@ func (this *RemoveUnusedCode_InstanceofName) toString() string {
 
 type RemoveUnusedCode_WeakUsageCall struct {
 	RemoveUnusedCode_Removable
-	outer_       *RemoveUnusedCode
 	weakCallNode Node
 }
 
@@ -1976,7 +1974,6 @@ func (this *RemoveUnusedCode_WeakUsageCall) up_RemoveUnusedCode_Removable() *Rem
 }
 
 func (this *RemoveUnusedCode_WeakUsageCall) init_RemoveUnusedCode_WeakUsageCall(builder *RemoveUnusedCode_RemovableBuilder, weakCallNode Node) {
-	this.RemoveUnusedCode_Removable.outer_ = this.outer_
 	this.RemoveUnusedCode_Removable.init_RemoveUnusedCode_Removable(0, builder)
 	if !weakCallNode.isCall() {
 		panic(new_IllegalArgumentException_String(tostr_(weakCallNode)))
@@ -2005,7 +2002,6 @@ func (this *RemoveUnusedCode_WeakUsageCall) toString() string {
 
 type RemoveUnusedCode_IncOrDecOp struct {
 	RemoveUnusedCode_Removable
-	outer_       *RemoveUnusedCode
 	incOrDecNode Node
 	toPreserve   Node
 }
@@ -2018,7 +2014,6 @@ func (this *RemoveUnusedCode_IncOrDecOp) up_RemoveUnusedCode_Removable() *Remove
 }
 
 func (this *RemoveUnusedCode_IncOrDecOp) init_RemoveUnusedCode_IncOrDecOp(builder *RemoveUnusedCode_RemovableBuilder, incOrDecNode Node, toPreserve Node) {
-	this.RemoveUnusedCode_Removable.outer_ = this.outer_
 	this.RemoveUnusedCode_Removable.init_RemoveUnusedCode_Removable(incOrDecNode.getOnlyChild(), builder)
 	if !incOrDecNode.isInc() && !incOrDecNode.isDec() {
 		panic(new_IllegalArgumentException_String(tostr_(incOrDecNode)))
@@ -2060,8 +2055,7 @@ func (this *RemoveUnusedCode_IncOrDecOp) toString() string {
 
 type RemoveUnusedCode_IndirectAssign struct {
 	RemoveUnusedCode_Removable
-	outer_ *RemoveUnusedCode
-	root   Node
+	root Node
 }
 
 func (this *RemoveUnusedCode_IndirectAssign) up_RemoveUnusedCode_Removable() *RemoveUnusedCode_Removable {
@@ -2072,7 +2066,6 @@ func (this *RemoveUnusedCode_IndirectAssign) up_RemoveUnusedCode_Removable() *Re
 }
 
 func (this *RemoveUnusedCode_IndirectAssign) init_RemoveUnusedCode_IndirectAssign(builder *RemoveUnusedCode_RemovableBuilder, root Node, targetNode Node) {
-	this.RemoveUnusedCode_Removable.outer_ = this.outer_
 	this.RemoveUnusedCode_Removable.init_RemoveUnusedCode_Removable(targetNode, builder)
 	var rootParent Node = root.getParent()
 	if !rootParent.isDestructuringPattern() && !rootParent.isParamList() {
@@ -2085,7 +2078,7 @@ func (this *RemoveUnusedCode_IndirectAssign) init_RemoveUnusedCode_IndirectAssig
 }
 
 func new_RemoveUnusedCode_IndirectAssign(outer_ *RemoveUnusedCode, builder *RemoveUnusedCode_RemovableBuilder, root Node, targetNode Node) *RemoveUnusedCode_IndirectAssign {
-	this := &RemoveUnusedCode_IndirectAssign{}
+	this := outer_.slab_IndirectAssign_.next()
 	this.self_ = this
 	this.outer_ = outer_
 	this.init_RemoveUnusedCode_IndirectAssign(builder, root, targetNode)
@@ -2166,7 +2159,6 @@ func (this *RemoveUnusedCode_IndirectAssign) removeRoot() {
 
 type RemoveUnusedCode_Polyfill struct {
 	RemoveUnusedCode_Removable
-	outer_       *RemoveUnusedCode
 	polyfillNode Node
 	isPatch      bool
 }
@@ -2179,7 +2171,6 @@ func (this *RemoveUnusedCode_Polyfill) up_RemoveUnusedCode_Removable() *RemoveUn
 }
 
 func (this *RemoveUnusedCode_Polyfill) init_RemoveUnusedCode_Polyfill(builder *RemoveUnusedCode_RemovableBuilder, polyfillNode Node) {
-	this.RemoveUnusedCode_Removable.outer_ = this.outer_
 	this.RemoveUnusedCode_Removable.init_RemoveUnusedCode_Removable(0, builder)
 	this.polyfillNode = polyfillNode
 	this.isPatch = JString_contains_s(polyfillNode.getFirstFirstChild().getString(), "patch")
@@ -2208,7 +2199,6 @@ func (this *RemoveUnusedCode_Polyfill) toString() string {
 
 type RemoveUnusedCode_ClassDeclaration struct {
 	RemoveUnusedCode_Removable
-	outer_               *RemoveUnusedCode
 	classDeclarationNode Node
 }
 
@@ -2220,7 +2210,6 @@ func (this *RemoveUnusedCode_ClassDeclaration) up_RemoveUnusedCode_Removable() *
 }
 
 func (this *RemoveUnusedCode_ClassDeclaration) init_RemoveUnusedCode_ClassDeclaration(builder *RemoveUnusedCode_RemovableBuilder, classDeclarationNode Node) {
-	this.RemoveUnusedCode_Removable.outer_ = this.outer_
 	this.RemoveUnusedCode_Removable.init_RemoveUnusedCode_Removable(classDeclarationNode.getFirstChild(), builder)
 	this.classDeclarationNode = classDeclarationNode
 }
@@ -2255,7 +2244,6 @@ func (this *RemoveUnusedCode_ClassDeclaration) toString() string {
 
 type RemoveUnusedCode_NamedClassExpression struct {
 	RemoveUnusedCode_Removable
-	outer_    *RemoveUnusedCode
 	classNode Node
 }
 
@@ -2267,7 +2255,6 @@ func (this *RemoveUnusedCode_NamedClassExpression) up_RemoveUnusedCode_Removable
 }
 
 func (this *RemoveUnusedCode_NamedClassExpression) init_RemoveUnusedCode_NamedClassExpression(builder *RemoveUnusedCode_RemovableBuilder, classNode Node) {
-	this.RemoveUnusedCode_Removable.outer_ = this.outer_
 	this.RemoveUnusedCode_Removable.init_RemoveUnusedCode_Removable(classNode.getFirstChild(), builder)
 	this.classNode = classNode
 }
@@ -2296,7 +2283,6 @@ func (this *RemoveUnusedCode_NamedClassExpression) toString() string {
 
 type RemoveUnusedCode_ClassOrPrototypeNamedProperty struct {
 	RemoveUnusedCode_Removable
-	outer_       *RemoveUnusedCode
 	propertyNode Node
 }
 
@@ -2308,7 +2294,6 @@ func (this *RemoveUnusedCode_ClassOrPrototypeNamedProperty) up_RemoveUnusedCode_
 }
 
 func (this *RemoveUnusedCode_ClassOrPrototypeNamedProperty) init_RemoveUnusedCode_ClassOrPrototypeNamedProperty(builder *RemoveUnusedCode_RemovableBuilder, propertyNode Node) {
-	this.RemoveUnusedCode_Removable.outer_ = this.outer_
 	this.RemoveUnusedCode_Removable.init_RemoveUnusedCode_Removable(0, builder)
 	this.propertyNode = propertyNode
 }
@@ -2339,7 +2324,6 @@ func (this *RemoveUnusedCode_ClassOrPrototypeNamedProperty) toString() string {
 
 type RemoveUnusedCode_ObjectDefinePropertiesDefinition struct {
 	RemoveUnusedCode_Removable
-	outer_       *RemoveUnusedCode
 	propertyNode Node
 }
 
@@ -2351,7 +2335,6 @@ func (this *RemoveUnusedCode_ObjectDefinePropertiesDefinition) up_RemoveUnusedCo
 }
 
 func (this *RemoveUnusedCode_ObjectDefinePropertiesDefinition) init_RemoveUnusedCode_ObjectDefinePropertiesDefinition(builder *RemoveUnusedCode_RemovableBuilder, propertyNode Node) {
-	this.RemoveUnusedCode_Removable.outer_ = this.outer_
 	this.RemoveUnusedCode_Removable.init_RemoveUnusedCode_Removable(0, builder)
 	this.propertyNode = propertyNode
 }
@@ -2374,7 +2357,6 @@ func (this *RemoveUnusedCode_ObjectDefinePropertiesDefinition) removeInternal_im
 
 type RemoveUnusedCode_FunctionDeclaration struct {
 	RemoveUnusedCode_Removable
-	outer_                  *RemoveUnusedCode
 	functionDeclarationNode Node
 }
 
@@ -2386,7 +2368,6 @@ func (this *RemoveUnusedCode_FunctionDeclaration) up_RemoveUnusedCode_Removable(
 }
 
 func (this *RemoveUnusedCode_FunctionDeclaration) init_RemoveUnusedCode_FunctionDeclaration(builder *RemoveUnusedCode_RemovableBuilder, functionDeclarationNode Node) {
-	this.RemoveUnusedCode_Removable.outer_ = this.outer_
 	this.RemoveUnusedCode_Removable.init_RemoveUnusedCode_Removable(functionDeclarationNode.getFirstChild(), builder)
 	this.functionDeclarationNode = functionDeclarationNode
 }
@@ -2421,7 +2402,6 @@ func (this *RemoveUnusedCode_FunctionDeclaration) toString() string {
 
 type RemoveUnusedCode_NameDeclarationStatement struct {
 	RemoveUnusedCode_Removable
-	outer_               *RemoveUnusedCode
 	declarationStatement Node
 }
 
@@ -2433,7 +2413,6 @@ func (this *RemoveUnusedCode_NameDeclarationStatement) up_RemoveUnusedCode_Remov
 }
 
 func (this *RemoveUnusedCode_NameDeclarationStatement) init_RemoveUnusedCode_NameDeclarationStatement(builder *RemoveUnusedCode_RemovableBuilder, declarationStatement Node) {
-	this.RemoveUnusedCode_Removable.outer_ = this.outer_
 	this.RemoveUnusedCode_Removable.init_RemoveUnusedCode_Removable(declarationStatement.getOnlyChild(), builder)
 	if !NodeUtil_isNameDeclaration(declarationStatement) {
 		panic(new_IllegalArgumentException_String(tostr_(declarationStatement)))
@@ -2442,7 +2421,7 @@ func (this *RemoveUnusedCode_NameDeclarationStatement) init_RemoveUnusedCode_Nam
 }
 
 func new_RemoveUnusedCode_NameDeclarationStatement(outer_ *RemoveUnusedCode, builder *RemoveUnusedCode_RemovableBuilder, declarationStatement Node) *RemoveUnusedCode_NameDeclarationStatement {
-	this := &RemoveUnusedCode_NameDeclarationStatement{}
+	this := outer_.slab_NameDeclarationStatement_.next()
 	this.self_ = this
 	this.outer_ = outer_
 	this.init_RemoveUnusedCode_NameDeclarationStatement(builder, declarationStatement)
@@ -2559,7 +2538,6 @@ func RemoveUnusedCode_Kind_clinit() {
 
 type RemoveUnusedCode_Assign struct {
 	RemoveUnusedCode_Removable
-	outer_     *RemoveUnusedCode
 	kind_      RemoveUnusedCode_Kind
 	varInfo    RemoveUnusedCode_VarInfo
 	assignNode Node
@@ -2573,7 +2551,6 @@ func (this *RemoveUnusedCode_Assign) up_RemoveUnusedCode_Removable() *RemoveUnus
 }
 
 func (this *RemoveUnusedCode_Assign) init_RemoveUnusedCode_Assign(builder *RemoveUnusedCode_RemovableBuilder, assignNode Node, kind RemoveUnusedCode_Kind, propertyNode Node, varInfo RemoveUnusedCode_VarInfo) {
-	this.RemoveUnusedCode_Removable.outer_ = this.outer_
 	this.RemoveUnusedCode_Removable.init_RemoveUnusedCode_Removable(assignNode.getFirstChild(), builder)
 	if !NodeUtil_isAssignmentOp(assignNode) {
 		panic(new_IllegalArgumentException_String(tostr_(assignNode)))
@@ -2601,7 +2578,7 @@ func (this *RemoveUnusedCode_Assign) init_RemoveUnusedCode_Assign(builder *Remov
 }
 
 func new_RemoveUnusedCode_Assign(outer_ *RemoveUnusedCode, builder *RemoveUnusedCode_RemovableBuilder, assignNode Node, kind RemoveUnusedCode_Kind, propertyNode Node, varInfo RemoveUnusedCode_VarInfo) *RemoveUnusedCode_Assign {
-	this := &RemoveUnusedCode_Assign{}
+	this := outer_.slab_Assign_.next()
 	this.self_ = this
 	this.outer_ = outer_
 	this.init_RemoveUnusedCode_Assign(builder, assignNode, kind, propertyNode, varInfo)
@@ -2677,7 +2654,6 @@ func (this *RemoveUnusedCode_Assign) toString() string {
 
 type RemoveUnusedCode_AnonymousPrototypeNamedPropertyAssign struct {
 	RemoveUnusedCode_Removable
-	outer_     *RemoveUnusedCode
 	assignNode Node
 }
 
@@ -2689,7 +2665,6 @@ func (this *RemoveUnusedCode_AnonymousPrototypeNamedPropertyAssign) up_RemoveUnu
 }
 
 func (this *RemoveUnusedCode_AnonymousPrototypeNamedPropertyAssign) init_RemoveUnusedCode_AnonymousPrototypeNamedPropertyAssign(builder *RemoveUnusedCode_RemovableBuilder, assignNode Node) {
-	this.RemoveUnusedCode_Removable.outer_ = this.outer_
 	this.RemoveUnusedCode_Removable.init_RemoveUnusedCode_Removable(assignNode.getFirstChild(), builder)
 	if builder.propertyName_ == nullstr_ {
 		panic(new_IllegalStateException_0())
@@ -2751,7 +2726,6 @@ func (this *RemoveUnusedCode_AnonymousPrototypeNamedPropertyAssign) toString() s
 
 type RemoveUnusedCode_ClassSetupCall struct {
 	RemoveUnusedCode_Removable
-	outer_            *RemoveUnusedCode
 	callNode_         Node
 	classDefiningCall bool
 }
@@ -2764,7 +2738,6 @@ func (this *RemoveUnusedCode_ClassSetupCall) up_RemoveUnusedCode_Removable() *Re
 }
 
 func (this *RemoveUnusedCode_ClassSetupCall) init_RemoveUnusedCode_ClassSetupCall(builder *RemoveUnusedCode_RemovableBuilder, callNode Node, classDefiningCall bool) {
-	this.RemoveUnusedCode_Removable.outer_ = this.outer_
 	this.RemoveUnusedCode_Removable.init_RemoveUnusedCode_Removable(0, builder)
 	this.callNode_ = callNode
 	this.classDefiningCall = classDefiningCall
@@ -3177,7 +3150,6 @@ func (this *RemoveUnusedCode_PrototypePropertyPolyfillInfo) considerPossibleRefe
 
 type RemoveUnusedCode_VanillaForNameDeclaration struct {
 	RemoveUnusedCode_Removable
-	outer_    *RemoveUnusedCode
 	nameNode_ Node
 }
 
@@ -3189,7 +3161,6 @@ func (this *RemoveUnusedCode_VanillaForNameDeclaration) up_RemoveUnusedCode_Remo
 }
 
 func (this *RemoveUnusedCode_VanillaForNameDeclaration) init_RemoveUnusedCode_VanillaForNameDeclaration(builder *RemoveUnusedCode_RemovableBuilder, nameNode Node) {
-	this.RemoveUnusedCode_Removable.outer_ = this.outer_
 	this.RemoveUnusedCode_Removable.init_RemoveUnusedCode_Removable(nameNode, builder)
 	this.nameNode_ = nameNode
 }

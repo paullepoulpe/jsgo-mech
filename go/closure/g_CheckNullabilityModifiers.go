@@ -50,7 +50,7 @@ func (this *CheckNullabilityModifiers) visit_impl(t *NodeTraversal, n Node, pare
 		if info.hasType() {
 			this.handleHasType(info.getType(), n)
 		}
-		for param := range info.getParameterNames().All() {
+		for param := range elemsT_(info.parameterNames_()) {
 			if info.hasParameterType(optstrOf_(param)) {
 				this.visitTypeExpression(info.getParameterType(optstrOf_(param)), false)
 			}

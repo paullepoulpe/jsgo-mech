@@ -1312,3 +1312,12 @@ func (v *tmapView_[K, V]) forEachIn_(f func(K, V)) bool {
 	}
 	return true
 }
+
+// replaceAll_ is Map.replaceAll.
+func (m *TMap[K, V]) replaceAll_(f func(K, V) V) {
+	for i := m.first(); i < len(m.keys); i++ {
+		if !m.isDead(i) {
+			m.vals[i] = f(m.keys[i], m.vals[i])
+		}
+	}
+}

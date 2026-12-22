@@ -4,6 +4,8 @@ package closure
 
 import "strings"
 
+var jsTypeExpressions_ slab_[JSTypeExpression] // those of a file live as long as its tree (post-flip)
+
 type JSTypeExpression struct {
 	sourceName_ string
 	root        Node
@@ -23,7 +25,7 @@ func (this *JSTypeExpression) init_JSTypeExpression(root Node, sourceName string
 }
 
 func new_JSTypeExpression(root Node, sourceName string) *JSTypeExpression {
-	this := &JSTypeExpression{}
+	this := jsTypeExpressions_.next()
 	this.zero_JSTypeExpression()
 	this.init_JSTypeExpression(root, sourceName)
 	return this

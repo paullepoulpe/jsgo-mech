@@ -153,7 +153,7 @@ func (this *JSDocInfoPrinter) print(info *JSDocInfo) string {
 	}
 	if info.getParameterCount() > 0 {
 		multiline = true
-		for name := range info.getParameterNames().All() {
+		for name := range elemsT_(info.parameterNames_()) {
 			parts.add(("@param " + sstr_(this.buildParamType(info, name))))
 		}
 	}

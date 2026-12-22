@@ -565,6 +565,11 @@ func (this *JSDocInfo) getSuppressions() *TSet[string] {
 		return tsetEmptyImm_(tc_string)
 	}
 	var nameSets ImmutableSetOf[SetT[string]] = cast_[*ErasedImmutableSet](suppressions.keySet())
+	if sets := immElems_(nameSets); len(sets) == 1 {
+		if only, ok := sets[0].(*ErasedImmutableSet); ok { // (post-flip)
+			return tsetImm_(tc_string, only)
+		}
+	}
 	var names *TSet[string] = newTSet_(tc_string)
 	for _, el_1 := range immElems_(nameSets) {
 		var nameSet SetT[string] = setAs_(tc_string, icast_Set(el_1))
@@ -2857,7 +2862,20 @@ func (this *JSDocInfo_Builder) getPropWithDefault(prop *JSDocInfo_Property, supp
 }
 
 func (this *JSDocInfo_Builder) putPropEntry(prop *JSDocInfo_Property, key any, value any) bool {
-	return (Map_putIfAbsent(icast_Map(this.getPropWithDefault(prop, Supplier[any](func() any { return any(new_LinkedHashMap()) }))), key, value) == nil)
+	return (Map_putIfAbsent(icast_Map(this.getPropWithDefault(prop, Supplier[any](func() any { return prop.newMap_() }))), key, value) == nil)
+}
+
+// newMap_ is a new LinkedHashMap of the types of the property (post-flip).
+func (prop *JSDocInfo_Property) newMap_() any {
+	switch prop {
+	case &JSDocInfo_PARAMETERS.JSDocInfo_Property, &JSDocInfo_TEMPLATE_TYPE_NAMES.JSDocInfo_Property:
+		return newTMap_(tc_string, tc_p_JSTypeExpression).asMap()
+	case &JSDocInfo_TYPE_TRANSFORMATIONS.JSDocInfo_Property:
+		return newTMap_(tc_string, tc_Node).asMap()
+	case JSDocInfo_PARAMETER_DESCRIPTIONS.JSDocInfo_Property:
+		return newTMap_(tc_string, tc_string).asMap()
+	}
+	return new_LinkedHashMap()
 }
 
 func (this *JSDocInfo_Builder) populatePropEntry(prop *JSDocInfo_Property, key string, value any) bool {

@@ -286,7 +286,7 @@ func (this *OptimizeParameters) tryEliminateOptionalArgs(refs ListT[Node]) {
 			}
 		}
 	}
-	for fn := range elemsT_(OptimizeCalls_ReferenceMap_getFunctionNodes(refs).values()) {
+	for fn := range OptimizeCalls_ReferenceMap_getFunctionNodes(refs).values_ {
 		this.eliminateParamsAfterInt(fn, maxArgs)
 	}
 }
@@ -712,9 +712,7 @@ func (this *OptimizeParameters_UnusedParameterOptimizer) tryEliminateUnusedArgs(
 	var maxFormalsCount int32 = 0
 	var lowestUsedRest int32 = int32(2147483647)
 	var used *BitSet = new_BitSet()
-	it_1 := jeachOf_(fns.values())
-	for it_1.next() {
-		var fn Node = it_1.v
+	for fn := range fns.values_ {
 		var paramList Node = NodeUtil_getFunctionParameters(fn)
 		var index int32 = -1
 		{
@@ -782,7 +780,7 @@ func (this *OptimizeParameters_UnusedParameterOptimizer) tryEliminateUnusedArgs(
 			this.recordRemovalCallArguments(lowestUsedRest, removeAllAfterIndex, unused, unremovable, arg, 0)
 		}
 	}
-	for fn := range elemsT_(fns.values()) {
+	for fn := range fns.values_ {
 		var paramList Node = NodeUtil_getFunctionParameters(fn)
 		var param Node = paramList.getFirstChild()
 		this.removeUnusedFunctionParameters(unremovable, param, 0)

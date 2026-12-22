@@ -196,7 +196,7 @@ func (this *ProcessDefines) collectDefines(root Node) {
 			totalSets += existingDefine.name_.getTotalSets()
 		}
 		if totalSets > 1 {
-			for ref := range elemsT_(name.getRefs()) {
+			for ref := range name.refs_ {
 				if ref.isSet() && !eqR_(ref, declaration) {
 					this.compiler_.report(JSError_make_Node_DiagnosticType_StringArr(ref.getNode(), ProcessDefines_NON_CONST_DEFINE, []string{defineName, declaration.getNode().getLocation()}))
 				}
@@ -207,9 +207,7 @@ func (this *ProcessDefines) collectDefines(root Node) {
 }
 
 func (this *ProcessDefines) selectDefineDeclaration(name *GlobalNamespace_Name) *GlobalNamespace_Ref {
-	it_1 := jeachOf_(name.getRefs())
-	for it_1.next() {
-		var ref *GlobalNamespace_Ref = it_1.v
+	for ref := range name.refs_ {
 		if !ref.isSetFromGlobal() {
 			continue
 		}
@@ -250,7 +248,7 @@ func (this *ProcessDefines) collectValidDefineValueExpressions() {
 	}
 	for define := range this.defineByDefineName.Values() {
 		namesToCheck.Delete(define.name_)
-		for r := range elemsT_(define.name_.getRefs()) {
+		for r := range define.name_.refs_ {
 			if !r.isSet() {
 				this.validDefineValueExpressions[r.getNode()] = struct{}{}
 			}
@@ -262,7 +260,7 @@ func (this *ProcessDefines) collectValidDefineValueExpressions() {
 			var declValue Node = ProcessDefines_getConstantDeclValue(name.getDeclaration_rRef().getNode())
 			switch this.isValidDefineValue(declValue) {
 			case Tri_TRUE:
-				for ref := range elemsT_(name.getRefs()) {
+				for ref := range name.refs_ {
 					this.validDefineValueExpressions[ref.getNode()] = struct{}{}
 				}
 			case Tri_UNKNOWN:

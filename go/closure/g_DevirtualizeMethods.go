@@ -45,11 +45,11 @@ func (this *DevirtualizeMethods) processReferenceList(name string, sites ListT[N
 	}
 	if !this.allEligibleDefinitionSites(name, functionsBySite.keySet()) {
 		return
-	} else if !this.allEligibleDefinitionFunctions(functionsBySite.values()) {
+	} else if !this.allEligibleDefinitionFunctions(functionsBySite) {
 		return
 	} else if !this.allEligibleCallSites(callSites.asCollT(), canonicalDefinitionSite) {
 		return
-	} else if !this.allDefinitionsEquivalent(functionsBySite.values()) {
+	} else if !this.allDefinitionsEquivalent(functionsBySite) {
 		return
 	}
 	var devirtualizedName string = DevirtualizeMethods_rewrittenMethodNameOf(name)
@@ -137,10 +137,8 @@ func (this *DevirtualizeMethods) allEligibleDefinitionSites(name string, definit
 	return true
 }
 
-func (this *DevirtualizeMethods) allEligibleDefinitionFunctions(definitionFunctions CollectionT[Node]) bool {
-	it_1 := jeachOf_(definitionFunctions)
-	for it_1.next() {
-		var f Node = it_1.v
+func (this *DevirtualizeMethods) allEligibleDefinitionFunctions(definitionFunctions *SimpleListMultimap[Node, Node]) bool {
+	for f := range definitionFunctions.values_ {
 		if !this.isEligibleDefinitionFunction(f) {
 			return false
 		}
@@ -219,17 +217,19 @@ func (this *DevirtualizeMethods) isEligibleCallSite(access Node, definitionSite 
 	return true
 }
 
-func (this *DevirtualizeMethods) allDefinitionsEquivalent(definitions CollectionT[Node]) bool {
+func (this *DevirtualizeMethods) allDefinitionsEquivalent(definitions *SimpleListMultimap[Node, Node]) bool {
 	if definitions.isEmpty() {
 		return true
 	}
-	var definition Node = Iterables_getT_[Node](definitions, 0)
+	var definition Node
+	for d := range definitions.values_ {
+		definition = d
+		break
+	}
 	if !definition.isFunction() {
 		panic(new_IllegalArgumentException_String(tostr_(definition)))
 	}
-	it_1 := jeachOf_(definitions)
-	for it_1.next() {
-		var d Node = it_1.v
+	for d := range definitions.values_ {
 		if !this.compiler_.areNodesEqualForInlining(d, definition) {
 			return false
 		}

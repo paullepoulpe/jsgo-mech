@@ -1243,7 +1243,7 @@ func (this *GlobalNamespace_Name) getParent() *GlobalNamespace_Name {
 
 func (this *GlobalNamespace_Name) getDeepestCommonAncestorChunk(chunkGraph *JSChunkGraph) *JSChunk {
 	var commonAncestor *JSChunk = this.getDeclaration_rRef().getChunk()
-	for r := range elemsT_(this.getRefs()) {
+	for r := range this.refs_ {
 		var rChunk *JSChunk = r.getChunk()
 		commonAncestor = chunkGraph.getDeepestCommonDependencyInclusive_2(rChunk, commonAncestor)
 	}
@@ -1434,7 +1434,7 @@ func (this *GlobalNamespace_Name) removeRef(ref *GlobalNamespace_Ref) {
 func (this *GlobalNamespace_Name) removeRefAndUpdateState(ref *GlobalNamespace_Ref) {
 	if ref == this.declaration_ {
 		this.declaration_ = nil
-		for maybeNewDecl := range elemsT_(this.getRefs()) {
+		for maybeNewDecl := range this.refs_ {
 			if maybeNewDecl.type__ == GlobalNamespace_Ref_Type_SET_FROM_GLOBAL {
 				this.declaration_ = maybeNewDecl
 				break
@@ -1511,6 +1511,22 @@ func (this *GlobalNamespace_Name) getRefs() CollectionT[*GlobalNamespace_Ref] {
 	return this.castRefsForNodeMap().values_t()
 }
 
+// refs_ goes over getRefs() (post-flip).
+func (this *GlobalNamespace_Name) refs_(yield func(*GlobalNamespace_Ref) bool) {
+	if this.refsForNode == nil {
+		return
+	}
+	if ref, ok := this.refsForNode.(*GlobalNamespace_Ref); ok {
+		yield(ref)
+		return
+	}
+	for ref := range elemsT_(this.castRefsForNodeMap().values_t()) {
+		if !yield(ref) {
+			return
+		}
+	}
+}
+
 func (this *GlobalNamespace_Name) getRefForNode(node Node) *GlobalNamespace_Ref {
 	if node == 0 {
 		panic(new_NullPointerException_0())
@@ -1580,10 +1596,8 @@ func (this *GlobalNamespace_Name) calculateInlinability() GlobalNamespace_Inlina
 	} else {
 		initialChunk = this.getDeclaration_rRef().getChunk()
 	}
-	it_1 := jeachOf_(this.getRefs())
 L_2:
-	for it_1.next() {
-		var ref *GlobalNamespace_Ref = it_1.v
+	for ref := range this.refs_ {
 		switch ref.type__ {
 		case GlobalNamespace_Ref_Type_SET_FROM_GLOBAL, GlobalNamespace_Ref_Type_GET_AND_SET_FROM_GLOBAL:
 			if !ref.isUninitializedDeclaration() && !eqR_(ref.getChunk(), initialChunk) {

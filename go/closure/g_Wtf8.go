@@ -61,7 +61,7 @@ func new_Wtf8_Decoder(maxLength int32) Wtf8_Decoder {
 	return this
 }
 
-func (this Wtf8_Decoder) decode(encoded *ByteString) string {
+func (this Wtf8_Decoder) decode(encoded *ByteString, room *strBlocks_) string {
 	var encodedByteCount int32 = encoded.size()
 	var codepointCount int32 = 0
 	for i := int32(0); i < encodedByteCount; i++ {
@@ -96,5 +96,5 @@ func (this Wtf8_Decoder) decode(encoded *ByteString) string {
 		this.codepointBuffer[codepointCount] = codepoint
 		codepointCount++
 	}
-	return new_String_intArr_int_int(this.codepointBuffer, 0, codepointCount)
+	return room.ofCodePoints(this.codepointBuffer[:codepointCount])
 }

@@ -121,6 +121,17 @@ func (this *SimpleListMultimap[K, V]) values() CollectionT[V] {
 	return collectionAs_(tcT_[V](), iup_Collection(new_SimpleListMultimap_1[K, V](this)))
 }
 
+// values_ goes over values() (post-flip).
+func (this *SimpleListMultimap[K, V]) values_(yield func(V) bool) {
+	for l := range this.map__.Values() {
+		for i := int32(0); i < l.size(); i++ {
+			if !yield(l.get_t(i)) {
+				return
+			}
+		}
+	}
+}
+
 func (this *SimpleListMultimap[K, V]) asMap() MapT[K, ListT[V]] {
 	return this.map__.asMapT()
 }

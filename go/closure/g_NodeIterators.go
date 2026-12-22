@@ -20,7 +20,7 @@ type NodeIterators_FunctionlessLocalScope struct {
 }
 
 func (this *NodeIterators_FunctionlessLocalScope) finit_NodeIterators_FunctionlessLocalScope() {
-	this.ancestors = newTDeque_(tc_Node)
+	this.ancestors = newTDequeRoom_(tc_Node)
 }
 
 func (this *NodeIterators_FunctionlessLocalScope) init_NodeIterators_FunctionlessLocalScope(ancestors []Node) {

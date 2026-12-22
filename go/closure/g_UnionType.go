@@ -446,7 +446,13 @@ func (this *UnionType_Builder) init_UnionType_Builder(rebuildTarget *UnionType, 
 }
 
 func new_UnionType_Builder(rebuildTarget *UnionType, registry *JSTypeRegistry) *UnionType_Builder {
-	this := &UnionType_Builder{}
+	this := registry.unionBuilder_ // one that has built (post-flip)
+	if this != nil {
+		registry.unionBuilder_ = nil
+		*this = UnionType_Builder{}
+	} else {
+		this = &UnionType_Builder{}
+	}
 	this.init_UnionType_Builder(rebuildTarget, registry)
 	return this
 }
@@ -578,7 +584,14 @@ func (this *UnionType_Builder) mayRegisterDroppedProperties(subtype *JSType, sup
 }
 
 func (this *UnionType_Builder) build() *JSType {
+	if this.rebuildTarget == nil && this.finalAlternates == nil && this.alternates.size() == 1 && this.getNativeWildcardType() == nil {
+		only := this.alternates.get(0) // without a list of it (post-flip)
+		this.finalAlternates = tlistEmptyImm_(tc_p_JSType)
+		this.registry.unionBuilder_ = this
+		return only
+	}
 	this.buildInternal()
+	defer this.giveBack_()
 	if this.rebuildTarget != nil {
 		this.rebuildTarget.fillFromBuilder(this)
 	}
@@ -590,6 +603,9 @@ func (this *UnionType_Builder) build() *JSType {
 		return new_UnionType(this).up_JSType()
 	}
 }
+
+// giveBack_: nothing but its result is read from a builder that has built (post-flip).
+func (this *UnionType_Builder) giveBack_() { this.registry.unionBuilder_ = this }
 
 func (this *UnionType_Builder) buildInternal() *UnionType_Builder {
 	this.checkHasNotBuilt()

@@ -139,6 +139,18 @@ func strFind_(s string) uint32 {
 	return id
 }
 
+// strLookup_ is the id of s if the table has it, else 0. s may be overwritten later.
+func strLookup_(s string) uint32 {
+	h := maphash.String(strSeed_, s)
+	mask := uint32(len(strSlots_) - 1)
+	for j := uint32(h>>32) & mask; strSlots_[j] != 0; j = (j + 1) & mask {
+		if sl := strSlots_[j]; sl>>32 == h>>32 && strTab_.at(uint32(sl)) == s {
+			return uint32(sl)
+		}
+	}
+	return 0
+}
+
 var strBlock_ []byte // of strIdJoin_
 
 // strIdJoin_ is the id of left + "." + prop. The table holds a string for good, so those it adds are cut
