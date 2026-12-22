@@ -28,9 +28,32 @@ must not hide in the ratio.
 
 All outputs are identical. The hand port is origin/main f152f61a of jsgo, built with -pgo=off, run with
 JSGO_PROPINDEX=0 JSGO_RUC_INCR=0 JSGO_INLINE_FN_CACHE=0 JSGO_AST_COMPACT=0; its code sets no GC knob.
-So 2x needs neither parallel passes, nor PGO, nor a GC setting. It is still not a pure control: its
-traversal filters, pooled graphs and early exits have no switch and are in these numbers. How much of
-2.74 they are is not measured here (step 0).
+So 2x needs neither parallel passes, nor PGO, nor a GC setting.
+
+**Is it structure or skipped work? Mostly structure.** The hand port was rebuilt so that every visit its
+traversal filters skip costs a call that returns at once, and without its early exit in type
+equality (scratch build, output identical, 1,800 files, median of 2 rounds):
+
+    hand port, 1 thread, caches off                       18.8 s
+    + skipped visits paid for                             19.7 s
+    + no early exit in type equality                      20.0 s     2.5x Java
+
+Shortcuts inside single passes (inlining of object literals, defines, reuse of graphs, early exits in the
+control-flow checks) are still in the 20.0 s; jsgo's own ladder puts its serial shortcuts at roughly 14 s of the
+128.7 s of its structure-only build on the full benchmark (another machine).
+
+**It is the main thread's own code, not the collector.** CPU seconds, 1,800 files:
+
+                                CHECKS             OPTIMIZATIONS
+                              this   hand          this   hand
+    compiled code             18.1    8.1          13.8    6.9
+    allocation                 3.0    0.3           2.5    0.3
+    collector, other cores     5.2    0.6           1.9    0.2
+    all                       27.5   10.4          19.9    8.4
+
+Without any collection (diagnosis only, 800 files) CHECKS takes 11.7 s instead of 12.0. The excess in compiled code
+is spread evenly: parsing, type checks, inference and saving are each about twice the hand port, and the
+ten most expensive functions are only 3.4 of 19.4 s.
 
 What differs, CHECKS on 1,800 files:
 
@@ -60,14 +83,20 @@ parseInputs, checkControlFlow and checkTypes are 10.4 s of it, the six OPT passe
 ## 4. Steps
 
 Each step is one commit: a tool run (or gated Java prep patch), its test, its line in steps.txt, and
-its numbers against the previous binary. Allocation counts repeat closely from run to run and
-time does not, so allocation decides a small step and time decides a batch. Targets are budgets taken from
-sections 2 and 3, not predictions.
+its numbers against the previous binary. Budgets come from sections 2 and 3; they are not predictions.
+The order is by time in compiled code first and allocation second, because that is where the time is.
 
-**Step 0. A control.** Turn off the hand port's traversal filters, graph reuse and early exits in a
-scratch copy, one at a time. This gives the structure-only ceiling per pass, and says which
-passes phase D is needed for. jsgo's own ablation (Apple M2, full benchmark, 4-thread Java) puts its
-structure-only build at 1.56x with one thread, where HEAD's serial extras are off.
+**Phase S. Code structure, post-flip tools (no new flip).**
+
+ S1  soleimpl: an interface with one implementing class becomes that class. First the graph nodes and
+     edges: control-flow graphs, worklists and joins are about 2.0 s of type inference against 0.3.
+ S2  Sets and maps whose key class has no equals: compared by address, no hash code call.
+ S3  Class tests and casts on types (self(), is_X, to_X, isUnionType() through toMaybeUnionType()): a
+     class number in the base object, tested directly. About 1.5 s in both stages.
+ S4  Strings: a name goes from node to id to string to hash to comparison at each lookup. Keep the hash
+     beside the id. Map lookups by string are about 0.8 s a stage, hashing 0.2 and 0.6 s.
+ S5  Lookup in sorted maps (TreeMap): 0.3 s in CHECKS is comparison in UTF-16 order.
+ S6  Scope creation and type inference proper (2.65 and 1.97 s against 1.30 and 0.96), after S1-S5.
 
 **Phase A. Allocation, post-flip tools (no new flip).** 100 M + 92 M objects in the two large
 stages; 99 and 86 functions make 80% of them, so tools by pattern rather than by site:
@@ -112,14 +141,18 @@ agreement; none is written in Go.
 
 ## 6. Milestones and stop conditions
 
+Phase S comes first; M1 and M2 below count it in.
+
     M1  A1-A3    <= 120 M objects             expected to beat Java on 3,500 files in every round
     M2  A4-B2    <= 60 M objects              Java/Go >= 1.4
     M3  C        after the flip               Java/Go >= 1.6
     M4  D        if agreed                    Java/Go >= 2.0, then the full benchmark
 
-If M1 halves nothing measurable in inferTypes, allocation is not the cause: go back to step 0 before
-writing more tools. If step 0 shows a structure-only ceiling under 2.0, the goal depends on phase D,
-and that is the owner's decision before more is spent.
+The first version of this plan put allocation first and made phase D a likely need. The profiles above
+contradict both: allocation and collection together are under 4 s of the 22 s of CHECKS on the main
+thread, and the hand port without its two broadest shortcuts still reaches 2.5x.
+
+If Phase S does not bring compiled code in CHECKS under 13 s, stop and measure again before Phase A.
 
 ## 7. Ruled out by measurement
 
