@@ -9,6 +9,7 @@ import (
 
 type Compiler struct {
 	AbstractCompiler
+	astAnalyzer_                   *AstAnalyzer // the last one made; it never changes, so it serves while its inputs are the same (post-flip)
 	options_                       *CompilerOptions
 	passes                         *PassConfig
 	externs                        *TList[*CompilerInput]
@@ -949,7 +950,12 @@ func (this *Compiler) createAstFactoryWithoutTypes_impl() *AstFactory {
 func (this *Compiler) getAstAnalyzer_impl() *AstAnalyzer {
 	var options *CompilerOptions = this.getOptions()
 	var analysisSettings AstAnalyzer_Options = AstAnalyzer_Options_builder().setUseTypesForLocalOptimization(options.shouldUseTypesForLocalOptimization()).setAssumeGettersArePure(options.getAssumeGettersArePure()).setHasRegexpGlobalReferences(this.hasRegExpGlobalReferences()).setAssumeKnownBuiltinsArePure(options.getAssumePropertiesAreStaticallyAnalyzable()).build()
-	return new_AstAnalyzer(analysisSettings, this.typeRegistry, this.getAccessorSummary())
+	analyzer := AstAnalyzer{}
+	analyzer.init_AstAnalyzer(analysisSettings, this.typeRegistry, this.getAccessorSummary())
+	if this.astAnalyzer_ == nil || *this.astAnalyzer_ != analyzer {
+		this.astAnalyzer_ = new_AstAnalyzer(analysisSettings, this.typeRegistry, this.getAccessorSummary())
+	}
+	return this.astAnalyzer_
 }
 
 func (this *Compiler) createDefaultExpressionDecomposer_impl() *ExpressionDecomposer {

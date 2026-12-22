@@ -71,8 +71,10 @@ func new_DefaultNameGenerator_Set_String_Set_Set_Map(reservedNames *TSet[string]
 func (this *DefaultNameGenerator) buildPriorityLookupMap() {
 	this.priorityLookupMap = newTMapN_(tc_Character, tc_p_DefaultNameGenerator_CharPriority, int32(len(DefaultNameGenerator_NONFIRST_CHAR)))
 	var order int32 = 0
+	priorities := make([]DefaultNameGenerator_CharPriority, len(DefaultNameGenerator_NONFIRST_CHAR))
 	for _, c := range DefaultNameGenerator_NONFIRST_CHAR {
-		this.priorityLookupMap.Put(uint16(c), new_DefaultNameGenerator_CharPriority(c, order))
+		priorities[order].init_DefaultNameGenerator_CharPriority(c, order)
+		this.priorityLookupMap.Put(uint16(c), &priorities[order])
 		order++
 	}
 }

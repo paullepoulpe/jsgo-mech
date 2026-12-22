@@ -666,7 +666,7 @@ func (this *JSTypeRegistry) resolveViaProperties(declarationScope StaticTypedSco
 	if slot == nil {
 		return nil
 	}
-	var componentNames *TList[string] = immutableListCopyOf_(tc_string, Iterables_skip(JSTypeRegistry_DOT_SPLITTER.split_s(qualifiedName), 1))
+	var componentNames *TList[string] = immutableListOfRest_(tc_string, JSTypeRegistry_DOT_SPLITTER.splitStrs_(qualifiedName), 1)
 	var slotType *JSType = slot.getType()
 	return this.resolveViaPropertyGivenSlot(slotType, 0, componentNames)
 }

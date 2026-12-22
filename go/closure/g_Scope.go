@@ -184,7 +184,7 @@ func (this *Scope) getOwnImplicitSlot(name AbstractScope_ImplicitVar) *Var {
 	}
 	var emptySentinel *TMap[AbstractScope_ImplicitVar, *Var] = tmapEmptyImm_(tc_p_AbstractScope_ImplicitVar, tc_p_Var)
 	if lgBox_(this.implicitVars) == emptySentinel.asMap() {
-		this.implicitVars = mapAs_(tc_p_AbstractScope_ImplicitVar, tc_p_Var, Map(new_EnumMap(classOf_("com.google.javascript.jscomp.AbstractScope.ImplicitVar"))))
+		this.implicitVars = newTMapN_(tc_p_AbstractScope_ImplicitVar, tc_p_Var, 1).asMapT() // no one depends on its order
 	}
 	return Map_computeIfAbsentT_[AbstractScope_ImplicitVar, *Var](this.implicitVars, name, Function[AbstractScope_ImplicitVar, *Var](func(p0 AbstractScope_ImplicitVar) *Var { return this.makeImplicitVar_ImplicitVar_rVar(p0) }))
 }

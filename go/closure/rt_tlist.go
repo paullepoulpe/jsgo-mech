@@ -26,6 +26,8 @@ type tconv_[T any] struct {
 	// a.equals(b) for a non-null a. Nil for keys compared by ==.
 	hash func(T) int32
 	eq   func(a, b T) bool
+	// Of an enum: the order of its constants (tenumSetNoneOf_), made on first use.
+	ordinals func(a, b T) int32
 	// The empty immutable list, set and map of this element type (of a map: of this value
 	// type), made on first use (rt_timm.go): ImmutableList.of() is one object in Guava.
 	emptyL *TList[T]
@@ -178,6 +180,9 @@ func (l *TList[T]) add(v T) bool {
 	if l.imm {
 		throwUOE_()
 	}
+	if l.items == nil {
+		l.items = make([]T, 0, 4) // not 1, 2, 4
+	}
 	l.items = append(l.items, v)
 	return true
 }
@@ -288,6 +293,10 @@ func (v *tlistView_[T]) trimToSize()                   {}
 func (v *tlistView_[T]) addAll(c Collection) bool {
 	if v.tl().imm {
 		throwUOE_()
+	}
+	if o, ok := c.(*tlistView_[T]); ok && o.tl().c == v.tl().c {
+		v.tl().items = append(v.tl().items, o.tl().items...)
+		return len(o.tl().items) > 0
 	}
 	src := toSlice_(c)
 	for _, x := range src {

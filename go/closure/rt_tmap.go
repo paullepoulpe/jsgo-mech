@@ -85,6 +85,15 @@ func newTMap_[K comparable, V any](kc *tconv_[K], vc *tconv_[V]) *TMap[K, V] {
 
 // newTMapN_ is new LinkedHashMap<>(n): the capacity is not used (j2go).
 func newTMapN_[K comparable, V any](kc *tconv_[K], vc *tconv_[V], n int32) *TMap[K, V] {
+	if n > 0 && n <= 4 { // a few entries are expected: the map is made together with their arrays
+		m := &struct {
+			TMap[K, V]
+			v [4]V
+			k [4]K
+		}{}
+		m.kc, m.vc, m.keys, m.vals = kc, vc, m.k[:0], m.v[:0]
+		return &m.TMap
+	}
 	return &TMap[K, V]{kc: kc, vc: vc}
 }
 
@@ -105,10 +114,33 @@ func tmapCopy_[K comparable, V any](kc *tconv_[K], vc *tconv_[V], from *TMap[K, 
 	return m
 }
 
+// room makes the arrays of a map without entries, for n of them; up to 8 in one object.
+func (m *TMap[K, V]) room(n int) {
+	switch {
+	case n <= 4:
+		a := &struct {
+			v [4]V
+			k [4]K
+		}{}
+		m.keys, m.vals = a.k[:0], a.v[:0]
+	case n <= 8:
+		a := &struct {
+			v [8]V
+			k [8]K
+		}{}
+		m.keys, m.vals = a.k[:0], a.v[:0]
+	default:
+		m.keys, m.vals = make([]K, 0, n), make([]V, 0, n)
+	}
+}
+
 // putAllT is putAll of another typed map of the same types (j2go).
 func (m *TMap[K, V]) putAllT(o *TMap[K, V]) {
 	if m.imm {
 		throwUOE_()
+	}
+	if m.keys == nil && o.live > 0 {
+		m.room(int(o.live))
 	}
 	for i, k := range o.keys {
 		if !o.isDead(i) {
@@ -308,8 +340,7 @@ func (m *TMap[K, V]) Put(k K, v V) V {
 		return old
 	}
 	if m.keys == nil {
-		m.keys = make([]K, 0, 4) // as the runtime's tables: most stay this small
-		m.vals = make([]V, 0, 4)
+		m.room(4) // as the runtime's tables: most stay this small
 	}
 	m.keys = append(m.keys, k)
 	m.vals = append(m.vals, v)
@@ -666,6 +697,9 @@ func initTSetN_[K comparable](s *TSet[K], kc *tconv_[K], n int32) { initTSet_(s,
 // tsetCopy_ is new LinkedHashSet<>(from) of another typed set of the same element type (j2go).
 func tsetCopy_[K comparable](kc *tconv_[K], from *TSet[K]) *TSet[K] {
 	s := newTSet_(kc)
+	if from.live > 0 {
+		s.room(int(from.live))
+	}
 	for i, k := range from.keys {
 		if !from.isDead(i) {
 			s.Add(k)
@@ -861,6 +895,10 @@ func (v *tmapView_[K, V]) put(k any, x any) any {
 	return v.tm().vc.box(v.tm().Put(v.tm().kc.unbox(k), v.tm().vc.unbox(x)))
 }
 func (v *tmapView_[K, V]) putAll(o Map) {
+	if t, ok := o.(*tmapView_[K, V]); ok && t != v && t.tm().kc == v.tm().kc && t.tm().vc == v.tm().vc {
+		v.tm().putAllT(t.tm())
+		return
+	}
 	for it := o.entrySet().iterator(); it.hasNext(); {
 		e := it.next().(Map_Entry)
 		v.put(e.getKey(), e.getValue())
@@ -1210,4 +1248,16 @@ func (s *TSet[K]) AddAll(o *TSet[K]) bool {
 		}
 	}
 	return changed
+}
+
+// forEachIn_ calls f on the entries of a map, for Map_forEachT_, without an object for each. As
+// the iterator it reads the map as it is at each step.
+func (v *tmapView_[K, V]) forEachIn_(f func(K, V)) bool {
+	m := v.tm()
+	for i := m.first(); i < len(m.keys); i++ {
+		if !m.isDead(i) {
+			f(m.keys[i], m.vals[i])
+		}
+	}
+	return true
 }

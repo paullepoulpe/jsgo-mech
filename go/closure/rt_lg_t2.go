@@ -11,7 +11,19 @@ package closure
 
 // tenumSetNoneOf_ is EnumSet.noneOf(c).
 func tenumSetNoneOf_[K comparable](c *tconv_[K], cl *Class) *TSet[K] {
-	return newTSortedSetC_(c, ordinalCmp_())
+	if c.ordinals == nil {
+		c.ordinals = ttreeCmp_(c, ordinalCmp_())
+	}
+	s := &struct { // as newTSortedSetC_ makes it, in one object
+		TSet[K]
+		x tmapExt_[K, struct{}]
+		o tsort_[K]
+	}{}
+	initTSet_(&s.TSet, c)
+	s.TSet.x = &s.x
+	s.x.sort = &s.o
+	s.o.ecmp, s.o.cmp = ordinalCmp_(), c.ordinals
+	return &s.TSet
 }
 
 // tenumSetAllOf_ is EnumSet.allOf(c): the constants in their declaration order.

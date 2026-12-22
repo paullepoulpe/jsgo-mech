@@ -172,7 +172,7 @@ func new_SimpleListMultimap_1[K comparable, V comparable](outer_ *SimpleListMult
 }
 
 func (this *SimpleListMultimap_1[K, V]) iterator() Iterator {
-	return Iterator_un_(iterableAs_(tcT_[V](), Iterables_unmodifiableIterable(Iterables_concat_Iterable(Iterable(Collection_un_(this.outer_.map__.valuesT()))))).iterator_t())
+	return &concatIter_[V]{lists: this.outer_.map__.valuesT().iterator_t()}
 }
 
 func (this *SimpleListMultimap_1[K, V]) size() int32 {

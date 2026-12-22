@@ -16,6 +16,7 @@ type TypeInference struct {
 	inferredUnboundVars     map[*TypedScope]struct{}
 	unknownType             *ObjectType
 	numberAdditionSupertype *JSType
+	brancher_               TypeInference_1 // of createFlowBrancher: a node is done before the next asks for one (post-flip)
 }
 
 func (this *TypeInference) up_DataFlowAnalysis() *DataFlowAnalysis[Node, FlowScope] {
@@ -76,7 +77,10 @@ func (this *TypeInference) inferDeclarativelyUnboundVarsWithoutTypes(flow FlowSc
 	if !setAdd_(this.inferredUnboundVars, scope) {
 		return flow
 	}
-	for var_ := range elemsT_(scope.getDeclarativelyUnboundVarsWithoutTypes()) {
+	for var_ := range elemsT_(scope.getVarIterable_rIterableOf_TypedVar()) {
+		if !scope.isDeclarativelyUnboundVarWithoutType(var_) { // getDeclarativelyUnboundVarsWithoutTypes, without its iterators
+			continue
+		}
 		if this.isUnflowable(var_) {
 			continue
 		}
@@ -285,10 +289,8 @@ func (this *TypeInference) createFlowJoiner_impl() DataFlowAnalysis_FlowJoiner[F
 }
 
 func (this *TypeInference) createFlowBrancher_impl(source Node, output FlowScope) DataFlowAnalysis_FlowBrancher[FlowScope] {
-	if v := new_TypeInference_1(this, source, output); v != nil {
-		return v
-	}
-	return nil
+	this.brancher_ = TypeInference_1{outer_: this, cap_source: source, cap_output: output}
+	return &this.brancher_
 }
 
 func (this *TypeInference) traverse(n Node, scope FlowScope) FlowScope {

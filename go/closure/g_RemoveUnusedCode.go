@@ -194,9 +194,11 @@ func (this *RemoveUnusedCode) traverseNode(n Node, scope *Scope) {
 			if (parent.isFunction() || parent.isClass()) && (parent.getFirstChild() == n) {
 				panic(new_IllegalStateException_0())
 			}
-			this.traverseNameNode(n, scope).setIsExplicitlyNotRemovable(Supplier[string](func() string {
-				return ("reference found: " + sstr_(n.getLocation()))
-			}))
+			if varInfo := this.traverseNameNode(n, scope); varInfo.isRemovable() { // else the call does nothing
+				varInfo.setIsExplicitlyNotRemovable(Supplier[string](func() string {
+					return ("reference found: " + sstr_(n.getLocation()))
+				}))
+			}
 		}
 	case Token_rhino_GETPROP, Token_rhino_OPTCHAIN_GETPROP:
 		this.traverseNormalOrOptChainGetProp(n, scope)

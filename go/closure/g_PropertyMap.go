@@ -82,13 +82,22 @@ func (this *PropertyMap) findClosestString(name string) *Property_OwnedProperty 
 	return this.findClosest(Property_Key(new_Property_StringKey(name)))
 }
 
+// findClosest is inlined into its callers, which drop the result: it stays on their stack (post-flip).
 func (this *PropertyMap) findClosest(name Property_Key) *Property_OwnedProperty {
+	owner, prop := this.findClosestIn_(name)
+	if prop == nil {
+		return nil
+	}
+	return new_Property_OwnedProperty(owner, prop)
+}
+
+func (this *PropertyMap) findClosestIn_(name Property_Key) (*ObjectType, *Property) {
 	{
 		var map_ *PropertyMap = this
 		for ; map_ != nil; map_ = map_.getPrimaryParent() {
 			var prop *Property = map_.getOwnProperty(name)
 			if prop != nil {
-				return new_Property_OwnedProperty(map_.parentSource, prop)
+				return map_.parentSource, prop
 			}
 		}
 	}
@@ -100,15 +109,15 @@ func (this *PropertyMap) findClosest(name Property_Key) *Property_OwnedProperty 
 				var o *ObjectType = it_3.v
 				var parent *PropertyMap = o.getPropertyMap()
 				if parent != nil {
-					var e *Property_OwnedProperty = parent.findClosest(name)
+					owner, e := parent.findClosestIn_(name)
 					if e != nil {
-						return e
+						return owner, e
 					}
 				}
 			}
 		}
 	}
-	return nil
+	return nil, nil
 }
 
 func (this *PropertyMap) getOwnPropertyString(propertyName string) *Property {

@@ -27,8 +27,17 @@ func TestInPlaceCollections(t *testing.T) {
 			t.Errorf("initTListN_(%d) = %+v, want %+v", n, h.l, *want)
 		}
 		initTMapN_(&h.m, tc_string, tc_int32, n)
-		if want := newTMapN_(tc_string, tc_int32, n); !reflect.DeepEqual(h.m, *want) {
+		if want := newTMap_(tc_string, tc_int32); !reflect.DeepEqual(h.m, *want) {
 			t.Errorf("initTMapN_(%d) = %+v, want %+v", n, h.m, *want)
+		}
+		// newTMapN_ makes the same map, for a few entries with the room for them
+		m := newTMapN_(tc_string, tc_int32, n)
+		if room := n > 0 && n <= 4; len(m.keys) != 0 || len(m.vals) != 0 || (m.keys != nil) != room || cap(m.keys) != cap(m.vals) {
+			t.Errorf("newTMapN_(%d): room for %d, %d", n, cap(m.keys), cap(m.vals))
+		}
+		m.keys, m.vals = nil, nil
+		if !reflect.DeepEqual(h.m, *m) {
+			t.Errorf("newTMapN_(%d) = %+v, want %+v", n, *m, h.m)
 		}
 		initTSetN_(&h.s, tc_string, n)
 		if want := newTSetN_(tc_string, n); !reflect.DeepEqual(h.s, *want) {

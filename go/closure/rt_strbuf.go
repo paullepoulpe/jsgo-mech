@@ -54,25 +54,40 @@ func (this *strBuilder_) own() {
 // strBuilderCap_ is new StringBuilder(n).
 // A short one is made together with its bytes.
 func strBuilderCap_(n int32) *strBuilder_ {
-	if n > 0 && n <= 64 {
-		if n <= 32 {
-			b := &struct {
-				strBuilder_
-				a [32]byte
-			}{}
-			b.b = b.a[:0]
-			return &b.strBuilder_
-		}
+	switch {
+	case n <= 0 || n > 256:
+		b := &strBuilder_{}
+		b.grow(n)
+		return b
+	case n <= 32:
+		b := &struct {
+			strBuilder_
+			a [32]byte
+		}{}
+		b.b = b.a[:0]
+		return &b.strBuilder_
+	case n <= 64:
 		b := &struct {
 			strBuilder_
 			a [64]byte
 		}{}
 		b.b = b.a[:0]
 		return &b.strBuilder_
+	case n <= 128:
+		b := &struct {
+			strBuilder_
+			a [128]byte
+		}{}
+		b.b = b.a[:0]
+		return &b.strBuilder_
+	default:
+		b := &struct {
+			strBuilder_
+			a [256]byte
+		}{}
+		b.b = b.a[:0]
+		return &b.strBuilder_
 	}
-	b := &strBuilder_{}
-	b.grow(n)
-	return b
 }
 
 // strBuilderOf_ is new StringBuilder(s).

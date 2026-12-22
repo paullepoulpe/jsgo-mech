@@ -13,6 +13,8 @@ type ReferenceCollector struct {
 	collectedHoistedFunctions               map[Node]struct{}
 	narrowScope_                            *Scope
 	collectHoistedFunctionsInReferenceOrder bool
+	slab_Reference_                         slab_[Reference] // what one collector finds is dropped together (post-flip)
+	slab_BasicBlock_                        slab_[BasicBlock]
 }
 
 func (this *ReferenceCollector) finit_ReferenceCollector() {
@@ -122,7 +124,9 @@ func ReferenceCollector_isNonLocalModuleSpecifierName(n Node, parent Node) bool 
 }
 
 func (this *ReferenceCollector) pushNewBlock(root Node) {
-	*this.blockStack = append(*this.blockStack, new_BasicBlock(slicePeekTop_(tc_p_BasicBlock, *this.blockStack), root))
+	var block *BasicBlock = this.slab_BasicBlock_.next()
+	block.init_BasicBlock(slicePeekTop_(tc_p_BasicBlock, *this.blockStack), root)
+	*this.blockStack = append(*this.blockStack, block)
 }
 
 func (this *ReferenceCollector) popLastBlock(root Node) {
@@ -152,7 +156,8 @@ func (this *ReferenceCollector) addReference(v *Var, n Node, t *NodeTraversal) *
 	var collection *ReferenceCollection = this.referenceMap.ComputeIfAbsent(v, Function[*Var, *ReferenceCollection](func(k *Var) *ReferenceCollection {
 		return new_ReferenceCollection()
 	}))
-	var reference *Reference = new_Reference_Node_NodeTraversal_BasicBlock(n, t, sliceTop_(tc_p_BasicBlock, *this.blockStack))
+	var reference *Reference = this.slab_Reference_.next()
+	reference.init_Reference_Node_NodeTraversal_BasicBlock(n, t, sliceTop_(tc_p_BasicBlock, *this.blockStack))
 	collection.add(reference)
 	return reference
 }

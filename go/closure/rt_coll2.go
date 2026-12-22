@@ -873,7 +873,20 @@ type BitSet struct {
 }
 
 func new_BitSet() *BitSet            { return &BitSet{} }
-func new_BitSet_int(n int32) *BitSet { return &BitSet{w: make([]uint64, 0, (n+63)/64)} }
+func new_BitSet_int(n int32) *BitSet { return newBitSetWords_(int(n+63) / 64) }
+
+// newBitSetWords_ is an empty set with room for n words; up to 2 in the same object.
+func newBitSetWords_(n int) *BitSet {
+	if n <= 2 {
+		b := &struct {
+			BitSet
+			a [2]uint64
+		}{}
+		b.w = b.a[:0]
+		return &b.BitSet
+	}
+	return &BitSet{w: make([]uint64, 0, n)}
+}
 
 func (this *BitSet) grow(i int32) {
 	for int(i>>6) >= len(this.w) {
@@ -1048,7 +1061,11 @@ func (this *BitSet) hashCode() int32 {
 	return int32(h>>32) ^ int32(h)
 }
 
-func (this *BitSet) clone() any { return &BitSet{w: append([]uint64(nil), this.w...)} }
+func (this *BitSet) clone() any {
+	b := newBitSetWords_(len(this.w))
+	b.w = append(b.w, this.w...)
+	return b
+}
 
 // ---- bases that translated classes extend
 

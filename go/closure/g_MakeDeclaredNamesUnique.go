@@ -559,7 +559,7 @@ type MakeDeclaredNamesUnique_ContextualRenameInverter_VariableInfo interface {
 type MakeDeclaredNamesUnique_ContextualRenamer struct {
 	self_        MakeDeclaredNamesUnique_ContextualRenamer_I
 	nameUsage    *SimpleMultiset[string]
-	declarations MapT[string, Optional[string]]
+	declarations TMap[string, Optional[string]]
 	hoistRenamer MakeDeclaredNamesUnique_Renamer
 	scopeRoot    Node
 	global       bool
@@ -594,7 +594,7 @@ func (this *MakeDeclaredNamesUnique_ContextualRenamer) self() any {
 }
 
 func (this *MakeDeclaredNamesUnique_ContextualRenamer) finit_MakeDeclaredNamesUnique_ContextualRenamer() {
-	this.declarations = mapAs_(tc_string, tc_Optional_string_, Map(new_LinkedHashMap()))
+	initTMap_(&this.declarations, tc_string, tc_Optional_string_)
 }
 
 func (this *MakeDeclaredNamesUnique_ContextualRenamer) init_MakeDeclaredNamesUnique_ContextualRenamer_0() {
@@ -646,7 +646,7 @@ func new_MakeDeclaredNamesUnique_ContextualRenamer_Node_SimpleMultiset_boolean_R
 }
 
 func (this *MakeDeclaredNamesUnique_ContextualRenamer) toString() string {
-	return tostrR_(MoreObjects_toStringHelper(this.self()).add("scopeRoot", this.scopeRoot.box_()).add("nameUsage", obj_(this.nameUsage)).add("declarations", lgBox_(this.declarations)).add_String_boolean("global", this.global))
+	return tostrR_(MoreObjects_toStringHelper(this.self()).add("scopeRoot", this.scopeRoot.box_()).add("nameUsage", obj_(this.nameUsage)).add("declarations", this.declarations.asMap()).add_String_boolean("global", this.global))
 }
 
 func (this *MakeDeclaredNamesUnique_ContextualRenamer) createForChildScope_impl(scopeRoot Node, hoistingTargetScope bool) MakeDeclaredNamesUnique_Renamer {
@@ -661,7 +661,7 @@ func (this *MakeDeclaredNamesUnique_ContextualRenamer) addDeclaredName(name stri
 			if this.global {
 				this.reserveName(optstrOf_(name))
 			} else {
-				if !Map_containsKey_s(Map_un_(this.declarations), name) {
+				if !this.declarations.Has(name) {
 					var id int32 = this.incrementNameCount(optstrOf_(name))
 					var newName string = nullstr_
 					if id != 0 {
@@ -672,7 +672,7 @@ func (this *MakeDeclaredNamesUnique_ContextualRenamer) addDeclaredName(name stri
 						}
 						this.reserveName(newName)
 					}
-					this.declarations.put_t(name, optOf_[string](optstrBox_(newName)))
+					this.declarations.Put(name, optOf_[string](optstrBox_(newName)))
 				}
 			}
 		}
@@ -680,7 +680,10 @@ func (this *MakeDeclaredNamesUnique_ContextualRenamer) addDeclaredName(name stri
 }
 
 func (this *MakeDeclaredNamesUnique_ContextualRenamer) getReplacementName(oldName string) string {
-	return optstrUnbox_(Map_getOrDefault_s(Map_un_(this.declarations), oldName, optstrBox_(nullstr_)))
+	if !this.declarations.Has(oldName) {
+		return nullstr_
+	}
+	return optstrUnbox_(this.declarations.Get(oldName).box_())
 }
 
 func MakeDeclaredNamesUnique_ContextualRenamer_getUniqueName(name string, id int32) string {

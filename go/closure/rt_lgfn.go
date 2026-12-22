@@ -208,6 +208,9 @@ func naturalT_[T any](a, b T) int32 {
 
 // Map_forEachT_ is Map.forEach (Map_forEach).
 func Map_forEachT_[K, V any](m MapT[K, V], f BiConsumer[K, V]) {
+	if t, ok := m.(interface{ forEachIn_(f func(K, V)) bool }); ok && t.forEachIn_(f) {
+		return
+	}
 	for it := m.entrySet_t().iterator_t(); it.hasNext(); {
 		e := it.next_t()
 		f(e.getKey_t(), e.getValue_t())

@@ -7,7 +7,7 @@ type NodeTraversal struct {
 	callback                                       NodeTraversal_Callback
 	scopeCallback                                  NodeTraversal_ScopedCallback
 	scopeCreator                                   ScopeCreator
-	scopes                                         *[]any
+	scopes                                         *[]NodeTraversal_scope_
 	inputId                                        *InputId
 	compilerInput                                  *CompilerInput
 	sourceName_                                    string
@@ -18,10 +18,13 @@ type NodeTraversal struct {
 	currentChangeScope                             Node
 	obeyDestructuringAndDefaultValueExecutionOrder bool
 	mayContainSyntheticBlocks                      bool
+	scopes_                                        []NodeTraversal_scope_ // what scopes points to, and its first room (post-flip)
+	room_                                          [6]NodeTraversal_scope_
 }
 
 func (this *NodeTraversal) finit_NodeTraversal() {
-	this.scopes = &[]any{}
+	this.scopes_ = this.room_[:0]
+	this.scopes = &this.scopes_
 	this.sourceName_ = nullstr_
 }
 
@@ -578,7 +581,7 @@ func (this *NodeTraversal) pushScope(node Node) {
 	if node == 0 {
 		panic(new_NullPointerException_0())
 	}
-	*this.scopes = append(*this.scopes, node.box_())
+	*this.scopes = append(*this.scopes, NodeTraversal_scope_{node: node})
 	if this.scopeCallback != nil {
 		this.scopeCallback.enterScope(this)
 	}
@@ -592,7 +595,7 @@ func (this *NodeTraversal) pushScope_2(s *AbstractScope, quietly bool) {
 	if this.currentNode == 0 {
 		panic(new_NullPointerException_0())
 	}
-	*this.scopes = append(*this.scopes, s.self())
+	*this.scopes = append(*this.scopes, NodeTraversal_scope_{scope: s})
 	if !quietly && (this.scopeCallback != nil) {
 		this.scopeCallback.enterScope(this)
 	}
@@ -609,20 +612,17 @@ func (this *NodeTraversal) popScope_1(quietly bool) {
 	sliceRemoveAt_(this.scopes, (int32(len(*this.scopes)) - 1))
 }
 
-func (this *NodeTraversal) getNodeRootFromScopeObj(root any) Node {
-	var node Node
-	_ = node
-	if func() bool {
-		v_ := root
-		if _, ok := v_.(Node); !ok {
-			return false
-		}
-		node = Node_of_(v_)
-		return true
-	}() {
-		return node
+// NodeTraversal_scope_ is an element of scopes: the root of a scope not made yet, or the scope (post-flip).
+type NodeTraversal_scope_ struct {
+	node  Node
+	scope *AbstractScope
+}
+
+func (this *NodeTraversal) getNodeRootFromScopeObj(root NodeTraversal_scope_) Node {
+	if root.node != 0 {
+		return root.node
 	}
-	return to_AbstractScope(root).getRootNode()
+	return root.scope.getRootNode()
 }
 
 func (this *NodeTraversal) getScopeRoot() Node {
@@ -655,17 +655,8 @@ func (this *NodeTraversal) getAbstractScope() *AbstractScope {
 }
 
 func (this *NodeTraversal) getAbstractScope_1(rootDepth int32) *AbstractScope {
-	var o any = sliceAt_(*this.scopes, rootDepth)
-	var node Node
-	_ = node
-	if func() bool {
-		v_ := o
-		if _, ok := v_.(Node); !ok {
-			return false
-		}
-		node = Node_of_(v_)
-		return true
-	}() {
+	var o NodeTraversal_scope_ = sliceAt_(*this.scopes, rootDepth)
+	if node := o.node; node != 0 {
 		var parentScope *AbstractScope
 		if rootDepth > 0 {
 			parentScope = this.getAbstractScope_1((rootDepth - 1))
@@ -673,10 +664,10 @@ func (this *NodeTraversal) getAbstractScope_1(rootDepth int32) *AbstractScope {
 			parentScope = nil
 		}
 		var scope *AbstractScope = this.scopeCreator.createScopeAbstractScope_Node_AbstractScope(node, parentScope)
-		(*this.scopes)[rootDepth] = scope.self()
+		(*this.scopes)[rootDepth] = NodeTraversal_scope_{scope: scope}
 		return scope
 	} else {
-		return to_AbstractScope(o)
+		return o.scope
 	}
 }
 

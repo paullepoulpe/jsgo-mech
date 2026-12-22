@@ -46,6 +46,10 @@ func immNull_[T any](c *tconv_[T], x T) bool {
 	if p, ok := any(&x).(*string); ok {
 		return *p == nullstr_
 	}
+	switch any(&x).(type) {
+	case *SourcePosition_util, *SourceRange: // values: never null, and boxing one copies it
+		return false
+	}
 	return c.box(x) == nil
 }
 
@@ -102,6 +106,15 @@ func immutableListCopyOf_[T any](c *tconv_[T], from Iterable) *ImmutableList[T] 
 	return &TList[T]{items: unboxAll_(c, src), c: c, imm: true}
 }
 
+// immutableListOfRest_ is the ImmutableList of the elements of a from n on; it keeps a, which
+// nothing else has.
+func immutableListOfRest_[T any](c *tconv_[T], a []T, n int) *ImmutableList[T] {
+	if len(a) <= n {
+		return tlistEmptyImm_(c)
+	}
+	return &TList[T]{items: a[n:], c: c, imm: true}
+}
+
 // immutableListCopyOfArr_ is ImmutableList.copyOf(a) of an array (or a slice) a: its elements,
 // checked for null, are copied, since the array can change later.
 func immutableListCopyOfArr_[T any](c *tconv_[T], a []T) *ImmutableList[T] {
@@ -113,7 +126,10 @@ func immutableListCopyOfArr_[T any](c *tconv_[T], a []T) *ImmutableList[T] {
 			throwNPE_("at index " + istr_(int64(i)))
 		}
 	}
-	return &TList[T]{items: append([]T(nil), a...), c: c, imm: true}
+	l := newTListN_(c, int32(len(a)))
+	l.items = append(l.items, a...)
+	l.imm = true
+	return l
 }
 
 // asImm is an immutable list as erased code sees it: its ErasedImmutableList twin.
@@ -232,9 +248,19 @@ func tsetMake_[K comparable](kc *tconv_[K], xs []K) *ImmutableSet[K] {
 	if len(xs) == 0 {
 		return tsetEmptyImm_(kc)
 	}
-	s := newTSet_(kc)
-	s.keys = make([]K, 0, len(xs))
-	s.vals = make([]struct{}, 0, len(xs))
+	var s *TSet[K]
+	if len(xs) <= 4 {
+		o := &struct {
+			TSet[K]
+			k [4]K
+		}{}
+		s = &o.TSet
+		initTSet_(s, kc)
+		s.keys, s.vals = o.k[:0], make([]struct{}, 0, 4)
+	} else {
+		s = newTSet_(kc)
+		s.room(len(xs))
+	}
 	for _, x := range xs {
 		if s.find(x) < 0 {
 			s.Put(x, struct{}{})

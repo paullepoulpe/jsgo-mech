@@ -87,7 +87,7 @@ func DotFormatter_toDot_GraphvizGraph(graph GraphvizGraph) string {
 		builder.append(";\n")
 	}
 	var edges *TList[GraphvizGraph_GraphvizEdge] = graph.getGraphvizEdges()
-	List_sortT_[GraphvizGraph_GraphvizEdge](edges.asListT(), Comparator_comparing[GraphvizGraph_GraphvizEdge, string](Function[GraphvizGraph_GraphvizEdge, string]((GraphvizGraph_GraphvizEdge).getNode1Id)).thenComparing(Function[GraphvizGraph_GraphvizEdge, any](func(p0 GraphvizGraph_GraphvizEdge) any { return strobj_(p0.getNode2Id()) })))
+	sortByStrings_(edges.items, GraphvizGraph_GraphvizEdge.getNode1Id, GraphvizGraph_GraphvizEdge.getNode2Id)
 	for edge := range edges.All() {
 		builder.append(DotFormatter_INDENT)
 		builder.append(edge.getNode1Id())

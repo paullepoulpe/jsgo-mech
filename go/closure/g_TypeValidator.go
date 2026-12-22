@@ -13,6 +13,7 @@ type TypeValidator struct {
 	iterableOrAsyncIterable *JSType
 	subtypingMode           JSType_SubtypingMode
 	mismatches              TypeMismatch_Accumulator
+	verifier_               *TypeValidator_WellFormedTemplatizedTypeVerifier // of expectWellFormedTemplatizedType, for one node at a time (post-flip)
 }
 
 func (this *TypeValidator) finit_TypeValidator() {
@@ -652,7 +653,12 @@ func TypeValidator_hasDuplicateDeclarationSuppression(compiler *AbstractCompiler
 
 func (this *TypeValidator) expectWellFormedTemplatizedType(n Node) {
 	if n.getJSType() != nil {
-		var verifier *TypeValidator_WellFormedTemplatizedTypeVerifier = new_TypeValidator_WellFormedTemplatizedTypeVerifier(this, n)
+		var verifier *TypeValidator_WellFormedTemplatizedTypeVerifier = this.verifier_
+		if verifier == nil {
+			verifier = new_TypeValidator_WellFormedTemplatizedTypeVerifier(this, n)
+			this.verifier_ = verifier
+		}
+		verifier.node_ = n
 		JSType_visit(n.getJSType(), TypeValidator_WellFormedTemplatizedTypeVerifier_as_Visitor(verifier))
 	}
 }

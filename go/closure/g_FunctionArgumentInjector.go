@@ -144,6 +144,13 @@ func (this *FunctionArgumentInjector) findModifiedParameters(fnNode Node) *TSet[
 
 func FunctionArgumentInjector_findModifiedParameters(n Node, names *TSet[string], inInnerClosure bool) *TSet[string] {
 	var unsafe *TSet[string] = newTSet_(tc_string)
+	FunctionArgumentInjector_findModifiedParametersIn_(n, names, inInnerClosure, unsafe)
+	return unsafe
+}
+
+// FunctionArgumentInjector_findModifiedParametersIn_ adds to one set, in the order in which the sets of the
+// children were added to their parents' (post-flip).
+func FunctionArgumentInjector_findModifiedParametersIn_(n Node, names *TSet[string], inInnerClosure bool, unsafe *TSet[string]) {
 	if NodeUtil_isFunctionOrNonStaticClassFieldInitializer(n) {
 		inInnerClosure = true
 	}
@@ -155,10 +162,9 @@ func FunctionArgumentInjector_findModifiedParameters(n Node, names *TSet[string]
 	{
 		var c Node = n.getFirstChild()
 		for ; c != 0; c = c.getNext() {
-			tsetAddSetT_(unsafe, FunctionArgumentInjector_findModifiedParameters(c, names, inInnerClosure))
+			FunctionArgumentInjector_findModifiedParametersIn_(c, names, inInnerClosure, unsafe)
 		}
 	}
-	return unsafe
 }
 
 func FunctionArgumentInjector_canNameValueChange(n Node) bool {

@@ -155,6 +155,18 @@ func (this *InvocationTemplateTypeMatcher) recordTemplateMatch(template *Templat
 }
 
 func (this *InvocationTemplateTypeMatcher) copyMatchedTypes() *TMap[*TemplateType, *JSType] {
+	n := this.matchedTypes.iterationOrder.items
+	if len(n) == 0 {
+		return tmapEmptyImm_(tch_p_TemplateType, tc_p_JSType)
+	}
+	copied := newTMapN_(tch_p_TemplateType, tc_p_JSType, int32(len(n)))
+	for _, e := range n {
+		copied.Put(e.key_, e.value_)
+	}
+	if int(copied.Len()) == len(n) { // else two are equal, which the builder refuses (post-flip)
+		copied.imm = true
+		return copied
+	}
 	var builder *ImmutableMap_Builder[*TemplateType, *JSType] = immutableMapBuilder_(tc_p_TemplateType, tc_p_JSType)
 	this.matchedTypes.forEach(BiConsumer[*TemplateType, *JSType](func(p0 *TemplateType, p1 *JSType) { builder.put(p0, p1) }))
 	return tmapImm_(tch_p_TemplateType, tc_p_JSType, builder.buildOrThrowErased())

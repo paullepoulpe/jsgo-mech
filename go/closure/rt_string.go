@@ -479,7 +479,8 @@ func new_String_charArr_int_int(u []uint16, off int32, n int32) string {
 }
 
 func new_String_intArr_int_int(cps []int32, off int32, n int32) string {
-	var b []byte
+	var room [64]byte
+	b := room[:0]
 	for _, cp := range cps[off : off+n] {
 		b = appendCP_(b, cp)
 	}

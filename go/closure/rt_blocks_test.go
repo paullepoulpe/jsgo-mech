@@ -51,3 +51,88 @@ func TestStringKeyReuse(t *testing.T) {
 		t.Error("empty")
 	}
 }
+
+// Copies, bulk puts and forEach of typed maps, at the sizes where the storage changes.
+func TestMapStorage(t *testing.T) {
+	ints := &tconv_[int32]{box: func(v int32) any { return v }, unbox: func(v any) int32 { return v.(int32) }}
+	for _, n := range []int{0, 1, 4, 5, 8, 9, 40} {
+		m := newTMap_(tc_string, ints)
+		for i := 0; i < n+2; i++ {
+			m.Put(strings.Repeat("k", i+1), int32(i))
+		}
+		m.Delete("k") // the first and a later one: removed entries are not copied
+		m.Delete("kk")
+		c := tmapCopy_(m.kc, m.vc, m)
+		v := newTMap_(m.kc, m.vc)
+		v.asMapT().putAll(m.asMapT())
+		sum, keys := int32(0), 0
+		Map_forEachT_[string, int32](m.asMapT(), func(k string, x int32) { sum += x; keys += len(k) })
+		for _, o := range []*TMap[string, int32]{c, v} {
+			if int(o.Len()) != n {
+				t.Fatal(n, "entries, copied", o.Len())
+			}
+			for i := 2; i < n+2; i++ {
+				if o.Get(strings.Repeat("k", i+1)) != int32(i) {
+					t.Fatal(n, "wrong value at", i)
+				}
+			}
+			o.Put("new", 7)
+			if m.Has("new") {
+				t.Fatal("the copy shares its storage")
+			}
+		}
+		if want := n * (n + 3) / 2; int(sum) != want || keys != want+n {
+			t.Fatal(n, "forEach saw", sum, keys)
+		}
+	}
+}
+
+func TestStrBuilderCap(t *testing.T) {
+	for _, n := range []int32{-1, 0, 1, 32, 33, 64, 65, 128, 129, 256, 257} {
+		b := strBuilderCap_(n)
+		for i := 0; i < 300; i++ {
+			b.append("x")
+		}
+		if b.toString() != strings.Repeat("x", 300) {
+			t.Error(n)
+		}
+	}
+}
+
+func TestSortByStrings(t *testing.T) {
+	xs := []string{"b2x", "a9y", "b1z", "a9a", "b2a"} // the first two characters are the keys
+	sortByStrings_(xs, func(s string) string { return s[:1] }, func(s string) string { return s[1:2] })
+	if got := strings.Join(xs, " "); got != "a9y a9a b1z b2x b2a" {
+		t.Error(got)
+	}
+}
+
+func TestConcatIter(t *testing.T) {
+	strs := tcT_[string]()
+	lists := newTList_(tcT_[ListT[string]]())
+	for _, l := range [][]string{{}, {"a", "b"}, {}, {"c"}, {}} {
+		x := newTList_(strs)
+		x.items = l
+		lists.add(x.asListT())
+	}
+	got := ""
+	it := &concatIter_[string]{lists: lists.iterator_t()}
+	for it.hasNext() {
+		got += it.next().(string)
+	}
+	if got != "abc" {
+		t.Error(got)
+	}
+}
+
+func TestBitSetWords(t *testing.T) {
+	for _, n := range []int32{0, 1, 64, 128, 129, 1000} {
+		b := new_BitSet_int(n)
+		b.set(n)
+		c := b.clone().(*BitSet)
+		c.set(n + 300)
+		if !c.get(n) || b.get(n+300) || !b.get(n) {
+			t.Error(n)
+		}
+	}
+}

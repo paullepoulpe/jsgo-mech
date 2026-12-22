@@ -4,10 +4,11 @@ package closure
 
 type ReferenceCollection struct {
 	references TList[*Reference]
+	first_     [4]*Reference // the room of the first of them (post-flip)
 }
 
 func (this *ReferenceCollection) finit_ReferenceCollection() {
-	initTList_(&this.references, tc_p_Reference)
+	initTListIn_(&this.references, tc_p_Reference, this.first_[:0])
 }
 
 func (this *ReferenceCollection) init_ReferenceCollection() {
