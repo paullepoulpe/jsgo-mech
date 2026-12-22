@@ -1,0 +1,3804 @@
+diff --git a/go/closure/g_ArgumentListTree.go b/go/closure/g_ArgumentListTree.go
+index f74aadfa0..1723d44e9 100644
+--- a/go/closure/g_ArgumentListTree.go
++++ b/go/closure/g_ArgumentListTree.go
+@@ -27,7 +27,6 @@ func (this *ArgumentListTree) init_ArgumentListTree(location SourceRange, argume
+ 
+ func new_ArgumentListTree(location SourceRange, arguments *TList[*ParseTree], hasTrailingComma bool, commaPositions *TList[SourcePosition_util]) *ArgumentListTree {
+ 	this := ArgumentListTree_slab_.next()
+-	this.self_ = this
+ 	this.init_ArgumentListTree(location, arguments, hasTrailingComma, commaPositions)
+ 	return this
+ }
+diff --git a/go/closure/g_ArrayLiteralExpressionTree.go b/go/closure/g_ArrayLiteralExpressionTree.go
+index bef0a6ece..239f7ced7 100644
+--- a/go/closure/g_ArrayLiteralExpressionTree.go
++++ b/go/closure/g_ArrayLiteralExpressionTree.go
+@@ -23,7 +23,6 @@ func (this *ArrayLiteralExpressionTree) init_ArrayLiteralExpressionTree(location
+ 
+ func new_ArrayLiteralExpressionTree(location SourceRange, elements *TList[*ParseTree], hasTrailingComma bool) *ArrayLiteralExpressionTree {
+ 	this := &ArrayLiteralExpressionTree{}
+-	this.self_ = this
+ 	this.init_ArrayLiteralExpressionTree(location, elements, hasTrailingComma)
+ 	return this
+ }
+diff --git a/go/closure/g_ArrayPatternTree.go b/go/closure/g_ArrayPatternTree.go
+index 19435a82b..3ff9fc4be 100644
+--- a/go/closure/g_ArrayPatternTree.go
++++ b/go/closure/g_ArrayPatternTree.go
+@@ -21,7 +21,6 @@ func (this *ArrayPatternTree) init_ArrayPatternTree(location SourceRange, elemen
+ 
+ func new_ArrayPatternTree(location SourceRange, elements *TList[*ParseTree]) *ArrayPatternTree {
+ 	this := &ArrayPatternTree{}
+-	this.self_ = this
+ 	this.init_ArrayPatternTree(location, elements)
+ 	return this
+ }
+diff --git a/go/closure/g_AwaitExpressionTree.go b/go/closure/g_AwaitExpressionTree.go
+index 062024662..8838b7095 100644
+--- a/go/closure/g_AwaitExpressionTree.go
++++ b/go/closure/g_AwaitExpressionTree.go
+@@ -21,7 +21,6 @@ func (this *AwaitExpressionTree) init_AwaitExpressionTree(location SourceRange,
+ 
+ func new_AwaitExpressionTree(location SourceRange, expression *ParseTree) *AwaitExpressionTree {
+ 	this := &AwaitExpressionTree{}
+-	this.self_ = this
+ 	this.init_AwaitExpressionTree(location, expression)
+ 	return this
+ }
+diff --git a/go/closure/g_BinaryOperatorTree.go b/go/closure/g_BinaryOperatorTree.go
+index b98dc2c5e..25106031c 100644
+--- a/go/closure/g_BinaryOperatorTree.go
++++ b/go/closure/g_BinaryOperatorTree.go
+@@ -25,7 +25,6 @@ func (this *BinaryOperatorTree) init_BinaryOperatorTree(location SourceRange, le
+ 
+ func new_BinaryOperatorTree(location SourceRange, left *ParseTree, operator *Token_parser, right *ParseTree) *BinaryOperatorTree {
+ 	this := &BinaryOperatorTree{}
+-	this.self_ = this
+ 	this.init_BinaryOperatorTree(location, left, operator, right)
+ 	return this
+ }
+diff --git a/go/closure/g_BlockTree.go b/go/closure/g_BlockTree.go
+index 7640faf1b..acae22883 100644
+--- a/go/closure/g_BlockTree.go
++++ b/go/closure/g_BlockTree.go
+@@ -21,7 +21,6 @@ func (this *BlockTree) init_BlockTree(location SourceRange, statements *TList[*P
+ 
+ func new_BlockTree(location SourceRange, statements *TList[*ParseTree]) *BlockTree {
+ 	this := &BlockTree{}
+-	this.self_ = this
+ 	this.init_BlockTree(location, statements)
+ 	return this
+ }
+diff --git a/go/closure/g_BreakStatementTree.go b/go/closure/g_BreakStatementTree.go
+index 074686b7d..81c706a9f 100644
+--- a/go/closure/g_BreakStatementTree.go
++++ b/go/closure/g_BreakStatementTree.go
+@@ -21,7 +21,6 @@ func (this *BreakStatementTree) init_BreakStatementTree(location SourceRange, na
+ 
+ func new_BreakStatementTree(location SourceRange, name *IdentifierToken) *BreakStatementTree {
+ 	this := &BreakStatementTree{}
+-	this.self_ = this
+ 	this.init_BreakStatementTree(location, name)
+ 	return this
+ }
+diff --git a/go/closure/g_CallExpressionTree.go b/go/closure/g_CallExpressionTree.go
+index 24e656f1e..5d5b96073 100644
+--- a/go/closure/g_CallExpressionTree.go
++++ b/go/closure/g_CallExpressionTree.go
+@@ -25,7 +25,6 @@ func (this *CallExpressionTree) init_CallExpressionTree(location SourceRange, op
+ 
+ func new_CallExpressionTree(location SourceRange, operand *ParseTree, arguments *ArgumentListTree) *CallExpressionTree {
+ 	this := CallExpressionTree_slab_.next()
+-	this.self_ = this
+ 	this.init_CallExpressionTree(location, operand, arguments)
+ 	return this
+ }
+diff --git a/go/closure/g_CaseClauseTree.go b/go/closure/g_CaseClauseTree.go
+index aebf1dc62..21e8595fb 100644
+--- a/go/closure/g_CaseClauseTree.go
++++ b/go/closure/g_CaseClauseTree.go
+@@ -23,7 +23,6 @@ func (this *CaseClauseTree) init_CaseClauseTree(location SourceRange, expression
+ 
+ func new_CaseClauseTree(location SourceRange, expression *ParseTree, statements *TList[*ParseTree]) *CaseClauseTree {
+ 	this := &CaseClauseTree{}
+-	this.self_ = this
+ 	this.init_CaseClauseTree(location, expression, statements)
+ 	return this
+ }
+diff --git a/go/closure/g_CatchTree.go b/go/closure/g_CatchTree.go
+index 4d3d116ab..014d11cf0 100644
+--- a/go/closure/g_CatchTree.go
++++ b/go/closure/g_CatchTree.go
+@@ -23,7 +23,6 @@ func (this *CatchTree) init_CatchTree(location SourceRange, exception *ParseTree
+ 
+ func new_CatchTree(location SourceRange, exception *ParseTree, catchBody *ParseTree) *CatchTree {
+ 	this := &CatchTree{}
+-	this.self_ = this
+ 	this.init_CatchTree(location, exception, catchBody)
+ 	return this
+ }
+diff --git a/go/closure/g_CheckJSDoc.go b/go/closure/g_CheckJSDoc.go
+index 727a1c452..4ce605ac0 100644
+--- a/go/closure/g_CheckJSDoc.go
++++ b/go/closure/g_CheckJSDoc.go
+@@ -491,7 +491,7 @@ func (this *CheckJSDoc) validateJsDocTypeNames(info *JSDocInfo) {
+ 	if info == nil {
+ 		return
+ 	}
+-	for typeNode := range elemsT_(info.getTypeNodes()) {
++	for typeNode := range info.typeNodes_ {
+ 		NodeUtil_visitPreOrder_Node_Visitor(typeNode, CheckJSDoc_CheckJsdocTypes_as_NodeUtil_Visitor(&this.checkJsDocTypesVisitor))
+ 	}
+ }
+diff --git a/go/closure/g_CheckPrimitiveAsObject.go b/go/closure/g_CheckPrimitiveAsObject.go
+index b599bae57..6783a235b 100644
+--- a/go/closure/g_CheckPrimitiveAsObject.go
++++ b/go/closure/g_CheckPrimitiveAsObject.go
+@@ -38,7 +38,7 @@ func (this *CheckPrimitiveAsObject) visit_impl(t *NodeTraversal, n Node, parent
+ func (this *CheckPrimitiveAsObject) checkForPrimitiveObjectDeclaration(t *NodeTraversal, n Node) {
+ 	var jsDocInfo *JSDocInfo = n.getJSDocInfo()
+ 	if jsDocInfo != nil {
+-		for typeRoot := range elemsT_(jsDocInfo.getTypeNodes()) {
++		for typeRoot := range jsDocInfo.typeNodes_ {
+ 			this.checkTypeNodeForPrimitiveObjectDeclaration(t, typeRoot)
+ 		}
+ 	}
+diff --git a/go/closure/g_ClassDeclarationTree.go b/go/closure/g_ClassDeclarationTree.go
+index 2cba8dd44..7654b4677 100644
+--- a/go/closure/g_ClassDeclarationTree.go
++++ b/go/closure/g_ClassDeclarationTree.go
+@@ -25,7 +25,6 @@ func (this *ClassDeclarationTree) init_ClassDeclarationTree(location SourceRange
+ 
+ func new_ClassDeclarationTree(location SourceRange, name *IdentifierToken, superClass *ParseTree, elements *TList[*ParseTree]) *ClassDeclarationTree {
+ 	this := &ClassDeclarationTree{}
+-	this.self_ = this
+ 	this.init_ClassDeclarationTree(location, name, superClass, elements)
+ 	return this
+ }
+diff --git a/go/closure/g_ClosureCheckModule.go b/go/closure/g_ClosureCheckModule.go
+index a393e389f..3d6bcd918 100644
+--- a/go/closure/g_ClosureCheckModule.go
++++ b/go/closure/g_ClosureCheckModule.go
+@@ -151,7 +151,7 @@ func (this *ClosureCheckModule) visit_4_impl(t *NodeTraversal, n Node, currentMo
+ }
+ 
+ func (this *ClosureCheckModule) checkJSDoc(t *NodeTraversal, jsDoc *JSDocInfo) {
+-	for typeNode := range elemsT_(jsDoc.getTypeNodes()) {
++	for typeNode := range jsDoc.typeNodes_ {
+ 		this.checkTypeExpression(t, typeNode)
+ 	}
+ }
+diff --git a/go/closure/g_ClosureRewriteModule.go b/go/closure/g_ClosureRewriteModule.go
+index b1e9d9b31..48d8adde4 100644
+--- a/go/closure/g_ClosureRewriteModule.go
++++ b/go/closure/g_ClosureRewriteModule.go
+@@ -57,7 +57,7 @@ func ClosureRewriteModule_getBinaryModuleNamespace(namespaceId string) string {
+ 
+ func (this *ClosureRewriteModule) rewriteJsdoc(info *JSDocInfo, scope *Scope) {
+ 	var replacer *ClosureRewriteModule_ReplaceJsDocRefs = new_ClosureRewriteModule_ReplaceJsDocRefs(this, scope)
+-	for typeNode := range elemsT_(info.getTypeNodes()) {
++	for typeNode := range info.typeNodes_ {
+ 		NodeUtil_visitPreOrder_Node_Visitor(typeNode, ClosureRewriteModule_ReplaceJsDocRefs_as_NodeUtil_Visitor(replacer))
+ 	}
+ }
+diff --git a/go/closure/g_CommaExpressionTree.go b/go/closure/g_CommaExpressionTree.go
+index b3cf0ad27..8ea66d430 100644
+--- a/go/closure/g_CommaExpressionTree.go
++++ b/go/closure/g_CommaExpressionTree.go
+@@ -21,7 +21,6 @@ func (this *CommaExpressionTree) init_CommaExpressionTree(location SourceRange,
+ 
+ func new_CommaExpressionTree(location SourceRange, expressions *TList[*ParseTree]) *CommaExpressionTree {
+ 	this := &CommaExpressionTree{}
+-	this.self_ = this
+ 	this.init_CommaExpressionTree(location, expressions)
+ 	return this
+ }
+diff --git a/go/closure/g_CompilerInput.go b/go/closure/g_CompilerInput.go
+index c62e5003c..3cabd8bfd 100644
+--- a/go/closure/g_CompilerInput.go
++++ b/go/closure/g_CompilerInput.go
+@@ -633,3 +633,22 @@ func (this *CompilerInput_JsAst) parse(compiler *AbstractCompiler) {
+ 	}
+ 	this.root.setStaticSourceFile(SourceFile_jscomp_as_StaticSourceFile(this.outer_.sourceFile))
+ }
++
++// requiredSymbolsOf_ yields the elements of input.getRequiredSymbols() (post-flip).
++func requiredSymbolsOf_(input DependencyInfo_) func(func(string) bool) {
++	return func(yield func(string) bool) {
++		if this, ok := input.(*CompilerInput); ok && this.hasFullParseDependencyInfo {
++			for _, require := range this.orderedRequires.items {
++				if !yield(require.getSymbol()) {
++					return
++				}
++			}
++			return
++		}
++		for symbol := range elemsT_(input.getRequiredSymbols()) {
++			if !yield(symbol) {
++				return
++			}
++		}
++	}
++}
+diff --git a/go/closure/g_ComputedPropertyDefinitionTree.go b/go/closure/g_ComputedPropertyDefinitionTree.go
+index 3d926f71d..420bdcd26 100644
+--- a/go/closure/g_ComputedPropertyDefinitionTree.go
++++ b/go/closure/g_ComputedPropertyDefinitionTree.go
+@@ -23,7 +23,6 @@ func (this *ComputedPropertyDefinitionTree) init_ComputedPropertyDefinitionTree(
+ 
+ func new_ComputedPropertyDefinitionTree(location SourceRange, property *ParseTree, value *ParseTree) *ComputedPropertyDefinitionTree {
+ 	this := &ComputedPropertyDefinitionTree{}
+-	this.self_ = this
+ 	this.init_ComputedPropertyDefinitionTree(location, property, value)
+ 	return this
+ }
+diff --git a/go/closure/g_ComputedPropertyFieldTree.go b/go/closure/g_ComputedPropertyFieldTree.go
+index 76930cc85..0aeeebd05 100644
+--- a/go/closure/g_ComputedPropertyFieldTree.go
++++ b/go/closure/g_ComputedPropertyFieldTree.go
+@@ -25,7 +25,6 @@ func (this *ComputedPropertyFieldTree) init_ComputedPropertyFieldTree(location S
+ 
+ func new_ComputedPropertyFieldTree(location SourceRange, property *ParseTree, isStatic bool, initializer *ParseTree) *ComputedPropertyFieldTree {
+ 	this := &ComputedPropertyFieldTree{}
+-	this.self_ = this
+ 	this.init_ComputedPropertyFieldTree(location, property, isStatic, initializer)
+ 	return this
+ }
+diff --git a/go/closure/g_ComputedPropertyGetterTree.go b/go/closure/g_ComputedPropertyGetterTree.go
+index 11408b531..6ef4f1565 100644
+--- a/go/closure/g_ComputedPropertyGetterTree.go
++++ b/go/closure/g_ComputedPropertyGetterTree.go
+@@ -25,7 +25,6 @@ func (this *ComputedPropertyGetterTree) init_ComputedPropertyGetterTree(location
+ 
+ func new_ComputedPropertyGetterTree(location SourceRange, property *ParseTree, isStatic bool, body *BlockTree) *ComputedPropertyGetterTree {
+ 	this := &ComputedPropertyGetterTree{}
+-	this.self_ = this
+ 	this.init_ComputedPropertyGetterTree(location, property, isStatic, body)
+ 	return this
+ }
+diff --git a/go/closure/g_ComputedPropertyMethodTree.go b/go/closure/g_ComputedPropertyMethodTree.go
+index cd1738627..29e4c9e83 100644
+--- a/go/closure/g_ComputedPropertyMethodTree.go
++++ b/go/closure/g_ComputedPropertyMethodTree.go
+@@ -23,7 +23,6 @@ func (this *ComputedPropertyMethodTree) init_ComputedPropertyMethodTree(location
+ 
+ func new_ComputedPropertyMethodTree(location SourceRange, property *ParseTree, method *ParseTree) *ComputedPropertyMethodTree {
+ 	this := &ComputedPropertyMethodTree{}
+-	this.self_ = this
+ 	this.init_ComputedPropertyMethodTree(location, property, method)
+ 	return this
+ }
+diff --git a/go/closure/g_ComputedPropertySetterTree.go b/go/closure/g_ComputedPropertySetterTree.go
+index 35453a3d8..93efcebaa 100644
+--- a/go/closure/g_ComputedPropertySetterTree.go
++++ b/go/closure/g_ComputedPropertySetterTree.go
+@@ -27,7 +27,6 @@ func (this *ComputedPropertySetterTree) init_ComputedPropertySetterTree(location
+ 
+ func new_ComputedPropertySetterTree(location SourceRange, property *ParseTree, isStatic bool, parameter *FormalParameterListTree, body *BlockTree) *ComputedPropertySetterTree {
+ 	this := &ComputedPropertySetterTree{}
+-	this.self_ = this
+ 	this.init_ComputedPropertySetterTree(location, property, isStatic, parameter, body)
+ 	return this
+ }
+diff --git a/go/closure/g_ConditionalExpressionTree.go b/go/closure/g_ConditionalExpressionTree.go
+index 536e4b1e8..aea1646db 100644
+--- a/go/closure/g_ConditionalExpressionTree.go
++++ b/go/closure/g_ConditionalExpressionTree.go
+@@ -25,7 +25,6 @@ func (this *ConditionalExpressionTree) init_ConditionalExpressionTree(location S
+ 
+ func new_ConditionalExpressionTree(location SourceRange, condition *ParseTree, left *ParseTree, right *ParseTree) *ConditionalExpressionTree {
+ 	this := &ConditionalExpressionTree{}
+-	this.self_ = this
+ 	this.init_ConditionalExpressionTree(location, condition, left, right)
+ 	return this
+ }
+diff --git a/go/closure/g_ContinueStatementTree.go b/go/closure/g_ContinueStatementTree.go
+index 808947ca7..1a62d2fd3 100644
+--- a/go/closure/g_ContinueStatementTree.go
++++ b/go/closure/g_ContinueStatementTree.go
+@@ -21,7 +21,6 @@ func (this *ContinueStatementTree) init_ContinueStatementTree(location SourceRan
+ 
+ func new_ContinueStatementTree(location SourceRange, name *IdentifierToken) *ContinueStatementTree {
+ 	this := &ContinueStatementTree{}
+-	this.self_ = this
+ 	this.init_ContinueStatementTree(location, name)
+ 	return this
+ }
+diff --git a/go/closure/g_ConvertToTypedInterface.go b/go/closure/g_ConvertToTypedInterface.go
+index 9e8d17973..d5d6295a2 100644
+--- a/go/closure/g_ConvertToTypedInterface.go
++++ b/go/closure/g_ConvertToTypedInterface.go
+@@ -573,7 +573,7 @@ func ConvertToTypedInterface_SimplifyDeclarations_clinit() {
+ 		if jsdoc == nil {
+ 			return ConvertToTypedInterface_SimplifyDeclarations_TypingLevel_NO_JSDOC
+ 		}
+-		if jsdoc.getTypeNodes().isEmpty() {
++		if jsdoc.noTypeNodes_() {
+ 			return ConvertToTypedInterface_SimplifyDeclarations_TypingLevel_UNTYPED_JSDOC_DECLARATION
+ 		}
+ 		return ConvertToTypedInterface_SimplifyDeclarations_TypingLevel_TYPED_JSDOC_DECLARATION
+diff --git a/go/closure/g_DebuggerStatementTree.go b/go/closure/g_DebuggerStatementTree.go
+index 419960ae2..6b3357576 100644
+--- a/go/closure/g_DebuggerStatementTree.go
++++ b/go/closure/g_DebuggerStatementTree.go
+@@ -19,7 +19,6 @@ func (this *DebuggerStatementTree) init_DebuggerStatementTree(location SourceRan
+ 
+ func new_DebuggerStatementTree(location SourceRange) *DebuggerStatementTree {
+ 	this := &DebuggerStatementTree{}
+-	this.self_ = this
+ 	this.init_DebuggerStatementTree(location)
+ 	return this
+ }
+diff --git a/go/closure/g_DefaultClauseTree.go b/go/closure/g_DefaultClauseTree.go
+index 4ccd0cca7..882cc57fe 100644
+--- a/go/closure/g_DefaultClauseTree.go
++++ b/go/closure/g_DefaultClauseTree.go
+@@ -21,7 +21,6 @@ func (this *DefaultClauseTree) init_DefaultClauseTree(location SourceRange, stat
+ 
+ func new_DefaultClauseTree(location SourceRange, statements *TList[*ParseTree]) *DefaultClauseTree {
+ 	this := &DefaultClauseTree{}
+-	this.self_ = this
+ 	this.init_DefaultClauseTree(location, statements)
+ 	return this
+ }
+diff --git a/go/closure/g_DefaultParameterTree.go b/go/closure/g_DefaultParameterTree.go
+index 7c131ec05..153607c0f 100644
+--- a/go/closure/g_DefaultParameterTree.go
++++ b/go/closure/g_DefaultParameterTree.go
+@@ -23,7 +23,6 @@ func (this *DefaultParameterTree) init_DefaultParameterTree(location SourceRange
+ 
+ func new_DefaultParameterTree(location SourceRange, lhs *ParseTree, defaultValue *ParseTree) *DefaultParameterTree {
+ 	this := &DefaultParameterTree{}
+-	this.self_ = this
+ 	this.init_DefaultParameterTree(location, lhs, defaultValue)
+ 	return this
+ }
+diff --git a/go/closure/g_DoWhileStatementTree.go b/go/closure/g_DoWhileStatementTree.go
+index 1cd38b2be..51bd1b625 100644
+--- a/go/closure/g_DoWhileStatementTree.go
++++ b/go/closure/g_DoWhileStatementTree.go
+@@ -23,7 +23,6 @@ func (this *DoWhileStatementTree) init_DoWhileStatementTree(location SourceRange
+ 
+ func new_DoWhileStatementTree(location SourceRange, body *ParseTree, condition *ParseTree) *DoWhileStatementTree {
+ 	this := &DoWhileStatementTree{}
+-	this.self_ = this
+ 	this.init_DoWhileStatementTree(location, body, condition)
+ 	return this
+ }
+diff --git a/go/closure/g_DynamicImportTree.go b/go/closure/g_DynamicImportTree.go
+index ee6db74b2..06012a082 100644
+--- a/go/closure/g_DynamicImportTree.go
++++ b/go/closure/g_DynamicImportTree.go
+@@ -21,7 +21,6 @@ func (this *DynamicImportTree) init_DynamicImportTree(location SourceRange, argu
+ 
+ func new_DynamicImportTree(location SourceRange, argument *ParseTree) *DynamicImportTree {
+ 	this := &DynamicImportTree{}
+-	this.self_ = this
+ 	this.init_DynamicImportTree(location, argument)
+ 	return this
+ }
+diff --git a/go/closure/g_EmptyStatementTree.go b/go/closure/g_EmptyStatementTree.go
+index 733afb7c9..56c991b78 100644
+--- a/go/closure/g_EmptyStatementTree.go
++++ b/go/closure/g_EmptyStatementTree.go
+@@ -19,7 +19,6 @@ func (this *EmptyStatementTree) init_EmptyStatementTree(location SourceRange) {
+ 
+ func new_EmptyStatementTree(location SourceRange) *EmptyStatementTree {
+ 	this := &EmptyStatementTree{}
+-	this.self_ = this
+ 	this.init_EmptyStatementTree(location)
+ 	return this
+ }
+diff --git a/go/closure/g_Es6RenameTypeReferences.go b/go/closure/g_Es6RenameTypeReferences.go
+index a3f4c8f2a..0d1bf7e20 100644
+--- a/go/closure/g_Es6RenameTypeReferences.go
++++ b/go/closure/g_Es6RenameTypeReferences.go
+@@ -31,7 +31,7 @@ func new_Es6RenameTypeReferences(renameTable *SimpleTable[Node, string, string])
+ func (this *Es6RenameTypeReferences) visit_impl(t *NodeTraversal, n Node, parent Node) {
+ 	var info *JSDocInfo = n.getJSDocInfo()
+ 	if info != nil {
+-		for root := range elemsT_(info.getTypeNodes()) {
++		for root := range info.typeNodes_ {
+ 			this.renameTypeNodeRecursive(t, root)
+ 		}
+ 	}
+diff --git a/go/closure/g_Es6RewriteModules.go b/go/closure/g_Es6RewriteModules.go
+index f534755c1..58be76e2e 100644
+--- a/go/closure/g_Es6RewriteModules.go
++++ b/go/closure/g_Es6RewriteModules.go
+@@ -316,7 +316,7 @@ func (this *Es6RewriteModules) rewriteRequires(script Node) {
+ 	NodeTraversal_builder().setCompiler(this.compiler_).setCallbackAbstractPostOrderCallbackInterface(func(t *NodeTraversal, n Node, parent Node) {
+ 		var info *JSDocInfo = n.getJSDocInfo()
+ 		if info != nil {
+-			for typeNode := range elemsT_(info.getTypeNodes()) {
++			for typeNode := range info.typeNodes_ {
+ 				this.inlineAliasedTypes(t, typeNode)
+ 			}
+ 		}
+@@ -698,7 +698,7 @@ func new_Es6RewriteModules_RenameGlobalVars(outer_ *Es6RewriteModules, thisModul
+ func (this *Es6RewriteModules_RenameGlobalVars) visit_impl(t *NodeTraversal, n Node, parent Node) {
+ 	var info *JSDocInfo = n.getJSDocInfo()
+ 	if info != nil {
+-		for typeNode := range elemsT_(info.getTypeNodes()) {
++		for typeNode := range info.typeNodes_ {
+ 			this.fixTypeNode(t, typeNode)
+ 		}
+ 	}
+diff --git a/go/closure/g_ExportDeclarationTree.go b/go/closure/g_ExportDeclarationTree.go
+index 17551c313..92b1e3807 100644
+--- a/go/closure/g_ExportDeclarationTree.go
++++ b/go/closure/g_ExportDeclarationTree.go
+@@ -29,7 +29,6 @@ func (this *ExportDeclarationTree) init_ExportDeclarationTree(location SourceRan
+ 
+ func new_ExportDeclarationTree(location SourceRange, isDefault bool, isExportAll bool, declaration *ParseTree, exportSpecifierList *TList[*ParseTree], from *LiteralToken) *ExportDeclarationTree {
+ 	this := &ExportDeclarationTree{}
+-	this.self_ = this
+ 	this.init_ExportDeclarationTree(location, isDefault, isExportAll, declaration, exportSpecifierList, from)
+ 	return this
+ }
+diff --git a/go/closure/g_ExportSpecifierTree.go b/go/closure/g_ExportSpecifierTree.go
+index 4a50ea26b..e13a908ff 100644
+--- a/go/closure/g_ExportSpecifierTree.go
++++ b/go/closure/g_ExportSpecifierTree.go
+@@ -23,7 +23,6 @@ func (this *ExportSpecifierTree) init_ExportSpecifierTree(location SourceRange,
+ 
+ func new_ExportSpecifierTree(location SourceRange, importedName *IdentifierToken, destinationName *IdentifierToken) *ExportSpecifierTree {
+ 	this := &ExportSpecifierTree{}
+-	this.self_ = this
+ 	this.init_ExportSpecifierTree(location, importedName, destinationName)
+ 	return this
+ }
+diff --git a/go/closure/g_ExpressionStatementTree.go b/go/closure/g_ExpressionStatementTree.go
+index 975cc5d9a..88ffd8d74 100644
+--- a/go/closure/g_ExpressionStatementTree.go
++++ b/go/closure/g_ExpressionStatementTree.go
+@@ -23,7 +23,6 @@ func (this *ExpressionStatementTree) init_ExpressionStatementTree(location Sourc
+ 
+ func new_ExpressionStatementTree(location SourceRange, expression *ParseTree) *ExpressionStatementTree {
+ 	this := ExpressionStatementTree_slab_.next()
+-	this.self_ = this
+ 	this.init_ExpressionStatementTree(location, expression)
+ 	return this
+ }
+diff --git a/go/closure/g_FieldDeclarationTree.go b/go/closure/g_FieldDeclarationTree.go
+index 924c71547..a453cef8c 100644
+--- a/go/closure/g_FieldDeclarationTree.go
++++ b/go/closure/g_FieldDeclarationTree.go
+@@ -25,7 +25,6 @@ func (this *FieldDeclarationTree) init_FieldDeclarationTree(location SourceRange
+ 
+ func new_FieldDeclarationTree(location SourceRange, name *IdentifierToken, isStatic bool, initializer *ParseTree) *FieldDeclarationTree {
+ 	this := &FieldDeclarationTree{}
+-	this.self_ = this
+ 	this.init_FieldDeclarationTree(location, name, isStatic, initializer)
+ 	return this
+ }
+diff --git a/go/closure/g_FinallyTree.go b/go/closure/g_FinallyTree.go
+index b221d9d56..343f2bf66 100644
+--- a/go/closure/g_FinallyTree.go
++++ b/go/closure/g_FinallyTree.go
+@@ -21,7 +21,6 @@ func (this *FinallyTree) init_FinallyTree(location SourceRange, block *ParseTree
+ 
+ func new_FinallyTree(location SourceRange, block *ParseTree) *FinallyTree {
+ 	this := &FinallyTree{}
+-	this.self_ = this
+ 	this.init_FinallyTree(location, block)
+ 	return this
+ }
+diff --git a/go/closure/g_ForAwaitOfStatementTree.go b/go/closure/g_ForAwaitOfStatementTree.go
+index c4a05ff49..bd0a04c41 100644
+--- a/go/closure/g_ForAwaitOfStatementTree.go
++++ b/go/closure/g_ForAwaitOfStatementTree.go
+@@ -25,7 +25,6 @@ func (this *ForAwaitOfStatementTree) init_ForAwaitOfStatementTree(location Sourc
+ 
+ func new_ForAwaitOfStatementTree(location SourceRange, initializer *ParseTree, collection *ParseTree, body *ParseTree) *ForAwaitOfStatementTree {
+ 	this := &ForAwaitOfStatementTree{}
+-	this.self_ = this
+ 	this.init_ForAwaitOfStatementTree(location, initializer, collection, body)
+ 	return this
+ }
+diff --git a/go/closure/g_ForInStatementTree.go b/go/closure/g_ForInStatementTree.go
+index 3f094f84c..5fa587132 100644
+--- a/go/closure/g_ForInStatementTree.go
++++ b/go/closure/g_ForInStatementTree.go
+@@ -25,7 +25,6 @@ func (this *ForInStatementTree) init_ForInStatementTree(location SourceRange, in
+ 
+ func new_ForInStatementTree(location SourceRange, initializer *ParseTree, collection *ParseTree, body *ParseTree) *ForInStatementTree {
+ 	this := &ForInStatementTree{}
+-	this.self_ = this
+ 	this.init_ForInStatementTree(location, initializer, collection, body)
+ 	return this
+ }
+diff --git a/go/closure/g_ForOfStatementTree.go b/go/closure/g_ForOfStatementTree.go
+index 832ce732e..f88d083d4 100644
+--- a/go/closure/g_ForOfStatementTree.go
++++ b/go/closure/g_ForOfStatementTree.go
+@@ -25,7 +25,6 @@ func (this *ForOfStatementTree) init_ForOfStatementTree(location SourceRange, in
+ 
+ func new_ForOfStatementTree(location SourceRange, initializer *ParseTree, collection *ParseTree, body *ParseTree) *ForOfStatementTree {
+ 	this := &ForOfStatementTree{}
+-	this.self_ = this
+ 	this.init_ForOfStatementTree(location, initializer, collection, body)
+ 	return this
+ }
+diff --git a/go/closure/g_ForStatementTree.go b/go/closure/g_ForStatementTree.go
+index e6ef8bc06..e0dac2063 100644
+--- a/go/closure/g_ForStatementTree.go
++++ b/go/closure/g_ForStatementTree.go
+@@ -27,7 +27,6 @@ func (this *ForStatementTree) init_ForStatementTree(location SourceRange, variab
+ 
+ func new_ForStatementTree(location SourceRange, variables *ParseTree, condition *ParseTree, increment *ParseTree, body *ParseTree) *ForStatementTree {
+ 	this := &ForStatementTree{}
+-	this.self_ = this
+ 	this.init_ForStatementTree(location, variables, condition, increment, body)
+ 	return this
+ }
+diff --git a/go/closure/g_FormalParameterListTree.go b/go/closure/g_FormalParameterListTree.go
+index 5ef3bcffc..541cc68e5 100644
+--- a/go/closure/g_FormalParameterListTree.go
++++ b/go/closure/g_FormalParameterListTree.go
+@@ -30,7 +30,6 @@ func (this *FormalParameterListTree) init_FormalParameterListTree(location Sourc
+ 
+ func new_FormalParameterListTree(location SourceRange, parameters *TList[*ParseTree], hasTrailingComma bool, commaPositions *TList[SourcePosition_util]) *FormalParameterListTree {
+ 	this := &FormalParameterListTree{}
+-	this.self_ = this
+ 	this.init_FormalParameterListTree(location, parameters, hasTrailingComma, commaPositions)
+ 	return this
+ }
+diff --git a/go/closure/g_FunctionDeclarationTree.go b/go/closure/g_FunctionDeclarationTree.go
+index 13475f69e..9ab4c55ac 100644
+--- a/go/closure/g_FunctionDeclarationTree.go
++++ b/go/closure/g_FunctionDeclarationTree.go
+@@ -46,7 +46,6 @@ func (this *FunctionDeclarationTree) init_FunctionDeclarationTree(builder *Funct
+ 
+ func new_FunctionDeclarationTree(builder *FunctionDeclarationTree_Builder) *FunctionDeclarationTree {
+ 	this := &FunctionDeclarationTree{}
+-	this.self_ = this
+ 	this.init_FunctionDeclarationTree(builder)
+ 	return this
+ }
+diff --git a/go/closure/g_FunctionType.go b/go/closure/g_FunctionType.go
+index 08c76bc47..7e0778dc1 100644
+--- a/go/closure/g_FunctionType.go
++++ b/go/closure/g_FunctionType.go
+@@ -398,8 +398,12 @@ func (this *FunctionType) setPrototypeNoCheck(prototype *ObjectType, propertyNod
+ }
+ 
+ func (this *FunctionType) getAllImplementedInterfaces() IterableT[*ObjectType] {
++	implemented := this.getImplementedInterfaces()
++	if implemented.isEmpty() {
++		return tlistEmptyImm_(tc_p_ObjectType).asIterable()
++	}
+ 	var interfaces *TSet[*ObjectType] = newTSet_(tch_p_ObjectType)
+-	for type_ := range this.getImplementedInterfaces().All() {
++	for type_ := range implemented.All() {
+ 		this.addRelatedInterfaces(type_, interfaces)
+ 	}
+ 	return interfaces.asIterable()
+diff --git a/go/closure/g_GatherExternProperties.go b/go/closure/g_GatherExternProperties.go
+index 6e3546d7c..d9ed49f1f 100644
+--- a/go/closure/g_GatherExternProperties.go
++++ b/go/closure/g_GatherExternProperties.go
+@@ -59,7 +59,7 @@ func (this *GatherExternProperties) visit(t *NodeTraversal, n Node, parent Node)
+ }
+ 
+ func (this *GatherExternProperties) gatherPropertiesFromJSDocInfo(jsDocInfo *JSDocInfo) {
+-	for jsTypeExpressionNode := range elemsT_(jsDocInfo.getTypeNodes()) {
++	for jsTypeExpressionNode := range jsDocInfo.typeNodes_ {
+ 		this.gatherPropertiesFromJsTypeExpressionNode(jsTypeExpressionNode)
+ 	}
+ }
+diff --git a/go/closure/g_GetAccessorTree.go b/go/closure/g_GetAccessorTree.go
+index 6f7dbb6b7..0d0737485 100644
+--- a/go/closure/g_GetAccessorTree.go
++++ b/go/closure/g_GetAccessorTree.go
+@@ -27,7 +27,6 @@ func (this *GetAccessorTree) init_GetAccessorTree(location SourceRange, property
+ 
+ func new_GetAccessorTree(location SourceRange, propertyName *Token_parser, isClassMember bool, isStatic bool, body *BlockTree) *GetAccessorTree {
+ 	this := &GetAccessorTree{}
+-	this.self_ = this
+ 	this.init_GetAccessorTree(location, propertyName, isClassMember, isStatic, body)
+ 	return this
+ }
+diff --git a/go/closure/g_GuardedCallback.go b/go/closure/g_GuardedCallback.go
+index df1c54ddc..adbafb36c 100644
+--- a/go/closure/g_GuardedCallback.go
++++ b/go/closure/g_GuardedCallback.go
+@@ -8,7 +8,7 @@ type GuardedCallback[T comparable] struct {
+ 	registeredGuards *SimpleSetMultimap[Node, T]
+ 	guarded          *SimpleMultiset[T]
+ 	installedGuards  *SimpleListMultimap[Node, T]
+-	contextStack     *[]*GuardedCallback_Context
++	contextStack     []GuardedCallback_Context // values: the one a context is linked to is below it (post-flip)
+ }
+ 
+ type GuardedCallback_vt_[T comparable] interface {
+@@ -43,7 +43,7 @@ func (this *GuardedCallback[T]) finit_GuardedCallback() {
+ 	this.registeredGuards = SimpleSetMultimap_create[Node, T]()
+ 	this.guarded = SimpleMultiset_create[T]()
+ 	this.installedGuards = SimpleListMultimap_create[Node, T]()
+-	this.contextStack = &[]*GuardedCallback_Context{}
++	this.contextStack = nil
+ }
+ 
+ func (this *GuardedCallback[T]) init_GuardedCallback(compiler *AbstractCompiler) {
+@@ -53,9 +53,10 @@ func (this *GuardedCallback[T]) init_GuardedCallback(compiler *AbstractCompiler)
+ 
+ func (this *GuardedCallback[T]) shouldTraverse(traversal *NodeTraversal, n Node, parent Node) bool {
+ 	if parent == 0 {
+-		*this.contextStack = append(*this.contextStack, GuardedCallback_Context_EMPTY)
++		this.contextStack = append(this.contextStack, GuardedCallback_Context_EMPTY)
+ 	} else {
+-		*this.contextStack = append(*this.contextStack, slicePeekTop_(tc_p_GuardedCallback_Context, *this.contextStack).descend(this.compiler_, parent, n))
++		top := int32(len(this.contextStack) - 1)
++		this.contextStack = append(this.contextStack, this.contextStack[top].descend(top, this.compiler_, parent, n))
+ 		if ((parent != 0) && GuardedCallback_CAN_HAVE_GUARDS_has_(parent.getToken())) && this.registeredGuards.containsKey(parent) {
+ 			for resource := range elemsT_(this.registeredGuards.removeAll(parent)) {
+ 				this.guarded.add(resource)
+@@ -74,7 +75,7 @@ func (this *GuardedCallback[T]) visit(traversal *NodeTraversal, n Node, parent N
+ 		this.promoteAbruptReturns(parent)
+ 	}
+ 	this.visitGuarded(traversal, n, parent)
+-	slicePop_(tc_p_GuardedCallback_Context, this.contextStack)
++	this.contextStack = this.contextStack[:len(this.contextStack)-1]
+ }
+ 
+ func (this *GuardedCallback[T]) promoteAbruptReturns(parent Node) {
+@@ -93,13 +94,16 @@ func (this *GuardedCallback[T]) isGuarded(resource T) bool {
+ 	if this.guarded.contains(resource) {
+ 		return true
+ 	}
+-	var context *GuardedCallback_Context = slicePeekTop_(tc_p_GuardedCallback_Context, *this.contextStack)
++	var context GuardedCallback_Context = this.contextStack[len(this.contextStack)-1]
+ 	if !context.safe {
+ 		return false
+ 	}
+-	for (context != nil) && (context.conditional != 0) {
++	for context.conditional != 0 {
+ 		this.registeredGuards.put(context.conditional, resource)
+-		context = context.linked
++		if context.linked < 0 {
++			break
++		}
++		context = this.contextStack[context.linked]
+ 	}
+ 	return true
+ }
+@@ -138,44 +142,25 @@ func GuardedCallback_clinit() {
+ }
+ 
+ type GuardedCallback_Context struct {
+-	linked      *GuardedCallback_Context
+-	other_      *GuardedCallback_Context // what propagate made: the same but for safe (post-flip)
++	linked      int32 // where it is on the stack, or -1 for null (post-flip)
+ 	conditional Node
+ 	safe        bool
+ }
+ 
+-func (this *GuardedCallback_Context) init_GuardedCallback_Context(conditional Node, safe bool, linked *GuardedCallback_Context) {
+-	this.conditional = conditional
+-	this.safe = safe
+-	this.linked = linked
++// link: at is where this is on the stack.
++func (this GuardedCallback_Context) link(at int32, newConditional Node, newSafe bool) GuardedCallback_Context {
++	if this.conditional == 0 {
++		at = -1
++	}
++	return GuardedCallback_Context{at, newConditional, newSafe}
+ }
+ 
+-func new_GuardedCallback_Context(conditional Node, safe bool, linked *GuardedCallback_Context) *GuardedCallback_Context {
+-	this := &GuardedCallback_Context{}
+-	this.init_GuardedCallback_Context(conditional, safe, linked)
++func (this GuardedCallback_Context) propagate(newSafe bool) GuardedCallback_Context {
++	this.safe = newSafe
+ 	return this
+ }
+ 
+-func (this *GuardedCallback_Context) link(newConditional Node, newSafe bool) *GuardedCallback_Context {
+-	return new_GuardedCallback_Context(newConditional, newSafe, func() *GuardedCallback_Context {
+-		if this.conditional != 0 {
+-			return this
+-		}
+-		return nil
+-	}())
+-}
+-
+-func (this *GuardedCallback_Context) propagate(newSafe bool) *GuardedCallback_Context {
+-	if newSafe == this.safe {
+-		return this
+-	}
+-	if this.other_ == nil {
+-		this.other_ = new_GuardedCallback_Context(this.conditional, newSafe, this.linked)
+-	}
+-	return this.other_
+-}
+-
+-func (this *GuardedCallback_Context) descend(compiler *AbstractCompiler, parent Node, child Node) *GuardedCallback_Context {
++func (this GuardedCallback_Context) descend(at int32, compiler *AbstractCompiler, parent Node, child Node) GuardedCallback_Context {
+ 	var first bool = (child == parent.getFirstChild())
+ 	switch parent.ns_().token {
+ 	case tokOrd1_CAST:
+@@ -187,22 +172,22 @@ func (this *GuardedCallback_Context) descend(compiler *AbstractCompiler, parent
+ 		return this.propagate(true)
+ 	case tokOrd1_AND:
+ 		if first {
+-			return this.link(parent, true)
++			return this.link(at, parent, true)
+ 		}
+ 		return this
+ 	case tokOrd1_OR, tokOrd1_COALESCE:
+ 		if first {
+-			return this.link(parent, false)
++			return this.link(at, parent, false)
+ 		}
+ 		return this
+ 	case tokOrd1_HOOK:
+ 		if first {
+-			return this.link(parent, true)
++			return this.link(at, parent, true)
+ 		}
+ 		return this
+ 	case tokOrd1_IF:
+ 		if first {
+-			return this.link(parent, true)
++			return this.link(at, parent, true)
+ 		}
+ 		return GuardedCallback_Context_EMPTY
+ 	case tokOrd1_INSTANCEOF, tokOrd1_ASSIGN:
+@@ -215,7 +200,7 @@ func (this *GuardedCallback_Context) descend(compiler *AbstractCompiler, parent
+ 		return GuardedCallback_Context_EMPTY
+ 	case tokOrd1_OPTCHAIN_CALL, tokOrd1_OPTCHAIN_GETELEM, tokOrd1_OPTCHAIN_GETPROP:
+ 		if first {
+-			return this.link(parent, parent.isOptionalChainStart())
++			return this.link(at, parent, parent.isOptionalChainStart())
+ 		} else {
+ 			return this.propagate(false)
+ 		}
+@@ -227,7 +212,7 @@ func (this *GuardedCallback_Context) descend(compiler *AbstractCompiler, parent
+ 	}
+ }
+ 
+-var GuardedCallback_Context_EMPTY *GuardedCallback_Context
++var GuardedCallback_Context_EMPTY GuardedCallback_Context
+ 
+ var GuardedCallback_Context_clinit_done bool
+ 
+@@ -236,6 +221,6 @@ func GuardedCallback_Context_clinit() {
+ 		return
+ 	}
+ 	GuardedCallback_Context_clinit_done = true
+-	GuardedCallback_Context_EMPTY = new_GuardedCallback_Context(0, false, nil)
++	GuardedCallback_Context_EMPTY = GuardedCallback_Context{-1, 0, false}
+ 
+ }
+diff --git a/go/closure/g_IRFactory.go b/go/closure/g_IRFactory.go
+index f7fe64bea..1c2f5cd63 100644
+--- a/go/closure/g_IRFactory.go
++++ b/go/closure/g_IRFactory.go
+@@ -3400,6 +3400,7 @@ func (this *IRFactory_TransformDispatcher) process(node *ParseTree) Node {
+ 
+ type IRFactory_TransformDispatcher_ScopeTracker struct {
+ 	usageCount int32
++	closed_    *IRFactory_TransformDispatcher_ScopeTracker_1 // one that is closed (post-flip)
+ }
+ 
+ func (this *IRFactory_TransformDispatcher_ScopeTracker) finit_IRFactory_TransformDispatcher_ScopeTracker() {
+@@ -3435,6 +3436,11 @@ func (this *IRFactory_TransformDispatcher_ScopeTracker) maybeIncrement(condition
+ 		}
+ 		this.usageCount++
+ 	}
++	if d := this.closed_; d != nil {
++		this.closed_ = nil
++		d.cap_condition, d.closed = condition, false
++		return IRFactory_TransformDispatcher_AutoDecrement(d)
++	}
+ 	return IRFactory_TransformDispatcher_AutoDecrement(new_IRFactory_TransformDispatcher_ScopeTracker_1(this, condition))
+ }
+ 
+@@ -3551,4 +3557,5 @@ func (this *IRFactory_TransformDispatcher_ScopeTracker_1) close() {
+ 		}
+ 	}
+ 	this.closed = true
++	this.outer_.closed_ = this
+ }
+diff --git a/go/closure/g_IdentifierExpressionTree.go b/go/closure/g_IdentifierExpressionTree.go
+index 16cbfd965..5d8f19dce 100644
+--- a/go/closure/g_IdentifierExpressionTree.go
++++ b/go/closure/g_IdentifierExpressionTree.go
+@@ -23,7 +23,6 @@ func (this *IdentifierExpressionTree) init_IdentifierExpressionTree(location Sou
+ 
+ func new_IdentifierExpressionTree(location SourceRange, identifierToken *IdentifierToken) *IdentifierExpressionTree {
+ 	this := IdentifierExpressionTree_slab_.next()
+-	this.self_ = this
+ 	this.init_IdentifierExpressionTree(location, identifierToken)
+ 	return this
+ }
+diff --git a/go/closure/g_IdentifierToken.go b/go/closure/g_IdentifierToken.go
+index bc9e15b4a..eb2cef7f3 100644
+--- a/go/closure/g_IdentifierToken.go
++++ b/go/closure/g_IdentifierToken.go
+@@ -30,7 +30,7 @@ func (this *IdentifierToken) init_IdentifierToken(location SourceRange, value st
+ 
+ func new_IdentifierToken(location SourceRange, value string) *IdentifierToken {
+ 	this := IdentifierToken_slab_.next()
+-	this.self_ = this
++	this.class_ = tokenIdentifier_
+ 	this.zero_IdentifierToken()
+ 	this.init_IdentifierToken(location, value)
+ 	return this
+@@ -62,11 +62,3 @@ func (this *IdentifierToken) getMaybePrivateValue() string {
+ func (this *IdentifierToken) isPrivateIdentifier() bool {
+ 	return this.privateIdentifier
+ }
+-
+-// toString: an object that is exactly a IdentifierToken calls its toString_impl directly (post-flip); others dispatch.
+-func (this *IdentifierToken) toString() string {
+-	if p, _ := this.self_.(*IdentifierToken); p == this {
+-		return this.toString_impl()
+-	}
+-	return this.self_.toString_impl()
+-}
+diff --git a/go/closure/g_IfStatementTree.go b/go/closure/g_IfStatementTree.go
+index c67c784ad..22543129f 100644
+--- a/go/closure/g_IfStatementTree.go
++++ b/go/closure/g_IfStatementTree.go
+@@ -25,7 +25,6 @@ func (this *IfStatementTree) init_IfStatementTree(location SourceRange, conditio
+ 
+ func new_IfStatementTree(location SourceRange, condition *ParseTree, ifClause *ParseTree, elseClause *ParseTree) *IfStatementTree {
+ 	this := &IfStatementTree{}
+-	this.self_ = this
+ 	this.init_IfStatementTree(location, condition, ifClause, elseClause)
+ 	return this
+ }
+diff --git a/go/closure/g_ImplicitNullabilityCheck.go b/go/closure/g_ImplicitNullabilityCheck.go
+index b95eb171b..d980b1c15 100644
+--- a/go/closure/g_ImplicitNullabilityCheck.go
++++ b/go/closure/g_ImplicitNullabilityCheck.go
+@@ -35,7 +35,7 @@ func ImplicitNullabilityCheck_findImplicitNullabilityResults(info *JSDocInfo, t
+ 		return tlistEmptyImm_(tc_p_ImplicitNullabilityCheck_Result)
+ 	}
+ 	var builder *ImmutableList_Builder[*ImplicitNullabilityCheck_Result] = immutableListBuilder_(tc_p_ImplicitNullabilityCheck_Result)
+-	for typeRoot := range elemsT_(info.getTypeNodes()) {
++	for typeRoot := range info.typeNodes_ {
+ 		NodeUtil_visitPreOrder_Node_Visitor_Predicate(typeRoot, NodeUtil_Visitor(new_ImplicitNullabilityCheck_1(t, builder)), Predicates_alwaysTrue[Node]())
+ 	}
+ 	return builder.build()
+diff --git a/go/closure/g_ImportDeclarationTree.go b/go/closure/g_ImportDeclarationTree.go
+index 99f254900..6236df531 100644
+--- a/go/closure/g_ImportDeclarationTree.go
++++ b/go/closure/g_ImportDeclarationTree.go
+@@ -27,7 +27,6 @@ func (this *ImportDeclarationTree) init_ImportDeclarationTree(location SourceRan
+ 
+ func new_ImportDeclarationTree(location SourceRange, defaultBindingIdentifier *IdentifierToken, importSpecifierList *TList[*ParseTree], nameSpaceImportIdentifier *IdentifierToken, moduleSpecifier *LiteralToken) *ImportDeclarationTree {
+ 	this := &ImportDeclarationTree{}
+-	this.self_ = this
+ 	this.init_ImportDeclarationTree(location, defaultBindingIdentifier, importSpecifierList, nameSpaceImportIdentifier, moduleSpecifier)
+ 	return this
+ }
+diff --git a/go/closure/g_ImportMetaExpressionTree.go b/go/closure/g_ImportMetaExpressionTree.go
+index ac3873ab5..43a9ac1b4 100644
+--- a/go/closure/g_ImportMetaExpressionTree.go
++++ b/go/closure/g_ImportMetaExpressionTree.go
+@@ -19,7 +19,6 @@ func (this *ImportMetaExpressionTree) init_ImportMetaExpressionTree(location Sou
+ 
+ func new_ImportMetaExpressionTree(location SourceRange) *ImportMetaExpressionTree {
+ 	this := &ImportMetaExpressionTree{}
+-	this.self_ = this
+ 	this.init_ImportMetaExpressionTree(location)
+ 	return this
+ }
+diff --git a/go/closure/g_ImportSpecifierTree.go b/go/closure/g_ImportSpecifierTree.go
+index 0bde6424c..d6ad3134e 100644
+--- a/go/closure/g_ImportSpecifierTree.go
++++ b/go/closure/g_ImportSpecifierTree.go
+@@ -23,7 +23,6 @@ func (this *ImportSpecifierTree) init_ImportSpecifierTree(location SourceRange,
+ 
+ func new_ImportSpecifierTree(location SourceRange, importedName *IdentifierToken, destinationName *IdentifierToken) *ImportSpecifierTree {
+ 	this := &ImportSpecifierTree{}
+-	this.self_ = this
+ 	this.init_ImportSpecifierTree(location, importedName, destinationName)
+ 	return this
+ }
+diff --git a/go/closure/g_IterRestTree.go b/go/closure/g_IterRestTree.go
+index 2058dbdf1..a2e483019 100644
+--- a/go/closure/g_IterRestTree.go
++++ b/go/closure/g_IterRestTree.go
+@@ -21,7 +21,6 @@ func (this *IterRestTree) init_IterRestTree(location SourceRange, assignmentTarg
+ 
+ func new_IterRestTree(location SourceRange, assignmentTarget *ParseTree) *IterRestTree {
+ 	this := &IterRestTree{}
+-	this.self_ = this
+ 	this.init_IterRestTree(location, assignmentTarget)
+ 	return this
+ }
+diff --git a/go/closure/g_IterSpreadTree.go b/go/closure/g_IterSpreadTree.go
+index c2befeec9..d041525b4 100644
+--- a/go/closure/g_IterSpreadTree.go
++++ b/go/closure/g_IterSpreadTree.go
+@@ -21,7 +21,6 @@ func (this *IterSpreadTree) init_IterSpreadTree(location SourceRange, expression
+ 
+ func new_IterSpreadTree(location SourceRange, expression *ParseTree) *IterSpreadTree {
+ 	this := &IterSpreadTree{}
+-	this.self_ = this
+ 	this.init_IterSpreadTree(location, expression)
+ 	return this
+ }
+diff --git a/go/closure/g_JSChunkGraph.go b/go/closure/g_JSChunkGraph.go
+index 8a200a88b..a1d56941c 100644
+--- a/go/closure/g_JSChunkGraph.go
++++ b/go/closure/g_JSChunkGraph.go
+@@ -431,7 +431,7 @@ func (this *JSChunkGraph) getDepthFirstDependenciesOf(rootInput *CompilerInput,
+ 	if !setRemove_(unreachedInputs, rootInput) {
+ 		return orderedInputs
+ 	}
+-	for importedNamespace := range elemsT_(rootInput.getRequiredSymbols()) {
++	for importedNamespace := range requiredSymbolsOf_(rootInput) {
+ 		if has_(inputsByProvide, importedNamespace) {
+ 			for input := range elemsT_(inputsByProvide[importedNamespace]) {
+ 				if has_(unreachedInputs, input) {
+diff --git a/go/closure/g_JSDocInfo.go b/go/closure/g_JSDocInfo.go
+index e72202c29..3b5cf25f3 100644
+--- a/go/closure/g_JSDocInfo.go
++++ b/go/closure/g_JSDocInfo.go
+@@ -2861,7 +2861,7 @@ func (this *JSDocInfo_Builder) putPropEntry(prop *JSDocInfo_Property, key any, v
+ }
+ 
+ func (this *JSDocInfo_Builder) populatePropEntry(prop *JSDocInfo_Property, key string, value any) bool {
+-	if this.putPropEntry(prop, strobj_(key), value) {
++	if this.putPropEntry(prop, new_Property_StringKey(key).box_(), value) {
+ 		this.populated = true
+ 		return true
+ 	}
+@@ -3007,3 +3007,19 @@ func (this *JSDocInfo) parameterNames_() IterableT[string] {
+ 	}
+ 	return tlistEmptyImm_(tc_string).asIterable()
+ }
++
++// typeNodes_ yields the elements of getTypeNodes (post-flip).
++func (this *JSDocInfo) typeNodes_(yield func(Node) bool) {
++	for type_ := range this.typeExpressions_ {
++		if !yield(type_.getRoot()) {
++			return
++		}
++	}
++}
++
++func (this *JSDocInfo) noTypeNodes_() bool {
++	for range this.typeExpressions_ {
++		return false
++	}
++	return true
++}
+diff --git a/go/closure/g_JSTypeRegistry.go b/go/closure/g_JSTypeRegistry.go
+index 9d540a5b7..ec4ff6a75 100644
+--- a/go/closure/g_JSTypeRegistry.go
++++ b/go/closure/g_JSTypeRegistry.go
+@@ -45,6 +45,7 @@ type JSTypeRegistry struct {
+ 	droppedPropertiesOfUnions       map[string]struct{}
+ 	eachRefTypeIndexedByProperty    *SimpleSetMultimap[string, *ObjectType]
+ 	emptyTemplateTypeMap            *TemplateTypeMap
++	replacer_                       *TemplateTypeReplacer // of init_TemplateTypeMap, while it is not in use (post-flip)
+ 	resolver                        *JSTypeResolver
+ 	nameTableGlobalRoot             Node
+ 	joinTypes                       []*JSType
+@@ -648,26 +649,31 @@ func JSTypeRegistry_isNameDefinedLocally(resolutionScope StaticTypedScope, refer
+ 
+ func (this *JSTypeRegistry) resolveViaClosureNamespace(reference string) *JSType {
+ 	var prefix string = reference
+-	var unusedComponents *ImmutableList_Builder[string] = immutableListBuilder_(tc_string)
+ 	for {
+ 		var namespace *JSTypeRegistry_ClosureNamespace = this.closureNamespaces[prefix]
+ 		if namespace != nil {
+ 			if namespace.isLegacy() {
+ 				return nil
+ 			} else {
+-				return this.resolveViaPropertyGivenSlot(namespace.type_(), namespace.definitionNode(), tlistImm_(tc_string, lgBox_(unusedComponents.build().asListT()).(*ErasedImmutableList).reverse()))
++				return this.resolveViaPropertyGivenSlot(namespace.type_(), namespace.definitionNode(), componentsAfter_(reference, prefix))
+ 			}
+ 		}
+ 		var lastDot int32 = int32(strings.LastIndex(prefix, "."))
+ 		if lastDot < 0 {
+ 			return nil
+ 		}
+-		var postfix string = prefix[(lastDot + 1):]
+-		unusedComponents.add(postfix)
+ 		prefix = prefix[:lastDot]
+ 	}
+ }
+ 
++// componentsAfter_ is the list of the components of name after those of its prefix (post-flip).
++func componentsAfter_(name, prefix string) *TList[string] {
++	if len(name) == len(prefix) {
++		return tlistEmptyImm_(tc_string)
++	}
++	return immutableListOfRest_(tc_string, JSTypeRegistry_DOT_SPLITTER.splitStrs_(name[len(prefix)+1:]), 0)
++}
++
+ func (this *JSTypeRegistry) resolveViaProperties(declarationScope StaticTypedScope, qualifiedName string) *JSType {
+ 	if qualifiedName == "" {
+ 		panic(new_IllegalArgumentException_0())
+diff --git a/go/closure/g_LabelledStatementTree.go b/go/closure/g_LabelledStatementTree.go
+index f5142b632..e715540ff 100644
+--- a/go/closure/g_LabelledStatementTree.go
++++ b/go/closure/g_LabelledStatementTree.go
+@@ -23,7 +23,6 @@ func (this *LabelledStatementTree) init_LabelledStatementTree(location SourceRan
+ 
+ func new_LabelledStatementTree(location SourceRange, name *IdentifierToken, statement *ParseTree) *LabelledStatementTree {
+ 	this := &LabelledStatementTree{}
+-	this.self_ = this
+ 	this.init_LabelledStatementTree(location, name, statement)
+ 	return this
+ }
+diff --git a/go/closure/g_LiteralExpressionTree.go b/go/closure/g_LiteralExpressionTree.go
+index da0460dde..b5bdf944e 100644
+--- a/go/closure/g_LiteralExpressionTree.go
++++ b/go/closure/g_LiteralExpressionTree.go
+@@ -23,7 +23,6 @@ func (this *LiteralExpressionTree) init_LiteralExpressionTree(location SourceRan
+ 
+ func new_LiteralExpressionTree(location SourceRange, literalToken *Token_parser) *LiteralExpressionTree {
+ 	this := LiteralExpressionTree_slab_.next()
+-	this.self_ = this
+ 	this.init_LiteralExpressionTree(location, literalToken)
+ 	return this
+ }
+diff --git a/go/closure/g_LiteralToken.go b/go/closure/g_LiteralToken.go
+index 3837df1c5..33eb7432b 100644
+--- a/go/closure/g_LiteralToken.go
++++ b/go/closure/g_LiteralToken.go
+@@ -33,7 +33,7 @@ func (this *LiteralToken) self() any {
+ 	if this == nil {
+ 		return nil
+ 	}
+-	return this.self_
++	return tokenSelf_(&this.Token_parser)
+ }
+ 
+ func (this *LiteralToken) up_Token_parser() *Token_parser {
+@@ -54,7 +54,7 @@ func (this *LiteralToken) init_LiteralToken(type_ TokenType, value string, locat
+ 
+ func new_LiteralToken(type_ TokenType, value string, location SourceRange) *LiteralToken {
+ 	this := &LiteralToken{}
+-	this.self_ = this
++	this.class_ = tokenLiteral_
+ 	this.zero_LiteralToken()
+ 	this.init_LiteralToken(type_, value, location)
+ 	return this
+@@ -63,11 +63,3 @@ func new_LiteralToken(type_ TokenType, value string, location SourceRange) *Lite
+ func (this *LiteralToken) toString_impl() string {
+ 	return this.value_
+ }
+-
+-// toString: an object that is exactly a LiteralToken calls its toString_impl directly (post-flip); others dispatch.
+-func (this *LiteralToken) toString() string {
+-	if p, _ := this.self_.(*LiteralToken); p == this {
+-		return this.toString_impl()
+-	}
+-	return this.self_.toString_impl()
+-}
+diff --git a/go/closure/g_LiveVariablesAnalysis.go b/go/closure/g_LiveVariablesAnalysis.go
+index d25736ced..23fe8e048 100644
+--- a/go/closure/g_LiveVariablesAnalysis.go
++++ b/go/closure/g_LiveVariablesAnalysis.go
+@@ -10,7 +10,9 @@ type LiveVariablesAnalysis struct {
+ 	scopeVariables map[string]any
+ 	orderedVars    *[]*Var
+ 	allVarsInFn    *TMap[string, *Var]
+-	gen_, kill_    BitSet // of flowThrough_impl
++	gen_, kill_    BitSet                                     // of flowThrough_impl
++	empty_         *LiveVariablesAnalysis_LiveVariableLattice // every initial estimate: no lattice changes once made (post-flip)
++	lattices_      slab_[liveLattice_]
+ }
+ 
+ func (this *LiveVariablesAnalysis) up_DataFlowAnalysis() *DataFlowAnalysis[Node, *LiveVariablesAnalysis_LiveVariableLattice] {
+@@ -75,7 +77,10 @@ func (this *LiveVariablesAnalysis) createEntryLattice_impl() *LiveVariablesAnaly
+ }
+ 
+ func (this *LiveVariablesAnalysis) createInitialEstimateLattice_impl() *LiveVariablesAnalysis_LiveVariableLattice {
+-	return newLiveVariableLattice_((len(*this.orderedVars) + 63) / 64)
++	if this.empty_ == nil {
++		this.empty_ = newLiveVariableLattice_(0)
++	}
++	return this.empty_
+ }
+ 
+ func (this *LiveVariablesAnalysis) createFlowJoiner_impl() DataFlowAnalysis_FlowJoiner[*LiveVariablesAnalysis_LiveVariableLattice] {
+@@ -97,7 +102,7 @@ func (this *LiveVariablesAnalysis) flowThrough_impl(node Node, input *LiveVariab
+ 		}
+ 	}
+ 	this.computeGenKill(node, gen, kill, conditional)
+-	var result *LiveVariablesAnalysis_LiveVariableLattice = LiveVariablesAnalysis_LiveVariableLattice_createFromLattice(input)
++	var result *LiveVariablesAnalysis_LiveVariableLattice = this.lattices_.next().copyOf_(input)
+ 	result.liveSet.andNot(kill)
+ 	result.liveSet.or(gen)
+ 	return result
+@@ -296,11 +301,23 @@ func place_new_LiveVariablesAnalysis_LiveVariableLattice(this *LiveVariablesAnal
+ // newLiveVariableLattice_ is a lattice with an empty set, with room for the given number of words, in one
+ // object for up to two (post-flip).
+ func newLiveVariableLattice_(words int) *LiveVariablesAnalysis_LiveVariableLattice {
+-	o := &struct {
+-		LiveVariablesAnalysis_LiveVariableLattice
+-		s BitSet
+-		a [2]uint64
+-	}{}
++	return new(liveLattice_).init(words)
++}
++
++type liveLattice_ struct {
++	LiveVariablesAnalysis_LiveVariableLattice
++	s BitSet
++	a [2]uint64
++}
++
++// copyOf_ is createFromLattice(other), in o.
++func (o *liveLattice_) copyOf_(other *LiveVariablesAnalysis_LiveVariableLattice) *LiveVariablesAnalysis_LiveVariableLattice {
++	o.init(len(other.liveSet.w))
++	o.s.w = append(o.s.w, other.liveSet.w...)
++	return &o.LiveVariablesAnalysis_LiveVariableLattice
++}
++
++func (o *liveLattice_) init(words int) *LiveVariablesAnalysis_LiveVariableLattice {
+ 	o.s.w = o.a[:0]
+ 	if words > len(o.a) {
+ 		o.s.w = make([]uint64, 0, words)
+diff --git a/go/closure/g_MemberExpressionTree.go b/go/closure/g_MemberExpressionTree.go
+index c8dd02374..2c78ddd6d 100644
+--- a/go/closure/g_MemberExpressionTree.go
++++ b/go/closure/g_MemberExpressionTree.go
+@@ -25,7 +25,6 @@ func (this *MemberExpressionTree) init_MemberExpressionTree(location SourceRange
+ 
+ func new_MemberExpressionTree(location SourceRange, operand *ParseTree, memberName *IdentifierToken) *MemberExpressionTree {
+ 	this := MemberExpressionTree_slab_.next()
+-	this.self_ = this
+ 	this.init_MemberExpressionTree(location, operand, memberName)
+ 	return this
+ }
+diff --git a/go/closure/g_MemberLookupExpressionTree.go b/go/closure/g_MemberLookupExpressionTree.go
+index 12926499f..abf89b91f 100644
+--- a/go/closure/g_MemberLookupExpressionTree.go
++++ b/go/closure/g_MemberLookupExpressionTree.go
+@@ -23,7 +23,6 @@ func (this *MemberLookupExpressionTree) init_MemberLookupExpressionTree(location
+ 
+ func new_MemberLookupExpressionTree(location SourceRange, operand *ParseTree, memberExpression *ParseTree) *MemberLookupExpressionTree {
+ 	this := &MemberLookupExpressionTree{}
+-	this.self_ = this
+ 	this.init_MemberLookupExpressionTree(location, operand, memberExpression)
+ 	return this
+ }
+diff --git a/go/closure/g_MissingPrimaryExpressionTree.go b/go/closure/g_MissingPrimaryExpressionTree.go
+index be5834627..fa76b0cc5 100644
+--- a/go/closure/g_MissingPrimaryExpressionTree.go
++++ b/go/closure/g_MissingPrimaryExpressionTree.go
+@@ -19,7 +19,6 @@ func (this *MissingPrimaryExpressionTree) init_MissingPrimaryExpressionTree(loca
+ 
+ func new_MissingPrimaryExpressionTree(location SourceRange) *MissingPrimaryExpressionTree {
+ 	this := &MissingPrimaryExpressionTree{}
+-	this.self_ = this
+ 	this.init_MissingPrimaryExpressionTree(location)
+ 	return this
+ }
+diff --git a/go/closure/g_NewExpressionTree.go b/go/closure/g_NewExpressionTree.go
+index 2d3c3c99f..ff4edd429 100644
+--- a/go/closure/g_NewExpressionTree.go
++++ b/go/closure/g_NewExpressionTree.go
+@@ -25,7 +25,6 @@ func (this *NewExpressionTree) init_NewExpressionTree(location SourceRange, oper
+ 
+ func new_NewExpressionTree(location SourceRange, operand *ParseTree, arguments *ArgumentListTree, hasTrailingComma bool) *NewExpressionTree {
+ 	this := &NewExpressionTree{}
+-	this.self_ = this
+ 	this.init_NewExpressionTree(location, operand, arguments, hasTrailingComma)
+ 	return this
+ }
+diff --git a/go/closure/g_NewTargetExpressionTree.go b/go/closure/g_NewTargetExpressionTree.go
+index 143b75bbd..8dcd4a8cd 100644
+--- a/go/closure/g_NewTargetExpressionTree.go
++++ b/go/closure/g_NewTargetExpressionTree.go
+@@ -19,7 +19,6 @@ func (this *NewTargetExpressionTree) init_NewTargetExpressionTree(location Sourc
+ 
+ func new_NewTargetExpressionTree(location SourceRange) *NewTargetExpressionTree {
+ 	this := &NewTargetExpressionTree{}
+-	this.self_ = this
+ 	this.init_NewTargetExpressionTree(location)
+ 	return this
+ }
+diff --git a/go/closure/g_NodeTraversal.go b/go/closure/g_NodeTraversal.go
+index 47c53de9f..4ac370b8b 100644
+--- a/go/closure/g_NodeTraversal.go
++++ b/go/closure/g_NodeTraversal.go
+@@ -268,7 +268,7 @@ func NodeTraversal_traverseScopeRoots(compiler *AbstractCompiler, scopeNodes Lis
+ 	var scopeCreator *MemoizedScopeCreator = new_MemoizedScopeCreator(new_SyntacticScopeCreator_AbstractCompiler(compiler).createScopeAbstractScope_Node_AbstractScope)
+ 	for scopeNode := range elemsT_(scopeNodes) {
+ 		scb.scopeNode = scopeNode
+-		NodeTraversal_builder().setCompiler(compiler).setCallback(NodeTraversal_1TraverseScopeRootsCallback_as_NodeTraversal_Callback(scb)).setScopeCreator(MemoizedScopeCreator_as_ScopeCreator(scopeCreator)).build().traverseScopeRoot(scopeNode)
++		NodeTraversal_builder().setCompiler(compiler).setCallback(NodeTraversal_1TraverseScopeRootsCallback_as_NodeTraversal_Callback(scb)).setScopeCreator(MemoizedScopeCreator_as_ScopeCreator(scopeCreator)).traverseScopeRoot_(scopeNode)
+ 	}
+ }
+ 
+@@ -1589,19 +1589,27 @@ func (this *NodeTraversal_Builder) build() *NodeTraversal {
+ }
+ 
+ func (this *NodeTraversal_Builder) traverse(root Node) {
+-	this.build().traverse(root)
++	t := takeTraversal_(this)
++	t.traverse(root)
++	giveTraversal_(t)
+ }
+ 
+ func (this *NodeTraversal_Builder) traverseAtScope(scope *AbstractScope) {
+-	this.build().traverseAtScope(scope)
++	t := takeTraversal_(this)
++	t.traverseAtScope(scope)
++	giveTraversal_(t)
+ }
+ 
+ func (this *NodeTraversal_Builder) traverseRoots(externs Node, root Node) {
+-	this.build().traverseRoots(externs, root)
++	t := takeTraversal_(this)
++	t.traverseRoots(externs, root)
++	giveTraversal_(t)
+ }
+ 
+ func (this *NodeTraversal_Builder) traverseWithScope(root Node, s *AbstractScope) {
+-	this.build().traverseWithScope(root, s)
++	t := takeTraversal_(this)
++	t.traverseWithScope(root, s)
++	giveTraversal_(t)
+ }
+ 
+ type NodeTraversal_1TraverseScopeRootsCallback struct {
+diff --git a/go/closure/g_NodeUtil.go b/go/closure/g_NodeUtil.go
+index e8865e5e9..be79f046d 100644
+--- a/go/closure/g_NodeUtil.go
++++ b/go/closure/g_NodeUtil.go
+@@ -829,7 +829,7 @@ func NodeUtil_isSimpleOperatorType(type_ Token_rhino) bool {
+ 
+ func NodeUtil_isNamespaceDecl(n Node) bool {
+ 	var jsdoc *JSDocInfo = NodeUtil_getBestJSDocInfo(n)
+-	if ((jsdoc != nil) && !jsdoc.getTypeNodes().isEmpty()) && !jsdoc.hasTypedefType() {
++	if ((jsdoc != nil) && !jsdoc.noTypeNodes_()) && !jsdoc.hasTypedefType() {
+ 		return false
+ 	}
+ 	var isMarkedConst bool = (n.getParent().isConst() || ((jsdoc != nil) && jsdoc.isConstant()))
+diff --git a/go/closure/g_NullTree.go b/go/closure/g_NullTree.go
+index 8a0a451fc..91416c777 100644
+--- a/go/closure/g_NullTree.go
++++ b/go/closure/g_NullTree.go
+@@ -19,7 +19,6 @@ func (this *NullTree) init_NullTree(location SourceRange) {
+ 
+ func new_NullTree(location SourceRange) *NullTree {
+ 	this := &NullTree{}
+-	this.self_ = this
+ 	this.init_NullTree(location)
+ 	return this
+ }
+diff --git a/go/closure/g_ObjectLiteralExpressionTree.go b/go/closure/g_ObjectLiteralExpressionTree.go
+index 8210c5066..f188171d3 100644
+--- a/go/closure/g_ObjectLiteralExpressionTree.go
++++ b/go/closure/g_ObjectLiteralExpressionTree.go
+@@ -23,7 +23,6 @@ func (this *ObjectLiteralExpressionTree) init_ObjectLiteralExpressionTree(locati
+ 
+ func new_ObjectLiteralExpressionTree(location SourceRange, propertyNameAndValues *TList[*ParseTree], hasTrailingComma bool) *ObjectLiteralExpressionTree {
+ 	this := &ObjectLiteralExpressionTree{}
+-	this.self_ = this
+ 	this.init_ObjectLiteralExpressionTree(location, propertyNameAndValues, hasTrailingComma)
+ 	return this
+ }
+diff --git a/go/closure/g_ObjectPatternTree.go b/go/closure/g_ObjectPatternTree.go
+index 4f1bc4749..cd2eaa9f6 100644
+--- a/go/closure/g_ObjectPatternTree.go
++++ b/go/closure/g_ObjectPatternTree.go
+@@ -21,7 +21,6 @@ func (this *ObjectPatternTree) init_ObjectPatternTree(location SourceRange, fiel
+ 
+ func new_ObjectPatternTree(location SourceRange, fields *TList[*ParseTree]) *ObjectPatternTree {
+ 	this := &ObjectPatternTree{}
+-	this.self_ = this
+ 	this.init_ObjectPatternTree(location, fields)
+ 	return this
+ }
+diff --git a/go/closure/g_ObjectRestTree.go b/go/closure/g_ObjectRestTree.go
+index 871f1b22f..1f501d16c 100644
+--- a/go/closure/g_ObjectRestTree.go
++++ b/go/closure/g_ObjectRestTree.go
+@@ -21,7 +21,6 @@ func (this *ObjectRestTree) init_ObjectRestTree(location SourceRange, assignment
+ 
+ func new_ObjectRestTree(location SourceRange, assignmentTarget *ParseTree) *ObjectRestTree {
+ 	this := &ObjectRestTree{}
+-	this.self_ = this
+ 	this.init_ObjectRestTree(location, assignmentTarget)
+ 	return this
+ }
+diff --git a/go/closure/g_ObjectSpreadTree.go b/go/closure/g_ObjectSpreadTree.go
+index 47727d387..ce6f3a761 100644
+--- a/go/closure/g_ObjectSpreadTree.go
++++ b/go/closure/g_ObjectSpreadTree.go
+@@ -21,7 +21,6 @@ func (this *ObjectSpreadTree) init_ObjectSpreadTree(location SourceRange, expres
+ 
+ func new_ObjectSpreadTree(location SourceRange, expression *ParseTree) *ObjectSpreadTree {
+ 	this := &ObjectSpreadTree{}
+-	this.self_ = this
+ 	this.init_ObjectSpreadTree(location, expression)
+ 	return this
+ }
+diff --git a/go/closure/g_OptChainCallExpressionTree.go b/go/closure/g_OptChainCallExpressionTree.go
+index c27ccce6f..6b1154dd9 100644
+--- a/go/closure/g_OptChainCallExpressionTree.go
++++ b/go/closure/g_OptChainCallExpressionTree.go
+@@ -27,7 +27,6 @@ func (this *OptChainCallExpressionTree) init_OptChainCallExpressionTree(location
+ 
+ func new_OptChainCallExpressionTree(location SourceRange, operand *ParseTree, arguments *ArgumentListTree, isStartOfOptionalChain bool, hasTrailingComma bool) *OptChainCallExpressionTree {
+ 	this := &OptChainCallExpressionTree{}
+-	this.self_ = this
+ 	this.init_OptChainCallExpressionTree(location, operand, arguments, isStartOfOptionalChain, hasTrailingComma)
+ 	return this
+ }
+diff --git a/go/closure/g_OptionalMemberExpressionTree.go b/go/closure/g_OptionalMemberExpressionTree.go
+index 604bb371b..363942157 100644
+--- a/go/closure/g_OptionalMemberExpressionTree.go
++++ b/go/closure/g_OptionalMemberExpressionTree.go
+@@ -25,7 +25,6 @@ func (this *OptionalMemberExpressionTree) init_OptionalMemberExpressionTree(loca
+ 
+ func new_OptionalMemberExpressionTree(location SourceRange, operand *ParseTree, memberName *IdentifierToken, isStartOfOptionalChain bool) *OptionalMemberExpressionTree {
+ 	this := &OptionalMemberExpressionTree{}
+-	this.self_ = this
+ 	this.init_OptionalMemberExpressionTree(location, operand, memberName, isStartOfOptionalChain)
+ 	return this
+ }
+diff --git a/go/closure/g_OptionalMemberLookupExpressionTree.go b/go/closure/g_OptionalMemberLookupExpressionTree.go
+index 3226d11fb..ccbb6f03d 100644
+--- a/go/closure/g_OptionalMemberLookupExpressionTree.go
++++ b/go/closure/g_OptionalMemberLookupExpressionTree.go
+@@ -25,7 +25,6 @@ func (this *OptionalMemberLookupExpressionTree) init_OptionalMemberLookupExpress
+ 
+ func new_OptionalMemberLookupExpressionTree(location SourceRange, operand *ParseTree, memberExpression *ParseTree, isStartOfOptionalChain bool) *OptionalMemberLookupExpressionTree {
+ 	this := &OptionalMemberLookupExpressionTree{}
+-	this.self_ = this
+ 	this.init_OptionalMemberLookupExpressionTree(location, operand, memberExpression, isStartOfOptionalChain)
+ 	return this
+ }
+diff --git a/go/closure/g_ParenExpressionTree.go b/go/closure/g_ParenExpressionTree.go
+index 88b780536..4223c2e13 100644
+--- a/go/closure/g_ParenExpressionTree.go
++++ b/go/closure/g_ParenExpressionTree.go
+@@ -21,7 +21,6 @@ func (this *ParenExpressionTree) init_ParenExpressionTree(location SourceRange,
+ 
+ func new_ParenExpressionTree(location SourceRange, expression *ParseTree) *ParenExpressionTree {
+ 	this := &ParenExpressionTree{}
+-	this.self_ = this
+ 	this.init_ParenExpressionTree(location, expression)
+ 	return this
+ }
+diff --git a/go/closure/g_ParseTree.go b/go/closure/g_ParseTree.go
+index 6241047c2..c1c2d2de2 100644
+--- a/go/closure/g_ParseTree.go
++++ b/go/closure/g_ParseTree.go
+@@ -3,9 +3,8 @@
+ package closure
+ 
+ type ParseTree struct {
+-	self_     ParseTree_as
+-	type__    ParseTreeType
+ 	location_ SourceRange
++	type__    ParseTreeType // its class too: see self (post-flip)
+ }
+ 
+ // ParseTree_as is implemented by ParseTree and the classes that extend it: a cast to ParseTree asserts to it
+@@ -27,7 +26,7 @@ func (this *ParseTree) self() any {
+ 	if this == nil {
+ 		return nil
+ 	}
+-	return this.self_
++	return parseTreeSelf_(this)
+ }
+ 
+ func (this *ParseTree) init_ParseTree(type_ ParseTreeType, location SourceRange) {
+@@ -35,13 +34,6 @@ func (this *ParseTree) init_ParseTree(type_ ParseTreeType, location SourceRange)
+ 	this.location_ = location
+ }
+ 
+-func new_ParseTree(type_ ParseTreeType, location SourceRange) *ParseTree {
+-	this := &ParseTree{}
+-	this.self_ = this
+-	this.init_ParseTree(type_, location)
+-	return this
+-}
+-
+ func (this *ParseTree) getStart() SourcePosition_util {
+ 	return this.location_.start()
+ }
+diff --git a/go/closure/g_Parser.go b/go/closure/g_Parser.go
+index 5971cf499..3c45d6931 100644
+--- a/go/closure/g_Parser.go
++++ b/go/closure/g_Parser.go
+@@ -67,7 +67,7 @@ func (this *Parser) parseProgram() (ret_1 *ProgramTree) {
+ 	}()
+ 	var start SourcePosition_util = this.lastSourcePosition
+ 	var sourceElements *TList[*ParseTree] = this.parseGlobalSourceElements()
+-	this.eat(TokenType_END_OF_FILE)
++	this.skip_(TokenType_END_OF_FILE)
+ 	return new_ProgramTree(this.getTreeLocation(start), sourceElements, this.commentRecorder.getComments())
+ }
+ 
+@@ -95,7 +95,7 @@ func (this *Parser) peekImportDeclaration() bool {
+ 
+ func (this *Parser) parseImportDeclaration() *ParseTree {
+ 	var start SourcePosition_util = this.getTreeStartLocation()
+-	this.eat(TokenType_IMPORT)
++	this.skip_(TokenType_IMPORT)
+ 	if this.peek(TokenType_STRING) {
+ 		var moduleSpecifier *LiteralToken = this.eat(TokenType_STRING).asLiteral()
+ 		this.eatPossiblyImplicitSemiColon()
+@@ -108,7 +108,7 @@ func (this *Parser) parseImportDeclaration() *ParseTree {
+ 	if this.peekId() {
+ 		defaultBindingIdentifier = this.eatId()
+ 		if this.peek(TokenType_COMMA) {
+-			this.eat(TokenType_COMMA)
++			this.skip_(TokenType_COMMA)
+ 		} else {
+ 			parseExplicitNames = false
+ 		}
+@@ -118,7 +118,7 @@ func (this *Parser) parseImportDeclaration() *ParseTree {
+ 	}
+ 	if parseExplicitNames {
+ 		if this.peek(TokenType_STAR) {
+-			this.eat(TokenType_STAR)
++			this.skip_(TokenType_STAR)
+ 			this.eatPredefinedString(PredefinedName_AS)
+ 			nameSpaceImportIdentifier = this.eatId()
+ 		} else {
+@@ -139,14 +139,14 @@ func (this *Parser) parseImportDeclaration() *ParseTree {
+ 
+ func (this *Parser) parseImportSpecifierSet() *TList[*ParseTree] {
+ 	var elements *ImmutableList_Builder[*ParseTree] = immutableListBuilder_(tc_p_ParseTree)
+-	this.eat(TokenType_OPEN_CURLY)
++	this.skip_(TokenType_OPEN_CURLY)
+ 	for this.peekIdOrKeyword() {
+ 		elements.add(this.parseImportSpecifier())
+ 		if !this.peek(TokenType_CLOSE_CURLY) {
+-			this.eat(TokenType_COMMA)
++			this.skip_(TokenType_COMMA)
+ 		}
+ 	}
+-	this.eat(TokenType_CLOSE_CURLY)
++	this.skip_(TokenType_CLOSE_CURLY)
+ 	return elements.build()
+ }
+ 
+@@ -173,7 +173,7 @@ func (this *Parser) parseExportDeclaration() *ParseTree {
+ 	var isExportAll bool = false
+ 	var isExportSpecifier bool = false
+ 	var needsSemiColon bool = true
+-	this.eat(TokenType_EXPORT)
++	this.skip_(TokenType_EXPORT)
+ 	var export *ParseTree = nil
+ 	var exportSpecifierList *TList[*ParseTree] = nil
+ 	switch this.peekType() {
+@@ -219,14 +219,14 @@ func (this *Parser) parseExportDeclaration() *ParseTree {
+ 
+ func (this *Parser) parseExportSpecifierSet() *TList[*ParseTree] {
+ 	var elements *ImmutableList_Builder[*ParseTree] = immutableListBuilder_(tc_p_ParseTree)
+-	this.eat(TokenType_OPEN_CURLY)
++	this.skip_(TokenType_OPEN_CURLY)
+ 	for this.peekIdOrKeyword() {
+ 		elements.add(this.parseExportSpecifier())
+ 		if !this.peek(TokenType_CLOSE_CURLY) {
+-			this.eat(TokenType_COMMA)
++			this.skip_(TokenType_COMMA)
+ 		}
+ 	}
+-	this.eat(TokenType_CLOSE_CURLY)
++	this.skip_(TokenType_CLOSE_CURLY)
+ 	return elements.build()
+ }
+ 
+@@ -255,19 +255,19 @@ func (this *Parser) parseClassExpression() *ParseTree {
+ 
+ func (this *Parser) parseClass(isExpression bool) *ParseTree {
+ 	var start SourcePosition_util = this.getTreeStartLocation()
+-	this.eat(TokenType_CLASS)
++	this.skip_(TokenType_CLASS)
+ 	var name *IdentifierToken = nil
+ 	if !isExpression || this.peekId() {
+ 		name = this.eatId()
+ 	}
+ 	var superClass *ParseTree = nil
+ 	if this.peek(TokenType_EXTENDS) {
+-		this.eat(TokenType_EXTENDS)
++		this.skip_(TokenType_EXTENDS)
+ 		superClass = this.parseLeftHandSideExpression()
+ 	}
+-	this.eat(TokenType_OPEN_CURLY)
++	this.skip_(TokenType_OPEN_CURLY)
+ 	var elements *TList[*ParseTree] = this.parseClassElements()
+-	this.eat(TokenType_CLOSE_CURLY)
++	this.skip_(TokenType_CLOSE_CURLY)
+ 	return new_ClassDeclarationTree(this.getTreeLocation(start), name, superClass, elements).up_ParseTree()
+ }
+ 
+@@ -276,7 +276,7 @@ func (this *Parser) parseClassElements() *TList[*ParseTree] {
+ 	for {
+ 		var token *Token_parser = this.peekToken()
+ 		if token.type__ == TokenType_SEMI_COLON {
+-			this.eat(TokenType_SEMI_COLON)
++			this.skip_(TokenType_SEMI_COLON)
+ 			continue
+ 		} else {
+ 			if this.isClassElementStart(token) {
+@@ -325,7 +325,7 @@ func (this *Parser) parseClassElement() *ParseTree {
+ 
+ func (this *Parser) eatStaticIfNotElementName() bool {
+ 	if this.peek(TokenType_STATIC) && this.isClassElementStart(this.peekToken_1(1)) {
+-		this.eat(TokenType_STATIC)
++		this.skip_(TokenType_STATIC)
+ 		return true
+ 	}
+ 	return false
+@@ -426,7 +426,7 @@ func (this *Parser) parseAsyncMethod(elementInfo *ClassOrObjectElementInfo) *Par
+ 	this.eatPredefinedString(Parser_ASYNC)
+ 	var generator bool = this.peek(TokenType_STAR)
+ 	if generator {
+-		this.eat(TokenType_STAR)
++		this.skip_(TokenType_STAR)
+ 	}
+ 	if this.peekPropertyName(0) {
+ 		if this.peekIdOrKeyword() {
+@@ -466,7 +466,7 @@ func (this *Parser) parseAsyncMethod(elementInfo *ClassOrObjectElementInfo) *Par
+ }
+ 
+ func (this *Parser) parseClassStaticInitializerBlock() *ParseTree {
+-	this.eat(TokenType_STATIC)
++	this.skip_(TokenType_STATIC)
+ 	return this.parseBlock().up_ParseTree()
+ }
+ 
+@@ -502,7 +502,7 @@ func (this *Parser) peekAsyncFunctionStart() bool {
+ 
+ func (this *Parser) eatAsyncFunctionStart() {
+ 	this.eatPredefinedString(Parser_ASYNC)
+-	this.eat(TokenType_FUNCTION)
++	this.skip_(TokenType_FUNCTION)
+ }
+ 
+ func (this *Parser) peekFunction() bool {
+@@ -550,7 +550,7 @@ func (this *Parser) parseAsyncFunctionDeclaration() *ParseTree {
+ 	this.eatAsyncFunctionStart()
+ 	var generator bool = this.peek(TokenType_STAR)
+ 	if generator {
+-		this.eat(TokenType_STAR)
++		this.skip_(TokenType_STAR)
+ 	}
+ 	var builder *FunctionDeclarationTree_Builder = FunctionDeclarationTree_builder(FunctionDeclarationTree_Kind_DECLARATION).setName(this.eatId()).setAsync(true)
+ 	this.parseFunctionTail(builder, func() Parser_FunctionFlavor {
+@@ -567,7 +567,7 @@ func (this *Parser) parseAsyncFunctionExpression() *ParseTree {
+ 	this.eatAsyncFunctionStart()
+ 	var generator bool = this.peek(TokenType_STAR)
+ 	if generator {
+-		this.eat(TokenType_STAR)
++		this.skip_(TokenType_STAR)
+ 	}
+ 	var builder *FunctionDeclarationTree_Builder = FunctionDeclarationTree_builder(FunctionDeclarationTree_Kind_EXPRESSION).setName(this.eatIdOpt()).setAsync(true)
+ 	this.parseFunctionTail(builder, func() Parser_FunctionFlavor {
+@@ -599,7 +599,7 @@ func (this *Parser) parseParameter() *ParseTree {
+ 		panic(new_IllegalStateException_String("parseParameterCalled() without confirming a parameter exists."))
+ 	}
+ 	if !parameter.isRestParameter() && this.peek(TokenType_EQUAL) {
+-		this.eat(TokenType_EQUAL)
++		this.skip_(TokenType_EQUAL)
+ 		var defaultValue *ParseTree = this.parseAssignmentExpression()
+ 		parameter = new_DefaultParameterTree(this.getTreeLocation(start), parameter, defaultValue).up_ParseTree()
+ 	}
+@@ -608,7 +608,7 @@ func (this *Parser) parseParameter() *ParseTree {
+ 
+ func (this *Parser) parseFormalParameterList() *FormalParameterListTree {
+ 	var listStart SourcePosition_util = this.getTreeStartLocation()
+-	this.eat(TokenType_OPEN_PAREN)
++	this.skip_(TokenType_OPEN_PAREN)
+ 	var result *ImmutableList_Builder[*ParseTree] = immutableListBuilder_(tc_p_ParseTree)
+ 	var trailingComma bool = false
+ 	var commaPositions *ImmutableList_Builder[SourcePosition_util] = immutableListBuilder_(tc_SourcePosition_util)
+@@ -629,7 +629,7 @@ func (this *Parser) parseFormalParameterList() *FormalParameterListTree {
+ 			}
+ 		}
+ 	}
+-	this.eat(TokenType_CLOSE_PAREN)
++	this.skip_(TokenType_CLOSE_PAREN)
+ 	return new_FormalParameterListTree(this.getTreeLocation(listStart), result.build(), trailingComma, commaPositions.build())
+ }
+ 
+@@ -649,9 +649,9 @@ func (this *Parser) parseSetterParameterList() *FormalParameterListTree {
+ 
+ func (this *Parser) parseFunctionBody() *BlockTree {
+ 	var start SourcePosition_util = this.getTreeStartLocation()
+-	this.eat(TokenType_OPEN_CURLY)
++	this.skip_(TokenType_OPEN_CURLY)
+ 	var result *TList[*ParseTree] = this.parseSourceElementList()
+-	this.eat(TokenType_CLOSE_CURLY)
++	this.skip_(TokenType_CLOSE_CURLY)
+ 	return new_BlockTree(this.getTreeLocation(start), result)
+ }
+ 
+@@ -665,7 +665,7 @@ func (this *Parser) parseSourceElementList() *TList[*ParseTree] {
+ 
+ func (this *Parser) parseIterSpread() *IterSpreadTree {
+ 	var start SourcePosition_util = this.getTreeStartLocation()
+-	this.eat(TokenType_ELLIPSIS)
++	this.skip_(TokenType_ELLIPSIS)
+ 	var operand *ParseTree = this.parseAssignmentExpression()
+ 	return new_IterSpreadTree(this.getTreeLocation(start), operand)
+ }
+@@ -729,9 +729,9 @@ func (this *Parser) peekStatementStandard() bool {
+ 
+ func (this *Parser) parseBlock() *BlockTree {
+ 	var start SourcePosition_util = this.getTreeStartLocation()
+-	this.eat(TokenType_OPEN_CURLY)
++	this.skip_(TokenType_OPEN_CURLY)
+ 	var result *TList[*ParseTree] = this.parseSourceElementList()
+-	this.eat(TokenType_CLOSE_CURLY)
++	this.skip_(TokenType_CLOSE_CURLY)
+ 	return new_BlockTree(this.getTreeLocation(start), result)
+ }
+ 
+@@ -771,7 +771,7 @@ func (this *Parser) parseVariableDeclarationList_1(expressionIn Parser_Expressio
+ 	var declarations *ImmutableList_Builder[*VariableDeclarationTree] = immutableListBuilder_(tc_p_VariableDeclarationTree)
+ 	declarations.add(this.parseVariableDeclaration(token, expressionIn))
+ 	for this.peek(TokenType_COMMA) {
+-		this.eat(TokenType_COMMA)
++		this.skip_(TokenType_COMMA)
+ 		declarations.add(this.parseVariableDeclaration(token, expressionIn))
+ 	}
+ 	return new_VariableDeclarationListTree(this.getTreeLocation(start), token, declarations.build())
+@@ -795,13 +795,13 @@ func (this *Parser) parseVariableDeclaration(binding TokenType, expressionIn Par
+ }
+ 
+ func (this *Parser) parseInitializer(expressionIn Parser_Expression) *ParseTree {
+-	this.eat(TokenType_EQUAL)
++	this.skip_(TokenType_EQUAL)
+ 	return this.parseAssignment(expressionIn)
+ }
+ 
+ func (this *Parser) parseEmptyStatement() *EmptyStatementTree {
+ 	var start SourcePosition_util = this.getTreeStartLocation()
+-	this.eat(TokenType_SEMI_COLON)
++	this.skip_(TokenType_SEMI_COLON)
+ 	return new_EmptyStatementTree(this.getTreeLocation(start))
+ }
+ 
+@@ -814,14 +814,14 @@ func (this *Parser) parseExpressionStatement() *ExpressionStatementTree {
+ 
+ func (this *Parser) parseIfStatement() *IfStatementTree {
+ 	var start SourcePosition_util = this.getTreeStartLocation()
+-	this.eat(TokenType_IF)
+-	this.eat(TokenType_OPEN_PAREN)
++	this.skip_(TokenType_IF)
++	this.skip_(TokenType_OPEN_PAREN)
+ 	var condition *ParseTree = this.parseExpression()
+-	this.eat(TokenType_CLOSE_PAREN)
++	this.skip_(TokenType_CLOSE_PAREN)
+ 	var ifClause *ParseTree = this.parseStatement()
+ 	var elseClause *ParseTree = nil
+ 	if this.peek(TokenType_ELSE) {
+-		this.eat(TokenType_ELSE)
++		this.skip_(TokenType_ELSE)
+ 		elseClause = this.parseStatement()
+ 	}
+ 	return new_IfStatementTree(this.getTreeLocation(start), condition, ifClause, elseClause)
+@@ -829,36 +829,36 @@ func (this *Parser) parseIfStatement() *IfStatementTree {
+ 
+ func (this *Parser) parseDoWhileStatement() *ParseTree {
+ 	var start SourcePosition_util = this.getTreeStartLocation()
+-	this.eat(TokenType_DO)
++	this.skip_(TokenType_DO)
+ 	var body *ParseTree = this.parseStatement()
+-	this.eat(TokenType_WHILE)
+-	this.eat(TokenType_OPEN_PAREN)
++	this.skip_(TokenType_WHILE)
++	this.skip_(TokenType_OPEN_PAREN)
+ 	var condition *ParseTree = this.parseExpression()
+-	this.eat(TokenType_CLOSE_PAREN)
++	this.skip_(TokenType_CLOSE_PAREN)
+ 	if this.peek(TokenType_SEMI_COLON) {
+-		this.eat(TokenType_SEMI_COLON)
++		this.skip_(TokenType_SEMI_COLON)
+ 	}
+ 	return new_DoWhileStatementTree(this.getTreeLocation(start), body, condition).up_ParseTree()
+ }
+ 
+ func (this *Parser) parseWhileStatement() *ParseTree {
+ 	var start SourcePosition_util = this.getTreeStartLocation()
+-	this.eat(TokenType_WHILE)
+-	this.eat(TokenType_OPEN_PAREN)
++	this.skip_(TokenType_WHILE)
++	this.skip_(TokenType_OPEN_PAREN)
+ 	var condition *ParseTree = this.parseExpression()
+-	this.eat(TokenType_CLOSE_PAREN)
++	this.skip_(TokenType_CLOSE_PAREN)
+ 	var body *ParseTree = this.parseStatement()
+ 	return new_WhileStatementTree(this.getTreeLocation(start), condition, body).up_ParseTree()
+ }
+ 
+ func (this *Parser) parseForStatement() *ParseTree {
+ 	var start SourcePosition_util = this.getTreeStartLocation()
+-	this.eat(TokenType_FOR)
++	this.skip_(TokenType_FOR)
+ 	var awaited bool = this.peekPredefinedString(Parser_AWAIT)
+ 	if awaited {
+ 		this.eatPredefinedString(Parser_AWAIT)
+ 	}
+-	this.eat(TokenType_OPEN_PAREN)
++	this.skip_(TokenType_OPEN_PAREN)
+ 	if this.peekVariableDeclarationList() {
+ 		var variables *VariableDeclarationListTree = this.parseVariableDeclarationListNoIn()
+ 		if this.peek(TokenType_IN) {
+@@ -932,7 +932,7 @@ func (this *Parser) parseForStatement() *ParseTree {
+ func (this *Parser) parseForOfStatement(start SourcePosition_util, initializer *ParseTree) *ParseTree {
+ 	this.eatPredefinedString(PredefinedName_OF)
+ 	var collection *ParseTree = this.parseExpression()
+-	this.eat(TokenType_CLOSE_PAREN)
++	this.skip_(TokenType_CLOSE_PAREN)
+ 	var body *ParseTree = this.parseStatement()
+ 	return new_ForOfStatementTree(this.getTreeLocation(start), initializer, collection, body).up_ParseTree()
+ }
+@@ -940,7 +940,7 @@ func (this *Parser) parseForOfStatement(start SourcePosition_util, initializer *
+ func (this *Parser) parseForAwaitOfStatement(start SourcePosition_util, initializer *ParseTree) *ParseTree {
+ 	this.eatPredefinedString(PredefinedName_OF)
+ 	var collection *ParseTree = this.parseExpression()
+-	this.eat(TokenType_CLOSE_PAREN)
++	this.skip_(TokenType_CLOSE_PAREN)
+ 	var body *ParseTree = this.parseStatement()
+ 	return new_ForAwaitOfStatementTree(this.getTreeLocation(start), initializer, collection, body).up_ParseTree()
+ }
+@@ -974,36 +974,36 @@ func (this *Parser) parseForStatement_2(start SourcePosition_util, initializer *
+ 	if initializer == nil {
+ 		initializer = new_NullTree(new_SourceRange(this.getTreeEndLocation(), this.getTreeStartLocation())).up_ParseTree()
+ 	}
+-	this.eat(TokenType_SEMI_COLON)
++	this.skip_(TokenType_SEMI_COLON)
+ 	var condition *ParseTree
+ 	if !this.peek(TokenType_SEMI_COLON) {
+ 		condition = this.parseExpression()
+ 	} else {
+ 		condition = new_NullTree(new_SourceRange(this.getTreeEndLocation(), this.getTreeStartLocation())).up_ParseTree()
+ 	}
+-	this.eat(TokenType_SEMI_COLON)
++	this.skip_(TokenType_SEMI_COLON)
+ 	var increment *ParseTree
+ 	if !this.peek(TokenType_CLOSE_PAREN) {
+ 		increment = this.parseExpression()
+ 	} else {
+ 		increment = new_NullTree(new_SourceRange(this.getTreeEndLocation(), this.getTreeStartLocation())).up_ParseTree()
+ 	}
+-	this.eat(TokenType_CLOSE_PAREN)
++	this.skip_(TokenType_CLOSE_PAREN)
+ 	var body *ParseTree = this.parseStatement()
+ 	return new_ForStatementTree(this.getTreeLocation(start), initializer, condition, increment, body).up_ParseTree()
+ }
+ 
+ func (this *Parser) parseForInStatement(start SourcePosition_util, initializer *ParseTree) *ParseTree {
+-	this.eat(TokenType_IN)
++	this.skip_(TokenType_IN)
+ 	var collection *ParseTree = this.parseExpression()
+-	this.eat(TokenType_CLOSE_PAREN)
++	this.skip_(TokenType_CLOSE_PAREN)
+ 	var body *ParseTree = this.parseStatement()
+ 	return new_ForInStatementTree(this.getTreeLocation(start), initializer, collection, body).up_ParseTree()
+ }
+ 
+ func (this *Parser) parseContinueStatement() *ParseTree {
+ 	var start SourcePosition_util = this.getTreeStartLocation()
+-	this.eat(TokenType_CONTINUE)
++	this.skip_(TokenType_CONTINUE)
+ 	var name *IdentifierToken = nil
+ 	if !this.peekImplicitSemiColon() {
+ 		name = this.eatIdOpt()
+@@ -1014,7 +1014,7 @@ func (this *Parser) parseContinueStatement() *ParseTree {
+ 
+ func (this *Parser) parseBreakStatement() *ParseTree {
+ 	var start SourcePosition_util = this.getTreeStartLocation()
+-	this.eat(TokenType_BREAK)
++	this.skip_(TokenType_BREAK)
+ 	var name *IdentifierToken = nil
+ 	if !this.peekImplicitSemiColon() {
+ 		name = this.eatIdOpt()
+@@ -1025,7 +1025,7 @@ func (this *Parser) parseBreakStatement() *ParseTree {
+ 
+ func (this *Parser) parseReturnStatement() *ParseTree {
+ 	var start SourcePosition_util = this.getTreeStartLocation()
+-	this.eat(TokenType_RETURN)
++	this.skip_(TokenType_RETURN)
+ 	var expression *ParseTree = nil
+ 	if !this.peekImplicitSemiColon() {
+ 		expression = this.parseExpression()
+@@ -1036,23 +1036,23 @@ func (this *Parser) parseReturnStatement() *ParseTree {
+ 
+ func (this *Parser) parseWithStatement() *ParseTree {
+ 	var start SourcePosition_util = this.getTreeStartLocation()
+-	this.eat(TokenType_WITH)
+-	this.eat(TokenType_OPEN_PAREN)
++	this.skip_(TokenType_WITH)
++	this.skip_(TokenType_OPEN_PAREN)
+ 	var expression *ParseTree = this.parseExpression()
+-	this.eat(TokenType_CLOSE_PAREN)
++	this.skip_(TokenType_CLOSE_PAREN)
+ 	var body *ParseTree = this.parseStatement()
+ 	return new_WithStatementTree(this.getTreeLocation(start), expression, body).up_ParseTree()
+ }
+ 
+ func (this *Parser) parseSwitchStatement() *ParseTree {
+ 	var start SourcePosition_util = this.getTreeStartLocation()
+-	this.eat(TokenType_SWITCH)
+-	this.eat(TokenType_OPEN_PAREN)
++	this.skip_(TokenType_SWITCH)
++	this.skip_(TokenType_OPEN_PAREN)
+ 	var expression *ParseTree = this.parseExpression()
+-	this.eat(TokenType_CLOSE_PAREN)
+-	this.eat(TokenType_OPEN_CURLY)
++	this.skip_(TokenType_CLOSE_PAREN)
++	this.skip_(TokenType_OPEN_CURLY)
+ 	var caseClauses *TList[*ParseTree] = this.parseCaseClauses()
+-	this.eat(TokenType_CLOSE_CURLY)
++	this.skip_(TokenType_CLOSE_CURLY)
+ 	return new_SwitchStatementTree(this.getTreeLocation(start), expression, caseClauses).up_ParseTree()
+ }
+ 
+@@ -1063,9 +1063,9 @@ func (this *Parser) parseCaseClauses() *TList[*ParseTree] {
+ 		var start SourcePosition_util = this.getTreeStartLocation()
+ 		switch this.peekType() {
+ 		case TokenType_CASE:
+-			this.eat(TokenType_CASE)
++			this.skip_(TokenType_CASE)
+ 			var expression *ParseTree = this.parseExpression()
+-			this.eat(TokenType_COLON)
++			this.skip_(TokenType_COLON)
+ 			var statements *TList[*ParseTree] = this.parseCaseStatementsOpt()
+ 			result.add(new_CaseClauseTree(this.getTreeLocation(start), expression, statements).up_ParseTree())
+ 		case TokenType_DEFAULT:
+@@ -1074,8 +1074,8 @@ func (this *Parser) parseCaseClauses() *TList[*ParseTree] {
+ 			} else {
+ 				foundDefaultClause = true
+ 			}
+-			this.eat(TokenType_DEFAULT)
+-			this.eat(TokenType_COLON)
++			this.skip_(TokenType_DEFAULT)
++			this.skip_(TokenType_COLON)
+ 			result.add(new_DefaultClauseTree(this.getTreeLocation(start), this.parseCaseStatementsOpt()).up_ParseTree())
+ 		default:
+ 			return result.build()
+@@ -1090,7 +1090,7 @@ func (this *Parser) parseCaseStatementsOpt() *TList[*ParseTree] {
+ func (this *Parser) parseLabelledStatement() *ParseTree {
+ 	var start SourcePosition_util = this.getTreeStartLocation()
+ 	var name *IdentifierToken = this.eatId()
+-	this.eat(TokenType_COLON)
++	this.skip_(TokenType_COLON)
+ 	return new_LabelledStatementTree(this.getTreeLocation(start), name, this.parseStatement()).up_ParseTree()
+ }
+ 
+@@ -1100,7 +1100,7 @@ func (this *Parser) peekLabelledStatement() bool {
+ 
+ func (this *Parser) parseThrowStatement() *ParseTree {
+ 	var start SourcePosition_util = this.getTreeStartLocation()
+-	this.eat(TokenType_THROW)
++	this.skip_(TokenType_THROW)
+ 	var value *ParseTree = nil
+ 	if this.peekImplicitSemiColon() {
+ 		this.reportError("semicolon/newline not allowed after 'throw'")
+@@ -1113,7 +1113,7 @@ func (this *Parser) parseThrowStatement() *ParseTree {
+ 
+ func (this *Parser) parseTryStatement() *ParseTree {
+ 	var start SourcePosition_util = this.getTreeStartLocation()
+-	this.eat(TokenType_TRY)
++	this.skip_(TokenType_TRY)
+ 	var body *ParseTree = this.parseBlock().up_ParseTree()
+ 	var catchBlock *ParseTree = nil
+ 	if this.peek(TokenType_CATCH) {
+@@ -1131,16 +1131,16 @@ func (this *Parser) parseTryStatement() *ParseTree {
+ 
+ func (this *Parser) parseCatch() *CatchTree {
+ 	var start SourcePosition_util = this.getTreeStartLocation()
+-	this.eat(TokenType_CATCH)
++	this.skip_(TokenType_CATCH)
+ 	var exception *ParseTree = new_EmptyStatementTree(new_SourceRange(this.getTreeEndLocation(), this.getTreeStartLocation())).up_ParseTree()
+ 	if this.peekToken().type__ == TokenType_OPEN_PAREN {
+-		this.eat(TokenType_OPEN_PAREN)
++		this.skip_(TokenType_OPEN_PAREN)
+ 		if this.peekPatternStart() {
+ 			exception = this.parsePattern(Parser_PatternKind_INITIALIZER)
+ 		} else {
+ 			exception = this.parseIdentifierExpression().up_ParseTree()
+ 		}
+-		this.eat(TokenType_CLOSE_PAREN)
++		this.skip_(TokenType_CLOSE_PAREN)
+ 	} else {
+ 		this.recordFeatureUsed(FeatureSet_Feature_OPTIONAL_CATCH_BINDING)
+ 	}
+@@ -1150,14 +1150,14 @@ func (this *Parser) parseCatch() *CatchTree {
+ 
+ func (this *Parser) parseFinallyBlock() *FinallyTree {
+ 	var start SourcePosition_util = this.getTreeStartLocation()
+-	this.eat(TokenType_FINALLY)
++	this.skip_(TokenType_FINALLY)
+ 	var finallyBlock *BlockTree = this.parseBlock()
+ 	return new_FinallyTree(this.getTreeLocation(start), finallyBlock.up_ParseTree())
+ }
+ 
+ func (this *Parser) parseDebuggerStatement() *ParseTree {
+ 	var start SourcePosition_util = this.getTreeStartLocation()
+-	this.eat(TokenType_DEBUGGER)
++	this.skip_(TokenType_DEBUGGER)
+ 	this.eatPossiblyImplicitSemiColon()
+ 	return new_DebuggerStatementTree(this.getTreeLocation(start)).up_ParseTree()
+ }
+@@ -1193,7 +1193,7 @@ func (this *Parser) parsePrimaryExpression() *ParseTree {
+ 
+ func (this *Parser) parseSuperExpression() *SuperExpressionTree {
+ 	var start SourcePosition_util = this.getTreeStartLocation()
+-	this.eat(TokenType_SUPER)
++	this.skip_(TokenType_SUPER)
+ 	if this.peek(TokenType_QUESTION_DOT) {
+ 		this.reportError("Optional chaining is forbidden in super?.")
+ 	}
+@@ -1202,19 +1202,19 @@ func (this *Parser) parseSuperExpression() *SuperExpressionTree {
+ 
+ func (this *Parser) parseThisExpression() *ThisExpressionTree {
+ 	var start SourcePosition_util = this.getTreeStartLocation()
+-	this.eat(TokenType_THIS)
++	this.skip_(TokenType_THIS)
+ 	return new_ThisExpressionTree(this.getTreeLocation(start))
+ }
+ 
+ func (this *Parser) parseDynamicImportExpression() *DynamicImportTree {
+ 	var start SourcePosition_util = this.getTreeStartLocation()
+-	this.eat(TokenType_IMPORT)
++	this.skip_(TokenType_IMPORT)
+ 	if this.peek(TokenType_QUESTION_DOT) {
+ 		this.reportError("Optional chaining is forbidden in import?.")
+ 	}
+-	this.eat(TokenType_OPEN_PAREN)
++	this.skip_(TokenType_OPEN_PAREN)
+ 	var argument *ParseTree = this.parseAssignmentExpression()
+-	this.eat(TokenType_CLOSE_PAREN)
++	this.skip_(TokenType_CLOSE_PAREN)
+ 	this.recordFeatureUsed(FeatureSet_Feature_DYNAMIC_IMPORT)
+ 	return new_DynamicImportTree(this.getTreeLocation(start), argument)
+ }
+@@ -1295,7 +1295,7 @@ func (this *Parser) parseRegularExpressionLiteral() *ParseTree {
+ func (this *Parser) parseArrayLiteral() *ParseTree {
+ 	var start SourcePosition_util = this.getTreeStartLocation()
+ 	var elements *ImmutableList_Builder[*ParseTree] = immutableListBuilder_(tc_p_ParseTree)
+-	this.eat(TokenType_OPEN_SQUARE)
++	this.skip_(TokenType_OPEN_SQUARE)
+ 	var trailingCommaToken *Token_parser = nil
+ 	for (this.peek(TokenType_COMMA) || this.peek(TokenType_ELLIPSIS)) || this.peekAssignmentExpression() {
+ 		trailingCommaToken = nil
+@@ -1315,7 +1315,7 @@ func (this *Parser) parseArrayLiteral() *ParseTree {
+ 			}
+ 		}
+ 	}
+-	this.eat(TokenType_CLOSE_SQUARE)
++	this.skip_(TokenType_CLOSE_SQUARE)
+ 	this.maybeReportTrailingComma(trailingCommaToken)
+ 	return new_ArrayLiteralExpressionTree(this.getTreeLocation(start), elements.build(), (trailingCommaToken != nil)).up_ParseTree()
+ }
+@@ -1323,7 +1323,7 @@ func (this *Parser) parseArrayLiteral() *ParseTree {
+ func (this *Parser) parseObjectLiteral() *ParseTree {
+ 	var start SourcePosition_util = this.getTreeStartLocation()
+ 	var result *ImmutableList_Builder[*ParseTree] = immutableListBuilder_(tc_p_ParseTree)
+-	this.eat(TokenType_OPEN_CURLY)
++	this.skip_(TokenType_OPEN_CURLY)
+ 	var commaToken *Token_parser = nil
+ 	for (this.peek(TokenType_ELLIPSIS) || this.peekPropertyNameOrComputedProp(0)) || this.peek(TokenType_STAR) {
+ 		result.add(this.parseObjectLiteralPropertyAssignment())
+@@ -1332,7 +1332,7 @@ func (this *Parser) parseObjectLiteral() *ParseTree {
+ 			break
+ 		}
+ 	}
+-	this.eat(TokenType_CLOSE_CURLY)
++	this.skip_(TokenType_CLOSE_CURLY)
+ 	this.maybeReportTrailingComma(commaToken)
+ 	return new_ObjectLiteralExpressionTree(this.getTreeLocation(start), result.build(), (commaToken != nil)).up_ParseTree()
+ }
+@@ -1367,7 +1367,7 @@ func (this *Parser) parseObjectLiteralPropertyAssignment() *ParseTree {
+ 	} else if type_ == TokenType_ELLIPSIS {
+ 		this.recordFeatureUsed(FeatureSet_Feature_OBJECT_LITERALS_WITH_SPREAD)
+ 		var start SourcePosition_util = this.getTreeStartLocation()
+-		this.eat(TokenType_ELLIPSIS)
++		this.skip_(TokenType_ELLIPSIS)
+ 		var operand *ParseTree = this.parseAssignmentExpression()
+ 		return new_ObjectSpreadTree(this.getTreeLocation(start), operand).up_ParseTree()
+ 	} else if ((((type_ == TokenType_STRING) || (type_ == TokenType_NUMBER)) || (type_ == TokenType_BIGINT)) || (type_ == TokenType_IDENTIFIER)) || Keywords_isKeyword(type_) {
+@@ -1386,7 +1386,7 @@ func (this *Parser) parseObjectLiteralPropertyAssignment() *ParseTree {
+ 		var start SourcePosition_util = this.getTreeStartLocation()
+ 		var name *ParseTree = this.parseComputedPropertyName()
+ 		if this.peek(TokenType_COLON) {
+-			this.eat(TokenType_COLON)
++			this.skip_(TokenType_COLON)
+ 			var value *ParseTree = this.parseAssignmentExpression()
+ 			return new_ComputedPropertyDefinitionTree(this.getTreeLocation(start), name, value).up_ParseTree()
+ 		} else {
+@@ -1406,7 +1406,7 @@ func (this *Parser) parseObjectLiteralPropertyAssignmentGenerator() *ParseTree {
+ 		return this.parseObjectLiteralMethodDeclaration()
+ 	} else {
+ 		var start SourcePosition_util = this.getTreeStartLocation()
+-		this.eat(TokenType_STAR)
++		this.skip_(TokenType_STAR)
+ 		var name *ParseTree = this.parseComputedPropertyName()
+ 		var builder *FunctionDeclarationTree_Builder = FunctionDeclarationTree_builder(FunctionDeclarationTree_Kind_EXPRESSION)
+ 		this.parseFunctionTail(builder, Parser_FunctionFlavor_GENERATOR)
+@@ -1416,9 +1416,9 @@ func (this *Parser) parseObjectLiteralPropertyAssignmentGenerator() *ParseTree {
+ }
+ 
+ func (this *Parser) parseComputedPropertyName() *ParseTree {
+-	this.eat(TokenType_OPEN_SQUARE)
++	this.skip_(TokenType_OPEN_SQUARE)
+ 	var assign *ParseTree = this.parseAssignmentExpression()
+-	this.eat(TokenType_CLOSE_SQUARE)
++	this.skip_(TokenType_CLOSE_SQUARE)
+ 	return assign
+ }
+ 
+@@ -1451,15 +1451,15 @@ func (this *Parser) parseGetAccessor(elementInfo *ClassOrObjectElementInfo) *Par
+ 	this.eatPredefinedString(PredefinedName_GET)
+ 	if this.peekPropertyName(0) {
+ 		var propertyName *Token_parser = this.eatObjectLiteralPropertyName()
+-		this.eat(TokenType_OPEN_PAREN)
+-		this.eat(TokenType_CLOSE_PAREN)
++		this.skip_(TokenType_OPEN_PAREN)
++		this.skip_(TokenType_CLOSE_PAREN)
+ 		var body *BlockTree = this.parseFunctionBody()
+ 		this.recordFeatureUsed(FeatureSet_Feature_GETTER)
+ 		return new_GetAccessorTree(this.getTreeLocation(elementInfo.start_), propertyName, elementInfo.isClassMember, elementInfo.isStatic, body).up_ParseTree()
+ 	} else {
+ 		var property *ParseTree = this.parseComputedPropertyName()
+-		this.eat(TokenType_OPEN_PAREN)
+-		this.eat(TokenType_CLOSE_PAREN)
++		this.skip_(TokenType_OPEN_PAREN)
++		this.skip_(TokenType_CLOSE_PAREN)
+ 		var body *BlockTree = this.parseFunctionBody()
+ 		this.recordFeatureUsed(FeatureSet_Feature_GETTER)
+ 		return new_ComputedPropertyGetterTree(this.getTreeLocation(elementInfo.start_), property, elementInfo.isStatic, body).up_ParseTree()
+@@ -1502,7 +1502,7 @@ func (this *Parser) parseObjectLiteralPropertyNameAssignment() *ParseTree {
+ 			this.reportError_3(name, "Cannot use keyword in short object literal")
+ 		} else if this.peek(TokenType_EQUAL) {
+ 			var idTree *IdentifierExpressionTree = new_IdentifierExpressionTree(this.getTreeLocation(start), cast_[*IdentifierToken](name.self()))
+-			this.eat(TokenType_EQUAL)
++			this.skip_(TokenType_EQUAL)
+ 			var defaultValue *ParseTree = this.parseAssignmentExpression()
+ 			return new_DefaultParameterTree(this.getTreeLocation(start), idTree.up_ParseTree(), defaultValue).up_ParseTree()
+ 		}
+@@ -1518,9 +1518,9 @@ func (this *Parser) parseObjectLiteralPropertyNameAssignment() *ParseTree {
+ 
+ func (this *Parser) parseCoverParenthesizedExpressionAndArrowParameterList() *ParseTree {
+ 	var start SourcePosition_util = this.getTreeStartLocation()
+-	this.eat(TokenType_OPEN_PAREN)
++	this.skip_(TokenType_OPEN_PAREN)
+ 	if this.peek(TokenType_CLOSE_PAREN) {
+-		this.eat(TokenType_CLOSE_PAREN)
++		this.skip_(TokenType_CLOSE_PAREN)
+ 		if this.peek(TokenType_ARROW) {
+ 			return new_FormalParameterListTree(this.getTreeLocation(start), tlistEmptyImm_(tc_p_ParseTree), false, tlistEmptyImm_(tc_SourcePosition_util)).up_ParseTree()
+ 		} else {
+@@ -1530,7 +1530,7 @@ func (this *Parser) parseCoverParenthesizedExpressionAndArrowParameterList() *Pa
+ 	}
+ 	if this.peek(TokenType_ELLIPSIS) {
+ 		var params *TList[*ParseTree] = immutableListOf_[*ParseTree](tc_p_ParseTree, this.parseParameter())
+-		this.eat(TokenType_CLOSE_PAREN)
++		this.skip_(TokenType_CLOSE_PAREN)
+ 		if this.peek(TokenType_ARROW) {
+ 			return new_FormalParameterListTree(this.getTreeLocation(start), params, false, tlistEmptyImm_(tc_SourcePosition_util)).up_ParseTree()
+ 		} else {
+@@ -1544,11 +1544,11 @@ func (this *Parser) parseCoverParenthesizedExpressionAndArrowParameterList() *Pa
+ 			this.resetScannerSourcePosition(start)
+ 			return this.parseFormalParameterList().up_ParseTree()
+ 		} else {
+-			this.eat(TokenType_COMMA)
++			this.skip_(TokenType_COMMA)
+ 			result = new_CommaExpressionTree(this.getTreeLocation(start), immutableListOf_[*ParseTree](tc_p_ParseTree, result, this.parseParameter())).up_ParseTree()
+ 		}
+ 	}
+-	this.eat(TokenType_CLOSE_PAREN)
++	this.skip_(TokenType_CLOSE_PAREN)
+ 	return new_ParenExpressionTree(this.getTreeLocation(start), result).up_ParseTree()
+ }
+ 
+@@ -1585,7 +1585,7 @@ func (this *Parser) parse(expressionIn Parser_Expression) *ParseTree {
+ 		var exprs *ImmutableList_Builder[*ParseTree] = immutableListBuilder_(tc_p_ParseTree)
+ 		exprs.add(result)
+ 		for (this.peek(TokenType_COMMA) && !this.peek_2(1, TokenType_ELLIPSIS)) && !this.peek_2(1, TokenType_CLOSE_PAREN) {
+-			this.eat(TokenType_COMMA)
++			this.skip_(TokenType_COMMA)
+ 			exprs.add(this.parseAssignment(expressionIn))
+ 		}
+ 		return new_CommaExpressionTree(this.getTreeLocation(start), exprs.build()).up_ParseTree()
+@@ -1660,7 +1660,7 @@ func (this *Parser) completeArrowFunctionParseAtArrow(leftOfArrow *ParseTree, ex
+ 	if this.peekImplicitSemiColon() {
+ 		this.reportError("No newline allowed before '=>'")
+ 	}
+-	this.eat(TokenType_ARROW)
++	this.skip_(TokenType_ARROW)
+ 	var arrowFunctionBody *ParseTree = this.parseArrowFunctionBody(expressionIn, Parser_FunctionFlavor_NORMAL)
+ 	var builder *FunctionDeclarationTree_Builder = FunctionDeclarationTree_builder(FunctionDeclarationTree_Kind_ARROW).setFormalParameterList(arrowFormalParameters).setFunctionBody(arrowFunctionBody)
+ 	return builder.build(this.getTreeLocation(arrowFormalParameters.location_.start())).up_ParseTree()
+@@ -1713,7 +1713,7 @@ func (this *Parser) parseAsyncArrowFunction(expressionIn Parser_Expression) *Par
+ 	if this.peekImplicitSemiColon() {
+ 		this.reportError("No newline allowed before '=>'")
+ 	}
+-	this.eat(TokenType_ARROW)
++	this.skip_(TokenType_ARROW)
+ 	var arrowFunctionBody *ParseTree = this.parseArrowFunctionBody(expressionIn, Parser_FunctionFlavor_ASYNCHRONOUS)
+ 	var builder *FunctionDeclarationTree_Builder = FunctionDeclarationTree_builder(FunctionDeclarationTree_Kind_ARROW).setAsync(true).setFormalParameterList(arrowParameterList).setFunctionBody(arrowFunctionBody)
+ 	return builder.build(this.getTreeLocation(start)).up_ParseTree()
+@@ -1778,7 +1778,7 @@ func (this *Parser) inGeneratorContext() bool {
+ 
+ func (this *Parser) parseYield(expressionIn Parser_Expression) *ParseTree {
+ 	var start SourcePosition_util = this.getTreeStartLocation()
+-	this.eat(TokenType_YIELD)
++	this.skip_(TokenType_YIELD)
+ 	var isYieldAll bool = false
+ 	var expression *ParseTree = nil
+ 	if !this.peekImplicitSemiColon() {
+@@ -1796,9 +1796,9 @@ func (this *Parser) parseConditional(expressionIn Parser_Expression) *ParseTree
+ 	var start SourcePosition_util = this.getTreeStartLocation()
+ 	var condition *ParseTree = this.parseShortCircuit(expressionIn)
+ 	if this.peek(TokenType_QUESTION) {
+-		this.eat(TokenType_QUESTION)
++		this.skip_(TokenType_QUESTION)
+ 		var left *ParseTree = this.parseAssignment(expressionIn)
+-		this.eat(TokenType_COLON)
++		this.skip_(TokenType_COLON)
+ 		var right *ParseTree = this.parseAssignment(expressionIn)
+ 		return new_ConditionalExpressionTree(this.getTreeLocation(start), condition, left, right).up_ParseTree()
+ 	}
+@@ -2084,12 +2084,12 @@ func (this *Parser) parseLeftHandSideExpression() *ParseTree {
+ 				var arguments *ArgumentListTree = this.parseArguments()
+ 				operand = new_CallExpressionTree(this.getTreeLocation(start), operand, arguments).up_ParseTree()
+ 			case TokenType_OPEN_SQUARE:
+-				this.eat(TokenType_OPEN_SQUARE)
++				this.skip_(TokenType_OPEN_SQUARE)
+ 				var member *ParseTree = this.parseExpression()
+-				this.eat(TokenType_CLOSE_SQUARE)
++				this.skip_(TokenType_CLOSE_SQUARE)
+ 				operand = new_MemberLookupExpressionTree(this.getTreeLocation(start), operand, member).up_ParseTree()
+ 			case TokenType_PERIOD:
+-				this.eat(TokenType_PERIOD)
++				this.skip_(TokenType_PERIOD)
+ 				var id *IdentifierToken = this.eatIdOrKeywordAsId()
+ 				operand = new_MemberExpressionTree(this.getTreeLocation(start), operand, id).up_ParseTree()
+ 			case TokenType_NO_SUBSTITUTION_TEMPLATE, TokenType_TEMPLATE_HEAD:
+@@ -2110,15 +2110,15 @@ func (this *Parser) peekCallSuffix() bool {
+ func (this *Parser) maybeParseOptionalExpression(operand *ParseTree) *ParseTree {
+ 	var start SourcePosition_util = operand.location_.start()
+ 	for this.peek(TokenType_QUESTION_DOT) {
+-		this.eat(TokenType_QUESTION_DOT)
++		this.skip_(TokenType_QUESTION_DOT)
+ 		switch this.peekType() {
+ 		case TokenType_OPEN_PAREN:
+ 			var arguments *ArgumentListTree = this.parseArguments()
+ 			operand = new_OptChainCallExpressionTree(this.getTreeLocation(start), operand, arguments, true, arguments.hasTrailingComma_).up_ParseTree()
+ 		case TokenType_OPEN_SQUARE:
+-			this.eat(TokenType_OPEN_SQUARE)
++			this.skip_(TokenType_OPEN_SQUARE)
+ 			var member *ParseTree = this.parseExpression()
+-			this.eat(TokenType_CLOSE_SQUARE)
++			this.skip_(TokenType_CLOSE_SQUARE)
+ 			operand = new_OptionalMemberLookupExpressionTree(this.getTreeLocation(start), operand, member, true).up_ParseTree()
+ 		case TokenType_NO_SUBSTITUTION_TEMPLATE, TokenType_TEMPLATE_HEAD:
+ 			this.reportError("template literal cannot be used within optional chaining")
+@@ -2144,16 +2144,16 @@ func (this *Parser) parseRemainingOptionalChainSegment(optionalExpression *Parse
+ 		}
+ 		switch this.peekType() {
+ 		case TokenType_PERIOD:
+-			this.eat(TokenType_PERIOD)
++			this.skip_(TokenType_PERIOD)
+ 			var id *IdentifierToken = this.eatIdOrKeywordAsId()
+ 			optionalExpression = new_OptionalMemberExpressionTree(this.getTreeLocation(start), optionalExpression, id, false).up_ParseTree()
+ 		case TokenType_OPEN_PAREN:
+ 			var arguments *ArgumentListTree = this.parseArguments()
+ 			optionalExpression = new_OptChainCallExpressionTree(this.getTreeLocation(start), optionalExpression, arguments, false, arguments.hasTrailingComma_).up_ParseTree()
+ 		case TokenType_OPEN_SQUARE:
+-			this.eat(TokenType_OPEN_SQUARE)
++			this.skip_(TokenType_OPEN_SQUARE)
+ 			var member *ParseTree = this.parseExpression()
+-			this.eat(TokenType_CLOSE_SQUARE)
++			this.skip_(TokenType_CLOSE_SQUARE)
+ 			optionalExpression = new_OptionalMemberLookupExpressionTree(this.getTreeLocation(start), optionalExpression, member, false).up_ParseTree()
+ 		default:
+ 			panic(new_AssertionError_Object(strobj_(("unexpected case: " + jtostr_(this.peekType())))))
+@@ -2181,12 +2181,12 @@ func (this *Parser) parseMemberExpressionNoNew() *ParseTree {
+ 	for this.peekMemberExpressionSuffix() {
+ 		switch this.peekType() {
+ 		case TokenType_OPEN_SQUARE:
+-			this.eat(TokenType_OPEN_SQUARE)
++			this.skip_(TokenType_OPEN_SQUARE)
+ 			var member *ParseTree = this.parseExpression()
+-			this.eat(TokenType_CLOSE_SQUARE)
++			this.skip_(TokenType_CLOSE_SQUARE)
+ 			operand = new_MemberLookupExpressionTree(this.getTreeLocation(start), operand, member).up_ParseTree()
+ 		case TokenType_PERIOD:
+-			this.eat(TokenType_PERIOD)
++			this.skip_(TokenType_PERIOD)
+ 			var id *IdentifierToken = this.eatIdOrKeywordAsId()
+ 			operand = new_MemberExpressionTree(this.getTreeLocation(start), operand, id).up_ParseTree()
+ 		case TokenType_NO_SUBSTITUTION_TEMPLATE, TokenType_TEMPLATE_HEAD:
+@@ -2209,7 +2209,7 @@ func (this *Parser) parseNewExpression() *ParseTree {
+ 		return this.parseNewDotSomething()
+ 	} else {
+ 		var start SourcePosition_util = this.getTreeStartLocation()
+-		this.eat(TokenType_NEW)
++		this.skip_(TokenType_NEW)
+ 		if this.peek(TokenType_QUESTION_DOT) {
+ 			this.reportError("Optional chaining is forbidden in `new?.target` contexts.")
+ 		}
+@@ -2227,16 +2227,16 @@ func (this *Parser) parseNewExpression() *ParseTree {
+ 
+ func (this *Parser) parseNewDotSomething() *ParseTree {
+ 	var start SourcePosition_util = this.getTreeStartLocation()
+-	this.eat(TokenType_NEW)
+-	this.eat(TokenType_PERIOD)
++	this.skip_(TokenType_NEW)
++	this.skip_(TokenType_PERIOD)
+ 	this.eatPredefinedString("target")
+ 	return new_NewTargetExpressionTree(this.getTreeLocation(start)).up_ParseTree()
+ }
+ 
+ func (this *Parser) parseImportDotMeta() *ParseTree {
+ 	var start SourcePosition_util = this.getTreeStartLocation()
+-	this.eat(TokenType_IMPORT)
+-	this.eat(TokenType_PERIOD)
++	this.skip_(TokenType_IMPORT)
++	this.skip_(TokenType_PERIOD)
+ 	this.eatPredefinedString("meta")
+ 	return new_ImportMetaExpressionTree(this.getTreeLocation(start)).up_ParseTree()
+ }
+@@ -2246,7 +2246,7 @@ func (this *Parser) parseArguments() *ArgumentListTree {
+ 	var arguments *ImmutableList_Builder[*ParseTree] = immutableListBuilder_(tc_p_ParseTree)
+ 	var trailingComma bool = false
+ 	var commaPositions *ImmutableList_Builder[SourcePosition_util] = immutableListBuilder_(tc_SourcePosition_util)
+-	this.eat(TokenType_OPEN_PAREN)
++	this.skip_(TokenType_OPEN_PAREN)
+ 	for this.peekAssignmentOrSpread() {
+ 		arguments.add(this.parseAssignmentOrSpread())
+ 		if !this.peek(TokenType_CLOSE_PAREN) {
+@@ -2262,7 +2262,7 @@ func (this *Parser) parseArguments() *ArgumentListTree {
+ 			}
+ 		}
+ 	}
+-	this.eat(TokenType_CLOSE_PAREN)
++	this.skip_(TokenType_CLOSE_PAREN)
+ 	return new_ArgumentListTree(this.getTreeLocation(start), arguments.build(), trailingComma, commaPositions.build())
+ }
+ 
+@@ -2296,7 +2296,7 @@ func (this *Parser) peekArrayPatternElement() bool {
+ 
+ func (this *Parser) parseIterRest(patternKind Parser_PatternKind) *ParseTree {
+ 	var start SourcePosition_util = this.getTreeStartLocation()
+-	this.eat(TokenType_ELLIPSIS)
++	this.skip_(TokenType_ELLIPSIS)
+ 	var patternAssignmentTarget *ParseTree = this.parseRestAssignmentTarget(patternKind)
+ 	return new_IterRestTree(this.getTreeLocation(start), patternAssignmentTarget).up_ParseTree()
+ }
+@@ -2312,16 +2312,16 @@ func (this *Parser) parseRestAssignmentTarget(patternKind Parser_PatternKind) *P
+ func (this *Parser) parseArrayPattern(kind Parser_PatternKind) *ParseTree {
+ 	var start SourcePosition_util = this.getTreeStartLocation()
+ 	var elements *ImmutableList_Builder[*ParseTree] = immutableListBuilder_(tc_p_ParseTree)
+-	this.eat(TokenType_OPEN_SQUARE)
++	this.skip_(TokenType_OPEN_SQUARE)
+ 	for this.peek(TokenType_COMMA) || this.peekArrayPatternElement() {
+ 		if this.peek(TokenType_COMMA) {
+ 			var nullStart SourcePosition_util = this.getTreeStartLocation()
+-			this.eat(TokenType_COMMA)
++			this.skip_(TokenType_COMMA)
+ 			elements.add(new_NullTree(this.getTreeLocation(nullStart)).up_ParseTree())
+ 		} else {
+ 			elements.add(this.parsePatternAssignmentTarget(kind))
+ 			if this.peek(TokenType_COMMA) {
+-				this.eat(TokenType_COMMA)
++				this.skip_(TokenType_COMMA)
+ 			} else {
+ 				break
+ 			}
+@@ -2340,11 +2340,11 @@ func (this *Parser) parseArrayPattern(kind Parser_PatternKind) *ParseTree {
+ func (this *Parser) parseObjectPattern(kind Parser_PatternKind) *ParseTree {
+ 	var start SourcePosition_util = this.getTreeStartLocation()
+ 	var fields *ImmutableList_Builder[*ParseTree] = immutableListBuilder_(tc_p_ParseTree)
+-	this.eat(TokenType_OPEN_CURLY)
++	this.skip_(TokenType_OPEN_CURLY)
+ 	for this.peekObjectPatternField() {
+ 		fields.add(this.parseObjectPatternField(kind))
+ 		if this.peek(TokenType_COMMA) {
+-			this.eat(TokenType_COMMA)
++			this.skip_(TokenType_COMMA)
+ 		} else {
+ 			break
+ 		}
+@@ -2352,11 +2352,11 @@ func (this *Parser) parseObjectPattern(kind Parser_PatternKind) *ParseTree {
+ 	if this.peek(TokenType_ELLIPSIS) {
+ 		this.recordFeatureUsed(FeatureSet_Feature_OBJECT_PATTERN_REST)
+ 		var restStart SourcePosition_util = this.getTreeStartLocation()
+-		this.eat(TokenType_ELLIPSIS)
++		this.skip_(TokenType_ELLIPSIS)
+ 		var patternAssignmentTarget *ParseTree = this.parseRestAssignmentTarget(kind)
+ 		fields.add(new_ObjectRestTree(this.getTreeLocation(restStart), patternAssignmentTarget).up_ParseTree())
+ 	}
+-	this.eat(TokenType_CLOSE_CURLY)
++	this.skip_(TokenType_CLOSE_CURLY)
+ 	return new_ObjectPatternTree(this.getTreeLocation(start), fields.build()).up_ParseTree()
+ }
+ 
+@@ -2368,7 +2368,7 @@ func (this *Parser) parseObjectPatternField(kind Parser_PatternKind) *ParseTree
+ 	var start SourcePosition_util = this.getTreeStartLocation()
+ 	if this.peekType() == TokenType_OPEN_SQUARE {
+ 		var key *ParseTree = this.parseComputedPropertyName()
+-		this.eat(TokenType_COLON)
++		this.skip_(TokenType_COLON)
+ 		var value *ParseTree = this.parsePatternAssignmentTarget(kind)
+ 		return new_ComputedPropertyDefinitionTree(this.getTreeLocation(start), key, value).up_ParseTree()
+ 	}
+@@ -2381,7 +2381,7 @@ func (this *Parser) parseObjectPatternField(kind Parser_PatternKind) *ParseTree
+ 			}
+ 			if this.peek(TokenType_EQUAL) {
+ 				var idTree *IdentifierExpressionTree = new_IdentifierExpressionTree(this.getTreeLocation(start), idToken)
+-				this.eat(TokenType_EQUAL)
++				this.skip_(TokenType_EQUAL)
+ 				var defaultValue *ParseTree = this.parseAssignmentExpression()
+ 				return new_DefaultParameterTree(this.getTreeLocation(start), idTree.up_ParseTree(), defaultValue).up_ParseTree()
+ 			}
+@@ -2391,7 +2391,7 @@ func (this *Parser) parseObjectPatternField(kind Parser_PatternKind) *ParseTree
+ 	} else {
+ 		name = this.parseLiteralExpression().literalToken
+ 	}
+-	this.eat(TokenType_COLON)
++	this.skip_(TokenType_COLON)
+ 	var value *ParseTree = this.parsePatternAssignmentTarget(kind)
+ 	return new_PropertyNameAssignmentTree(this.getTreeLocation(start), name, value).up_ParseTree()
+ }
+@@ -2401,7 +2401,7 @@ func (this *Parser) parsePatternAssignmentTarget(patternKind Parser_PatternKind)
+ 	var assignmentTarget *ParseTree
+ 	assignmentTarget = this.parsePatternAssignmentTargetNoDefault(patternKind)
+ 	if this.peek(TokenType_EQUAL) {
+-		this.eat(TokenType_EQUAL)
++		this.skip_(TokenType_EQUAL)
+ 		var defaultValue *ParseTree = this.parseAssignmentExpression()
+ 		assignmentTarget = new_DefaultParameterTree(this.getTreeLocation(start), assignmentTarget, defaultValue).up_ParseTree()
+ 	}
+@@ -2426,7 +2426,7 @@ func (this *Parser) parsePatternAssignmentTargetNoDefault(kind Parser_PatternKin
+ 
+ func (this *Parser) eatPossiblyImplicitSemiColon() {
+ 	if this.peek(TokenType_SEMI_COLON) {
+-		this.eat(TokenType_SEMI_COLON)
++		this.skip_(TokenType_SEMI_COLON)
+ 		return
+ 	}
+ 	if this.peekImplicitSemiColon() {
+diff --git a/go/closure/g_ProcessCommonJSModules.go b/go/closure/g_ProcessCommonJSModules.go
+index 4187de3c7..f5eace615 100644
+--- a/go/closure/g_ProcessCommonJSModules.go
++++ b/go/closure/g_ProcessCommonJSModules.go
+@@ -1007,7 +1007,7 @@ func (this *ProcessCommonJSModules_RewriteModule) visit_impl(t *NodeTraversal, n
+ func (this *ProcessCommonJSModules_RewriteModule) fixTypeAnnotationsForNode(t *NodeTraversal, n Node) {
+ 	var info *JSDocInfo = n.getJSDocInfo()
+ 	if info != nil {
+-		for typeNode := range elemsT_(info.getTypeNodes()) {
++		for typeNode := range info.typeNodes_ {
+ 			this.fixTypeNode(t, typeNode)
+ 		}
+ 	}
+diff --git a/go/closure/g_ProgramTree.go b/go/closure/g_ProgramTree.go
+index f0d14b6c6..c078bf30b 100644
+--- a/go/closure/g_ProgramTree.go
++++ b/go/closure/g_ProgramTree.go
+@@ -23,7 +23,6 @@ func (this *ProgramTree) init_ProgramTree(location SourceRange, sourceElements *
+ 
+ func new_ProgramTree(location SourceRange, sourceElements *TList[*ParseTree], sourceComments *TList[*Comment]) *ProgramTree {
+ 	this := &ProgramTree{}
+-	this.self_ = this
+ 	this.init_ProgramTree(location, sourceElements, sourceComments)
+ 	return this
+ }
+diff --git a/go/closure/g_Property.go b/go/closure/g_Property.go
+index e69775c23..660bedbb1 100644
+--- a/go/closure/g_Property.go
++++ b/go/closure/g_Property.go
+@@ -3,7 +3,7 @@
+ package closure
+ 
+ // stringKeys_ holds the string keys made lately, by the hash of their strings.
+-var stringKeys_ [16384]*Property_StringKey
++var stringKeys_ [1 << 17]*Property_StringKey
+ 
+ type Property struct {
+ 	name_        any
+@@ -45,10 +45,7 @@ func Property_createFromKey(name Property_Key, type_ *JSType, inferred bool, pro
+ 		switch name.kind() {
+ 		case Property_KeyKind_STRING:
+ 			if k, ok := name.(*Property_StringKey); ok {
+-				if k.boxed_ == nil {
+-					k.boxed_ = strobj_(k.string_)
+-				}
+-				return k.boxed_
++				return k.box_()
+ 			}
+ 			return strobj_(name.string())
+ 		case Property_KeyKind_SYMBOL:
+@@ -279,6 +276,14 @@ func new_Property_StringKey(string_ string) *Property_StringKey {
+ 	return this
+ }
+ 
++// box_ is string_ as an object (post-flip).
++func (this *Property_StringKey) box_() any {
++	if this.boxed_ == nil {
++		this.boxed_ = strobj_(this.string_)
++	}
++	return this.boxed_
++}
++
+ func (this *Property_StringKey) symbol() *KnownSymbolType {
+ 	panic(new_UnsupportedOperationException_0())
+ }
+diff --git a/go/closure/g_PropertyNameAssignmentTree.go b/go/closure/g_PropertyNameAssignmentTree.go
+index 9af0a1c9c..65c8f0c35 100644
+--- a/go/closure/g_PropertyNameAssignmentTree.go
++++ b/go/closure/g_PropertyNameAssignmentTree.go
+@@ -23,7 +23,6 @@ func (this *PropertyNameAssignmentTree) init_PropertyNameAssignmentTree(location
+ 
+ func new_PropertyNameAssignmentTree(location SourceRange, name *Token_parser, value *ParseTree) *PropertyNameAssignmentTree {
+ 	this := &PropertyNameAssignmentTree{}
+-	this.self_ = this
+ 	this.init_PropertyNameAssignmentTree(location, name, value)
+ 	return this
+ }
+diff --git a/go/closure/g_PrototypeObjectType.go b/go/closure/g_PrototypeObjectType.go
+index 4ca4d6803..063fcf6b7 100644
+--- a/go/closure/g_PrototypeObjectType.go
++++ b/go/closure/g_PrototypeObjectType.go
+@@ -5,6 +5,7 @@ package closure
+ type PrototypeObjectType struct {
+ 	ObjectType
+ 	properties                *PropertyMap
++	properties_               PropertyMap // what properties points to at first (post-flip)
+ 	implicitPrototypeFallback *ObjectType
+ 	ownerFunction             *FunctionType
+ 	className                 string
+@@ -51,7 +52,8 @@ func (this *PrototypeObjectType) up_JSType() *JSType {
+ }
+ 
+ func (this *PrototypeObjectType) finit_PrototypeObjectType() {
+-	this.properties = new_PropertyMap_0()
++	this.properties_.init_PropertyMap_0()
++	this.properties = &this.properties_
+ 	this.ownerFunction = nil
+ 	this.prettyPrint = false
+ }
+diff --git a/go/closure/g_RemoveUnusedCode.go b/go/closure/g_RemoveUnusedCode.go
+index 183c7fad0..bed91b707 100644
+--- a/go/closure/g_RemoveUnusedCode.go
++++ b/go/closure/g_RemoveUnusedCode.go
+@@ -42,7 +42,7 @@ func (this *RemoveUnusedCode) finit_RemoveUnusedCode() {
+ 	this.worklist = &[]*RemoveUnusedCode_Continuation{}
+ 	initTMap_(&this.varInfoMap, tch_p_Var, tc_RemoveUnusedCode_VarInfo)
+ 	this.pinnedPropertyNames = tsetCopy_(tc_string, RemoveUnusedCode_IMPLICITLY_USED_PROPERTIES)
+-	this.removablesForPropertyNames = SimpleSetMultimap_createInsertionOrdered[string, *RemoveUnusedCode_Removable]()
++	this.removablesForPropertyNames = SimpleSetMultimap_create[string, *RemoveUnusedCode_Removable]() // values() is not used (post-flip)
+ 	this.allFunctionParamScopes = &[]*Scope{}
+ 	this.polyfills = SimpleSetMultimap_createInsertionOrdered[string, *RemoveUnusedCode_PolyfillInfo]()
+ 	this.guardedUsages = map[Node]struct{}{}
+diff --git a/go/closure/g_ReturnStatementTree.go b/go/closure/g_ReturnStatementTree.go
+index 597b8eb45..3bbd4a062 100644
+--- a/go/closure/g_ReturnStatementTree.go
++++ b/go/closure/g_ReturnStatementTree.go
+@@ -21,7 +21,6 @@ func (this *ReturnStatementTree) init_ReturnStatementTree(location SourceRange,
+ 
+ func new_ReturnStatementTree(location SourceRange, expression *ParseTree) *ReturnStatementTree {
+ 	this := &ReturnStatementTree{}
+-	this.self_ = this
+ 	this.init_ReturnStatementTree(location, expression)
+ 	return this
+ }
+diff --git a/go/closure/g_Scanner.go b/go/closure/g_Scanner.go
+index 2ca4a7e18..38944fd02 100644
+--- a/go/closure/g_Scanner.go
++++ b/go/closure/g_Scanner.go
+@@ -9,6 +9,7 @@ type Scanner_parser struct {
+ 	contents           string
+ 	contentsU16        utf16_
+ 	currentTokens      *[]*Token_parser
++	spare_             []*Token_parser // tokens the parser is done with (post-flip)
+ 	commentRecorder    Scanner_CommentRecorder
+ 	contentsLength     int32
+ 	index_             int32
+@@ -670,7 +671,7 @@ func (this *Scanner_parser) scanPostZero(beginToken int32) *Token_parser {
+ }
+ 
+ func (this *Scanner_parser) createToken(type_ TokenType, beginToken int32) *Token_parser {
+-	return new_Token_parser(type_, this.getTokenRange(beginToken))
++	return this.plainToken_(type_, this.getTokenRange(beginToken))
+ }
+ 
+ func (this *Scanner_parser) scanIdentifierOrKeyword(beginToken int32, ch uint16) *Token_parser {
+@@ -732,7 +733,7 @@ func (this *Scanner_parser) scanIdentifierOrKeyword(beginToken int32, ch uint16)
+ 	}
+ 	var k Keywords = Keywords_getString(optstrGet_(value))
+ 	if (k != 0) && !containsUnicodeEscape {
+-		return new_Token_parser(Keywords_type___[k-1], this.getTokenRange(beginToken))
++		return this.plainToken_(Keywords_type___[k-1], this.getTokenRange(beginToken))
+ 	}
+ 	return new_IdentifierToken(this.getTokenRange(beginToken), optstrGet_(value)).up_Token_parser()
+ }
+diff --git a/go/closure/g_ScopedAliases.go b/go/closure/g_ScopedAliases.go
+index 33de79268..975b91c26 100644
+--- a/go/closure/g_ScopedAliases.go
++++ b/go/closure/g_ScopedAliases.go
+@@ -758,7 +758,7 @@ func (this *ScopedAliases_Traversal) visit_impl(t *NodeTraversal, n Node, parent
+ 	}
+ 	var info *JSDocInfo = n.getJSDocInfo()
+ 	if (info != nil) && !has_(this.injectedDecls, n) {
+-		for node := range elemsT_(info.getTypeNodes()) {
++		for node := range info.typeNodes_ {
+ 			this.fixTypeNode(node)
+ 		}
+ 	}
+diff --git a/go/closure/g_SetAccessorTree.go b/go/closure/g_SetAccessorTree.go
+index eb1efb43e..d124e7b43 100644
+--- a/go/closure/g_SetAccessorTree.go
++++ b/go/closure/g_SetAccessorTree.go
+@@ -29,7 +29,6 @@ func (this *SetAccessorTree) init_SetAccessorTree(location SourceRange, property
+ 
+ func new_SetAccessorTree(location SourceRange, propertyName *Token_parser, isClassMember bool, isStatic bool, parameter *FormalParameterListTree, body *BlockTree) *SetAccessorTree {
+ 	this := &SetAccessorTree{}
+-	this.self_ = this
+ 	this.init_SetAccessorTree(location, propertyName, isClassMember, isStatic, parameter, body)
+ 	return this
+ }
+diff --git a/go/closure/g_SortedDependencies.go b/go/closure/g_SortedDependencies.go
+index 34e440cce..59706c85b 100644
+--- a/go/closure/g_SortedDependencies.go
++++ b/go/closure/g_SortedDependencies.go
+@@ -48,7 +48,7 @@ func (this *SortedDependencies[InputT]) getStrongDependenciesOf(rootInputs ListT
+ 	for !worklist.isEmpty() {
+ 		var input InputT = worklist.popFirst_()
+ 		if includedInputs.Add(input) {
+-			for symbolName := range elemsT_(input.getRequiredSymbols()) {
++			for symbolName := range requiredSymbolsOf_(input) {
+ 				var importedSymbolName InputT = this.exportingInputBySymbolName.Get(symbolName)
+ 				if !jisnull_(importedSymbolName) {
+ 					worklist.add(importedSymbolName)
+@@ -152,7 +152,7 @@ func (this *SortedDependencies[InputT]) processInputs() {
+ 		}
+ 	}
+ 	for userOrderedInput := range this.userOrderedInputs.All() {
+-		for symbolName := range elemsT_(userOrderedInput.getRequiredSymbols()) {
++		for symbolName := range requiredSymbolsOf_(userOrderedInput) {
+ 			var importedInput InputT = this.exportingInputBySymbolName.Get(symbolName)
+ 			if !jisnull_(importedInput) {
+ 				this.importedInputByImportingInput.put(userOrderedInput, importedInput)
+diff --git a/go/closure/g_StandardUnionFind.go b/go/closure/g_StandardUnionFind.go
+index 633327e00..0216055a3 100644
+--- a/go/closure/g_StandardUnionFind.go
++++ b/go/closure/g_StandardUnionFind.go
+@@ -3,7 +3,8 @@
+ package closure
+ 
+ type StandardUnionFind[E comparable] struct {
+-	elmap TMap[E, *StandardUnionFind_Node[E]]
++	elmap  TMap[E, *StandardUnionFind_Node[E]]
++	nodes_ slab_[StandardUnionFind_Node[E]] // the nodes of elmap (post-flip)
+ }
+ 
+ func (this *StandardUnionFind[E]) isa_StandardUnionFind_() {}
+@@ -115,7 +116,9 @@ func (this *StandardUnionFind[E]) findRootOrCreateNode(e E) *StandardUnionFind_N
+ 	if node != nil {
+ 		return this.findRoot(node)
+ 	}
+-	node = new_StandardUnionFind_Node[E](e)
++	node = this.nodes_.next()
++	node.zero_StandardUnionFind_Node()
++	node.init_StandardUnionFind_Node(e)
+ 	this.elmap.Put(e, node)
+ 	return node
+ }
+@@ -167,13 +170,6 @@ func (this *StandardUnionFind_Node[E]) init_StandardUnionFind_Node(element E) {
+ 	this.element = element
+ }
+ 
+-func new_StandardUnionFind_Node[E comparable](element E) *StandardUnionFind_Node[E] {
+-	this := &StandardUnionFind_Node[E]{}
+-	this.zero_StandardUnionFind_Node()
+-	this.init_StandardUnionFind_Node(element)
+-	return this
+-}
+-
+ type StandardUnionFind_1[E comparable] struct {
+ 	outer_       *StandardUnionFind[E]
+ 	nodeForValue *StandardUnionFind_Node[E]
+diff --git a/go/closure/g_StringLiteralToken.go b/go/closure/g_StringLiteralToken.go
+index a59bdc1ac..0a631b01a 100644
+--- a/go/closure/g_StringLiteralToken.go
++++ b/go/closure/g_StringLiteralToken.go
+@@ -32,7 +32,7 @@ func (this *StringLiteralToken) init_StringLiteralToken(value string, location S
+ 
+ func new_StringLiteralToken(value string, location SourceRange, hasUnescapedUnicodeLineOrParagraphSeparator bool) *StringLiteralToken {
+ 	this := &StringLiteralToken{}
+-	this.self_ = this
++	this.class_ = tokenString_
+ 	this.zero_StringLiteralToken()
+ 	this.init_StringLiteralToken(value, location, hasUnescapedUnicodeLineOrParagraphSeparator)
+ 	return this
+diff --git a/go/closure/g_SuperExpressionTree.go b/go/closure/g_SuperExpressionTree.go
+index b72ff1ecb..0ee39da02 100644
+--- a/go/closure/g_SuperExpressionTree.go
++++ b/go/closure/g_SuperExpressionTree.go
+@@ -19,7 +19,6 @@ func (this *SuperExpressionTree) init_SuperExpressionTree(location SourceRange)
+ 
+ func new_SuperExpressionTree(location SourceRange) *SuperExpressionTree {
+ 	this := &SuperExpressionTree{}
+-	this.self_ = this
+ 	this.init_SuperExpressionTree(location)
+ 	return this
+ }
+diff --git a/go/closure/g_SwitchStatementTree.go b/go/closure/g_SwitchStatementTree.go
+index a198a9818..bc87dafdf 100644
+--- a/go/closure/g_SwitchStatementTree.go
++++ b/go/closure/g_SwitchStatementTree.go
+@@ -23,7 +23,6 @@ func (this *SwitchStatementTree) init_SwitchStatementTree(location SourceRange,
+ 
+ func new_SwitchStatementTree(location SourceRange, expression *ParseTree, caseClauses *TList[*ParseTree]) *SwitchStatementTree {
+ 	this := &SwitchStatementTree{}
+-	this.self_ = this
+ 	this.init_SwitchStatementTree(location, expression, caseClauses)
+ 	return this
+ }
+diff --git a/go/closure/g_SymbolTable.go b/go/closure/g_SymbolTable.go
+index b253d81a5..beb8d5827 100644
+--- a/go/closure/g_SymbolTable.go
++++ b/go/closure/g_SymbolTable.go
+@@ -1645,7 +1645,7 @@ func (this *SymbolTable_JSDocInfoCollector) visit_impl(t *NodeTraversal, n Node,
+ 		return
+ 	}
+ 	this.outer_.docInfos.add(n)
+-	for typeAst := range elemsT_(info.getTypeNodes()) {
++	for typeAst := range info.typeNodes_ {
+ 		var scope *SymbolTable_SymbolScope = this.outer_.scopes.Get(t.getScopeRoot())
+ 		this.visitTypeNode(info.getTemplateTypes(), func() *SymbolTable_SymbolScope {
+ 			if scope == nil {
+diff --git a/go/closure/g_TemplateLiteralExpressionTree.go b/go/closure/g_TemplateLiteralExpressionTree.go
+index 655fad2f1..6026237df 100644
+--- a/go/closure/g_TemplateLiteralExpressionTree.go
++++ b/go/closure/g_TemplateLiteralExpressionTree.go
+@@ -23,7 +23,6 @@ func (this *TemplateLiteralExpressionTree) init_TemplateLiteralExpressionTree(lo
+ 
+ func new_TemplateLiteralExpressionTree(location SourceRange, operand *ParseTree, elements *TList[*ParseTree]) *TemplateLiteralExpressionTree {
+ 	this := &TemplateLiteralExpressionTree{}
+-	this.self_ = this
+ 	this.init_TemplateLiteralExpressionTree(location, operand, elements)
+ 	return this
+ }
+diff --git a/go/closure/g_TemplateLiteralPortionTree.go b/go/closure/g_TemplateLiteralPortionTree.go
+index 35f1d2550..c847227a9 100644
+--- a/go/closure/g_TemplateLiteralPortionTree.go
++++ b/go/closure/g_TemplateLiteralPortionTree.go
+@@ -21,7 +21,6 @@ func (this *TemplateLiteralPortionTree) init_TemplateLiteralPortionTree(location
+ 
+ func new_TemplateLiteralPortionTree(location SourceRange, value *Token_parser) *TemplateLiteralPortionTree {
+ 	this := &TemplateLiteralPortionTree{}
+-	this.self_ = this
+ 	this.init_TemplateLiteralPortionTree(location, value)
+ 	return this
+ }
+diff --git a/go/closure/g_TemplateLiteralToken.go b/go/closure/g_TemplateLiteralToken.go
+index 555318fff..e2892f6a5 100644
+--- a/go/closure/g_TemplateLiteralToken.go
++++ b/go/closure/g_TemplateLiteralToken.go
+@@ -37,7 +37,7 @@ func (this *TemplateLiteralToken) init_TemplateLiteralToken(type_ TokenType, val
+ 
+ func new_TemplateLiteralToken(type_ TokenType, value string, errorMsg string, errorLevel TemplateLiteralToken_ErrorLevel, position SourcePosition_util, location SourceRange) *TemplateLiteralToken {
+ 	this := &TemplateLiteralToken{}
+-	this.self_ = this
++	this.class_ = tokenTemplate_
+ 	this.zero_TemplateLiteralToken()
+ 	this.init_TemplateLiteralToken(type_, value, errorMsg, errorLevel, position, location)
+ 	return this
+@@ -117,11 +117,3 @@ func TemplateLiteralToken_ErrorLevel_clinit() {
+ 	registerEnum_("com.google.javascript.jscomp.parsing.parser.TemplateLiteralToken.ErrorLevel", enumValues_(TemplateLiteralToken_ErrorLevel_values_))
+ 
+ }
+-
+-// toString: an object that is exactly a TemplateLiteralToken calls its toString_impl directly (post-flip); others dispatch.
+-func (this *TemplateLiteralToken) toString() string {
+-	if p, _ := this.self_.(*TemplateLiteralToken); p == this {
+-		return this.toString_impl()
+-	}
+-	return this.self_.toString_impl()
+-}
+diff --git a/go/closure/g_TemplateSubstitutionTree.go b/go/closure/g_TemplateSubstitutionTree.go
+index 4ad839957..dce17c89e 100644
+--- a/go/closure/g_TemplateSubstitutionTree.go
++++ b/go/closure/g_TemplateSubstitutionTree.go
+@@ -21,7 +21,6 @@ func (this *TemplateSubstitutionTree) init_TemplateSubstitutionTree(location Sou
+ 
+ func new_TemplateSubstitutionTree(location SourceRange, expression *ParseTree) *TemplateSubstitutionTree {
+ 	this := &TemplateSubstitutionTree{}
+-	this.self_ = this
+ 	this.init_TemplateSubstitutionTree(location, expression)
+ 	return this
+ }
+diff --git a/go/closure/g_TemplateTypeMap.go b/go/closure/g_TemplateTypeMap.go
+index 79560ff68..94e405b65 100644
+--- a/go/closure/g_TemplateTypeMap.go
++++ b/go/closure/g_TemplateTypeMap.go
+@@ -2,6 +2,8 @@
+ 
+ package closure
+ 
++import "slices"
++
+ type TemplateTypeMap struct {
+ 	templateKeys           *TList[*TemplateType]
+ 	templateValues         *TList[*JSType]
+@@ -27,21 +29,42 @@ func (this *TemplateTypeMap) init_TemplateTypeMap(registry *JSTypeRegistry, temp
+ 	this.templateKeys = templateKeys
+ 	this.templateValues = templateValues
+ 	this.subMapStarts = subMapStarts
+-	var replacer *TemplateTypeReplacer = TemplateTypeReplacer_forTotalReplacement(registry, this)
++	var replacer *TemplateTypeReplacer // forTotalReplacement, once a value needs it (post-flip)
+ 	var nValues int32 = this.templateValues.size()
+ 	var nKeys int32 = this.templateKeys.size()
+-	var resolvedValues []*JSType = make([]*JSType, nKeys)
++	resolvedValues := templateValues.items // itself while no value differs (post-flip)
++	if nValues != nKeys {
++		resolvedValues = make([]*JSType, nKeys)
++	}
+ 	for i := int32(0); i < nKeys; i++ {
+ 		if i < nValues {
+ 			var nextSubMap int32 = this.nextSubMapStart((i + 1))
+ 			var templateKey *TemplateType = this.templateKeys.get(i)
++			if replacer == nil {
++				if replacer = registry.replacer_; replacer != nil {
++					registry.replacer_ = nil
++					replacer.init_TemplateTypeReplacer(registry, this, false, false, true)
++				} else {
++					replacer = TemplateTypeReplacer_forTotalReplacement(registry, this)
++				}
++			}
+ 			replacer.setKeyType(templateKey, nextSubMap)
+ 			var templateValue *JSType = this.templateValues.get(i)
+-			resolvedValues[i] = JSType_visit(templateValue, TemplateTypeReplacer_as_Visitor(replacer))
++			resolved := JSType_visit(templateValue, TemplateTypeReplacer_as_Visitor(replacer))
++			if nValues == nKeys && resolved != templateValue && &resolvedValues[0] == &templateValues.items[0] {
++				resolvedValues = slices.Clone(templateValues.items)
++			}
++			if resolved != resolvedValues[i] {
++				resolvedValues[i] = resolved
++			}
+ 		} else {
+ 			resolvedValues[i] = this.templateKeys.get(i).getBound()
+ 		}
+ 	}
++	if replacer != nil {
++		replacer.bindings = nil
++		registry.replacer_ = replacer
++	}
+ 	this.resolvedTemplateValues = resolvedValues
+ }
+ 
+@@ -101,6 +124,9 @@ func (this *TemplateTypeMap) copyWithExtension_3(keys *TList[*TemplateType], val
+ 	if (this.numUnfilledTemplateKeys() == 0) && keys.isEmpty() {
+ 		return this
+ 	}
++	if this.templateKeys.isEmpty() { // the extension itself: none of the three changes (post-flip)
++		return new_TemplateTypeMap(this.registry, immutableListCopyOfT_(tc_p_TemplateType, keys), immutableListCopyOfT_(tc_p_JSType, values), newsubMapStarts)
++	}
+ 	var extendedKeys *TList[*TemplateType] = immutableListBuilder_(tc_p_TemplateType).addAll(this.templateKeys.asIterable()).addAll(keys.asIterable()).build()
+ 	var extendedValues *TList[*JSType] = newTList_(tc_p_JSType)
+ 	extendedValues.asListT().addAll(Collection(this.templateValues.asListT()))
+diff --git a/go/closure/g_TemplateTypeReplacer.go b/go/closure/g_TemplateTypeReplacer.go
+index e5d82456f..54c172cc5 100644
+--- a/go/closure/g_TemplateTypeReplacer.go
++++ b/go/closure/g_TemplateTypeReplacer.go
+@@ -2,11 +2,14 @@
+ 
+ package closure
+ 
++import "slices"
++
+ type TemplateTypeReplacer struct {
+ 	registry                   *JSTypeRegistry
+ 	bindings                   *TemplateTypeMap
+ 	keyType                    *TemplateType
+-	seenTypes                  *TSet[*JSType]
++	seenTypes                  []*JSType // a stack: a type is taken out before those put in earlier (post-flip)
++	seenRoom_                  [2]*JSType
+ 	visitedObjectTypes         MapT[*JSType, *JSType]
+ 	ownSubMapBoundary          int32
+ 	visitProperties            bool
+@@ -67,7 +70,17 @@ func (this *TemplateTypeReplacer) hasMadeReplacement() bool {
+ 
+ func (this *TemplateTypeReplacer) initSeenTypes() {
+ 	if this.seenTypes == nil {
+-		this.seenTypes = newTSet_(tconvIdT_[*JSType]())
++		this.seenTypes = this.seenRoom_[:0]
++	}
++}
++
++// unsee_ takes type_ out of seenTypes.
++func (this *TemplateTypeReplacer) unsee_(type_ *JSType) {
++	for i := len(this.seenTypes) - 1; i >= 0; i-- {
++		if this.seenTypes[i] == type_ {
++			this.seenTypes = slices.Delete(this.seenTypes, i, i+1)
++			return
++		}
+ 	}
+ }
+ 
+@@ -275,7 +288,7 @@ func (this *TemplateTypeReplacer) caseTemplateType(type_ *TemplateType) *JSType
+ 		return type_.up_JSType()
+ 	}
+ 	this.initSeenTypes()
+-	if this.seenTypes.Has(type_.up_JSType()) {
++	if slices.Contains(this.seenTypes, type_.up_JSType()) {
+ 		return type_.up_JSType()
+ 	} else if !this.bindings.hasTemplateType(type_) {
+ 		if this.useUnknownForMissingValues {
+@@ -284,12 +297,12 @@ func (this *TemplateTypeReplacer) caseTemplateType(type_ *TemplateType) *JSType
+ 		return type_.up_JSType()
+ 	}
+ 	var replacement *JSType = this.bindings.getUnresolvedOriginalTemplateType(type_)
+-	if (replacement == this.keyType.up_JSType()) || this.seenTypes.Has(replacement) {
++	if (replacement == this.keyType.up_JSType()) || slices.Contains(this.seenTypes, replacement) {
+ 		return type_.up_JSType()
+ 	}
+-	this.seenTypes.Add(type_.up_JSType())
++	this.seenTypes = append(this.seenTypes, type_.up_JSType())
+ 	var visitedReplacement *JSType = JSType_visit(replacement, Visitor[*JSType](this))
+-	this.seenTypes.Delete(type_.up_JSType())
++	this.unsee_(type_.up_JSType())
+ 	if visitedReplacement == this.keyType.up_JSType() {
+ 		panic(new_IllegalStateException_String(Strings_lenientFormat("Trying to replace key %s with the same value", this.keyType)))
+ 	}
+@@ -328,12 +341,11 @@ func (this *TemplateTypeReplacer) setKeyType(keyType *TemplateType, ownSubMapBou
+ 
+ func (this *TemplateTypeReplacer) guardAgainstCycles(type_ *JSType, mapper Function[*JSType, *JSType]) (ret_1 *JSType) {
+ 	this.initSeenTypes()
+-	if !this.seenTypes.Add(type_) {
++	if slices.Contains(this.seenTypes, type_) {
+ 		return type_
+ 	}
+-	defer func() {
+-		this.seenTypes.Delete(type_)
+-	}()
++	this.seenTypes = append(this.seenTypes, type_)
++	defer this.unsee_(type_)
+ 	return mapper.apply(type_)
+ }
+ 
+diff --git a/go/closure/g_ThisExpressionTree.go b/go/closure/g_ThisExpressionTree.go
+index 28333734b..260ed7dc9 100644
+--- a/go/closure/g_ThisExpressionTree.go
++++ b/go/closure/g_ThisExpressionTree.go
+@@ -19,7 +19,6 @@ func (this *ThisExpressionTree) init_ThisExpressionTree(location SourceRange) {
+ 
+ func new_ThisExpressionTree(location SourceRange) *ThisExpressionTree {
+ 	this := &ThisExpressionTree{}
+-	this.self_ = this
+ 	this.init_ThisExpressionTree(location)
+ 	return this
+ }
+diff --git a/go/closure/g_ThrowStatementTree.go b/go/closure/g_ThrowStatementTree.go
+index b0ad004c2..25bfdec8b 100644
+--- a/go/closure/g_ThrowStatementTree.go
++++ b/go/closure/g_ThrowStatementTree.go
+@@ -21,7 +21,6 @@ func (this *ThrowStatementTree) init_ThrowStatementTree(location SourceRange, va
+ 
+ func new_ThrowStatementTree(location SourceRange, value *ParseTree) *ThrowStatementTree {
+ 	this := &ThrowStatementTree{}
+-	this.self_ = this
+ 	this.init_ThrowStatementTree(location, value)
+ 	return this
+ }
+diff --git a/go/closure/g_Token.go b/go/closure/g_Token.go
+index 1bfd40028..6317e46a4 100644
+--- a/go/closure/g_Token.go
++++ b/go/closure/g_Token.go
+@@ -3,16 +3,16 @@
+ package closure
+ 
+ type Token_parser struct {
+-	self_             Token_parser_I
+ 	location_         SourceRange
+ 	type__            TokenType
+-	privateIdentifier bool // of an IdentifierToken (post-flip)
++	class_            uint8 // see tokenSelf_ (post-flip)
++	privateIdentifier bool  // of an IdentifierToken (post-flip)
+ }
+ 
+ var Token_parser_slab_ slab_[Token_parser]
+ 
+ // Token_parser_I holds the methods the dispatchers of Token_parser's hierarchy call on the most derived
+-// object (self_); every class of the hierarchy implements them (post-flip).
++// object; every class of the hierarchy implements them (post-flip).
+ type Token_parser_I interface {
+ 	toString_impl() string
+ }
+@@ -36,7 +36,7 @@ func (this *Token_parser) self() any {
+ 	if this == nil {
+ 		return nil
+ 	}
+-	return this.self_
++	return tokenSelf_(this)
+ }
+ 
+ func (this *Token_parser) init_Token_parser(type_ TokenType, location SourceRange) {
+@@ -46,7 +46,6 @@ func (this *Token_parser) init_Token_parser(type_ TokenType, location SourceRang
+ 
+ func new_Token_parser(type_ TokenType, location SourceRange) *Token_parser {
+ 	this := Token_parser_slab_.next()
+-	this.self_ = this
+ 	this.init_Token_parser(type_, location)
+ 	return this
+ }
+@@ -72,5 +71,5 @@ func (this *Token_parser) asTemplateLiteral() *TemplateLiteralToken {
+ }
+ 
+ func (this *Token_parser) toString() string {
+-	return this.self_.toString_impl()
++	return tokenSelf_(this).(Token_parser_I).toString_impl()
+ }
+diff --git a/go/closure/g_TryStatementTree.go b/go/closure/g_TryStatementTree.go
+index 504c5a508..3349c5756 100644
+--- a/go/closure/g_TryStatementTree.go
++++ b/go/closure/g_TryStatementTree.go
+@@ -25,7 +25,6 @@ func (this *TryStatementTree) init_TryStatementTree(location SourceRange, body *
+ 
+ func new_TryStatementTree(location SourceRange, body *ParseTree, catchBlock *ParseTree, finallyBlock *ParseTree) *TryStatementTree {
+ 	this := &TryStatementTree{}
+-	this.self_ = this
+ 	this.init_TryStatementTree(location, body, catchBlock, finallyBlock)
+ 	return this
+ }
+diff --git a/go/closure/g_TypeCheck.go b/go/closure/g_TypeCheck.go
+index f9f006e26..2ff3c9f37 100644
+--- a/go/closure/g_TypeCheck.go
++++ b/go/closure/g_TypeCheck.go
+@@ -1925,9 +1925,11 @@ func (this *TypeCheck) checkNotReadonlyPropertyAssignment(lhs Node) {
+ 		return
+ 	}
+ 	var roArray *JSType = this.getNativeType(JSTypeNative_READONLY_ARRAY_TYPE)
+-	var alternates *TList[*JSType] = TypeCheck_flattenUnion(lhsType)
+-	for i := int32(0); i < alternates.size(); i++ {
+-		var type_ *JSType = alternates.get(i)
++	alternates := []*JSType{lhsType}
++	if union := lhsType.toMaybeUnionType(); union != nil {
++		alternates = union.getAlternates().items
++	}
++	for _, type_ := range alternates {
+ 		if roArray.equals_JSType(type_) || roArray.equals_JSType(TypeCheck_maybeReferencedType(type_)) {
+ 			this.compiler_.report(JSError_make_Node_DiagnosticType_StringArr(lhs, TypeCheck_PROPERTY_ASSIGNMENT_TO_READONLY_VALUE, []string{type_.toString()}))
+ 			break
+@@ -1943,14 +1945,6 @@ func TypeCheck_maybeReferencedType(type_ *JSType) *JSType {
+ 	return nil
+ }
+ 
+-func TypeCheck_flattenUnion(maybeUnion *JSType) *TList[*JSType] {
+-	var union *UnionType = maybeUnion.toMaybeUnionType()
+-	if union == nil {
+-		return immutableListOf_[*JSType](tc_p_JSType, maybeUnion)
+-	}
+-	return union.getAlternates()
+-}
+-
+ func TypeCheck_declaresOverride(jsdoc *JSDocInfo) bool {
+ 	return ((jsdoc != nil) && jsdoc.isOverride())
+ }
+diff --git a/go/closure/g_TypedScope.go b/go/closure/g_TypedScope.go
+index 0aa3d1691..9275d3b31 100644
+--- a/go/closure/g_TypedScope.go
++++ b/go/closure/g_TypedScope.go
+@@ -8,7 +8,7 @@ type TypedScope struct {
+ 	AbstractScope
+ 	parent        *TypedScope
+ 	module_       *Module
+-	reservedNames *TSet[string]
++	reservedNames reservedNames_ // (post-flip)
+ 	vars          *TMap[strId_, *TypedVar]
+ 	names_        scopeNames_   // of the ids in vars (post-flip)
+ 	implicitVars_ *[5]*TypedVar // by AbstractScope_ImplicitVar; nil until one is asked for (post-flip)
+@@ -33,11 +33,7 @@ func (this *TypedScope) init_TypedScope_TypedScope_Node_Set_Module(parent *Typed
+ 	this.parent = parent
+ 	this.depth = (parent.depth + 1)
+ 	this.isBottomField = false
+-	if reservedNames.IsEmpty() {
+-		this.reservedNames = tsetEmptyImm_(tc_string)
+-	} else {
+-		this.reservedNames = tsetCopy_(tc_string, reservedNames)
+-	}
++	this.reservedNames.copyOf_(reservedNames)
+ 	this.module_ = module
+ }
+ 
+@@ -55,7 +51,7 @@ func (this *TypedScope) init_TypedScope_Node_boolean(rootNode Node, isBottom boo
+ 	this.parent = nil
+ 	this.depth = 0
+ 	this.isBottomField = isBottom
+-	this.reservedNames = tsetEmptyImm_(tc_string)
++	this.reservedNames = reservedNames_{}
+ 	this.module_ = nil
+ }
+ 
+@@ -84,9 +80,9 @@ func (this *TypedScope) typed_impl() *TypedScope {
+ 
+ func (this *TypedScope) validateCompletelyBuilt() {
+ 	if ok_, a1_, a2_ := this.reservedNames.IsEmpty(), this, this.reservedNames; !ok_ {
+-		panic(new_IllegalStateException_String(Strings_lenientFormat("Expected %s to have no reserved names, found: %s. This probably indicates a bug in TypedScopeCreator where it is failing to declare a variable.", a1_, a2_.asSetT())))
++		panic(new_IllegalStateException_String(Strings_lenientFormat("Expected %s to have no reserved names, found: %s. This probably indicates a bug in TypedScopeCreator where it is failing to declare a variable.", a1_, a2_.asSetT_())))
+ 	}
+-	this.reservedNames = tsetEmptyImm_(tc_string)
++	this.reservedNames = reservedNames_{}
+ }
+ 
+ func (this *TypedScope) isBottom() bool {
+diff --git a/go/closure/g_TypedScopeCreator.go b/go/closure/g_TypedScopeCreator.go
+index 8509b23aa..35aef8f5a 100644
+--- a/go/closure/g_TypedScopeCreator.go
++++ b/go/closure/g_TypedScopeCreator.go
+@@ -16,8 +16,8 @@ type TypedScopeCreator struct {
+ 	memoized                     *TMap[Node, *TypedScope]
+ 	reservedNamesForScope        *SimpleListMultimap[Node, string]
+ 	functionsWithNonEmptyReturns map[Node]struct{}
+-	escapedVarNames              *TSet[*ScopedName]
+-	assignedVarNames             *SimpleMultiset[*ScopedName]
++	escapedVarNames              map[varKey_]struct{} // by what ScopedName.equals compares (post-flip)
++	assignedVarNames             map[varKey_]int32    // the count of each
+ 	unknownType                  *ObjectType
+ 	weakImports                  *[]*TypedScopeCreator_WeakModuleImport
+ 	unresolvedNodes              *[]Node
+@@ -319,8 +319,8 @@ func (this *TypedScopeCreator) finishAndFreeze() {
+ func (this *TypedScopeCreator) clearCommonState() {
+ 	this.reservedNamesForScope = SimpleListMultimap_create[Node, string]()
+ 	this.functionsWithNonEmptyReturns = map[Node]struct{}{}
+-	this.escapedVarNames = newTSet_(tch_p_ScopedName)
+-	this.assignedVarNames = SimpleMultiset_create[*ScopedName]()
++	this.escapedVarNames = map[varKey_]struct{}{}
++	this.assignedVarNames = map[varKey_]int32{}
+ 	this.weakImports = &[]*TypedScopeCreator_WeakModuleImport{}
+ 	this.unresolvedNodes = &[]Node{}
+ 	this.undeclaredNamesForClosure = map[Node]struct{}{}
+@@ -1514,14 +1514,16 @@ func (this *TypedScopeCreator_AbstractScopeBuilder) createEnumTypeFromNodes(rVal
+ 
+ func (this *TypedScopeCreator_AbstractScopeBuilder) declare(scope *TypedScope, name string, n Node, type_ *JSType, input *CompilerInput, inferred bool) *TypedVar {
+ 	var var_ *TypedVar = scope.declare(name, n, type_, input, inferred)
+-	var scopedName *ScopedName = ScopedName_of(name, scope.getRootNode())
+-	if this.outer_.escapedVarNames.Has(scopedName) {
++	scopedName := varKey_{name, scope.getRootNode()}
++	if has_(this.outer_.escapedVarNames, scopedName) {
+ 		var_.markEscaped()
+ 	}
+-	if this.outer_.assignedVarNames.count(scopedName) == 1 {
++	if n := this.outer_.assignedVarNames[scopedName]; n == 1 {
+ 		var_.markAssignedExactlyOnce()
++		delete(this.outer_.assignedVarNames, scopedName)
++	} else if n > 1 {
++		this.outer_.assignedVarNames[scopedName] = n - 1
+ 	}
+-	this.outer_.assignedVarNames.remove(scopedName)
+ 	return var_
+ }
+ 
+@@ -1895,7 +1897,7 @@ func (this *TypedScopeCreator_AbstractScopeBuilder) isQualifiedNameInferred(qNam
+ 	if this.hasControlStructureAncestor(n.getParent()) {
+ 		return true
+ 	}
+-	if (ownerScope != nil) && this.outer_.escapedVarNames.Has(ScopedName_of(qName, ownerScope.getRootNode())) {
++	if (ownerScope != nil) && has_(this.outer_.escapedVarNames, varKey_{qName, ownerScope.getRootNode()}) {
+ 		return true
+ 	}
+ 	return false
+@@ -2647,10 +2649,10 @@ func (this *TypedScopeCreator_FirstOrderFunctionAnalyzer) visit_impl(t *NodeTrav
+ 		if var_ != nil {
+ 			var ownerScope *Scope = var_.getScope_rAbstractScope_rScope()
+ 			if ownerScope.isLocal() {
+-				var scopedName *ScopedName = ScopedName_of(name, ownerScope.getRootNode())
+-				this.outer_.assignedVarNames.add(scopedName)
++				scopedName := varKey_{name, ownerScope.getRootNode()}
++				this.outer_.assignedVarNames[scopedName]++
+ 				if !containerScope.hasSameContainerScope(ownerScope) {
+-					this.outer_.escapedVarNames.Add(scopedName)
++					this.outer_.escapedVarNames[scopedName] = struct{}{}
+ 				}
+ 			}
+ 		}
+@@ -2661,7 +2663,7 @@ func (this *TypedScopeCreator_FirstOrderFunctionAnalyzer) visit_impl(t *NodeTrav
+ 		if var_ != nil {
+ 			var ownerScope *Scope = var_.getScope_rAbstractScope_rScope()
+ 			if ownerScope.isLocal() && !containerScope.hasSameContainerScope(ownerScope) {
+-				this.outer_.escapedVarNames.Add(ScopedName_of(n.getQualifiedName(), ownerScope.getRootNode()))
++				this.outer_.escapedVarNames[varKey_{n.getQualifiedName(), ownerScope.getRootNode()}] = struct{}{}
+ 			}
+ 		}
+ 	}
+diff --git a/go/closure/g_UnaryExpressionTree.go b/go/closure/g_UnaryExpressionTree.go
+index 36d349fa1..dd5ef8bb2 100644
+--- a/go/closure/g_UnaryExpressionTree.go
++++ b/go/closure/g_UnaryExpressionTree.go
+@@ -23,7 +23,6 @@ func (this *UnaryExpressionTree) init_UnaryExpressionTree(location SourceRange,
+ 
+ func new_UnaryExpressionTree(location SourceRange, operator *Token_parser, operand *ParseTree) *UnaryExpressionTree {
+ 	this := &UnaryExpressionTree{}
+-	this.self_ = this
+ 	this.init_UnaryExpressionTree(location, operator, operand)
+ 	return this
+ }
+diff --git a/go/closure/g_UpdateExpressionTree.go b/go/closure/g_UpdateExpressionTree.go
+index 3446b3ee1..6f0c655d3 100644
+--- a/go/closure/g_UpdateExpressionTree.go
++++ b/go/closure/g_UpdateExpressionTree.go
+@@ -25,7 +25,6 @@ func (this *UpdateExpressionTree) init_UpdateExpressionTree(location SourceRange
+ 
+ func new_UpdateExpressionTree(location SourceRange, operator *Token_parser, operatorPosition UpdateExpressionTree_OperatorPosition, operand *ParseTree) *UpdateExpressionTree {
+ 	this := &UpdateExpressionTree{}
+-	this.self_ = this
+ 	this.init_UpdateExpressionTree(location, operator, operatorPosition, operand)
+ 	return this
+ }
+diff --git a/go/closure/g_VariableDeclarationListTree.go b/go/closure/g_VariableDeclarationListTree.go
+index 0b7cf409e..27c3939be 100644
+--- a/go/closure/g_VariableDeclarationListTree.go
++++ b/go/closure/g_VariableDeclarationListTree.go
+@@ -23,7 +23,6 @@ func (this *VariableDeclarationListTree) init_VariableDeclarationListTree(locati
+ 
+ func new_VariableDeclarationListTree(location SourceRange, declarationType TokenType, declarations *TList[*VariableDeclarationTree]) *VariableDeclarationListTree {
+ 	this := &VariableDeclarationListTree{}
+-	this.self_ = this
+ 	this.init_VariableDeclarationListTree(location, declarationType, declarations)
+ 	return this
+ }
+diff --git a/go/closure/g_VariableDeclarationTree.go b/go/closure/g_VariableDeclarationTree.go
+index 25755cdf2..a7ff7a00c 100644
+--- a/go/closure/g_VariableDeclarationTree.go
++++ b/go/closure/g_VariableDeclarationTree.go
+@@ -23,7 +23,6 @@ func (this *VariableDeclarationTree) init_VariableDeclarationTree(location Sourc
+ 
+ func new_VariableDeclarationTree(location SourceRange, lvalue *ParseTree, initializer *ParseTree) *VariableDeclarationTree {
+ 	this := &VariableDeclarationTree{}
+-	this.self_ = this
+ 	this.init_VariableDeclarationTree(location, lvalue, initializer)
+ 	return this
+ }
+diff --git a/go/closure/g_VariableStatementTree.go b/go/closure/g_VariableStatementTree.go
+index 78b83c649..ba17fd491 100644
+--- a/go/closure/g_VariableStatementTree.go
++++ b/go/closure/g_VariableStatementTree.go
+@@ -21,7 +21,6 @@ func (this *VariableStatementTree) init_VariableStatementTree(location SourceRan
+ 
+ func new_VariableStatementTree(location SourceRange, declarations *VariableDeclarationListTree) *VariableStatementTree {
+ 	this := &VariableStatementTree{}
+-	this.self_ = this
+ 	this.init_VariableStatementTree(location, declarations)
+ 	return this
+ }
+diff --git a/go/closure/g_WhileStatementTree.go b/go/closure/g_WhileStatementTree.go
+index a9d2f106d..80c71265e 100644
+--- a/go/closure/g_WhileStatementTree.go
++++ b/go/closure/g_WhileStatementTree.go
+@@ -23,7 +23,6 @@ func (this *WhileStatementTree) init_WhileStatementTree(location SourceRange, co
+ 
+ func new_WhileStatementTree(location SourceRange, condition *ParseTree, body *ParseTree) *WhileStatementTree {
+ 	this := &WhileStatementTree{}
+-	this.self_ = this
+ 	this.init_WhileStatementTree(location, condition, body)
+ 	return this
+ }
+diff --git a/go/closure/g_WithStatementTree.go b/go/closure/g_WithStatementTree.go
+index d44d93a72..8a53c92e6 100644
+--- a/go/closure/g_WithStatementTree.go
++++ b/go/closure/g_WithStatementTree.go
+@@ -23,7 +23,6 @@ func (this *WithStatementTree) init_WithStatementTree(location SourceRange, expr
+ 
+ func new_WithStatementTree(location SourceRange, expression *ParseTree, body *ParseTree) *WithStatementTree {
+ 	this := &WithStatementTree{}
+-	this.self_ = this
+ 	this.init_WithStatementTree(location, expression, body)
+ 	return this
+ }
+diff --git a/go/closure/g_YieldExpressionTree.go b/go/closure/g_YieldExpressionTree.go
+index 6443a6e97..9e2b1384e 100644
+--- a/go/closure/g_YieldExpressionTree.go
++++ b/go/closure/g_YieldExpressionTree.go
+@@ -23,7 +23,6 @@ func (this *YieldExpressionTree) init_YieldExpressionTree(location SourceRange,
+ 
+ func new_YieldExpressionTree(location SourceRange, isYieldAll bool, expression *ParseTree) *YieldExpressionTree {
+ 	this := &YieldExpressionTree{}
+-	this.self_ = this
+ 	this.init_YieldExpressionTree(location, isYieldAll, expression)
+ 	return this
+ }
+diff --git a/go/closure/rt_ids.go b/go/closure/rt_ids.go
+index dd50ce0df..5635dcda8 100644
+--- a/go/closure/rt_ids.go
++++ b/go/closure/rt_ids.go
+@@ -139,6 +139,28 @@ func strFind_(s string) uint32 {
+ 	return id
+ }
+ 
++var strBlock_ []byte // of strIdJoin_
++
++// strIdJoin_ is the id of left + "." + prop. The table holds a string for good, so those it adds are cut
++// from blocks (post-flip).
++func strIdJoin_(left, prop string) uint32 {
++	n := len(left) + 1 + len(prop)
++	if n > 256 {
++		return strFind_(left + "." + prop)
++	}
++	if cap(strBlock_)-len(strBlock_) < n {
++		strBlock_ = make([]byte, 0, 8192)
++	}
++	at := len(strBlock_)
++	b := append(append(append(strBlock_, left...), '.'), prop...)
++	size := strTab_.n
++	id := strFind_(unsafe.String(&b[at], n))
++	if strTab_.n != size {
++		strBlock_ = b // the bytes are the new string's now
++	}
++	return id
++}
++
+ // strid_ is the id of string s, interning it on first use.
+ func strid_(s string) uint32 {
+ 	if len(s) == 0 {
+diff --git a/go/closure/rt_notmade_test.go b/go/closure/rt_notmade_test.go
+new file mode 100644
+index 000000000..269ea3511
+--- /dev/null
++++ b/go/closure/rt_notmade_test.go
+@@ -0,0 +1,219 @@
++package closure
++
++import (
++	"fmt"
++	"math/rand"
++	"testing"
++)
++
++// TestTreeSelf makes a tree of each class and compares its class with the one its type stands for.
++func TestTreeSelf(t *testing.T) {
++	for _, tree := range []any{
++		func() any { x := &ArgumentListTree{}; x.type__ = ParseTreeType_ARGUMENT_LIST; return x }(),
++		func() any {
++			x := &ArrayLiteralExpressionTree{}
++			x.type__ = ParseTreeType_ARRAY_LITERAL_EXPRESSION
++			return x
++		}(),
++		func() any { x := &ArrayPatternTree{}; x.type__ = ParseTreeType_ARRAY_PATTERN; return x }(),
++		func() any { x := &AwaitExpressionTree{}; x.type__ = ParseTreeType_AWAIT_EXPRESSION; return x }(),
++		func() any { x := &BinaryOperatorTree{}; x.type__ = ParseTreeType_BINARY_OPERATOR; return x }(),
++		func() any { x := &BlockTree{}; x.type__ = ParseTreeType_BLOCK; return x }(),
++		func() any { x := &BreakStatementTree{}; x.type__ = ParseTreeType_BREAK_STATEMENT; return x }(),
++		func() any { x := &CallExpressionTree{}; x.type__ = ParseTreeType_CALL_EXPRESSION; return x }(),
++		func() any { x := &CaseClauseTree{}; x.type__ = ParseTreeType_CASE_CLAUSE; return x }(),
++		func() any { x := &CatchTree{}; x.type__ = ParseTreeType_CATCH; return x }(),
++		func() any { x := &ClassDeclarationTree{}; x.type__ = ParseTreeType_CLASS_DECLARATION; return x }(),
++		func() any { x := &CommaExpressionTree{}; x.type__ = ParseTreeType_COMMA_EXPRESSION; return x }(),
++		func() any {
++			x := &ComputedPropertyDefinitionTree{}
++			x.type__ = ParseTreeType_COMPUTED_PROPERTY_DEFINITION
++			return x
++		}(),
++		func() any {
++			x := &ComputedPropertyFieldTree{}
++			x.type__ = ParseTreeType_COMPUTED_PROPERTY_FIELD
++			return x
++		}(),
++		func() any {
++			x := &ComputedPropertyGetterTree{}
++			x.type__ = ParseTreeType_COMPUTED_PROPERTY_GETTER
++			return x
++		}(),
++		func() any {
++			x := &ComputedPropertyMethodTree{}
++			x.type__ = ParseTreeType_COMPUTED_PROPERTY_METHOD
++			return x
++		}(),
++		func() any {
++			x := &ComputedPropertySetterTree{}
++			x.type__ = ParseTreeType_COMPUTED_PROPERTY_SETTER
++			return x
++		}(),
++		func() any {
++			x := &ConditionalExpressionTree{}
++			x.type__ = ParseTreeType_CONDITIONAL_EXPRESSION
++			return x
++		}(),
++		func() any { x := &ContinueStatementTree{}; x.type__ = ParseTreeType_CONTINUE_STATEMENT; return x }(),
++		func() any { x := &DebuggerStatementTree{}; x.type__ = ParseTreeType_DEBUGGER_STATEMENT; return x }(),
++		func() any { x := &DefaultClauseTree{}; x.type__ = ParseTreeType_DEFAULT_CLAUSE; return x }(),
++		func() any { x := &DefaultParameterTree{}; x.type__ = ParseTreeType_DEFAULT_PARAMETER; return x }(),
++		func() any { x := &DoWhileStatementTree{}; x.type__ = ParseTreeType_DO_WHILE_STATEMENT; return x }(),
++		func() any { x := &DynamicImportTree{}; x.type__ = ParseTreeType_DYNAMIC_IMPORT_EXPRESSION; return x }(),
++		func() any { x := &EmptyStatementTree{}; x.type__ = ParseTreeType_EMPTY_STATEMENT; return x }(),
++		func() any { x := &ExportDeclarationTree{}; x.type__ = ParseTreeType_EXPORT_DECLARATION; return x }(),
++		func() any { x := &ExportSpecifierTree{}; x.type__ = ParseTreeType_EXPORT_SPECIFIER; return x }(),
++		func() any { x := &ExpressionStatementTree{}; x.type__ = ParseTreeType_EXPRESSION_STATEMENT; return x }(),
++		func() any { x := &FieldDeclarationTree{}; x.type__ = ParseTreeType_FIELD_DECLARATION; return x }(),
++		func() any { x := &FinallyTree{}; x.type__ = ParseTreeType_FINALLY; return x }(),
++		func() any { x := &FormalParameterListTree{}; x.type__ = ParseTreeType_FORMAL_PARAMETER_LIST; return x }(),
++		func() any { x := &ForAwaitOfStatementTree{}; x.type__ = ParseTreeType_FOR_AWAIT_OF_STATEMENT; return x }(),
++		func() any { x := &ForInStatementTree{}; x.type__ = ParseTreeType_FOR_IN_STATEMENT; return x }(),
++		func() any { x := &ForOfStatementTree{}; x.type__ = ParseTreeType_FOR_OF_STATEMENT; return x }(),
++		func() any { x := &ForStatementTree{}; x.type__ = ParseTreeType_FOR_STATEMENT; return x }(),
++		func() any { x := &FunctionDeclarationTree{}; x.type__ = ParseTreeType_FUNCTION_DECLARATION; return x }(),
++		func() any { x := &GetAccessorTree{}; x.type__ = ParseTreeType_GET_ACCESSOR; return x }(),
++		func() any { x := &IdentifierExpressionTree{}; x.type__ = ParseTreeType_IDENTIFIER_EXPRESSION; return x }(),
++		func() any { x := &IfStatementTree{}; x.type__ = ParseTreeType_IF_STATEMENT; return x }(),
++		func() any { x := &ImportDeclarationTree{}; x.type__ = ParseTreeType_IMPORT_DECLARATION; return x }(),
++		func() any {
++			x := &ImportMetaExpressionTree{}
++			x.type__ = ParseTreeType_IMPORT_META_EXPRESSION
++			return x
++		}(),
++		func() any { x := &ImportSpecifierTree{}; x.type__ = ParseTreeType_IMPORT_SPECIFIER; return x }(),
++		func() any { x := &IterRestTree{}; x.type__ = ParseTreeType_ITER_REST; return x }(),
++		func() any { x := &IterSpreadTree{}; x.type__ = ParseTreeType_ITER_SPREAD; return x }(),
++		func() any { x := &LabelledStatementTree{}; x.type__ = ParseTreeType_LABELLED_STATEMENT; return x }(),
++		func() any { x := &LiteralExpressionTree{}; x.type__ = ParseTreeType_LITERAL_EXPRESSION; return x }(),
++		func() any { x := &MemberExpressionTree{}; x.type__ = ParseTreeType_MEMBER_EXPRESSION; return x }(),
++		func() any {
++			x := &MemberLookupExpressionTree{}
++			x.type__ = ParseTreeType_MEMBER_LOOKUP_EXPRESSION
++			return x
++		}(),
++		func() any {
++			x := &MissingPrimaryExpressionTree{}
++			x.type__ = ParseTreeType_MISSING_PRIMARY_EXPRESSION
++			return x
++		}(),
++		func() any { x := &NewExpressionTree{}; x.type__ = ParseTreeType_NEW_EXPRESSION; return x }(),
++		func() any { x := &NewTargetExpressionTree{}; x.type__ = ParseTreeType_NEW_TARGET_EXPRESSION; return x }(),
++		func() any { x := &NullTree{}; x.type__ = ParseTreeType_NULL; return x }(),
++		func() any {
++			x := &ObjectLiteralExpressionTree{}
++			x.type__ = ParseTreeType_OBJECT_LITERAL_EXPRESSION
++			return x
++		}(),
++		func() any { x := &ObjectPatternTree{}; x.type__ = ParseTreeType_OBJECT_PATTERN; return x }(),
++		func() any { x := &ObjectRestTree{}; x.type__ = ParseTreeType_OBJECT_REST; return x }(),
++		func() any { x := &ObjectSpreadTree{}; x.type__ = ParseTreeType_OBJECT_SPREAD; return x }(),
++		func() any {
++			x := &OptChainCallExpressionTree{}
++			x.type__ = ParseTreeType_OPT_CHAIN_CALL_EXPRESSION
++			return x
++		}(),
++		func() any {
++			x := &OptionalMemberExpressionTree{}
++			x.type__ = ParseTreeType_OPT_CHAIN_MEMBER_EXPRESSION
++			return x
++		}(),
++		func() any {
++			x := &OptionalMemberLookupExpressionTree{}
++			x.type__ = ParseTreeType_OPT_CHAIN_MEMBER_LOOKUP_EXPRESSION
++			return x
++		}(),
++		func() any { x := &ParenExpressionTree{}; x.type__ = ParseTreeType_PAREN_EXPRESSION; return x }(),
++		func() any { x := &ProgramTree{}; x.type__ = ParseTreeType_PROGRAM; return x }(),
++		func() any {
++			x := &PropertyNameAssignmentTree{}
++			x.type__ = ParseTreeType_PROPERTY_NAME_ASSIGNMENT
++			return x
++		}(),
++		func() any { x := &ReturnStatementTree{}; x.type__ = ParseTreeType_RETURN_STATEMENT; return x }(),
++		func() any { x := &SetAccessorTree{}; x.type__ = ParseTreeType_SET_ACCESSOR; return x }(),
++		func() any { x := &SuperExpressionTree{}; x.type__ = ParseTreeType_SUPER_EXPRESSION; return x }(),
++		func() any { x := &SwitchStatementTree{}; x.type__ = ParseTreeType_SWITCH_STATEMENT; return x }(),
++		func() any {
++			x := &TemplateLiteralExpressionTree{}
++			x.type__ = ParseTreeType_TEMPLATE_LITERAL_EXPRESSION
++			return x
++		}(),
++		func() any {
++			x := &TemplateLiteralPortionTree{}
++			x.type__ = ParseTreeType_TEMPLATE_LITERAL_PORTION
++			return x
++		}(),
++		func() any { x := &TemplateSubstitutionTree{}; x.type__ = ParseTreeType_TEMPLATE_SUBSTITUTION; return x }(),
++		func() any { x := &ThisExpressionTree{}; x.type__ = ParseTreeType_THIS_EXPRESSION; return x }(),
++		func() any { x := &ThrowStatementTree{}; x.type__ = ParseTreeType_THROW_STATEMENT; return x }(),
++		func() any { x := &TryStatementTree{}; x.type__ = ParseTreeType_TRY_STATEMENT; return x }(),
++		func() any { x := &UnaryExpressionTree{}; x.type__ = ParseTreeType_UNARY_EXPRESSION; return x }(),
++		func() any { x := &UpdateExpressionTree{}; x.type__ = ParseTreeType_UPDATE_EXPRESSION; return x }(),
++		func() any { x := &VariableDeclarationTree{}; x.type__ = ParseTreeType_VARIABLE_DECLARATION; return x }(),
++		func() any {
++			x := &VariableDeclarationListTree{}
++			x.type__ = ParseTreeType_VARIABLE_DECLARATION_LIST
++			return x
++		}(),
++		func() any { x := &VariableStatementTree{}; x.type__ = ParseTreeType_VARIABLE_STATEMENT; return x }(),
++		func() any { x := &WhileStatementTree{}; x.type__ = ParseTreeType_WHILE_STATEMENT; return x }(),
++		func() any { x := &WithStatementTree{}; x.type__ = ParseTreeType_WITH_STATEMENT; return x }(),
++		func() any { x := &YieldExpressionTree{}; x.type__ = ParseTreeType_YIELD_EXPRESSION; return x }(),
++	} {
++		self := tree.(ParseTree_as).as_ParseTree().self()
++		if self != tree {
++			t.Errorf("self of a %T is a %T", tree, self)
++		}
++	}
++	if (*ParseTree)(nil).self() != nil || (*Token_parser)(nil).self() != nil {
++		t.Error("self of null is not null")
++	}
++	for i, token := range []any{new_Token_parser(TokenType_ARROW, SourceRange{}), new_IdentifierToken(SourceRange{}, "a"), new_LiteralToken(TokenType_NUMBER, "1", SourceRange{}), new_StringLiteralToken("b", SourceRange{}, false), new_TemplateLiteralToken(TokenType_TEMPLATE_HEAD, "c", "", 0, SourcePosition_util{}, SourceRange{})} {
++		p := token.(Token_parser_as).as_Token_parser()
++		if p.self() != token || p.toString() != []string{"=>", "a", "1", "b", "c"}[i] {
++			t.Errorf("self of a %T is a %T: %s", token, p.self(), p.toString())
++		}
++	}
++}
++
++func TestReservedNames(t *testing.T) {
++	random := rand.New(rand.NewSource(1))
++	for i := 0; i < 500; i++ {
++		want := newTSet_(tc_string)
++		for k := random.Intn(24); k > 0; k-- {
++			want.Add(istr_(int64(random.Intn(30))))
++		}
++		var r, other reservedNames_
++		r.copyOf_(want)
++		other.copyOf_(want)
++		n := want.Len()
++		for k := 0; k < 40; k++ {
++			name := istr_(int64(random.Intn(30)))
++			if r.Has(name) != want.Has(name) || r.IsEmpty() != want.IsEmpty() {
++				t.Fatal(name)
++			}
++			r.Delete(name)
++			want.Delete(name)
++		}
++		if r.asSetT_().size() != want.Len() || other.asSetT_().size() != n {
++			t.Fatal("the sizes differ")
++		}
++	}
++}
++
++func TestStrIdJoin(t *testing.T) {
++	for i := 0; i < 3000; i++ {
++		left, prop := fmt.Sprint("left", i%700), fmt.Sprint("prop", i%11)
++		id := strIdJoin_(left, prop)
++		if id != strid_(left+"."+prop) || strid_str_(id) != left+"."+prop {
++			t.Fatal(left, prop)
++		}
++	}
++	for i := 0; i < 700; i++ {
++		if s := fmt.Sprint("left", i, ".prop", i%11); strid_str_(strid_(s)) != s {
++			t.Fatal(s)
++		}
++	}
++}
+diff --git a/go/closure/rt_qnameid.go b/go/closure/rt_qnameid.go
+index 813e88a21..3c921382f 100644
+--- a/go/closure/rt_qnameid.go
++++ b/go/closure/rt_qnameid.go
+@@ -49,7 +49,7 @@ func qnameOf_(left, prop uint32) uint32 {
+ 			break
+ 		}
+ 	}
+-	id := strid_(strid_str_(left) + "." + strid_str_(prop))
++	id := strIdJoin_(strid_str_(left), strid_str_(prop))
+ 	qnames_[j] = qnameEnt_{left, prop, id}
+ 	if qnamesN_++; 2*qnamesN_ > len(qnames_) {
+ 		old := qnames_
+diff --git a/go/closure/rt_reservednames.go b/go/closure/rt_reservednames.go
+new file mode 100644
+index 000000000..c634a919d
+--- /dev/null
++++ b/go/closure/rt_reservednames.go
+@@ -0,0 +1,59 @@
++package closure
++
++import "slices"
++
++// reservedNames_ is the set TypedScope.reservedNames: names are only ever taken out of it. Few names are
++// a slice of a shared array, which is garbage once each scope with a part of it is built (post-flip).
++type reservedNames_ struct {
++	few  []string
++	many *TSet[string]
++}
++
++var reservedRoom_ []string
++
++func (r *reservedNames_) copyOf_(names *TSet[string]) {
++	n := int(names.Len())
++	if n > 16 {
++		r.many = tsetCopy_(tc_string, names)
++		return
++	}
++	if n == 0 {
++		return
++	}
++	if cap(reservedRoom_)-len(reservedRoom_) < n {
++		reservedRoom_ = make([]string, 0, 64)
++	}
++	at := len(reservedRoom_)
++	for name := range names.All() {
++		reservedRoom_ = append(reservedRoom_, name)
++	}
++	r.few = reservedRoom_[at:len(reservedRoom_):len(reservedRoom_)]
++}
++
++func (r *reservedNames_) IsEmpty() bool {
++	return len(r.few) == 0 && (r.many == nil || r.many.IsEmpty())
++}
++
++func (r *reservedNames_) Has(name string) bool {
++	return slices.Contains(r.few, name) || r.many != nil && r.many.Has(name)
++}
++
++func (r *reservedNames_) Delete(name string) {
++	if r.many != nil {
++		r.many.Delete(name)
++	} else if i := slices.Index(r.few, name); i >= 0 {
++		r.few = slices.Delete(r.few, i, i+1)
++	}
++}
++
++// asSetT_ is the set itself, for a message.
++func (r *reservedNames_) asSetT_() SetT[string] {
++	if r.many != nil {
++		return r.many.asSetT()
++	}
++	s := newTSet_(tc_string)
++	for _, name := range r.few {
++		s.Add(name)
++	}
++	return s.asSetT()
++}
+diff --git a/go/closure/rt_traversals.go b/go/closure/rt_traversals.go
+new file mode 100644
+index 000000000..36aad9e93
+--- /dev/null
++++ b/go/closure/rt_traversals.go
+@@ -0,0 +1,27 @@
++package closure
++
++// A NodeTraversal is made for each tree or scope a pass visits, and nothing refers to it once the tree is
++// visited: it then serves the next one (post-flip). One whose visit throws is dropped.
++var spareTraversals_ []*NodeTraversal
++
++func takeTraversal_(builder *NodeTraversal_Builder) *NodeTraversal {
++	n := len(spareTraversals_)
++	if n == 0 {
++		return new_NodeTraversal(builder)
++	}
++	t := spareTraversals_[n-1]
++	spareTraversals_ = spareTraversals_[:n-1]
++	t.init_NodeTraversal(builder)
++	return t
++}
++
++func giveTraversal_(t *NodeTraversal) {
++	*t = NodeTraversal{}
++	spareTraversals_ = append(spareTraversals_, t)
++}
++
++func (this *NodeTraversal_Builder) traverseScopeRoot_(scopeRoot Node) {
++	t := takeTraversal_(this)
++	t.traverseScopeRoot(scopeRoot)
++	giveTraversal_(t)
++}
+diff --git a/go/closure/rt_treeself.go b/go/closure/rt_treeself.go
+new file mode 100644
+index 000000000..fdb86de96
+--- /dev/null
++++ b/go/closure/rt_treeself.go
+@@ -0,0 +1,220 @@
++package closure
++
++import "unsafe"
++
++// parseTreeSelf_ is a parse tree as its class: each class has a type of its own, and its ParseTree is its
++// first field, so the object needs no reference to itself (post-flip).
++func parseTreeSelf_(this *ParseTree) any {
++	p := unsafe.Pointer(this)
++	switch this.type__ {
++	case ParseTreeType_ARGUMENT_LIST:
++		return (*ArgumentListTree)(p)
++	case ParseTreeType_ARRAY_LITERAL_EXPRESSION:
++		return (*ArrayLiteralExpressionTree)(p)
++	case ParseTreeType_ARRAY_PATTERN:
++		return (*ArrayPatternTree)(p)
++	case ParseTreeType_AWAIT_EXPRESSION:
++		return (*AwaitExpressionTree)(p)
++	case ParseTreeType_BINARY_OPERATOR:
++		return (*BinaryOperatorTree)(p)
++	case ParseTreeType_BLOCK:
++		return (*BlockTree)(p)
++	case ParseTreeType_BREAK_STATEMENT:
++		return (*BreakStatementTree)(p)
++	case ParseTreeType_CALL_EXPRESSION:
++		return (*CallExpressionTree)(p)
++	case ParseTreeType_CASE_CLAUSE:
++		return (*CaseClauseTree)(p)
++	case ParseTreeType_CATCH:
++		return (*CatchTree)(p)
++	case ParseTreeType_CLASS_DECLARATION:
++		return (*ClassDeclarationTree)(p)
++	case ParseTreeType_COMMA_EXPRESSION:
++		return (*CommaExpressionTree)(p)
++	case ParseTreeType_COMPUTED_PROPERTY_DEFINITION:
++		return (*ComputedPropertyDefinitionTree)(p)
++	case ParseTreeType_COMPUTED_PROPERTY_FIELD:
++		return (*ComputedPropertyFieldTree)(p)
++	case ParseTreeType_COMPUTED_PROPERTY_GETTER:
++		return (*ComputedPropertyGetterTree)(p)
++	case ParseTreeType_COMPUTED_PROPERTY_METHOD:
++		return (*ComputedPropertyMethodTree)(p)
++	case ParseTreeType_COMPUTED_PROPERTY_SETTER:
++		return (*ComputedPropertySetterTree)(p)
++	case ParseTreeType_CONDITIONAL_EXPRESSION:
++		return (*ConditionalExpressionTree)(p)
++	case ParseTreeType_CONTINUE_STATEMENT:
++		return (*ContinueStatementTree)(p)
++	case ParseTreeType_DEBUGGER_STATEMENT:
++		return (*DebuggerStatementTree)(p)
++	case ParseTreeType_DEFAULT_CLAUSE:
++		return (*DefaultClauseTree)(p)
++	case ParseTreeType_DEFAULT_PARAMETER:
++		return (*DefaultParameterTree)(p)
++	case ParseTreeType_DO_WHILE_STATEMENT:
++		return (*DoWhileStatementTree)(p)
++	case ParseTreeType_DYNAMIC_IMPORT_EXPRESSION:
++		return (*DynamicImportTree)(p)
++	case ParseTreeType_EMPTY_STATEMENT:
++		return (*EmptyStatementTree)(p)
++	case ParseTreeType_EXPORT_DECLARATION:
++		return (*ExportDeclarationTree)(p)
++	case ParseTreeType_EXPORT_SPECIFIER:
++		return (*ExportSpecifierTree)(p)
++	case ParseTreeType_EXPRESSION_STATEMENT:
++		return (*ExpressionStatementTree)(p)
++	case ParseTreeType_FIELD_DECLARATION:
++		return (*FieldDeclarationTree)(p)
++	case ParseTreeType_FINALLY:
++		return (*FinallyTree)(p)
++	case ParseTreeType_FORMAL_PARAMETER_LIST:
++		return (*FormalParameterListTree)(p)
++	case ParseTreeType_FOR_AWAIT_OF_STATEMENT:
++		return (*ForAwaitOfStatementTree)(p)
++	case ParseTreeType_FOR_IN_STATEMENT:
++		return (*ForInStatementTree)(p)
++	case ParseTreeType_FOR_OF_STATEMENT:
++		return (*ForOfStatementTree)(p)
++	case ParseTreeType_FOR_STATEMENT:
++		return (*ForStatementTree)(p)
++	case ParseTreeType_FUNCTION_DECLARATION:
++		return (*FunctionDeclarationTree)(p)
++	case ParseTreeType_GET_ACCESSOR:
++		return (*GetAccessorTree)(p)
++	case ParseTreeType_IDENTIFIER_EXPRESSION:
++		return (*IdentifierExpressionTree)(p)
++	case ParseTreeType_IF_STATEMENT:
++		return (*IfStatementTree)(p)
++	case ParseTreeType_IMPORT_DECLARATION:
++		return (*ImportDeclarationTree)(p)
++	case ParseTreeType_IMPORT_META_EXPRESSION:
++		return (*ImportMetaExpressionTree)(p)
++	case ParseTreeType_IMPORT_SPECIFIER:
++		return (*ImportSpecifierTree)(p)
++	case ParseTreeType_ITER_REST:
++		return (*IterRestTree)(p)
++	case ParseTreeType_ITER_SPREAD:
++		return (*IterSpreadTree)(p)
++	case ParseTreeType_LABELLED_STATEMENT:
++		return (*LabelledStatementTree)(p)
++	case ParseTreeType_LITERAL_EXPRESSION:
++		return (*LiteralExpressionTree)(p)
++	case ParseTreeType_MEMBER_EXPRESSION:
++		return (*MemberExpressionTree)(p)
++	case ParseTreeType_MEMBER_LOOKUP_EXPRESSION:
++		return (*MemberLookupExpressionTree)(p)
++	case ParseTreeType_MISSING_PRIMARY_EXPRESSION:
++		return (*MissingPrimaryExpressionTree)(p)
++	case ParseTreeType_NEW_EXPRESSION:
++		return (*NewExpressionTree)(p)
++	case ParseTreeType_NEW_TARGET_EXPRESSION:
++		return (*NewTargetExpressionTree)(p)
++	case ParseTreeType_NULL:
++		return (*NullTree)(p)
++	case ParseTreeType_OBJECT_LITERAL_EXPRESSION:
++		return (*ObjectLiteralExpressionTree)(p)
++	case ParseTreeType_OBJECT_PATTERN:
++		return (*ObjectPatternTree)(p)
++	case ParseTreeType_OBJECT_REST:
++		return (*ObjectRestTree)(p)
++	case ParseTreeType_OBJECT_SPREAD:
++		return (*ObjectSpreadTree)(p)
++	case ParseTreeType_OPT_CHAIN_CALL_EXPRESSION:
++		return (*OptChainCallExpressionTree)(p)
++	case ParseTreeType_OPT_CHAIN_MEMBER_EXPRESSION:
++		return (*OptionalMemberExpressionTree)(p)
++	case ParseTreeType_OPT_CHAIN_MEMBER_LOOKUP_EXPRESSION:
++		return (*OptionalMemberLookupExpressionTree)(p)
++	case ParseTreeType_PAREN_EXPRESSION:
++		return (*ParenExpressionTree)(p)
++	case ParseTreeType_PROGRAM:
++		return (*ProgramTree)(p)
++	case ParseTreeType_PROPERTY_NAME_ASSIGNMENT:
++		return (*PropertyNameAssignmentTree)(p)
++	case ParseTreeType_RETURN_STATEMENT:
++		return (*ReturnStatementTree)(p)
++	case ParseTreeType_SET_ACCESSOR:
++		return (*SetAccessorTree)(p)
++	case ParseTreeType_SUPER_EXPRESSION:
++		return (*SuperExpressionTree)(p)
++	case ParseTreeType_SWITCH_STATEMENT:
++		return (*SwitchStatementTree)(p)
++	case ParseTreeType_TEMPLATE_LITERAL_EXPRESSION:
++		return (*TemplateLiteralExpressionTree)(p)
++	case ParseTreeType_TEMPLATE_LITERAL_PORTION:
++		return (*TemplateLiteralPortionTree)(p)
++	case ParseTreeType_TEMPLATE_SUBSTITUTION:
++		return (*TemplateSubstitutionTree)(p)
++	case ParseTreeType_THIS_EXPRESSION:
++		return (*ThisExpressionTree)(p)
++	case ParseTreeType_THROW_STATEMENT:
++		return (*ThrowStatementTree)(p)
++	case ParseTreeType_TRY_STATEMENT:
++		return (*TryStatementTree)(p)
++	case ParseTreeType_UNARY_EXPRESSION:
++		return (*UnaryExpressionTree)(p)
++	case ParseTreeType_UPDATE_EXPRESSION:
++		return (*UpdateExpressionTree)(p)
++	case ParseTreeType_VARIABLE_DECLARATION:
++		return (*VariableDeclarationTree)(p)
++	case ParseTreeType_VARIABLE_DECLARATION_LIST:
++		return (*VariableDeclarationListTree)(p)
++	case ParseTreeType_VARIABLE_STATEMENT:
++		return (*VariableStatementTree)(p)
++	case ParseTreeType_WHILE_STATEMENT:
++		return (*WhileStatementTree)(p)
++	case ParseTreeType_WITH_STATEMENT:
++		return (*WithStatementTree)(p)
++	case ParseTreeType_YIELD_EXPRESSION:
++		return (*YieldExpressionTree)(p)
++	}
++	panic(new_IllegalStateException_String("no class of parse trees has type " + this.type__.toString()))
++}
++
++// The classes of tokens (post-flip): Token_parser.class_ holds one of them instead of a reference of the
++// object to itself. The Token_parser is the first field of each.
++const (
++	tokenPlain_ uint8 = iota
++	tokenIdentifier_
++	tokenLiteral_
++	tokenString_
++	tokenTemplate_
++)
++
++func tokenSelf_(this *Token_parser) any {
++	p := unsafe.Pointer(this)
++	switch this.class_ {
++	case tokenIdentifier_:
++		return (*IdentifierToken)(p)
++	case tokenLiteral_:
++		return (*LiteralToken)(p)
++	case tokenString_:
++		return (*StringLiteralToken)(p)
++	case tokenTemplate_:
++		return (*TemplateLiteralToken)(p)
++	}
++	return this
++}
++
++// plainToken_ is new_Token_parser, in a token that the parser is done with if there is one.
++func (this *Scanner_parser) plainToken_(type_ TokenType, location SourceRange) *Token_parser {
++	if n := len(this.spare_); n > 0 {
++		t := this.spare_[n-1]
++		this.spare_ = this.spare_[:n-1]
++		t.init_Token_parser(type_, location)
++		return t
++	}
++	return new_Token_parser(type_, location)
++}
++
++// skip_ is eat for a caller that does not use the token.
++func (this *Parser) skip_(expectedTokenType TokenType) {
++	token := this.nextToken()
++	if token.type__ != expectedTokenType {
++		this.reportExpectedError(token, obj_(expectedTokenType))
++		return
++	}
++	if token.class_ == tokenPlain_ {
++		this.scanner.spare_ = append(this.scanner.spare_, token)
++	}
++}

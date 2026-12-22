@@ -1157,3 +1157,5 @@ d15216882 patch 599-d15216882-manual.patch
 ef7487f1a patch 602-ef7487f1a-manual.patch
 # 603. postflip (runtime and manual): objects not made: pairs, comment zones, name sets, summaries, property items, queue sets
 f42355fd6 patch 603-f42355fd6-manual.patch
+# 604. postflip (runtime and manual): Trees and tokens without self_, plain tokens recycled, one traversal reused, traversal contexts as values, lattices and union-find nodes in slabs, template maps and type nodes without lists
+13c8df3ac patch 604-13c8df3ac-manual.patch
