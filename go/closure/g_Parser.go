@@ -2450,7 +2450,7 @@ func (this *Parser) peekImplicitSemiColon_1(index int32) bool {
 }
 
 func (this *Parser) getLastLine() int32 {
-	return this.lastSourcePosition.line_
+	return this.lastSourcePosition.line()
 }
 
 func (this *Parser) getNextLine() int32 {

@@ -2,18 +2,48 @@
 
 package closure
 
+// SourcePosition_util is an offset in a file (post-flip): the file knows the line and the column. Only a
+// position made up by IRFactory, which has no file, holds its line itself; its column is 0 or, where
+// made_ is the complement of the line, the largest one.
 type SourcePosition_util struct {
-	source  *SourceFile_parser
-	offset  int32
-	line_   int32
-	column_ int32
+	source *SourceFile_parser
+	offset int32
+	made_  int32
+}
+
+func (this SourcePosition_util) line() int32 {
+	if this.source != nil {
+		return this.source.lines_.lineOf(this.offset)
+	}
+	if this.made_ < 0 {
+		return ^this.made_
+	}
+	return this.made_
+}
+
+func (this SourcePosition_util) column() int32 {
+	if this.source != nil {
+		return this.offset - this.source.lines_.at[this.source.lines_.lineOf(this.offset)]
+	}
+	if this.made_ < 0 {
+		return 2147483647
+	}
+	return 0
 }
 
 func (this *SourcePosition_util) init_SourcePosition_util(source *SourceFile_parser, offset int32, line int32, column int32) {
 	this.source = source
 	this.offset = offset
-	this.line_ = line
-	this.column_ = column
+	if source == nil {
+		switch {
+		case line >= 0 && column == 0:
+			this.made_ = line
+		case line >= 0 && column == 2147483647:
+			this.made_ = ^line
+		default:
+			panic(new_IllegalArgumentException_0())
+		}
+	}
 }
 
 func new_SourcePosition_util(source *SourceFile_parser, offset int32, line int32, column int32) SourcePosition_util {
@@ -30,7 +60,7 @@ func (this SourcePosition_util) getOffset() int32 {
 }
 
 func (this SourcePosition_util) toString() string {
-	return (sstr_(this.shortSourceName()) + "(" + istr_(int64(int32((this.line_ + 1)))) + ", " + istr_(int64(int32((this.column_ + 1)))) + ")")
+	return (sstr_(this.shortSourceName()) + "(" + istr_(int64(int32((this.line() + 1)))) + ", " + istr_(int64(int32((this.column() + 1)))) + ")")
 }
 
 func (this SourcePosition_util) shortSourceName() string {

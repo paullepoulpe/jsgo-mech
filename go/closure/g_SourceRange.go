@@ -14,11 +14,11 @@ func new_SourceRange(start SourcePosition_util, end SourcePosition_util) SourceR
 }
 
 func (this *SourceRange) start() SourcePosition_util {
-	return this.source.position_(this.startOffset)
+	return SourcePosition_util{source: this.source, offset: this.startOffset}
 }
 
 func (this *SourceRange) end() SourcePosition_util {
-	return this.source.position_(this.endOffset)
+	return SourcePosition_util{source: this.source, offset: this.endOffset}
 }
 
 // ref_ is a pointer to a copy of the value, for the places that hold a nullable SourceRange (post-flip).
@@ -30,6 +30,6 @@ func (this SourceRange) toString() string {
 
 func (this *SourceRange) startLine() int32 { return this.source.lines_.lineOf(this.startOffset) }
 
-func (this *SourceRange) startColumn() int32 { return this.source.position_(this.startOffset).column_ }
+func (this *SourceRange) startColumn() int32 { return this.start().column() }
 
 func (this *SourceRange) endLine() int32 { return this.source.lines_.lineOf(this.endOffset) }

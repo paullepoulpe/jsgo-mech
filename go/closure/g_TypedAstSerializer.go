@@ -11,6 +11,7 @@ type TypedAstSerializer struct {
 	typeSerializer     TypedAstSerializer_TypeSerializer
 	previousLine       int32
 	previousColumn     int32
+	writer             AstNodeWriter
 }
 
 func (this *TypedAstSerializer) finit_TypedAstSerializer() {
@@ -91,58 +92,119 @@ func (this *TypedAstSerializer) serializeScriptNode(script Node) *LazyAst {
 	this.previousColumn = 0
 	this.previousLine = 0
 	var sourceFile int32 = this.getSourceFilePointer(script)
-	var scriptProto *AstNode = this.visit(script)
+	this.writer.clear()
+	this.visit(script)
 	sliceClear_(this.subtreeSourceFiles)
 	var encodedSourceMap string = this.compiler_.getBase64SourceMapContents(optstrFilter_(optstrOf_(script.getSourceFileName()), func(s string) bool {
 		return s != ""
 	}))
-	var lazyAstBuilder *LazyAst_Builder = LazyAst_newBuilder().setScript(scriptProto.toByteString()).setSourceFile(sourceFile)
+	var lazyAstBuilder *LazyAst_Builder = LazyAst_newBuilder().setScript(this.writer.toByteString()).setSourceFile(sourceFile)
 	if encodedSourceMap != nullstr_ {
 		lazyAstBuilder.setSourceMappingUrl(optstrGet_(encodedSourceMap))
 	}
 	return lazyAstBuilder.buildLastT_()
 }
 
-func (this *TypedAstSerializer) createWithPositionInfo(n Node) *AstNode_Builder {
+const TypedAstSerializer_NO_POINTER int32 = -1
+
+func (this *TypedAstSerializer) visit(n Node) {
 	if n.getLength() < 0 {
 		panic(new_IllegalStateException_0())
 	}
 	var currentLine int32 = n.getLineno()
 	var currentColumn int32 = n.getCharno()
-	var builder *AstNode_Builder = AstNode_newBuilder().setRelativeLine((currentLine - this.previousLine)).setRelativeColumn((currentColumn - this.previousColumn))
+	var relativeLine int32 = (currentLine - this.previousLine)
+	var relativeColumn int32 = (currentColumn - this.previousColumn)
 	this.previousLine = currentLine
 	this.previousColumn = currentColumn
-	return builder
-}
-
-func (this *TypedAstSerializer) visit(n Node) *AstNode {
-	var builder *AstNode_Builder = this.createWithPositionInfo(n)
-	this.addType(n, builder)
+	var type_ int32 = this.typeSerializer.getTypeForNode(n)
 	var serializedJsdoc *OptimizationJsdoc = JSDocSerializer_serializeJsdoc(n.getJSDocInfo(), this.stringPool)
-	if serializedJsdoc != nil {
-		builder.setJsdoc(serializedJsdoc)
-	}
-	builder.setKind(this.kindTranslator(n))
-	this.valueTranslator(builder, n)
-	builder.setBooleanProperties(n.serializeProperties())
+	var kind NodeKind = this.kindTranslator(n)
+	var stringValuePointer int32 = this.getStringValuePointer(n)
+	var templateStringValue *TemplateStringValue = this.getTemplateStringValue(n)
+	var booleanProperties int64 = n.serializeProperties()
 	var sourceFile int32 = this.getSourceFilePointer(n)
-	builder.setSourceFile(sourceFile)
-	builder.roomForChildren_(n.getChildCount())
-	{
-		var child Node = n.getFirstChild()
-		for ; child != 0; child = child.getNext() {
-			builder.addChild(this.visit(child))
-		}
+	if kind.getNumber() != 0 {
+		this.writer.writeVarint(AstNode_KIND_FIELD_NUMBER, int64(kind.getNumber()))
+	}
+	for child := n.getFirstChild(); child != 0; child = child.getNext() {
+		this.visitChild(child)
 	}
 	var shadowedCode Node = n.getClosureUnawareShadow()
 	if shadowedCode != 0 {
-		builder.addChild(this.visit(shadowedCode.getFirstFirstChild().getFirstChild()))
+		this.visitChild(shadowedCode.getFirstFirstChild().getFirstChild())
 	}
 	if sourceFile != 0 {
 		slicePop_(tc_p_SourceFile_jscomp, this.subtreeSourceFiles)
 	}
-	this.setOriginalName(builder, n)
-	return builder.buildLastT_()
+	var originalName string = n.getOriginalName()
+	var originalNamePointer int32 = 0
+	if originalName != "" {
+		originalNamePointer = this.stringPool.put(originalName)
+	}
+	if stringValuePointer != TypedAstSerializer_NO_POINTER {
+		this.writer.writeVarint(AstNode_STRING_VALUE_POINTER_FIELD_NUMBER, int64(uint32(stringValuePointer)))
+	}
+	if n.isNumber() {
+		this.writer.writeDouble(AstNode_DOUBLE_VALUE_FIELD_NUMBER, n.getDouble())
+	}
+	if relativeLine != 0 {
+		this.writer.writeVarint(AstNode_RELATIVE_LINE_FIELD_NUMBER, AstNodeWriter_encodeZigZag(relativeLine))
+	}
+	if relativeColumn != 0 {
+		this.writer.writeVarint(AstNode_RELATIVE_COLUMN_FIELD_NUMBER, AstNodeWriter_encodeZigZag(relativeColumn))
+	}
+	if serializedJsdoc != nil {
+		this.writer.writeBytes(AstNode_JSDOC_FIELD_NUMBER, serializedJsdoc.bytes_())
+	}
+	if templateStringValue != nil {
+		this.writer.writeBytes(AstNode_TEMPLATE_STRING_VALUE_FIELD_NUMBER, templateStringValue.bytes_())
+	}
+	if originalNamePointer != 0 {
+		this.writer.writeVarint(AstNode_ORIGINAL_NAME_POINTER_FIELD_NUMBER, int64(uint32(originalNamePointer)))
+	}
+	if booleanProperties != 0 {
+		this.writer.writeVarint(AstNode_BOOLEAN_PROPERTIES_FIELD_NUMBER, booleanProperties)
+	}
+	if type_ != TypedAstSerializer_NO_POINTER {
+		this.writer.writeVarint(AstNode_TYPE_FIELD_NUMBER, int64(type_))
+	}
+	if sourceFile != 0 {
+		this.writer.writeVarint(AstNode_SOURCE_FILE_FIELD_NUMBER, int64(uint32(sourceFile)))
+	}
+}
+
+func (this *TypedAstSerializer) visitChild(child Node) {
+	var lengthSize int32 = 1
+	if child.hasChildren() {
+		lengthSize = 2
+	}
+	var start int32 = this.writer.startMessage(AstNode_CHILD_FIELD_NUMBER, lengthSize)
+	this.visit(child)
+	this.writer.endMessage(start, lengthSize)
+}
+
+func (this *TypedAstSerializer) getStringValuePointer(n Node) int32 {
+	switch n.ns_().token {
+	case tokOrd1_GETPROP, tokOrd1_OPTCHAIN_GETPROP, tokOrd1_MEMBER_FUNCTION_DEF, tokOrd1_MEMBER_FIELD_DEF, tokOrd1_NAME, tokOrd1_STRINGLIT, tokOrd1_STRING_KEY, tokOrd1_GETTER_DEF, tokOrd1_SETTER_DEF, tokOrd1_LABEL_NAME, tokOrd1_IMPORT_STAR:
+		return this.stringPool.putId_(n.getStringId_())
+	case tokOrd1_BIGINT:
+		return this.stringPool.put(tostrR_(n.getBigInt()))
+	default:
+		return TypedAstSerializer_NO_POINTER
+	}
+}
+
+func (this *TypedAstSerializer) getTemplateStringValue(n Node) *TemplateStringValue {
+	if !n.isTemplateLitString() {
+		return nil
+	}
+	return TemplateStringValue_newBuilder().setRawStringPointer(this.stringPool.put(n.getRawString())).setCookedStringPointer(func() int32 {
+		if n.getCookedString() == nullstr_ {
+			return -1
+		}
+		return this.stringPool.put(optstrGet_(n.getCookedString()))
+	}()).buildLastT_()
 }
 
 func (this *TypedAstSerializer) getSourceFilePointer(n Node) int32 {
@@ -160,43 +222,6 @@ func (this *TypedAstSerializer) getSourceFilePointer(n Node) int32 {
 	return unbox_[int32](this.sourceFilePointers.ComputeIfAbsent(sourceFile, Function[*SourceFile_jscomp, any](func(f *SourceFile_jscomp) any {
 		return int32((1 + this.sourceFilePointers.Len()))
 	})))
-}
-
-func (this *TypedAstSerializer) addType(n Node, builder *AstNode_Builder) {
-	this.typeSerializer.addTypeForNode(n, builder)
-}
-
-func (this *TypedAstSerializer) valueTranslator(builder *AstNode_Builder, n Node) {
-	switch n.ns_().token {
-	case tokOrd1_GETPROP, tokOrd1_OPTCHAIN_GETPROP, tokOrd1_MEMBER_FUNCTION_DEF, tokOrd1_MEMBER_FIELD_DEF, tokOrd1_NAME, tokOrd1_STRINGLIT, tokOrd1_STRING_KEY, tokOrd1_GETTER_DEF, tokOrd1_SETTER_DEF, tokOrd1_LABEL_NAME, tokOrd1_IMPORT_STAR:
-		builder.setStringValuePointer(this.stringPool.putId_(n.getStringId_()))
-		return
-	case tokOrd1_TEMPLATELIT_STRING:
-		builder.setTemplateStringValue(TemplateStringValue_newBuilder().setRawStringPointer(this.stringPool.put(n.getRawString())).setCookedStringPointer(func() int32 {
-			if n.getCookedString() == nullstr_ {
-				return -1
-			}
-			return this.stringPool.put(optstrGet_(n.getCookedString()))
-		}()).buildLastT_())
-		return
-	case tokOrd1_NUMBER:
-		builder.setDoubleValue(n.getDouble())
-		return
-	case tokOrd1_BIGINT:
-		builder.setStringValuePointer(this.stringPool.put(tostrR_(n.getBigInt())))
-		return
-	default:
-		return
-	}
-}
-
-func (this *TypedAstSerializer) setOriginalName(builder *AstNode_Builder, n Node) {
-	var originalName string = n.getOriginalName()
-	if originalName == "" {
-		builder.setOriginalNamePointer(0)
-		return
-	}
-	builder.setOriginalNamePointer(this.stringPool.put(originalName))
 }
 
 func (this *TypedAstSerializer) kindTranslator(n Node) NodeKind {
@@ -512,7 +537,7 @@ func TypedAstSerializer_collectUsedPropertyNames(compiler *AbstractCompiler) *TS
 }
 
 type TypedAstSerializer_TypeSerializer interface {
-	addTypeForNode(Node, *AstNode_Builder)
+	getTypeForNode(Node) int32
 	generateTypePool() *TypePool
 }
 
@@ -529,8 +554,8 @@ func new_TypedAstSerializer_NoOpTypeSerializer() *TypedAstSerializer_NoOpTypeSer
 	return this
 }
 
-func (this *TypedAstSerializer_NoOpTypeSerializer) addTypeForNode(node Node, astNodeBuilder *AstNode_Builder) {
-
+func (this *TypedAstSerializer_NoOpTypeSerializer) getTypeForNode(node Node) int32 {
+	return TypedAstSerializer_NO_POINTER
 }
 
 func (this *TypedAstSerializer_NoOpTypeSerializer) generateTypePool() *TypePool {
@@ -553,15 +578,16 @@ func new_TypedAstSerializer_JSTypeSerializer(typesToPointers *LinkedIdentityHash
 	return this
 }
 
-func (this *TypedAstSerializer_JSTypeSerializer) addTypeForNode(node Node, astNodeBuilder *AstNode_Builder) {
+func (this *TypedAstSerializer_JSTypeSerializer) getTypeForNode(node Node) int32 {
 	var type_ *JSType = node.getJSType()
-	if type_ != nil {
-		nn_ := this.typesToPointers.get(type_)
-		if nn_ == nil {
-			panic(new_NullPointerException_String(Strings_lenientFormat("cannot find pointer for %s", type_)))
-		}
-		astNodeBuilder.setType(unbox_[int32](nn_))
+	if type_ == nil {
+		return TypedAstSerializer_NO_POINTER
 	}
+	nn_ := this.typesToPointers.get(type_)
+	if nn_ == nil {
+		panic(new_NullPointerException_String(Strings_lenientFormat("cannot find pointer for %s", type_)))
+	}
+	return unbox_[int32](nn_)
 }
 
 func (this *TypedAstSerializer_JSTypeSerializer) generateTypePool() *TypePool {
@@ -584,11 +610,12 @@ func new_TypedAstSerializer_ColorTypeSerializer(colorSerializer *ColorSerializer
 	return this
 }
 
-func (this *TypedAstSerializer_ColorTypeSerializer) addTypeForNode(node Node, astNodeBuilder *AstNode_Builder) {
+func (this *TypedAstSerializer_ColorTypeSerializer) getTypeForNode(node Node) int32 {
 	var color *Color = node.getColor()
-	if color != nil {
-		astNodeBuilder.setType(this.colorSerializer.addColor(color))
+	if color == nil {
+		return TypedAstSerializer_NO_POINTER
 	}
+	return this.colorSerializer.addColor(color)
 }
 
 func (this *TypedAstSerializer_ColorTypeSerializer) generateTypePool() *TypePool {

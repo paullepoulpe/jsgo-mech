@@ -1660,12 +1660,12 @@ func (this *CodeGenerator) addNonJsDocNonTrailing(node Node, nonJsDocComment *No
 	var commentEndPosition SourcePosition_util = nonJsDocComment.getEndPosition()
 	var nodeLineNumber int32 = (node.getLineno() - 1)
 	if nonJsDocComment.isEndingAsLineComment() {
-		if !this.gentsMode && commentEndPosition.line_ >= nodeLineNumber {
+		if !this.gentsMode && commentEndPosition.line() >= nodeLineNumber {
 			panic(new_IllegalStateException_String(objstr_("Non trailing line comments can not be on the same line as the node.")))
 		}
 		this.add((sstr_(content) + "\n"))
 	} else {
-		if nodeLineNumber == commentEndPosition.line_ {
+		if nodeLineNumber == commentEndPosition.line() {
 			this.add((sstr_(content) + " "))
 		} else {
 			this.add((sstr_(content) + "\n"))

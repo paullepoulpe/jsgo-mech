@@ -37,7 +37,7 @@ func new_LineNumberScanner(sourceFile *SourceFile_parser) *LineNumberScanner {
 
 func (this *LineNumberScanner) getSourcePosition(offset int32) SourcePosition_util {
 	this.advanceTo_(offset)
-	return new_SourcePosition_util(this.sourceFile, offset, this.lastLine, (offset - this.lastLineStart))
+	return SourcePosition_util{source: this.sourceFile, offset: offset}
 }
 
 // advanceTo_ goes on to the line of offset (post-flip).
@@ -61,8 +61,8 @@ func (this *LineNumberScanner) rewindTo(position SourcePosition_util) {
 		panic(new_IllegalArgumentException_0())
 	}
 	if position.offset < this.lastLineStart {
-		this.lastLine = (position.line_ - 1)
-		this.nextLineStart = (position.offset - position.column_)
+		this.lastLine = (position.line() - 1)
+		this.nextLineStart = (position.offset - position.column())
 		this.advanceLine()
 	}
 }

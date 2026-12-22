@@ -170,12 +170,12 @@ func new_ParserRunner_Es6ErrorReporter(reporter ErrorReporter_rhino, reportAllEr
 func (this *ParserRunner_Es6ErrorReporter) reportError_impl(location SourcePosition_util, message string) {
 	if this.reportAllErrors || !this.errorSeen {
 		this.errorSeen = true
-		this.reporter.error(message, optstrOf_(location.source.name_), (location.line_ + 1), location.column_)
+		this.reporter.error(message, optstrOf_(location.source.name_), (location.line() + 1), location.column())
 	}
 }
 
 func (this *ParserRunner_Es6ErrorReporter) reportWarning_impl(location SourcePosition_util, message string) {
-	this.reporter.warning(message, optstrOf_(location.source.name_), (location.line_ + 1), location.column_)
+	this.reporter.warning(message, optstrOf_(location.source.name_), (location.line() + 1), location.column())
 }
 
 type ParserRunner_ParseResult struct {

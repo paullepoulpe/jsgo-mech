@@ -22,16 +22,11 @@ func (l *lineStarts_) has(line int, offset int32) bool {
 func (l *lineStarts_) lineOf(offset int32) int32 {
 	i := int(l.last)
 	if l.has(i, offset) {
-		return l.last
+		return int32(i)
 	}
 	if i++; !l.has(i, offset) {
 		i = sort.Search(len(l.at), func(i int) bool { return l.at[i] > offset }) - 1
 	}
 	l.last = int32(i)
-	return l.last
-}
-
-func (this *SourceFile_parser) position_(offset int32) SourcePosition_util {
-	line := this.lines_.lineOf(offset)
-	return SourcePosition_util{this, offset, line, offset - this.lines_.at[line]}
+	return int32(i)
 }

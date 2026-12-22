@@ -99,7 +99,7 @@ func IRFactory_transformTree(tree *ProgramTree, sourceFile StaticSourceFile, con
 	if tree.sourceComments != nil {
 		for comment := range tree.sourceComments.All() {
 			if ((comment.type__ == Comment_Type_JSDOC) || (comment.type__ == Comment_Type_IMPORTANT)) && !has_(irFactory.parsedComments, comment) {
-				var useLicensesOnlyConfig bool = irFactory.withinClosureUnawareCodeRange(comment.location_.startLine(), comment.location_.startColumn())
+				var useLicensesOnlyConfig bool = irFactory.withinClosureUnawareCodeAt_(comment.location_.start())
 				irFactory.handlePossibleFileOverviewJsDoc_2(comment, useLicensesOnlyConfig)
 			}
 		}
@@ -465,7 +465,7 @@ func (this *IRFactory) parseJSDocInfoFrom(comment *Comment) *JSDocInfo {
 	if comment == nil {
 		return nil
 	}
-	if this.withinClosureUnawareCodeRange(comment.location_.startLine(), comment.location_.startColumn()) {
+	if this.withinClosureUnawareCodeAt_(comment.location_.start()) {
 		this.jsdocTracker.backtrack()
 		return nil
 	}
@@ -498,7 +498,7 @@ func (this *IRFactory) parseJSDocInfoOnToken(token *Token_parser) *JSDocInfo {
 }
 
 func (this *IRFactory) parseInlineJSDocAt(pos SourcePosition_util) *JSDocInfo {
-	if this.withinClosureUnawareCodeRange(pos.line_, pos.column_) {
+	if this.withinClosureUnawareCodeAt_(pos) {
 		return nil
 	}
 	var comment *Comment = this.getJSDocCommentAt(pos)
@@ -513,7 +513,7 @@ func (this *IRFactory) hasAnyPendingCommentBefore(pos SourcePosition_util, withi
 }
 
 func (this *IRFactory) parseNonJSDocCommentAt(pos SourcePosition_util, isInline bool) *NonJSDocComment {
-	var withinClosureUnawareCodeRange bool = this.withinClosureUnawareCodeRange(pos.line_, pos.column_)
+	var withinClosureUnawareCodeRange bool = this.withinClosureUnawareCodeAt_(pos)
 	var result strBuilder_
 	var firstComment *Comment = nil
 	var lastComment *Comment = nil
@@ -569,7 +569,7 @@ func (this *IRFactory) parseTrailingNonJSDocCommentAt(tokenEnd SourcePosition_ut
 	}
 	var result strBuilder_
 	var comment *Comment = this.nonJsdocTracker.current()
-	if tokenEnd.line_ != comment.location_.startLine() {
+	if tokenEnd.line() != comment.location_.startLine() {
 		return nil
 	}
 	if comment.location_.startOffset <= tokenEnd.offset {
@@ -670,6 +670,11 @@ func (this *IRFactory) hideClosureUnawareCodeRoot(fn Node) Node {
 	return shadowNameNode
 }
 
+// withinClosureUnawareCodeAt_ asks for the line and the column only if there are ranges (post-flip).
+func (this *IRFactory) withinClosureUnawareCodeAt_(pos SourcePosition_util) bool {
+	return !this.closureUnawareCodeRanges.isEmpty() && this.withinClosureUnawareCodeRange(pos.line(), pos.column())
+}
+
 func (this *IRFactory) withinClosureUnawareCodeRange(line int32, lineColumnNo int32) bool {
 	if this.closureUnawareCodeRanges.isEmpty() {
 		return false
@@ -707,7 +712,7 @@ func IRFactory_linenoToken(token *Token_parser) int32 {
 }
 
 func IRFactory_linenoSourcePosition(location SourcePosition_util) int32 {
-	return (location.line_ + 1)
+	return (location.line() + 1)
 }
 
 func IRFactory_charnoParseTree(node *ParseTree) int32 {
@@ -719,7 +724,7 @@ func IRFactory_charnoToken(token *Token_parser) int32 {
 }
 
 func IRFactory_charno(location SourcePosition_util) int32 {
-	return location.column_
+	return location.column()
 }
 
 func IRFactory_languageFeatureWarningMessage(feature FeatureSet_Feature) string {
@@ -733,7 +738,7 @@ func IRFactory_languageFeatureWarningMessage(feature FeatureSet_Feature) string 
 
 func (this *IRFactory) maybeWarnForFeature(node *ParseTree, feature FeatureSet_Feature) {
 	this.features_ = this.features_.with(feature)
-	if this.withinClosureUnawareCodeRange(node.location_.startLine(), node.location_.startColumn()) {
+	if this.withinClosureUnawareCodeAt_(node.location_.start()) {
 		return
 	}
 	if this.currentFileIsExterns {
@@ -746,7 +751,7 @@ func (this *IRFactory) maybeWarnForFeature(node *ParseTree, feature FeatureSet_F
 
 func (this *IRFactory) maybeWarnForFeatureToken(token *Token_parser, feature FeatureSet_Feature) {
 	this.features_ = this.features_.with(feature)
-	if this.withinClosureUnawareCodeRange(token.location_.startLine(), token.location_.startColumn()) {
+	if this.withinClosureUnawareCodeAt_(token.location_.start()) {
 		return
 	}
 	if this.currentFileIsExterns {
@@ -1450,7 +1455,7 @@ func new_IRFactory_LineAndColumn(lineNo int32, column int32) *IRFactory_LineAndC
 }
 
 func IRFactory_LineAndColumn_fromSourcePosition(pos SourcePosition_util) *IRFactory_LineAndColumn {
-	return new_IRFactory_LineAndColumn(pos.line_, pos.column_)
+	return new_IRFactory_LineAndColumn(pos.line(), pos.column())
 }
 
 func (this *IRFactory_LineAndColumn) compareTo_t(o *IRFactory_LineAndColumn) int32 {
@@ -1537,7 +1542,7 @@ func (this *IRFactory_CommentTracker) backtrack() {
 
 func (this *IRFactory_CommentTracker) hasPendingCommentBefore(pos SourcePosition_util) bool {
 	var c *Comment = this.current()
-	return (((c != nil) && (c.location_.endLine() <= pos.line_)) && (c.location_.endOffset <= pos.offset))
+	return (((c != nil) && (c.location_.endOffset <= pos.offset)) && (c.location_.endLine() <= pos.line())) // the offset first: mostly it answers (post-flip)
 }
 
 type IRFactory_TransformDispatcher struct {
@@ -1951,7 +1956,7 @@ func (this *IRFactory_TransformDispatcher) attachPossibleTrailingCommentsForArg(
 }
 
 func (this *IRFactory_TransformDispatcher) attachPossibleTrailingComment(node Node, tokenEnd SourcePosition_util) {
-	var nextLine SourcePosition_util = new_SourcePosition_util(nil, int32(2147483647), (tokenEnd.line_ + 1), 0)
+	var nextLine SourcePosition_util = new_SourcePosition_util(nil, int32(2147483647), (tokenEnd.line() + 1), 0)
 	var trailingComment *NonJSDocComment = this.outer_.parseTrailingNonJSDocCommentAt(tokenEnd, nextLine)
 	if trailingComment == nil {
 		return
@@ -1970,15 +1975,15 @@ func (this *IRFactory_TransformDispatcher) addExtraTrailingComment(node Node, la
 	var lastChild Node = node.getLastChild()
 	var currentComment *NonJSDocComment = lastChild.getTrailingNonJSDocComment()
 	if currentComment == nil {
-		var newStart SourcePosition_util = new_SourcePosition_util(nil, (lastComment.getEndPosition().offset - 1), (lastComment.getEndPosition().line_ - 1), 0)
+		var newStart SourcePosition_util = new_SourcePosition_util(nil, (lastComment.getEndPosition().offset - 1), (lastComment.getEndPosition().line() - 1), 0)
 		var newlineComment *NonJSDocComment = new_NonJSDocComment(newStart, lastComment.getEndPosition(), ("\n" + sstr_(lastComment.getCommentString())))
 		node.getLastChild().setTrailingNonJSDocComment(newlineComment)
 		return
 	}
-	var blankLines int32 = (lastComment.getStartPosition().line_ - currentComment.getEndPosition().line_)
+	var blankLines int32 = (lastComment.getStartPosition().line() - currentComment.getEndPosition().line())
 	var numWhiteSpace int32 = 0
 	if blankLines == 0 {
-		numWhiteSpace = ((lastComment.getStartPosition().column_ - currentComment.getEndPosition().column_) - 1)
+		numWhiteSpace = ((lastComment.getStartPosition().column() - currentComment.getEndPosition().column()) - 1)
 	}
 	var comment *strBuilder_ = (&strBuilder_{}).append(currentComment.getCommentString())
 	for i := int32(0); i < numWhiteSpace; i++ {
