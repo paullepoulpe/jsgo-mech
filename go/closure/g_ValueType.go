@@ -18,7 +18,7 @@ func (this *ValueType) self() any {
 	if this == nil {
 		return nil
 	}
-	return this.self_
+	return this.real_()
 }
 
 func (this *ValueType) up_JSType() *JSType {
@@ -59,41 +59,41 @@ func (this *ValueType) recursionUnsafeHashCode_impl() int32 {
 
 // resolveInternal: an object that is exactly a ValueType calls its resolveInternal_impl directly (post-flip); others dispatch.
 func (this *ValueType) resolveInternal(p0 ErrorReporter_rhino) *JSType {
-	if this.self_ == any(this) {
+	if this.real_() == any(this) {
 		return this.resolveInternal_impl(p0)
 	}
-	return this.self_.resolveInternal_impl(p0)
+	return this.real_().resolveInternal_impl(p0)
 }
 
 // appendTo: an object that is exactly a ValueType calls its appendTo_impl directly (post-flip); others dispatch.
 func (this *ValueType) appendTo(p0 *TypeStringBuilder) {
-	if this.self_ == any(this) {
+	if this.real_() == any(this) {
 		this.appendTo_impl(p0)
 		return
 	}
-	this.self_.appendTo_impl(p0)
+	this.real_().appendTo_impl(p0)
 }
 
 // hasDisplayName: an object that is exactly a ValueType calls its hasDisplayName_impl directly (post-flip); others dispatch.
 func (this *ValueType) hasDisplayName() bool {
-	if this.self_ == any(this) {
+	if this.real_() == any(this) {
 		return this.hasDisplayName_impl()
 	}
-	return this.self_.hasDisplayName_impl()
+	return this.real_().hasDisplayName_impl()
 }
 
 // getPropertyKind_2: an object that is exactly a ValueType calls its getPropertyKind_2_impl directly (post-flip); others dispatch.
 func (this *ValueType) getPropertyKind_2(p0 Property_Key, p1 bool) JSType_HasPropertyKind {
-	if this.self_ == any(this) {
+	if this.real_() == any(this) {
 		return this.getPropertyKind_2_impl(p0, p1)
 	}
-	return this.self_.getPropertyKind_2_impl(p0, p1)
+	return this.real_().getPropertyKind_2_impl(p0, p1)
 }
 
 // recursionUnsafeHashCode: an object that is exactly a ValueType calls its recursionUnsafeHashCode_impl directly (post-flip); others dispatch.
 func (this *ValueType) recursionUnsafeHashCode() int32 {
-	if this.self_ == any(this) {
+	if this.real_() == any(this) {
 		return this.recursionUnsafeHashCode_impl()
 	}
-	return this.self_.recursionUnsafeHashCode_impl()
+	return this.real_().recursionUnsafeHashCode_impl()
 }

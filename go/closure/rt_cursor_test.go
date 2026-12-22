@@ -14,7 +14,7 @@ func TestNodePropShortcuts(t *testing.T) {
 	list := func(n Node) (l []int32) {
 		for x := n.propListHead_get_(); x != nil; x = x.next_ {
 			l = append(l, int32(x.propType))
-			if _, ok := x.self_.(*Node_IntPropListItem); ok {
+			if _, ok := x.real_().(*Node_IntPropListItem); ok {
 				l = append(l, x.getIntValue())
 			}
 		}

@@ -2,6 +2,8 @@
 
 package closure
 
+import "unsafe"
+
 import (
 	"strconv"
 	"strings"
@@ -3228,9 +3230,32 @@ func new_Node_TemplateLiteralSubstring(cooked string, raw string) *Node_Template
 }
 
 type Node_PropListItem struct {
-	self_    Node_PropListItem_I
 	next_    *Node_PropListItem
+	class_   uint8 // the most derived class: see real_ (post-flip)
 	propType int8
+}
+
+// The classes of Node_PropListItem, as class_ tells them (post-flip).
+const (
+	Node_PropListItem_class_Node_IntPropListItem uint8 = iota + 1
+	Node_PropListItem_class_Node_ObjectPropListItem
+)
+
+// Node_PropListItem_nils_ holds a nil of each class, for its method table (post-flip).
+var Node_PropListItem_nils_ = [...]Node_PropListItem_I{
+	Node_PropListItem_class_Node_IntPropListItem:    (*Node_IntPropListItem)(nil),
+	Node_PropListItem_class_Node_ObjectPropListItem: (*Node_ObjectPropListItem)(nil),
+}
+
+// real_ is the object as one of its most derived class, which starts with its Node_PropListItem: an interface is
+// the method table of the class and the address (post-flip). No switch: it is called on each dispatch.
+func (this *Node_PropListItem) real_() Node_PropListItem_I {
+	if this.class_ == 0 {
+		return nil
+	}
+	r := Node_PropListItem_nils_[this.class_]
+	(*[2]unsafe.Pointer)(unsafe.Pointer(&r))[1] = unsafe.Pointer(this)
+	return r
 }
 
 // Node_PropListItem_I holds the methods the dispatchers of Node_PropListItem's hierarchy call on the most derived
@@ -3247,7 +3272,7 @@ func (this *Node_PropListItem) self() any {
 	if this == nil {
 		return nil
 	}
-	return this.self_
+	return this.real_()
 }
 
 func (this *Node_PropListItem) init_Node_PropListItem(propType int8, next *Node_PropListItem) {
@@ -3256,15 +3281,15 @@ func (this *Node_PropListItem) init_Node_PropListItem(propType int8, next *Node_
 }
 
 func (this *Node_PropListItem) getIntValue() int32 {
-	return this.self_.getIntValue_impl()
+	return this.real_().getIntValue_impl()
 }
 
 func (this *Node_PropListItem) getObjectValue() any {
-	return this.self_.getObjectValue_impl()
+	return this.real_().getObjectValue_impl()
 }
 
 func (this *Node_PropListItem) chain(p0 *Node_PropListItem) *Node_PropListItem {
-	return this.self_.chain_impl(p0)
+	return this.real_().chain_impl(p0)
 }
 
 type Node_ObjectPropListItem struct {
@@ -3291,7 +3316,7 @@ func (this *Node_ObjectPropListItem) init_Node_ObjectPropListItem(propType int8,
 
 func new_Node_ObjectPropListItem(propType int8, objectValue any, next *Node_PropListItem) *Node_ObjectPropListItem {
 	this := Node_ObjectPropListItem_slab_.next()
-	this.self_ = this
+	this.class_ = Node_PropListItem_class_Node_ObjectPropListItem
 	this.init_Node_ObjectPropListItem(propType, objectValue, next)
 	return this
 }
@@ -3336,7 +3361,7 @@ func (this *Node_IntPropListItem) init_Node_IntPropListItem(propType int8, intVa
 
 func new_Node_IntPropListItem(propType int8, intValue int32, next *Node_PropListItem) *Node_IntPropListItem {
 	this := Node_IntPropListItem_slab_.next()
-	this.self_ = this
+	this.class_ = Node_PropListItem_class_Node_IntPropListItem
 	this.init_Node_IntPropListItem(propType, intValue, next)
 	return this
 }
@@ -3850,48 +3875,48 @@ func (this *Node_AncestorIterable_1) remove() {
 
 // getIntValue: an object that is exactly a Node_ObjectPropListItem calls its getIntValue_impl directly (post-flip); others dispatch.
 func (this *Node_ObjectPropListItem) getIntValue() int32 {
-	if p, _ := this.self_.(*Node_ObjectPropListItem); p == this {
+	if this.class_ == Node_PropListItem_class_Node_ObjectPropListItem {
 		return this.getIntValue_impl()
 	}
-	return this.self_.getIntValue_impl()
+	return this.real_().getIntValue_impl()
 }
 
 // getObjectValue: an object that is exactly a Node_ObjectPropListItem calls its getObjectValue_impl directly (post-flip); others dispatch.
 func (this *Node_ObjectPropListItem) getObjectValue() any {
-	if p, _ := this.self_.(*Node_ObjectPropListItem); p == this {
+	if this.class_ == Node_PropListItem_class_Node_ObjectPropListItem {
 		return this.getObjectValue_impl()
 	}
-	return this.self_.getObjectValue_impl()
+	return this.real_().getObjectValue_impl()
 }
 
 // chain: an object that is exactly a Node_ObjectPropListItem calls its chain_impl directly (post-flip); others dispatch.
 func (this *Node_ObjectPropListItem) chain(p0 *Node_PropListItem) *Node_PropListItem {
-	if p, _ := this.self_.(*Node_ObjectPropListItem); p == this {
+	if this.class_ == Node_PropListItem_class_Node_ObjectPropListItem {
 		return this.chain_impl(p0)
 	}
-	return this.self_.chain_impl(p0)
+	return this.real_().chain_impl(p0)
 }
 
 // getIntValue: an object that is exactly a Node_IntPropListItem calls its getIntValue_impl directly (post-flip); others dispatch.
 func (this *Node_IntPropListItem) getIntValue() int32 {
-	if p, _ := this.self_.(*Node_IntPropListItem); p == this {
+	if this.class_ == Node_PropListItem_class_Node_IntPropListItem {
 		return this.getIntValue_impl()
 	}
-	return this.self_.getIntValue_impl()
+	return this.real_().getIntValue_impl()
 }
 
 // getObjectValue: an object that is exactly a Node_IntPropListItem calls its getObjectValue_impl directly (post-flip); others dispatch.
 func (this *Node_IntPropListItem) getObjectValue() any {
-	if p, _ := this.self_.(*Node_IntPropListItem); p == this {
+	if this.class_ == Node_PropListItem_class_Node_IntPropListItem {
 		return this.getObjectValue_impl()
 	}
-	return this.self_.getObjectValue_impl()
+	return this.real_().getObjectValue_impl()
 }
 
 // chain: an object that is exactly a Node_IntPropListItem calls its chain_impl directly (post-flip); others dispatch.
 func (this *Node_IntPropListItem) chain(p0 *Node_PropListItem) *Node_PropListItem {
-	if p, _ := this.self_.(*Node_IntPropListItem); p == this {
+	if this.class_ == Node_PropListItem_class_Node_IntPropListItem {
 		return this.chain_impl(p0)
 	}
-	return this.self_.chain_impl(p0)
+	return this.real_().chain_impl(p0)
 }

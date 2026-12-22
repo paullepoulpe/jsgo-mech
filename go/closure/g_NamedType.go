@@ -75,7 +75,7 @@ func (this *NamedType) init_NamedType(builder *NamedType_Builder) {
 
 func new_NamedType(builder *NamedType_Builder) *NamedType {
 	this := &NamedType{}
-	this.self_ = this
+	this.class_ = JSType_class_NamedType
 	this.const_ = NamedType_const_
 	this.zero_NamedType()
 	this.init_NamedType(builder)
@@ -538,89 +538,89 @@ func (this *NamedType_Builder) build() *NamedType {
 
 // getTypeClass: an object that is exactly a NamedType calls its getTypeClass_impl directly (post-flip); others dispatch.
 func (this *NamedType) getTypeClass() JSTypeClass {
-	if p, _ := this.self_.(*NamedType); p == this {
+	if this.class_ == JSType_class_NamedType {
 		return this.getTypeClass_impl()
 	}
-	return this.self_.getTypeClass_impl()
+	return this.real_().getTypeClass_impl()
 }
 
 // getTemplateTypes: an object that is exactly a NamedType calls its getTemplateTypes_impl directly (post-flip); others dispatch.
 func (this *NamedType) getTemplateTypes() *TList[*JSType] {
-	if p, _ := this.self_.(*NamedType); p == this {
+	if this.class_ == JSType_class_NamedType {
 		return this.getTemplateTypes_impl()
 	}
-	return this.self_.getTemplateTypes_impl()
+	return this.real_().getTemplateTypes_impl()
 }
 
 // defineProperty: an object that is exactly a NamedType calls its defineProperty_impl directly (post-flip); others dispatch.
 func (this *NamedType) defineProperty(p0 Property_Key, p1 *JSType, p2 bool, p3 Node) bool {
-	if p, _ := this.self_.(*NamedType); p == this {
+	if this.class_ == JSType_class_NamedType {
 		return this.defineProperty_impl(p0, p1, p2, p3)
 	}
-	return this.self_.defineProperty_impl(p0, p1, p2, p3)
+	return this.real_().defineProperty_impl(p0, p1, p2, p3)
 }
 
 // getReferenceName: an object that is exactly a NamedType calls its getReferenceName_impl directly (post-flip); others dispatch.
 func (this *NamedType) getReferenceName() string {
-	if p, _ := this.self_.(*NamedType); p == this {
+	if this.class_ == JSType_class_NamedType {
 		return this.getReferenceName_impl()
 	}
-	return this.self_.getReferenceName_impl()
+	return this.real_().getReferenceName_impl()
 }
 
 // appendTo: an object that is exactly a NamedType calls its appendTo_impl directly (post-flip); others dispatch.
 func (this *NamedType) appendTo(p0 *TypeStringBuilder) {
-	if p, _ := this.self_.(*NamedType); p == this {
+	if this.class_ == JSType_class_NamedType {
 		this.appendTo_impl(p0)
 		return
 	}
-	this.self_.appendTo_impl(p0)
+	this.real_().appendTo_impl(p0)
 }
 
 // toMaybeNamedType: an object that is exactly a NamedType calls its toMaybeNamedType_impl directly (post-flip); others dispatch.
 func (this *NamedType) toMaybeNamedType() *NamedType {
-	if p, _ := this.self_.(*NamedType); p == this {
+	if this.class_ == JSType_class_NamedType {
 		return this.toMaybeNamedType_impl()
 	}
-	return this.self_.toMaybeNamedType_impl()
+	return this.real_().toMaybeNamedType_impl()
 }
 
 // isNominalType: an object that is exactly a NamedType calls its isNominalType_impl directly (post-flip); others dispatch.
 func (this *NamedType) isNominalType() bool {
-	if p, _ := this.self_.(*NamedType); p == this {
+	if this.class_ == JSType_class_NamedType {
 		return this.isNominalType_impl()
 	}
-	return this.self_.isNominalType_impl()
+	return this.real_().isNominalType_impl()
 }
 
 // recursionUnsafeHashCode: an object that is exactly a NamedType calls its recursionUnsafeHashCode_impl directly (post-flip); others dispatch.
 func (this *NamedType) recursionUnsafeHashCode() int32 {
-	if p, _ := this.self_.(*NamedType); p == this {
+	if this.class_ == JSType_class_NamedType {
 		return this.recursionUnsafeHashCode_impl()
 	}
-	return this.self_.recursionUnsafeHashCode_impl()
+	return this.real_().recursionUnsafeHashCode_impl()
 }
 
 // resolveInternal: an object that is exactly a NamedType calls its resolveInternal_impl directly (post-flip); others dispatch.
 func (this *NamedType) resolveInternal(p0 ErrorReporter_rhino) *JSType {
-	if p, _ := this.self_.(*NamedType); p == this {
+	if this.class_ == JSType_class_NamedType {
 		return this.resolveInternal_impl(p0)
 	}
-	return this.self_.resolveInternal_impl(p0)
+	return this.real_().resolveInternal_impl(p0)
 }
 
 // setValidator: an object that is exactly a NamedType calls its setValidator_impl directly (post-flip); others dispatch.
 func (this *NamedType) setValidator(p0 Predicate_base[*JSType]) bool {
-	if p, _ := this.self_.(*NamedType); p == this {
+	if this.class_ == JSType_class_NamedType {
 		return this.setValidator_impl(p0)
 	}
-	return this.self_.setValidator_impl(p0)
+	return this.real_().setValidator_impl(p0)
 }
 
 // isObject: an object that is exactly a NamedType calls its isObject_impl directly (post-flip); others dispatch.
 func (this *NamedType) isObject() bool {
-	if p, _ := this.self_.(*NamedType); p == this {
+	if this.class_ == JSType_class_NamedType {
 		return this.isObject_impl()
 	}
-	return this.self_.isObject_impl()
+	return this.real_().isObject_impl()
 }

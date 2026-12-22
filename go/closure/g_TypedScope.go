@@ -41,7 +41,7 @@ func (this *TypedScope) init_TypedScope_TypedScope_Node_Set_Module(parent *Typed
 
 func new_TypedScope_TypedScope_Node_Set_Module(parent *TypedScope, rootNode Node, reservedNames *TSet[string], module *Module) *TypedScope {
 	this := TypedScope_slab_.next()
-	this.self_ = this
+	this.class_ = AbstractScope_class_TypedScope
 	this.init_TypedScope_TypedScope_Node_Set_Module(parent, rootNode, reservedNames, module)
 	return this
 }
@@ -59,7 +59,7 @@ func (this *TypedScope) init_TypedScope_Node_boolean(rootNode Node, isBottom boo
 
 func new_TypedScope_Node_boolean(rootNode Node, isBottom bool) *TypedScope {
 	this := TypedScope_slab_.next()
-	this.self_ = this
+	this.class_ = AbstractScope_class_TypedScope
 	this.init_TypedScope_Node_boolean(rootNode, isBottom)
 	return this
 }
@@ -554,193 +554,193 @@ func (this *TypedScope) getOwnSlot_String_rStaticTypedSlot(p0 string) StaticType
 
 // typed: an object that is exactly a TypedScope calls its typed_impl directly (post-flip); others dispatch.
 func (this *TypedScope) typed() *TypedScope {
-	if p, _ := this.self_.(*TypedScope); p == this {
+	if this.class_ == AbstractScope_class_TypedScope {
 		return this.typed_impl()
 	}
-	return this.self_.typed_impl()
+	return this.real_().typed_impl()
 }
 
 // getDepth: an object that is exactly a TypedScope calls its getDepth_impl directly (post-flip); others dispatch.
 func (this *TypedScope) getDepth() int32 {
-	if p, _ := this.self_.(*TypedScope); p == this {
+	if this.class_ == AbstractScope_class_TypedScope {
 		return this.getDepth_impl()
 	}
-	return this.self_.getDepth_impl()
+	return this.real_().getDepth_impl()
 }
 
 // hasOwnImplicitSlot: an object that is exactly a TypedScope calls its hasOwnImplicitSlot_impl directly (post-flip); others dispatch.
 func (this *TypedScope) hasOwnImplicitSlot(p0 AbstractScope_ImplicitVar) bool {
-	if p, _ := this.self_.(*TypedScope); p == this {
+	if this.class_ == AbstractScope_class_TypedScope {
 		return this.hasOwnImplicitSlot_impl(p0)
 	}
-	return this.self_.hasOwnImplicitSlot_impl(p0)
+	return this.real_().hasOwnImplicitSlot_impl(p0)
 }
 
 // getTopmostScopeOfEventualDeclaration: an object that is exactly a TypedScope calls its getTopmostScopeOfEventualDeclaration_impl directly (post-flip); others dispatch.
 func (this *TypedScope) getTopmostScopeOfEventualDeclaration(p0 string) StaticScope {
-	if p, _ := this.self_.(*TypedScope); p == this {
+	if this.class_ == AbstractScope_class_TypedScope {
 		return this.getTopmostScopeOfEventualDeclaration_impl(p0)
 	}
-	return this.self_.getTopmostScopeOfEventualDeclaration_impl(p0)
+	return this.real_().getTopmostScopeOfEventualDeclaration_impl(p0)
 }
 
 // clearVarsInternal: an object that is exactly a TypedScope calls its clearVarsInternal_impl directly (post-flip); others dispatch.
 func (this *TypedScope) clearVarsInternal() {
-	if p, _ := this.self_.(*TypedScope); p == this {
+	if this.class_ == AbstractScope_class_TypedScope {
 		this.clearVarsInternal_impl()
 		return
 	}
-	this.self_.clearVarsInternal_impl()
+	this.real_().clearVarsInternal_impl()
 }
 
 // hasOwnSlot: an object that is exactly a TypedScope calls its hasOwnSlot_impl directly (post-flip); others dispatch.
 func (this *TypedScope) hasOwnSlot(p0 string) bool {
-	if p, _ := this.self_.(*TypedScope); p == this {
+	if this.class_ == AbstractScope_class_TypedScope {
 		return this.hasOwnSlot_impl(p0)
 	}
-	return this.self_.hasOwnSlot_impl(p0)
+	return this.real_().hasOwnSlot_impl(p0)
 }
 
 // hasSlot: an object that is exactly a TypedScope calls its hasSlot_impl directly (post-flip); others dispatch.
 func (this *TypedScope) hasSlot(p0 string) bool {
-	if p, _ := this.self_.(*TypedScope); p == this {
+	if this.class_ == AbstractScope_class_TypedScope {
 		return this.hasSlot_impl(p0)
 	}
-	return this.self_.hasSlot_impl(p0)
+	return this.real_().hasSlot_impl(p0)
 }
 
 // canDeclare: an object that is exactly a TypedScope calls its canDeclare_impl directly (post-flip); others dispatch.
 func (this *TypedScope) canDeclare(p0 string) bool {
-	if p, _ := this.self_.(*TypedScope); p == this {
+	if this.class_ == AbstractScope_class_TypedScope {
 		return this.canDeclare_impl(p0)
 	}
-	return this.self_.canDeclare_impl(p0)
+	return this.real_().canDeclare_impl(p0)
 }
 
 // getVarCount: an object that is exactly a TypedScope calls its getVarCount_impl directly (post-flip); others dispatch.
 func (this *TypedScope) getVarCount() int32 {
-	if p, _ := this.self_.(*TypedScope); p == this {
+	if this.class_ == AbstractScope_class_TypedScope {
 		return this.getVarCount_impl()
 	}
-	return this.self_.getVarCount_impl()
+	return this.real_().getVarCount_impl()
 }
 
 // getParent: an object that is exactly a TypedScope calls its getParent_impl directly (post-flip); others dispatch.
 func (this *TypedScope) getParent() *AbstractScope {
-	if p, _ := this.self_.(*TypedScope); p == this {
+	if this.class_ == AbstractScope_class_TypedScope {
 		return this.getParent_impl()
 	}
-	return this.self_.getParent_impl()
+	return this.real_().getParent_impl()
 }
 
 // makeImplicitVar_ImplicitVar: an object that is exactly a TypedScope calls its makeImplicitVar_ImplicitVar_impl directly (post-flip); others dispatch.
 func (this *TypedScope) makeImplicitVar_ImplicitVar(p0 AbstractScope_ImplicitVar) *AbstractVar {
-	if p, _ := this.self_.(*TypedScope); p == this {
+	if this.class_ == AbstractScope_class_TypedScope {
 		return this.makeImplicitVar_ImplicitVar_impl(p0)
 	}
-	return this.self_.makeImplicitVar_ImplicitVar_impl(p0)
+	return this.real_().makeImplicitVar_ImplicitVar_impl(p0)
 }
 
 // getVar_String: an object that is exactly a TypedScope calls its getVar_String_impl directly (post-flip); others dispatch.
 func (this *TypedScope) getVar_String(p0 string) *AbstractVar {
-	if p, _ := this.self_.(*TypedScope); p == this {
+	if this.class_ == AbstractScope_class_TypedScope {
 		return this.getVar_String_impl(p0)
 	}
-	return this.self_.getVar_String_impl(p0)
+	return this.real_().getVar_String_impl(p0)
 }
 
 // getGlobalScope: an object that is exactly a TypedScope calls its getGlobalScope_impl directly (post-flip); others dispatch.
 func (this *TypedScope) getGlobalScope() *AbstractScope {
-	if p, _ := this.self_.(*TypedScope); p == this {
+	if this.class_ == AbstractScope_class_TypedScope {
 		return this.getGlobalScope_impl()
 	}
-	return this.self_.getGlobalScope_impl()
+	return this.real_().getGlobalScope_impl()
 }
 
 // getParentScope_rAbstractScope: an object that is exactly a TypedScope calls its getParentScope_rAbstractScope_impl directly (post-flip); others dispatch.
 func (this *TypedScope) getParentScope_rAbstractScope() *AbstractScope {
-	if p, _ := this.self_.(*TypedScope); p == this {
+	if this.class_ == AbstractScope_class_TypedScope {
 		return this.getParentScope_rAbstractScope_impl()
 	}
-	return this.self_.getParentScope_rAbstractScope_impl()
+	return this.real_().getParentScope_rAbstractScope_impl()
 }
 
 // getOwnSlot_String_rAbstractVar: an object that is exactly a TypedScope calls its getOwnSlot_String_rAbstractVar_impl directly (post-flip); others dispatch.
 func (this *TypedScope) getOwnSlot_String_rAbstractVar(p0 string) *AbstractVar {
-	if p, _ := this.self_.(*TypedScope); p == this {
+	if this.class_ == AbstractScope_class_TypedScope {
 		return this.getOwnSlot_String_rAbstractVar_impl(p0)
 	}
-	return this.self_.getOwnSlot_String_rAbstractVar_impl(p0)
+	return this.real_().getOwnSlot_String_rAbstractVar_impl(p0)
 }
 
 // getSlot_String_rAbstractVar: an object that is exactly a TypedScope calls its getSlot_String_rAbstractVar_impl directly (post-flip); others dispatch.
 func (this *TypedScope) getSlot_String_rAbstractVar(p0 string) *AbstractVar {
-	if p, _ := this.self_.(*TypedScope); p == this {
+	if this.class_ == AbstractScope_class_TypedScope {
 		return this.getSlot_String_rAbstractVar_impl(p0)
 	}
-	return this.self_.getSlot_String_rAbstractVar_impl(p0)
+	return this.real_().getSlot_String_rAbstractVar_impl(p0)
 }
 
 // getArgumentsVar: an object that is exactly a TypedScope calls its getArgumentsVar_impl directly (post-flip); others dispatch.
 func (this *TypedScope) getArgumentsVar() *AbstractVar {
-	if p, _ := this.self_.(*TypedScope); p == this {
+	if this.class_ == AbstractScope_class_TypedScope {
 		return this.getArgumentsVar_impl()
 	}
-	return this.self_.getArgumentsVar_impl()
+	return this.real_().getArgumentsVar_impl()
 }
 
 // getVarIterable: an object that is exactly a TypedScope calls its getVarIterable_impl directly (post-flip); others dispatch.
 func (this *TypedScope) getVarIterable() IterableT[*AbstractVar] {
-	if p, _ := this.self_.(*TypedScope); p == this {
+	if this.class_ == AbstractScope_class_TypedScope {
 		return this.getVarIterable_impl()
 	}
-	return this.self_.getVarIterable_impl()
+	return this.real_().getVarIterable_impl()
 }
 
 // getAllAccessibleVariables: an object that is exactly a TypedScope calls its getAllAccessibleVariables_impl directly (post-flip); others dispatch.
 func (this *TypedScope) getAllAccessibleVariables() IterableT[*AbstractVar] {
-	if p, _ := this.self_.(*TypedScope); p == this {
+	if this.class_ == AbstractScope_class_TypedScope {
 		return this.getAllAccessibleVariables_impl()
 	}
-	return this.self_.getAllAccessibleVariables_impl()
+	return this.real_().getAllAccessibleVariables_impl()
 }
 
 // getAllSymbols: an object that is exactly a TypedScope calls its getAllSymbols_impl directly (post-flip); others dispatch.
 func (this *TypedScope) getAllSymbols() IterableT[*AbstractVar] {
-	if p, _ := this.self_.(*TypedScope); p == this {
+	if this.class_ == AbstractScope_class_TypedScope {
 		return this.getAllSymbols_impl()
 	}
-	return this.self_.getAllSymbols_impl()
+	return this.real_().getAllSymbols_impl()
 }
 
 // getClosestHoistScope: an object that is exactly a TypedScope calls its getClosestHoistScope_impl directly (post-flip); others dispatch.
 func (this *TypedScope) getClosestHoistScope() *AbstractScope {
-	if p, _ := this.self_.(*TypedScope); p == this {
+	if this.class_ == AbstractScope_class_TypedScope {
 		return this.getClosestHoistScope_impl()
 	}
-	return this.self_.getClosestHoistScope_impl()
+	return this.real_().getClosestHoistScope_impl()
 }
 
 // getClosestCfgRootScope: an object that is exactly a TypedScope calls its getClosestCfgRootScope_impl directly (post-flip); others dispatch.
 func (this *TypedScope) getClosestCfgRootScope() *AbstractScope {
-	if p, _ := this.self_.(*TypedScope); p == this {
+	if this.class_ == AbstractScope_class_TypedScope {
 		return this.getClosestCfgRootScope_impl()
 	}
-	return this.self_.getClosestCfgRootScope_impl()
+	return this.real_().getClosestCfgRootScope_impl()
 }
 
 // getClosestContainerScope: an object that is exactly a TypedScope calls its getClosestContainerScope_impl directly (post-flip); others dispatch.
 func (this *TypedScope) getClosestContainerScope() *AbstractScope {
-	if p, _ := this.self_.(*TypedScope); p == this {
+	if this.class_ == AbstractScope_class_TypedScope {
 		return this.getClosestContainerScope_impl()
 	}
-	return this.self_.getClosestContainerScope_impl()
+	return this.real_().getClosestContainerScope_impl()
 }
 
 // getScopeOfThis: an object that is exactly a TypedScope calls its getScopeOfThis_impl directly (post-flip); others dispatch.
 func (this *TypedScope) getScopeOfThis() *AbstractScope {
-	if p, _ := this.self_.(*TypedScope); p == this {
+	if this.class_ == AbstractScope_class_TypedScope {
 		return this.getScopeOfThis_impl()
 	}
-	return this.self_.getScopeOfThis_impl()
+	return this.real_().getScopeOfThis_impl()
 }

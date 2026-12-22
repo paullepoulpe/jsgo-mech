@@ -26,7 +26,7 @@ func (this *StringType) init_StringType(registry *JSTypeRegistry) {
 
 func new_StringType(registry *JSTypeRegistry) *StringType {
 	this := &StringType{}
-	this.self_ = this
+	this.class_ = JSType_class_StringType
 	this.const_ = StringType_const_
 	this.init_StringType(registry)
 	return this
@@ -77,72 +77,72 @@ func (this *StringType) getPossibleToBooleanOutcomes_impl() BooleanLiteralSet {
 
 // getTypeClass: an object that is exactly a StringType calls its getTypeClass_impl directly (post-flip); others dispatch.
 func (this *StringType) getTypeClass() JSTypeClass {
-	if p, _ := this.self_.(*StringType); p == this {
+	if this.class_ == JSType_class_StringType {
 		return this.getTypeClass_impl()
 	}
-	return this.self_.getTypeClass_impl()
+	return this.real_().getTypeClass_impl()
 }
 
 // testForEquality: an object that is exactly a StringType calls its testForEquality_impl directly (post-flip); others dispatch.
 func (this *StringType) testForEquality(p0 *JSType) Tri {
-	if p, _ := this.self_.(*StringType); p == this {
+	if this.class_ == JSType_class_StringType {
 		return this.testForEquality_impl(p0)
 	}
-	return this.self_.testForEquality_impl(p0)
+	return this.real_().testForEquality_impl(p0)
 }
 
 // isStringValueType: an object that is exactly a StringType calls its isStringValueType_impl directly (post-flip); others dispatch.
 func (this *StringType) isStringValueType() bool {
-	if p, _ := this.self_.(*StringType); p == this {
+	if this.class_ == JSType_class_StringType {
 		return this.isStringValueType_impl()
 	}
-	return this.self_.isStringValueType_impl()
+	return this.real_().isStringValueType_impl()
 }
 
 // matchesNumberContext: an object that is exactly a StringType calls its matchesNumberContext_impl directly (post-flip); others dispatch.
 func (this *StringType) matchesNumberContext() bool {
-	if p, _ := this.self_.(*StringType); p == this {
+	if this.class_ == JSType_class_StringType {
 		return this.matchesNumberContext_impl()
 	}
-	return this.self_.matchesNumberContext_impl()
+	return this.real_().matchesNumberContext_impl()
 }
 
 // matchesStringContext: an object that is exactly a StringType calls its matchesStringContext_impl directly (post-flip); others dispatch.
 func (this *StringType) matchesStringContext() bool {
-	if p, _ := this.self_.(*StringType); p == this {
+	if this.class_ == JSType_class_StringType {
 		return this.matchesStringContext_impl()
 	}
-	return this.self_.matchesStringContext_impl()
+	return this.real_().matchesStringContext_impl()
 }
 
 // matchesObjectContext: an object that is exactly a StringType calls its matchesObjectContext_impl directly (post-flip); others dispatch.
 func (this *StringType) matchesObjectContext() bool {
-	if p, _ := this.self_.(*StringType); p == this {
+	if this.class_ == JSType_class_StringType {
 		return this.matchesObjectContext_impl()
 	}
-	return this.self_.matchesObjectContext_impl()
+	return this.real_().matchesObjectContext_impl()
 }
 
 // getDisplayName: an object that is exactly a StringType calls its getDisplayName_impl directly (post-flip); others dispatch.
 func (this *StringType) getDisplayName() string {
-	if p, _ := this.self_.(*StringType); p == this {
+	if this.class_ == JSType_class_StringType {
 		return this.getDisplayName_impl()
 	}
-	return this.self_.getDisplayName_impl()
+	return this.real_().getDisplayName_impl()
 }
 
 // autoboxesTo: an object that is exactly a StringType calls its autoboxesTo_impl directly (post-flip); others dispatch.
 func (this *StringType) autoboxesTo() *JSType {
-	if p, _ := this.self_.(*StringType); p == this {
+	if this.class_ == JSType_class_StringType {
 		return this.autoboxesTo_impl()
 	}
-	return this.self_.autoboxesTo_impl()
+	return this.real_().autoboxesTo_impl()
 }
 
 // getPossibleToBooleanOutcomes: an object that is exactly a StringType calls its getPossibleToBooleanOutcomes_impl directly (post-flip); others dispatch.
 func (this *StringType) getPossibleToBooleanOutcomes() BooleanLiteralSet {
-	if p, _ := this.self_.(*StringType); p == this {
+	if this.class_ == JSType_class_StringType {
 		return this.getPossibleToBooleanOutcomes_impl()
 	}
-	return this.self_.getPossibleToBooleanOutcomes_impl()
+	return this.real_().getPossibleToBooleanOutcomes_impl()
 }

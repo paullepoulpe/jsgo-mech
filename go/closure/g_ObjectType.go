@@ -28,7 +28,7 @@ func (this *ObjectType) self() any {
 	if this == nil {
 		return nil
 	}
-	return this.self_
+	return this.real_()
 }
 
 func (this *ObjectType) up_JSType() *JSType {
@@ -549,91 +549,91 @@ func (this *ObjectType) getEnumeratedTypeOfEnumObject_impl() *JSType {
 }
 
 func (this *ObjectType) getPropertyMap() *PropertyMap {
-	return this.self_.getPropertyMap_impl()
+	return this.real_().getPropertyMap_impl()
 }
 
 func (this *ObjectType) getReferenceName() string {
-	return this.self_.getReferenceName_impl()
+	return this.real_().getReferenceName_impl()
 }
 
 func (this *ObjectType) defineProperty(p0 Property_Key, p1 *JSType, p2 bool, p3 Node) bool {
-	return this.self_.defineProperty_impl(p0, p1, p2, p3)
+	return this.real_().defineProperty_impl(p0, p1, p2, p3)
 }
 
 func (this *ObjectType) getImplicitPrototype() *ObjectType {
-	return this.self_.getImplicitPrototype_impl()
+	return this.real_().getImplicitPrototype_impl()
 }
 
 func (this *ObjectType) getConstructor() *FunctionType {
-	return this.self_.getConstructor_impl()
+	return this.real_().getConstructor_impl()
 }
 
 func (this *ObjectType) getEnumeratedTypeOfEnumObject() *JSType {
-	return this.self_.getEnumeratedTypeOfEnumObject_impl()
+	return this.real_().getEnumeratedTypeOfEnumObject_impl()
 }
 
 func (this *ObjectType) getSlot(p0 Property_Key) *Property {
-	return this.self_.getSlot_impl(p0)
+	return this.real_().getSlot_impl(p0)
 }
 
 func (this *ObjectType) getOwnPropertyNames() SetT[string] {
-	return this.self_.getOwnPropertyNames_impl()
+	return this.real_().getOwnPropertyNames_impl()
 }
 
 func (this *ObjectType) getPropertyTypeKey(p0 Property_Key) *JSType {
-	return this.self_.getPropertyTypeKey_impl(p0)
+	return this.real_().getPropertyTypeKey_impl(p0)
 }
 
 func (this *ObjectType) getSuperClassConstructor() *FunctionType {
-	return this.self_.getSuperClassConstructor_impl()
+	return this.real_().getSuperClassConstructor_impl()
 }
 
 func (this *ObjectType) getTypeOfThis() *JSType {
-	return this.self_.getTypeOfThis_impl()
+	return this.real_().getTypeOfThis_impl()
 }
 
 func (this *ObjectType) clearCachedValues() {
-	this.self_.clearCachedValues_impl()
+	this.real_().clearCachedValues_impl()
 }
 
 func (this *ObjectType) hasCachedValues() bool {
-	return this.self_.hasCachedValues_impl()
+	return this.real_().hasCachedValues_impl()
 }
 
 func (this *ObjectType) getPropertyTypeMap() *TMap[string, *JSType] {
-	return this.self_.getPropertyTypeMap_impl()
+	return this.real_().getPropertyTypeMap_impl()
 }
 
 func (this *ObjectType) getCtorImplementedInterfaces() IterableT[*ObjectType] {
-	return this.self_.getCtorImplementedInterfaces_impl()
+	return this.real_().getCtorImplementedInterfaces_impl()
 }
 
 func (this *ObjectType) getCtorExtendedInterfaces() IterableT[*ObjectType] {
-	return this.self_.getCtorExtendedInterfaces_impl()
+	return this.real_().getCtorExtendedInterfaces_impl()
 }
 
 func (this *ObjectType) getTemplateTypes() *TList[*JSType] {
-	return this.self_.getTemplateTypes_impl()
+	return this.real_().getTemplateTypes_impl()
 }
 
 func (this *ObjectType) setPropertyJSDocInfoKey(p0 Property_Key, p1 *JSDocInfo) {
-	this.self_.setPropertyJSDocInfoKey_impl(p0, p1)
+	this.real_().setPropertyJSDocInfoKey_impl(p0, p1)
 }
 
 func (this *ObjectType) setPropertyNode(p0 Property_Key, p1 Node) {
-	this.self_.setPropertyNode_impl(p0, p1)
+	this.real_().setPropertyNode_impl(p0, p1)
 }
 
 func (this *ObjectType) setOwnerFunction(p0 *FunctionType) {
-	this.self_.setOwnerFunction_impl(p0)
+	this.real_().setOwnerFunction_impl(p0)
 }
 
 func (this *ObjectType) getOwnerFunction() *FunctionType {
-	return this.self_.getOwnerFunction_impl()
+	return this.real_().getOwnerFunction_impl()
 }
 
 func (this *ObjectType) setJSDocInfo(p0 *JSDocInfo) {
-	this.self_.setJSDocInfo_impl(p0)
+	this.real_().setJSDocInfo_impl(p0)
 }
 
 type ObjectType_1 struct {
@@ -678,88 +678,88 @@ func (this *ObjectType_1) computeNext() any {
 
 // getJSDocInfo: an object that is exactly a ObjectType calls its getJSDocInfo_impl directly (post-flip); others dispatch.
 func (this *ObjectType) getJSDocInfo() *JSDocInfo {
-	if this.self_ == any(this) {
+	if this.real_() == any(this) {
 		return this.getJSDocInfo_impl()
 	}
-	return this.self_.getJSDocInfo_impl()
+	return this.real_().getJSDocInfo_impl()
 }
 
 // getDisplayName: an object that is exactly a ObjectType calls its getDisplayName_impl directly (post-flip); others dispatch.
 func (this *ObjectType) getDisplayName() string {
-	if this.self_ == any(this) {
+	if this.real_() == any(this) {
 		return this.getDisplayName_impl()
 	}
-	return this.self_.getDisplayName_impl()
+	return this.real_().getDisplayName_impl()
 }
 
 // testForEquality: an object that is exactly a ObjectType calls its testForEquality_impl directly (post-flip); others dispatch.
 func (this *ObjectType) testForEquality(p0 *JSType) Tri {
-	if this.self_ == any(this) {
+	if this.real_() == any(this) {
 		return this.testForEquality_impl(p0)
 	}
-	return this.self_.testForEquality_impl(p0)
+	return this.real_().testForEquality_impl(p0)
 }
 
 // findPropertyTypeWithoutConsideringTemplateTypes: an object that is exactly a ObjectType calls its findPropertyTypeWithoutConsideringTemplateTypes_impl directly (post-flip); others dispatch.
 func (this *ObjectType) findPropertyTypeWithoutConsideringTemplateTypes(p0 Property_Key) *JSType {
-	if this.self_ == any(this) {
+	if this.real_() == any(this) {
 		return this.findPropertyTypeWithoutConsideringTemplateTypes_impl(p0)
 	}
-	return this.self_.findPropertyTypeWithoutConsideringTemplateTypes_impl(p0)
+	return this.real_().findPropertyTypeWithoutConsideringTemplateTypes_impl(p0)
 }
 
 // getPropertyKind_2: an object that is exactly a ObjectType calls its getPropertyKind_2_impl directly (post-flip); others dispatch.
 func (this *ObjectType) getPropertyKind_2(p0 Property_Key, p1 bool) JSType_HasPropertyKind {
-	if this.self_ == any(this) {
+	if this.real_() == any(this) {
 		return this.getPropertyKind_2_impl(p0, p1)
 	}
-	return this.self_.getPropertyKind_2_impl(p0, p1)
+	return this.real_().getPropertyKind_2_impl(p0, p1)
 }
 
 // isStructuralType: an object that is exactly a ObjectType calls its isStructuralType_impl directly (post-flip); others dispatch.
 func (this *ObjectType) isStructuralType() bool {
-	if this.self_ == any(this) {
+	if this.real_() == any(this) {
 		return this.isStructuralType_impl()
 	}
-	return this.self_.isStructuralType_impl()
+	return this.real_().isStructuralType_impl()
 }
 
 // getPossibleToBooleanOutcomes: an object that is exactly a ObjectType calls its getPossibleToBooleanOutcomes_impl directly (post-flip); others dispatch.
 func (this *ObjectType) getPossibleToBooleanOutcomes() BooleanLiteralSet {
-	if this.self_ == any(this) {
+	if this.real_() == any(this) {
 		return this.getPossibleToBooleanOutcomes_impl()
 	}
-	return this.self_.getPossibleToBooleanOutcomes_impl()
+	return this.real_().getPossibleToBooleanOutcomes_impl()
 }
 
 // isUnknownType: an object that is exactly a ObjectType calls its isUnknownType_impl directly (post-flip); others dispatch.
 func (this *ObjectType) isUnknownType() bool {
-	if this.self_ == any(this) {
+	if this.real_() == any(this) {
 		return this.isUnknownType_impl()
 	}
-	return this.self_.isUnknownType_impl()
+	return this.real_().isUnknownType_impl()
 }
 
 // isObject: an object that is exactly a ObjectType calls its isObject_impl directly (post-flip); others dispatch.
 func (this *ObjectType) isObject() bool {
-	if this.self_ == any(this) {
+	if this.real_() == any(this) {
 		return this.isObject_impl()
 	}
-	return this.self_.isObject_impl()
+	return this.real_().isObject_impl()
 }
 
 // isNativeObjectType: an object that is exactly a ObjectType calls its isNativeObjectType_impl directly (post-flip); others dispatch.
 func (this *ObjectType) isNativeObjectType() bool {
-	if this.self_ == any(this) {
+	if this.real_() == any(this) {
 		return this.isNativeObjectType_impl()
 	}
-	return this.self_.isNativeObjectType_impl()
+	return this.real_().isNativeObjectType_impl()
 }
 
 // isFunctionPrototypeType: an object that is exactly a ObjectType calls its isFunctionPrototypeType_impl directly (post-flip); others dispatch.
 func (this *ObjectType) isFunctionPrototypeType() bool {
-	if this.self_ == any(this) {
+	if this.real_() == any(this) {
 		return this.isFunctionPrototypeType_impl()
 	}
-	return this.self_.isFunctionPrototypeType_impl()
+	return this.real_().isFunctionPrototypeType_impl()
 }

@@ -548,7 +548,7 @@ func (this Node) propListHead_set_(l *Node_PropListItem) {
 		if o >= 57 || seen>>o&1 != 0 {
 			dup = true
 		}
-		if it, ok := x.self_.(*Node_IntPropListItem); ok && it.intValue == 0 {
+		if it, ok := x.real_().(*Node_IntPropListItem); ok && it.intValue == 0 {
 			dup = true // putIntProp never makes one
 		}
 		seen |= 1 << (o & 63)
@@ -562,7 +562,7 @@ func (this Node) propListHead_set_(l *Node_PropListItem) {
 	for i := len(items) - 1; i >= 0; i-- {
 		x := items[i]
 		o := uint8(x.propType)
-		switch it := x.self_.(type) {
+		switch it := x.real_().(type) {
 		case *Node_IntPropListItem:
 			r.putInt(o, it.intValue)
 		case *Node_ObjectPropListItem:

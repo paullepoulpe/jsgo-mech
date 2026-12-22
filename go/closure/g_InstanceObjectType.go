@@ -39,7 +39,7 @@ func (this *InstanceObjectType) init_InstanceObjectType(builder *InstanceObjectT
 
 func new_InstanceObjectType(builder *InstanceObjectType_Builder) *InstanceObjectType {
 	this := &InstanceObjectType{}
-	this.self_ = this
+	this.class_ = JSType_class_InstanceObjectType
 	this.const_ = InstanceObjectType_const_
 	this.init_InstanceObjectType(builder)
 	return this
@@ -265,179 +265,179 @@ func (this *InstanceObjectType_Builder) build_impl() *PrototypeObjectType {
 
 // getTypeClass: an object that is exactly a InstanceObjectType calls its getTypeClass_impl directly (post-flip); others dispatch.
 func (this *InstanceObjectType) getTypeClass() JSTypeClass {
-	if p, _ := this.self_.(*InstanceObjectType); p == this {
+	if this.class_ == JSType_class_InstanceObjectType {
 		return this.getTypeClass_impl()
 	}
-	return this.self_.getTypeClass_impl()
+	return this.real_().getTypeClass_impl()
 }
 
 // getReferenceName: an object that is exactly a InstanceObjectType calls its getReferenceName_impl directly (post-flip); others dispatch.
 func (this *InstanceObjectType) getReferenceName() string {
-	if p, _ := this.self_.(*InstanceObjectType); p == this {
+	if this.class_ == JSType_class_InstanceObjectType {
 		return this.getReferenceName_impl()
 	}
-	return this.self_.getReferenceName_impl()
+	return this.real_().getReferenceName_impl()
 }
 
 // getImplicitPrototype: an object that is exactly a InstanceObjectType calls its getImplicitPrototype_impl directly (post-flip); others dispatch.
 func (this *InstanceObjectType) getImplicitPrototype() *ObjectType {
-	if p, _ := this.self_.(*InstanceObjectType); p == this {
+	if this.class_ == JSType_class_InstanceObjectType {
 		return this.getImplicitPrototype_impl()
 	}
-	return this.self_.getImplicitPrototype_impl()
+	return this.real_().getImplicitPrototype_impl()
 }
 
 // getConstructor: an object that is exactly a InstanceObjectType calls its getConstructor_impl directly (post-flip); others dispatch.
 func (this *InstanceObjectType) getConstructor() *FunctionType {
-	if p, _ := this.self_.(*InstanceObjectType); p == this {
+	if this.class_ == JSType_class_InstanceObjectType {
 		return this.getConstructor_impl()
 	}
-	return this.self_.getConstructor_impl()
+	return this.real_().getConstructor_impl()
 }
 
 // defineProperty: an object that is exactly a InstanceObjectType calls its defineProperty_impl directly (post-flip); others dispatch.
 func (this *InstanceObjectType) defineProperty(p0 Property_Key, p1 *JSType, p2 bool, p3 Node) bool {
-	if p, _ := this.self_.(*InstanceObjectType); p == this {
+	if this.class_ == JSType_class_InstanceObjectType {
 		return this.defineProperty_impl(p0, p1, p2, p3)
 	}
-	return this.self_.defineProperty_impl(p0, p1, p2, p3)
+	return this.real_().defineProperty_impl(p0, p1, p2, p3)
 }
 
 // appendTo: an object that is exactly a InstanceObjectType calls its appendTo_impl directly (post-flip); others dispatch.
 func (this *InstanceObjectType) appendTo(p0 *TypeStringBuilder) {
-	if p, _ := this.self_.(*InstanceObjectType); p == this {
+	if this.class_ == JSType_class_InstanceObjectType {
 		this.appendTo_impl(p0)
 		return
 	}
-	this.self_.appendTo_impl(p0)
+	this.real_().appendTo_impl(p0)
 }
 
 // isTheObjectType: an object that is exactly a InstanceObjectType calls its isTheObjectType_impl directly (post-flip); others dispatch.
 func (this *InstanceObjectType) isTheObjectType() bool {
-	if p, _ := this.self_.(*InstanceObjectType); p == this {
+	if this.class_ == JSType_class_InstanceObjectType {
 		return this.isTheObjectType_impl()
 	}
-	return this.self_.isTheObjectType_impl()
+	return this.real_().isTheObjectType_impl()
 }
 
 // isInstanceType: an object that is exactly a InstanceObjectType calls its isInstanceType_impl directly (post-flip); others dispatch.
 func (this *InstanceObjectType) isInstanceType() bool {
-	if p, _ := this.self_.(*InstanceObjectType); p == this {
+	if this.class_ == JSType_class_InstanceObjectType {
 		return this.isInstanceType_impl()
 	}
-	return this.self_.isInstanceType_impl()
+	return this.real_().isInstanceType_impl()
 }
 
 // isArrayType: an object that is exactly a InstanceObjectType calls its isArrayType_impl directly (post-flip); others dispatch.
 func (this *InstanceObjectType) isArrayType() bool {
-	if p, _ := this.self_.(*InstanceObjectType); p == this {
+	if this.class_ == JSType_class_InstanceObjectType {
 		return this.isArrayType_impl()
 	}
-	return this.self_.isArrayType_impl()
+	return this.real_().isArrayType_impl()
 }
 
 // isReadonlyArrayType: an object that is exactly a InstanceObjectType calls its isReadonlyArrayType_impl directly (post-flip); others dispatch.
 func (this *InstanceObjectType) isReadonlyArrayType() bool {
-	if p, _ := this.self_.(*InstanceObjectType); p == this {
+	if this.class_ == JSType_class_InstanceObjectType {
 		return this.isReadonlyArrayType_impl()
 	}
-	return this.self_.isReadonlyArrayType_impl()
+	return this.real_().isReadonlyArrayType_impl()
 }
 
 // isBigIntObjectType: an object that is exactly a InstanceObjectType calls its isBigIntObjectType_impl directly (post-flip); others dispatch.
 func (this *InstanceObjectType) isBigIntObjectType() bool {
-	if p, _ := this.self_.(*InstanceObjectType); p == this {
+	if this.class_ == JSType_class_InstanceObjectType {
 		return this.isBigIntObjectType_impl()
 	}
-	return this.self_.isBigIntObjectType_impl()
+	return this.real_().isBigIntObjectType_impl()
 }
 
 // isStringObjectType: an object that is exactly a InstanceObjectType calls its isStringObjectType_impl directly (post-flip); others dispatch.
 func (this *InstanceObjectType) isStringObjectType() bool {
-	if p, _ := this.self_.(*InstanceObjectType); p == this {
+	if this.class_ == JSType_class_InstanceObjectType {
 		return this.isStringObjectType_impl()
 	}
-	return this.self_.isStringObjectType_impl()
+	return this.real_().isStringObjectType_impl()
 }
 
 // isSymbolObjectType: an object that is exactly a InstanceObjectType calls its isSymbolObjectType_impl directly (post-flip); others dispatch.
 func (this *InstanceObjectType) isSymbolObjectType() bool {
-	if p, _ := this.self_.(*InstanceObjectType); p == this {
+	if this.class_ == JSType_class_InstanceObjectType {
 		return this.isSymbolObjectType_impl()
 	}
-	return this.self_.isSymbolObjectType_impl()
+	return this.real_().isSymbolObjectType_impl()
 }
 
 // isBooleanObjectType: an object that is exactly a InstanceObjectType calls its isBooleanObjectType_impl directly (post-flip); others dispatch.
 func (this *InstanceObjectType) isBooleanObjectType() bool {
-	if p, _ := this.self_.(*InstanceObjectType); p == this {
+	if this.class_ == JSType_class_InstanceObjectType {
 		return this.isBooleanObjectType_impl()
 	}
-	return this.self_.isBooleanObjectType_impl()
+	return this.real_().isBooleanObjectType_impl()
 }
 
 // isNumberObjectType: an object that is exactly a InstanceObjectType calls its isNumberObjectType_impl directly (post-flip); others dispatch.
 func (this *InstanceObjectType) isNumberObjectType() bool {
-	if p, _ := this.self_.(*InstanceObjectType); p == this {
+	if this.class_ == JSType_class_InstanceObjectType {
 		return this.isNumberObjectType_impl()
 	}
-	return this.self_.isNumberObjectType_impl()
+	return this.real_().isNumberObjectType_impl()
 }
 
 // isDateType: an object that is exactly a InstanceObjectType calls its isDateType_impl directly (post-flip); others dispatch.
 func (this *InstanceObjectType) isDateType() bool {
-	if p, _ := this.self_.(*InstanceObjectType); p == this {
+	if this.class_ == JSType_class_InstanceObjectType {
 		return this.isDateType_impl()
 	}
-	return this.self_.isDateType_impl()
+	return this.real_().isDateType_impl()
 }
 
 // isRegexpType: an object that is exactly a InstanceObjectType calls its isRegexpType_impl directly (post-flip); others dispatch.
 func (this *InstanceObjectType) isRegexpType() bool {
-	if p, _ := this.self_.(*InstanceObjectType); p == this {
+	if this.class_ == JSType_class_InstanceObjectType {
 		return this.isRegexpType_impl()
 	}
-	return this.self_.isRegexpType_impl()
+	return this.real_().isRegexpType_impl()
 }
 
 // isNominalType: an object that is exactly a InstanceObjectType calls its isNominalType_impl directly (post-flip); others dispatch.
 func (this *InstanceObjectType) isNominalType() bool {
-	if p, _ := this.self_.(*InstanceObjectType); p == this {
+	if this.class_ == JSType_class_InstanceObjectType {
 		return this.isNominalType_impl()
 	}
-	return this.self_.isNominalType_impl()
+	return this.real_().isNominalType_impl()
 }
 
 // recursionUnsafeHashCode: an object that is exactly a InstanceObjectType calls its recursionUnsafeHashCode_impl directly (post-flip); others dispatch.
 func (this *InstanceObjectType) recursionUnsafeHashCode() int32 {
-	if p, _ := this.self_.(*InstanceObjectType); p == this {
+	if this.class_ == JSType_class_InstanceObjectType {
 		return this.recursionUnsafeHashCode_impl()
 	}
-	return this.self_.recursionUnsafeHashCode_impl()
+	return this.real_().recursionUnsafeHashCode_impl()
 }
 
 // resolveInternal: an object that is exactly a InstanceObjectType calls its resolveInternal_impl directly (post-flip); others dispatch.
 func (this *InstanceObjectType) resolveInternal(p0 ErrorReporter_rhino) *JSType {
-	if p, _ := this.self_.(*InstanceObjectType); p == this {
+	if this.class_ == JSType_class_InstanceObjectType {
 		return this.resolveInternal_impl(p0)
 	}
-	return this.self_.resolveInternal_impl(p0)
+	return this.real_().resolveInternal_impl(p0)
 }
 
 // getCtorImplementedInterfaces: an object that is exactly a InstanceObjectType calls its getCtorImplementedInterfaces_impl directly (post-flip); others dispatch.
 func (this *InstanceObjectType) getCtorImplementedInterfaces() IterableT[*ObjectType] {
-	if p, _ := this.self_.(*InstanceObjectType); p == this {
+	if this.class_ == JSType_class_InstanceObjectType {
 		return this.getCtorImplementedInterfaces_impl()
 	}
-	return this.self_.getCtorImplementedInterfaces_impl()
+	return this.real_().getCtorImplementedInterfaces_impl()
 }
 
 // getCtorExtendedInterfaces: an object that is exactly a InstanceObjectType calls its getCtorExtendedInterfaces_impl directly (post-flip); others dispatch.
 func (this *InstanceObjectType) getCtorExtendedInterfaces() IterableT[*ObjectType] {
-	if p, _ := this.self_.(*InstanceObjectType); p == this {
+	if this.class_ == JSType_class_InstanceObjectType {
 		return this.getCtorExtendedInterfaces_impl()
 	}
-	return this.self_.getCtorExtendedInterfaces_impl()
+	return this.real_().getCtorExtendedInterfaces_impl()
 }
 
 // build: an object that is exactly a InstanceObjectType_Builder calls its build_impl directly (post-flip); others dispatch.

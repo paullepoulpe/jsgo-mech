@@ -40,7 +40,7 @@ func (this *TemplateType) init_TemplateType_JSTypeRegistry_String(registry *JSTy
 
 func new_TemplateType_JSTypeRegistry_String(registry *JSTypeRegistry, name string) *TemplateType {
 	this := &TemplateType{}
-	this.self_ = this
+	this.class_ = JSType_class_TemplateType
 	this.const_ = TemplateType_const_
 	this.zero_TemplateType()
 	this.init_TemplateType_JSTypeRegistry_String(registry, name)
@@ -53,7 +53,7 @@ func (this *TemplateType) init_TemplateType_JSTypeRegistry_String_JSType(registr
 
 func new_TemplateType_JSTypeRegistry_String_JSType(registry *JSTypeRegistry, name string, bound *JSType) *TemplateType {
 	this := &TemplateType{}
-	this.self_ = this
+	this.class_ = JSType_class_TemplateType
 	this.const_ = TemplateType_const_
 	this.zero_TemplateType()
 	this.init_TemplateType_JSTypeRegistry_String_JSType(registry, name, bound)
@@ -79,7 +79,7 @@ func (this *TemplateType) init_TemplateType_JSTypeRegistry_String_JSType_Node(re
 
 func new_TemplateType_JSTypeRegistry_String_JSType_Node(registry *JSTypeRegistry, name string, bound *JSType, typeTransformation Node) *TemplateType {
 	this := &TemplateType{}
-	this.self_ = this
+	this.class_ = JSType_class_TemplateType
 	this.const_ = TemplateType_const_
 	this.zero_TemplateType()
 	this.init_TemplateType_JSTypeRegistry_String_JSType_Node(registry, name, bound, typeTransformation)
@@ -159,57 +159,57 @@ func TemplateType_clinit() {
 
 // getTypeClass: an object that is exactly a TemplateType calls its getTypeClass_impl directly (post-flip); others dispatch.
 func (this *TemplateType) getTypeClass() JSTypeClass {
-	if p, _ := this.self_.(*TemplateType); p == this {
+	if this.class_ == JSType_class_TemplateType {
 		return this.getTypeClass_impl()
 	}
-	return this.self_.getTypeClass_impl()
+	return this.real_().getTypeClass_impl()
 }
 
 // getReferenceName: an object that is exactly a TemplateType calls its getReferenceName_impl directly (post-flip); others dispatch.
 func (this *TemplateType) getReferenceName() string {
-	if p, _ := this.self_.(*TemplateType); p == this {
+	if this.class_ == JSType_class_TemplateType {
 		return this.getReferenceName_impl()
 	}
-	return this.self_.getReferenceName_impl()
+	return this.real_().getReferenceName_impl()
 }
 
 // appendTo: an object that is exactly a TemplateType calls its appendTo_impl directly (post-flip); others dispatch.
 func (this *TemplateType) appendTo(p0 *TypeStringBuilder) {
-	if p, _ := this.self_.(*TemplateType); p == this {
+	if this.class_ == JSType_class_TemplateType {
 		this.appendTo_impl(p0)
 		return
 	}
-	this.self_.appendTo_impl(p0)
+	this.real_().appendTo_impl(p0)
 }
 
 // toMaybeTemplateType: an object that is exactly a TemplateType calls its toMaybeTemplateType_impl directly (post-flip); others dispatch.
 func (this *TemplateType) toMaybeTemplateType() *TemplateType {
-	if p, _ := this.self_.(*TemplateType); p == this {
+	if this.class_ == JSType_class_TemplateType {
 		return this.toMaybeTemplateType_impl()
 	}
-	return this.self_.toMaybeTemplateType_impl()
+	return this.real_().toMaybeTemplateType_impl()
 }
 
 // hasAnyTemplateTypesInternal: an object that is exactly a TemplateType calls its hasAnyTemplateTypesInternal_impl directly (post-flip); others dispatch.
 func (this *TemplateType) hasAnyTemplateTypesInternal() bool {
-	if p, _ := this.self_.(*TemplateType); p == this {
+	if this.class_ == JSType_class_TemplateType {
 		return this.hasAnyTemplateTypesInternal_impl()
 	}
-	return this.self_.hasAnyTemplateTypesInternal_impl()
+	return this.real_().hasAnyTemplateTypesInternal_impl()
 }
 
 // setValidator: an object that is exactly a TemplateType calls its setValidator_impl directly (post-flip); others dispatch.
 func (this *TemplateType) setValidator(p0 Predicate_base[*JSType]) bool {
-	if p, _ := this.self_.(*TemplateType); p == this {
+	if this.class_ == JSType_class_TemplateType {
 		return this.setValidator_impl(p0)
 	}
-	return this.self_.setValidator_impl(p0)
+	return this.real_().setValidator_impl(p0)
 }
 
 // recursionUnsafeHashCode: an object that is exactly a TemplateType calls its recursionUnsafeHashCode_impl directly (post-flip); others dispatch.
 func (this *TemplateType) recursionUnsafeHashCode() int32 {
-	if p, _ := this.self_.(*TemplateType); p == this {
+	if this.class_ == JSType_class_TemplateType {
 		return this.recursionUnsafeHashCode_impl()
 	}
-	return this.self_.recursionUnsafeHashCode_impl()
+	return this.real_().recursionUnsafeHashCode_impl()
 }

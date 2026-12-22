@@ -1,0 +1,105 @@
+package closure
+
+import "unsafe"
+
+type Base struct {
+	a      int32
+	class_ uint8 // the most derived class: see real_ (post-flip)
+	b      int32 // the last one
+}
+
+// The classes of Base, as class_ tells them (post-flip).
+const (
+	Base_class_Leaf uint8 = iota + 1
+	Base_class_Mid
+)
+
+// Base_nils_ holds a nil of each class, for its method table (post-flip).
+var Base_nils_ = [...]Base_I{
+	Base_class_Leaf: (*Leaf)(nil),
+	Base_class_Mid:  (*Mid)(nil),
+}
+
+// real_ is the object as one of its most derived class, which starts with its Base: an interface is
+// the method table of the class and the address (post-flip). No switch: it is called on each dispatch.
+func (this *Base) real_() Base_I {
+	if this.class_ == 0 {
+		return nil
+	}
+	r := Base_nils_[this.class_]
+	(*[2]unsafe.Pointer)(unsafe.Pointer(&r))[1] = unsafe.Pointer(this)
+	return r
+}
+
+// Base_I is what the dispatchers call.
+type Base_I interface {
+	name_impl() string
+}
+
+func (this *Base) self() any {
+	if this == nil {
+		return nil
+	}
+	return this.real_()
+}
+
+func (this *Base) name() string { return this.real_().name_impl() }
+
+func (this *Base) name_impl() string { return "base" }
+
+type Mid struct {
+	Base
+	m int32
+}
+
+func new_Mid() *Mid {
+	this := &Mid{}
+	this.class_ = Base_class_Mid
+	return this
+}
+
+func (this *Mid) name_impl() string { return "mid" }
+
+type Leaf struct {
+	Mid
+	l string
+}
+
+func new_Leaf() *Leaf {
+	this := &Leaf{}
+	this.class_ = Base_class_Leaf
+	return this
+}
+
+func (this *Leaf) name_impl() string { return "leaf" }
+
+// name: an object that is exactly a Mid calls its name_impl directly; others dispatch.
+func (this *Mid) name() string {
+	if this.class_ == Base_class_Mid {
+		return this.name_impl()
+	}
+	return this.real_().name_impl()
+}
+
+func kind(x *Base) int {
+	switch x.real_().(type) {
+	case *Leaf:
+		return 2
+	}
+	if l, ok := x.real_().(*Leaf); ok { // the value is used
+		return len(l.l)
+	}
+	return 0
+}
+
+// Other has a self_ too, which stays.
+type Other struct {
+	self_ any
+	n     int
+}
+
+func new_Other() *Other {
+	this := &Other{}
+	this.self_ = this
+	return this
+}

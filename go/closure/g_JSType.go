@@ -2,8 +2,9 @@
 
 package closure
 
+import "unsafe"
+
 type JSType struct {
-	self_                                                  JSType_I
 	const_                                                 uint64 // the methods whose answer is the constant for this class (post-flip constbits)
 	resolveResult                                          *JSType
 	templateTypeMap                                        *TemplateTypeMap
@@ -12,7 +13,77 @@ type JSType struct {
 	loosenTypecheckingDueToForwardReferencedSupertypeField bool
 	hashCodeInProgress                                     bool
 	inTemplatedCheckVisit                                  bool
+	class_                                                 uint8  // the most derived class: see real_ (post-flip)
 	htabId_                                                uint32 // its handle in the table of distinct values while a field holds it, 0 when none (rt_ids.go: the runtime's alone; post-flip htabself)
+}
+
+// The classes of JSType, as class_ tells them (post-flip).
+const (
+	JSType_class_AllType uint8 = iota + 1
+	JSType_class_ArrowType
+	JSType_class_BigIntType
+	JSType_class_BooleanType
+	JSType_class_EnumElementType
+	JSType_class_EnumType
+	JSType_class_FunctionType
+	JSType_class_InstanceObjectType
+	JSType_class_KnownSymbolType
+	JSType_class_NamedType
+	JSType_class_NoObjectType
+	JSType_class_NoResolvedType
+	JSType_class_NoType
+	JSType_class_NullType
+	JSType_class_NumberType
+	JSType_class_PrototypeObjectType
+	JSType_class_ProxyObjectType
+	JSType_class_RecordType
+	JSType_class_StringType
+	JSType_class_SymbolType
+	JSType_class_TemplateType
+	JSType_class_TemplatizedType
+	JSType_class_UnionType
+	JSType_class_UnknownType
+	JSType_class_VoidType
+)
+
+// JSType_nils_ holds a nil of each class, for its method table (post-flip).
+var JSType_nils_ = [...]JSType_I{
+	JSType_class_AllType:             (*AllType)(nil),
+	JSType_class_ArrowType:           (*ArrowType)(nil),
+	JSType_class_BigIntType:          (*BigIntType)(nil),
+	JSType_class_BooleanType:         (*BooleanType)(nil),
+	JSType_class_EnumElementType:     (*EnumElementType)(nil),
+	JSType_class_EnumType:            (*EnumType)(nil),
+	JSType_class_FunctionType:        (*FunctionType)(nil),
+	JSType_class_InstanceObjectType:  (*InstanceObjectType)(nil),
+	JSType_class_KnownSymbolType:     (*KnownSymbolType)(nil),
+	JSType_class_NamedType:           (*NamedType)(nil),
+	JSType_class_NoObjectType:        (*NoObjectType)(nil),
+	JSType_class_NoResolvedType:      (*NoResolvedType)(nil),
+	JSType_class_NoType:              (*NoType)(nil),
+	JSType_class_NullType:            (*NullType)(nil),
+	JSType_class_NumberType:          (*NumberType)(nil),
+	JSType_class_PrototypeObjectType: (*PrototypeObjectType)(nil),
+	JSType_class_ProxyObjectType:     (*ProxyObjectType)(nil),
+	JSType_class_RecordType:          (*RecordType)(nil),
+	JSType_class_StringType:          (*StringType)(nil),
+	JSType_class_SymbolType:          (*SymbolType)(nil),
+	JSType_class_TemplateType:        (*TemplateType)(nil),
+	JSType_class_TemplatizedType:     (*TemplatizedType)(nil),
+	JSType_class_UnionType:           (*UnionType)(nil),
+	JSType_class_UnknownType:         (*UnknownType)(nil),
+	JSType_class_VoidType:            (*VoidType)(nil),
+}
+
+// real_ is the object as one of its most derived class, which starts with its JSType: an interface is
+// the method table of the class and the address (post-flip). No switch: it is called on each dispatch.
+func (this *JSType) real_() JSType_I {
+	if this.class_ == 0 {
+		return nil
+	}
+	r := JSType_nils_[this.class_]
+	(*[2]unsafe.Pointer)(unsafe.Pointer(&r))[1] = unsafe.Pointer(this)
+	return r
 }
 
 // JSType_const_m: method m answers with its constant (false or null).
@@ -210,70 +281,70 @@ type JSType_I interface {
 // an assertion. They are never run (a dispatcher's object is of a subclass of its class,
 // which has the method) and panic where the assertion would have (post-flip).
 func (this *JSType) clearCachedValues_impl() {
-	panic("clearCachedValues_impl called on a " + goTypeName_(this.self_))
+	panic("clearCachedValues_impl called on a " + goTypeName_(this.real_()))
 }
 func (this *JSType) defineProperty_impl(Property_Key, *JSType, bool, Node) bool {
-	panic("defineProperty_impl called on a " + goTypeName_(this.self_))
+	panic("defineProperty_impl called on a " + goTypeName_(this.real_()))
 }
 func (this *JSType) getConstructor_impl() *FunctionType {
-	panic("getConstructor_impl called on a " + goTypeName_(this.self_))
+	panic("getConstructor_impl called on a " + goTypeName_(this.real_()))
 }
 func (this *JSType) getCtorExtendedInterfaces_impl() IterableT[*ObjectType] {
-	panic("getCtorExtendedInterfaces_impl called on a " + goTypeName_(this.self_))
+	panic("getCtorExtendedInterfaces_impl called on a " + goTypeName_(this.real_()))
 }
 func (this *JSType) getCtorImplementedInterfaces_impl() IterableT[*ObjectType] {
-	panic("getCtorImplementedInterfaces_impl called on a " + goTypeName_(this.self_))
+	panic("getCtorImplementedInterfaces_impl called on a " + goTypeName_(this.real_()))
 }
 func (this *JSType) getEnumeratedTypeOfEnumObject_impl() *JSType {
-	panic("getEnumeratedTypeOfEnumObject_impl called on a " + goTypeName_(this.self_))
+	panic("getEnumeratedTypeOfEnumObject_impl called on a " + goTypeName_(this.real_()))
 }
 func (this *JSType) getImplicitPrototype_impl() *ObjectType {
-	panic("getImplicitPrototype_impl called on a " + goTypeName_(this.self_))
+	panic("getImplicitPrototype_impl called on a " + goTypeName_(this.real_()))
 }
 func (this *JSType) getOwnPropertyNames_impl() SetT[string] {
-	panic("getOwnPropertyNames_impl called on a " + goTypeName_(this.self_))
+	panic("getOwnPropertyNames_impl called on a " + goTypeName_(this.real_()))
 }
 func (this *JSType) getOwnerFunction_impl() *FunctionType {
-	panic("getOwnerFunction_impl called on a " + goTypeName_(this.self_))
+	panic("getOwnerFunction_impl called on a " + goTypeName_(this.real_()))
 }
 func (this *JSType) getPropertyMap_impl() *PropertyMap {
-	panic("getPropertyMap_impl called on a " + goTypeName_(this.self_))
+	panic("getPropertyMap_impl called on a " + goTypeName_(this.real_()))
 }
 func (this *JSType) getPropertyTypeKey_impl(Property_Key) *JSType {
-	panic("getPropertyTypeKey_impl called on a " + goTypeName_(this.self_))
+	panic("getPropertyTypeKey_impl called on a " + goTypeName_(this.real_()))
 }
 func (this *JSType) getPropertyTypeMap_impl() *TMap[string, *JSType] {
-	panic("getPropertyTypeMap_impl called on a " + goTypeName_(this.self_))
+	panic("getPropertyTypeMap_impl called on a " + goTypeName_(this.real_()))
 }
 func (this *JSType) getReferenceName_impl() string {
-	panic("getReferenceName_impl called on a " + goTypeName_(this.self_))
+	panic("getReferenceName_impl called on a " + goTypeName_(this.real_()))
 }
 func (this *JSType) getSlot_impl(Property_Key) *Property {
-	panic("getSlot_impl called on a " + goTypeName_(this.self_))
+	panic("getSlot_impl called on a " + goTypeName_(this.real_()))
 }
 func (this *JSType) getSuperClassConstructor_impl() *FunctionType {
-	panic("getSuperClassConstructor_impl called on a " + goTypeName_(this.self_))
+	panic("getSuperClassConstructor_impl called on a " + goTypeName_(this.real_()))
 }
 func (this *JSType) getTemplateTypes_impl() *TList[*JSType] {
-	panic("getTemplateTypes_impl called on a " + goTypeName_(this.self_))
+	panic("getTemplateTypes_impl called on a " + goTypeName_(this.real_()))
 }
 func (this *JSType) getTypeOfThis_impl() *JSType {
-	panic("getTypeOfThis_impl called on a " + goTypeName_(this.self_))
+	panic("getTypeOfThis_impl called on a " + goTypeName_(this.real_()))
 }
 func (this *JSType) hasCachedValues_impl() bool {
-	panic("hasCachedValues_impl called on a " + goTypeName_(this.self_))
+	panic("hasCachedValues_impl called on a " + goTypeName_(this.real_()))
 }
 func (this *JSType) setJSDocInfo_impl(*JSDocInfo) {
-	panic("setJSDocInfo_impl called on a " + goTypeName_(this.self_))
+	panic("setJSDocInfo_impl called on a " + goTypeName_(this.real_()))
 }
 func (this *JSType) setOwnerFunction_impl(*FunctionType) {
-	panic("setOwnerFunction_impl called on a " + goTypeName_(this.self_))
+	panic("setOwnerFunction_impl called on a " + goTypeName_(this.real_()))
 }
 func (this *JSType) setPropertyJSDocInfoKey_impl(Property_Key, *JSDocInfo) {
-	panic("setPropertyJSDocInfoKey_impl called on a " + goTypeName_(this.self_))
+	panic("setPropertyJSDocInfoKey_impl called on a " + goTypeName_(this.real_()))
 }
 func (this *JSType) setPropertyNode_impl(Property_Key, Node) {
-	panic("setPropertyNode_impl called on a " + goTypeName_(this.self_))
+	panic("setPropertyNode_impl called on a " + goTypeName_(this.real_()))
 }
 
 // JSType_as is implemented by JSType and the classes that extend it: a cast to JSType asserts to it
@@ -303,7 +374,7 @@ func (this *JSType) self() any {
 	if this == nil {
 		return nil
 	}
-	return this.self_
+	return this.real_()
 }
 
 func (this *JSType) finit_JSType() {
@@ -960,7 +1031,7 @@ func (this *JSType) getLeastSupertype_impl(that *JSType) *JSType {
 		return known
 	}
 	var result *JSType
-	if thisUnion, ok := this.self_.(*UnionType); ok {
+	if thisUnion, ok := this.real_().(*UnionType); ok {
 		result = thisUnion.computeLeastSupertype(that)
 	} else if that.isUnionType() {
 		result = that.toMaybeUnionType().computeLeastSupertype(this)
@@ -1139,7 +1210,7 @@ func (this *JSType) isSubtypeOf_2(supertype *JSType, mode JSType_SubtypingMode) 
 // JSType_visit is JSType.visit: the class's visitUntyped override, chosen by a type switch on the most
 // derived object (post-flip: visit).
 func JSType_visit[T any](this *JSType, visitor Visitor[T]) T {
-	switch this := this.self_.(type) {
+	switch this := this.real_().(type) {
 	case *AllType:
 		return visitor.caseAllType()
 	case *ArrowType:
@@ -1197,7 +1268,7 @@ func JSType_visit[T any](this *JSType, visitor Visitor[T]) T {
 // JSType_visit_2 is JSType.visit_2: the class's visitUntyped_2 override, chosen by a type switch on the most
 // derived object (post-flip: visit).
 func JSType_visit_2[T any](this *JSType, visitor RelationshipVisitor[T], that *JSType) T {
-	switch this := this.self_.(type) {
+	switch this := this.real_().(type) {
 	case *AllType:
 		return visitor.caseAllType(that)
 	case *ArrowType:
@@ -1318,467 +1389,467 @@ func (this *JSType) toMaybeObjectType() *ObjectType {
 }
 
 func (this *JSType) getTypeClass() JSTypeClass {
-	return this.self_.getTypeClass_impl()
+	return this.real_().getTypeClass_impl()
 }
 
 func (this *JSType) isAllType() bool {
 	if this.const_&JSType_const_isAllType != 0 {
 		return false
 	}
-	return this.self_.isAllType_impl()
+	return this.real_().isAllType_impl()
 }
 
 func (this *JSType) matchesStringContext() bool {
-	return this.self_.matchesStringContext_impl()
+	return this.real_().matchesStringContext_impl()
 }
 
 func (this *JSType) matchesObjectContext() bool {
-	return this.self_.matchesObjectContext_impl()
+	return this.real_().matchesObjectContext_impl()
 }
 
 func (this *JSType) testForEquality(p0 *JSType) Tri {
-	return this.self_.testForEquality_impl(p0)
+	return this.real_().testForEquality_impl(p0)
 }
 
 func (this *JSType) appendTo(p0 *TypeStringBuilder) {
-	this.self_.appendTo_impl(p0)
+	this.real_().appendTo_impl(p0)
 }
 
 func (this *JSType) getDisplayName() string {
-	return this.self_.getDisplayName_impl()
+	return this.real_().getDisplayName_impl()
 }
 
 func (this *JSType) hasDisplayName() bool {
-	return this.self_.hasDisplayName_impl()
+	return this.real_().hasDisplayName_impl()
 }
 
 func (this *JSType) getPossibleToBooleanOutcomes() BooleanLiteralSet {
-	return this.self_.getPossibleToBooleanOutcomes_impl()
+	return this.real_().getPossibleToBooleanOutcomes_impl()
 }
 
 func (this *JSType) resolveInternal(p0 ErrorReporter_rhino) *JSType {
-	return this.self_.resolveInternal_impl(p0)
+	return this.real_().resolveInternal_impl(p0)
 }
 
 func (this *JSType) recursionUnsafeHashCode() int32 {
-	return this.self_.recursionUnsafeHashCode_impl()
+	return this.real_().recursionUnsafeHashCode_impl()
 }
 
 func (this *JSType) isNullable() bool {
 	if this.const_&JSType_const_isNullable != 0 {
 		return false
 	}
-	return this.self_.isNullable_impl()
+	return this.real_().isNullable_impl()
 }
 
 func (this *JSType) isVoidable() bool {
 	if this.const_&JSType_const_isVoidable != 0 {
 		return false
 	}
-	return this.self_.isVoidable_impl()
+	return this.real_().isVoidable_impl()
 }
 
 func (this *JSType) getLeastSupertype(p0 *JSType) *JSType {
-	return this.self_.getLeastSupertype_impl(p0)
+	return this.real_().getLeastSupertype_impl(p0)
 }
 
 func (this *JSType) getGreatestSubtype(p0 *JSType) *JSType {
-	return this.self_.getGreatestSubtype_impl(p0)
+	return this.real_().getGreatestSubtype_impl(p0)
 }
 
 func (this *JSType) hasAnyTemplateTypesInternal() bool {
-	return this.self_.hasAnyTemplateTypesInternal_impl()
+	return this.real_().hasAnyTemplateTypesInternal_impl()
 }
 
 func (this *JSType) toString() string {
-	return this.self_.toString_impl()
+	return this.real_().toString_impl()
 }
 
 func (this *JSType) isBigIntValueType() bool {
 	if this.const_&JSType_const_isBigIntValueType != 0 {
 		return false
 	}
-	return this.self_.isBigIntValueType_impl()
+	return this.real_().isBigIntValueType_impl()
 }
 
 func (this *JSType) matchesNumberContext() bool {
-	return this.self_.matchesNumberContext_impl()
+	return this.real_().matchesNumberContext_impl()
 }
 
 func (this *JSType) autoboxesTo() *JSType {
 	if this.const_&JSType_const_autoboxesTo != 0 {
 		return nil
 	}
-	return this.self_.autoboxesTo_impl()
+	return this.real_().autoboxesTo_impl()
 }
 
 func (this *JSType) isBooleanValueType() bool {
 	if this.const_&JSType_const_isBooleanValueType != 0 {
 		return false
 	}
-	return this.self_.isBooleanValueType_impl()
+	return this.real_().isBooleanValueType_impl()
 }
 
 func (this *JSType) getPropertyKind_2(p0 Property_Key, p1 bool) JSType_HasPropertyKind {
-	return this.self_.getPropertyKind_2_impl(p0, p1)
+	return this.real_().getPropertyKind_2_impl(p0, p1)
 }
 
 func (this *JSType) toMaybeEnumElementType() *EnumElementType {
 	if this.const_&JSType_const_toMaybeEnumElementType != 0 {
 		return nil
 	}
-	return this.self_.toMaybeEnumElementType_impl()
+	return this.real_().toMaybeEnumElementType_impl()
 }
 
 func (this *JSType) matchesSymbolContext() bool {
-	return this.self_.matchesSymbolContext_impl()
+	return this.real_().matchesSymbolContext_impl()
 }
 
 func (this *JSType) canBeCalled() bool {
 	if this.const_&JSType_const_canBeCalled != 0 {
 		return false
 	}
-	return this.self_.canBeCalled_impl()
+	return this.real_().canBeCalled_impl()
 }
 
 func (this *JSType) isObject() bool {
-	return this.self_.isObject_impl()
+	return this.real_().isObject_impl()
 }
 
 func (this *JSType) isNominalType() bool {
 	if this.const_&JSType_const_isNominalType != 0 {
 		return false
 	}
-	return this.self_.isNominalType_impl()
+	return this.real_().isNominalType_impl()
 }
 
 func (this *JSType) findPropertyTypeWithoutConsideringTemplateTypes(p0 Property_Key) *JSType {
-	return this.self_.findPropertyTypeWithoutConsideringTemplateTypes_impl(p0)
+	return this.real_().findPropertyTypeWithoutConsideringTemplateTypes_impl(p0)
 }
 
 func (this *JSType) toMaybeEnumType() *EnumType {
 	if this.const_&JSType_const_toMaybeEnumType != 0 {
 		return nil
 	}
-	return this.self_.toMaybeEnumType_impl()
+	return this.real_().toMaybeEnumType_impl()
 }
 
 func (this *JSType) isInstanceType() bool {
 	if this.const_&JSType_const_isInstanceType != 0 {
 		return false
 	}
-	return this.self_.isInstanceType_impl()
+	return this.real_().isInstanceType_impl()
 }
 
 func (this *JSType) isConstructor() bool {
 	if this.const_&JSType_const_isConstructor != 0 {
 		return false
 	}
-	return this.self_.isConstructor_impl()
+	return this.real_().isConstructor_impl()
 }
 
 func (this *JSType) isInterface() bool {
 	if this.const_&JSType_const_isInterface != 0 {
 		return false
 	}
-	return this.self_.isInterface_impl()
+	return this.real_().isInterface_impl()
 }
 
 func (this *JSType) isOrdinaryFunction() bool {
 	if this.const_&JSType_const_isOrdinaryFunction != 0 {
 		return false
 	}
-	return this.self_.isOrdinaryFunction_impl()
+	return this.real_().isOrdinaryFunction_impl()
 }
 
 func (this *JSType) toMaybeFunctionType() *FunctionType {
 	if this.const_&JSType_const_toMaybeFunctionType != 0 {
 		return nil
 	}
-	return this.self_.toMaybeFunctionType_impl()
+	return this.real_().toMaybeFunctionType_impl()
 }
 
 func (this *JSType) isStructuralInterface() bool {
 	if this.const_&JSType_const_isStructuralInterface != 0 {
 		return false
 	}
-	return this.self_.isStructuralInterface_impl()
+	return this.real_().isStructuralInterface_impl()
 }
 
 func (this *JSType) isTheObjectType() bool {
 	if this.const_&JSType_const_isTheObjectType != 0 {
 		return false
 	}
-	return this.self_.isTheObjectType_impl()
+	return this.real_().isTheObjectType_impl()
 }
 
 func (this *JSType) isArrayType() bool {
 	if this.const_&JSType_const_isArrayType != 0 {
 		return false
 	}
-	return this.self_.isArrayType_impl()
+	return this.real_().isArrayType_impl()
 }
 
 func (this *JSType) isReadonlyArrayType() bool {
 	if this.const_&JSType_const_isReadonlyArrayType != 0 {
 		return false
 	}
-	return this.self_.isReadonlyArrayType_impl()
+	return this.real_().isReadonlyArrayType_impl()
 }
 
 func (this *JSType) isBigIntObjectType() bool {
 	if this.const_&JSType_const_isBigIntObjectType != 0 {
 		return false
 	}
-	return this.self_.isBigIntObjectType_impl()
+	return this.real_().isBigIntObjectType_impl()
 }
 
 func (this *JSType) isStringObjectType() bool {
 	if this.const_&JSType_const_isStringObjectType != 0 {
 		return false
 	}
-	return this.self_.isStringObjectType_impl()
+	return this.real_().isStringObjectType_impl()
 }
 
 func (this *JSType) isSymbolObjectType() bool {
 	if this.const_&JSType_const_isSymbolObjectType != 0 {
 		return false
 	}
-	return this.self_.isSymbolObjectType_impl()
+	return this.real_().isSymbolObjectType_impl()
 }
 
 func (this *JSType) isBooleanObjectType() bool {
 	if this.const_&JSType_const_isBooleanObjectType != 0 {
 		return false
 	}
-	return this.self_.isBooleanObjectType_impl()
+	return this.real_().isBooleanObjectType_impl()
 }
 
 func (this *JSType) isNumberObjectType() bool {
 	if this.const_&JSType_const_isNumberObjectType != 0 {
 		return false
 	}
-	return this.self_.isNumberObjectType_impl()
+	return this.real_().isNumberObjectType_impl()
 }
 
 func (this *JSType) isDateType() bool {
 	if this.const_&JSType_const_isDateType != 0 {
 		return false
 	}
-	return this.self_.isDateType_impl()
+	return this.real_().isDateType_impl()
 }
 
 func (this *JSType) isRegexpType() bool {
 	if this.const_&JSType_const_isRegexpType != 0 {
 		return false
 	}
-	return this.self_.isRegexpType_impl()
+	return this.real_().isRegexpType_impl()
 }
 
 func (this *JSType) isKnownSymbolValueType() bool {
 	if this.const_&JSType_const_isKnownSymbolValueType != 0 {
 		return false
 	}
-	return this.self_.isKnownSymbolValueType_impl()
+	return this.real_().isKnownSymbolValueType_impl()
 }
 
 func (this *JSType) toMaybeKnownSymbolType() *KnownSymbolType {
 	if this.const_&JSType_const_toMaybeKnownSymbolType != 0 {
 		return nil
 	}
-	return this.self_.toMaybeKnownSymbolType_impl()
+	return this.real_().toMaybeKnownSymbolType_impl()
 }
 
 func (this *JSType) toMaybeNamedType() *NamedType {
 	if this.const_&JSType_const_toMaybeNamedType != 0 {
 		return nil
 	}
-	return this.self_.toMaybeNamedType_impl()
+	return this.real_().toMaybeNamedType_impl()
 }
 
 func (this *JSType) setValidator(p0 Predicate_base[*JSType]) bool {
-	return this.self_.setValidator_impl(p0)
+	return this.real_().setValidator_impl(p0)
 }
 
 func (this *JSType) isNoObjectType() bool {
 	if this.const_&JSType_const_isNoObjectType != 0 {
 		return false
 	}
-	return this.self_.isNoObjectType_impl()
+	return this.real_().isNoObjectType_impl()
 }
 
 func (this *JSType) isNoResolvedType() bool {
 	if this.const_&JSType_const_isNoResolvedType != 0 {
 		return false
 	}
-	return this.self_.isNoResolvedType_impl()
+	return this.real_().isNoResolvedType_impl()
 }
 
 func (this *JSType) isNoType() bool {
 	if this.const_&JSType_const_isNoType != 0 {
 		return false
 	}
-	return this.self_.isNoType_impl()
+	return this.real_().isNoType_impl()
 }
 
 func (this *JSType) isNullType() bool {
 	if this.const_&JSType_const_isNullType != 0 {
 		return false
 	}
-	return this.self_.isNullType_impl()
+	return this.real_().isNullType_impl()
 }
 
 func (this *JSType) restrictByNotNullOrUndefined() *JSType {
-	return this.self_.restrictByNotNullOrUndefined_impl()
+	return this.real_().restrictByNotNullOrUndefined_impl()
 }
 
 func (this *JSType) restrictByNotNull() *JSType {
-	return this.self_.restrictByNotNull_impl()
+	return this.real_().restrictByNotNull_impl()
 }
 
 func (this *JSType) isNumberValueType() bool {
 	if this.const_&JSType_const_isNumberValueType != 0 {
 		return false
 	}
-	return this.self_.isNumberValueType_impl()
+	return this.real_().isNumberValueType_impl()
 }
 
 func (this *JSType) getJSDocInfo() *JSDocInfo {
-	return this.self_.getJSDocInfo_impl()
+	return this.real_().getJSDocInfo_impl()
 }
 
 func (this *JSType) isStructuralType() bool {
-	return this.self_.isStructuralType_impl()
+	return this.real_().isStructuralType_impl()
 }
 
 func (this *JSType) isUnknownType() bool {
-	return this.self_.isUnknownType_impl()
+	return this.real_().isUnknownType_impl()
 }
 
 func (this *JSType) isNativeObjectType() bool {
 	if this.const_&JSType_const_isNativeObjectType != 0 {
 		return false
 	}
-	return this.self_.isNativeObjectType_impl()
+	return this.real_().isNativeObjectType_impl()
 }
 
 func (this *JSType) isFunctionPrototypeType() bool {
-	return this.self_.isFunctionPrototypeType_impl()
+	return this.real_().isFunctionPrototypeType_impl()
 }
 
 func (this *JSType) getTemplateParamCount() int32 {
-	return this.self_.getTemplateParamCount_impl()
+	return this.real_().getTemplateParamCount_impl()
 }
 
 func (this *JSType) matchConstraint(p0 *JSType) {
-	this.self_.matchConstraint_impl(p0)
+	this.real_().matchConstraint_impl(p0)
 }
 
 func (this *JSType) loosenTypecheckingDueToForwardReferencedSupertype() bool {
-	return this.self_.loosenTypecheckingDueToForwardReferencedSupertype_impl()
+	return this.real_().loosenTypecheckingDueToForwardReferencedSupertype_impl()
 }
 
 func (this *JSType) isCheckedUnknownType() bool {
 	if this.const_&JSType_const_isCheckedUnknownType != 0 {
 		return false
 	}
-	return this.self_.isCheckedUnknownType_impl()
+	return this.real_().isCheckedUnknownType_impl()
 }
 
 func (this *JSType) isStruct() bool {
-	return this.self_.isStruct_impl()
+	return this.real_().isStruct_impl()
 }
 
 func (this *JSType) isDict() bool {
-	return this.self_.isDict_impl()
+	return this.real_().isDict_impl()
 }
 
 func (this *JSType) toMaybeRecordType() *RecordType {
 	if this.const_&JSType_const_toMaybeRecordType != 0 {
 		return nil
 	}
-	return this.self_.toMaybeRecordType_impl()
+	return this.real_().toMaybeRecordType_impl()
 }
 
 func (this *JSType) toMaybeUnionType() *UnionType {
 	if this.const_&JSType_const_toMaybeUnionType != 0 {
 		return nil
 	}
-	return this.self_.toMaybeUnionType_impl()
+	return this.real_().toMaybeUnionType_impl()
 }
 
 func (this *JSType) collapseUnion() *JSType {
-	return this.self_.collapseUnion_impl()
+	return this.real_().collapseUnion_impl()
 }
 
 func (this *JSType) toMaybeTemplatizedType() *TemplatizedType {
 	if this.const_&JSType_const_toMaybeTemplatizedType != 0 {
 		return nil
 	}
-	return this.self_.toMaybeTemplatizedType_impl()
+	return this.real_().toMaybeTemplatizedType_impl()
 }
 
 func (this *JSType) toMaybeTemplateType() *TemplateType {
 	if this.const_&JSType_const_toMaybeTemplateType != 0 {
 		return nil
 	}
-	return this.self_.toMaybeTemplateType_impl()
+	return this.real_().toMaybeTemplateType_impl()
 }
 
 func (this *JSType) getTemplateTypeMap() *TemplateTypeMap {
-	return this.self_.getTemplateTypeMap_impl()
+	return this.real_().getTemplateTypeMap_impl()
 }
 
 func (this *JSType) isStringValueType() bool {
 	if this.const_&JSType_const_isStringValueType != 0 {
 		return false
 	}
-	return this.self_.isStringValueType_impl()
+	return this.real_().isStringValueType_impl()
 }
 
 func (this *JSType) isSymbolValueType() bool {
 	if this.const_&JSType_const_isSymbolValueType != 0 {
 		return false
 	}
-	return this.self_.isSymbolValueType_impl()
+	return this.real_().isSymbolValueType_impl()
 }
 
 func (this *JSType) autobox() *JSType {
-	return this.self_.autobox_impl()
+	return this.real_().autobox_impl()
 }
 
 func (this *JSType) restrictByNotUndefined() *JSType {
-	return this.self_.restrictByNotUndefined_impl()
+	return this.real_().restrictByNotUndefined_impl()
 }
 
 func (this *JSType) isExplicitlyVoidable() bool {
 	if this.const_&JSType_const_isExplicitlyVoidable != 0 {
 		return false
 	}
-	return this.self_.isExplicitlyVoidable_impl()
+	return this.real_().isExplicitlyVoidable_impl()
 }
 
 func (this *JSType) getRestrictedTypeGivenOutcome(p0 Outcome_rhino) *JSType {
-	return this.self_.getRestrictedTypeGivenOutcome_impl(p0)
+	return this.real_().getRestrictedTypeGivenOutcome_impl(p0)
 }
 
 func (this *JSType) getTypesUnderEquality(p0 *JSType) JSType_TypePair {
-	return this.self_.getTypesUnderEquality_impl(p0)
+	return this.real_().getTypesUnderEquality_impl(p0)
 }
 
 func (this *JSType) getTypesUnderInequality(p0 *JSType) JSType_TypePair {
-	return this.self_.getTypesUnderInequality_impl(p0)
+	return this.real_().getTypesUnderInequality_impl(p0)
 }
 
 func (this *JSType) getTypesUnderShallowInequality(p0 *JSType) JSType_TypePair {
-	return this.self_.getTypesUnderShallowInequality_impl(p0)
+	return this.real_().getTypesUnderShallowInequality_impl(p0)
 }
 
 func (this *JSType) isVoidType() bool {
 	if this.const_&JSType_const_isVoidType != 0 {
 		return false
 	}
-	return this.self_.isVoidType_impl()
+	return this.real_().isVoidType_impl()
 }
 
 const JSType_serialVersionUID int64 = 1

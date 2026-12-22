@@ -12,7 +12,7 @@ func (this *SymbolType) self() any {
 	if this == nil {
 		return nil
 	}
-	return this.self_
+	return this.real_()
 }
 
 func (this *SymbolType) up_ValueType() *ValueType {
@@ -35,7 +35,7 @@ func (this *SymbolType) init_SymbolType(registry *JSTypeRegistry) {
 
 func new_SymbolType(registry *JSTypeRegistry) *SymbolType {
 	this := &SymbolType{}
-	this.self_ = this
+	this.class_ = JSType_class_SymbolType
 	this.const_ = SymbolType_const_
 	this.init_SymbolType(registry)
 	return this
@@ -90,80 +90,80 @@ func (this *SymbolType) getPossibleToBooleanOutcomes_impl() BooleanLiteralSet {
 
 // getTypeClass: an object that is exactly a SymbolType calls its getTypeClass_impl directly (post-flip); others dispatch.
 func (this *SymbolType) getTypeClass() JSTypeClass {
-	if p, _ := this.self_.(*SymbolType); p == this {
+	if this.class_ == JSType_class_SymbolType {
 		return this.getTypeClass_impl()
 	}
-	return this.self_.getTypeClass_impl()
+	return this.real_().getTypeClass_impl()
 }
 
 // testForEquality: an object that is exactly a SymbolType calls its testForEquality_impl directly (post-flip); others dispatch.
 func (this *SymbolType) testForEquality(p0 *JSType) Tri {
-	if p, _ := this.self_.(*SymbolType); p == this {
+	if this.class_ == JSType_class_SymbolType {
 		return this.testForEquality_impl(p0)
 	}
-	return this.self_.testForEquality_impl(p0)
+	return this.real_().testForEquality_impl(p0)
 }
 
 // isSymbolValueType: an object that is exactly a SymbolType calls its isSymbolValueType_impl directly (post-flip); others dispatch.
 func (this *SymbolType) isSymbolValueType() bool {
-	if p, _ := this.self_.(*SymbolType); p == this {
+	if this.class_ == JSType_class_SymbolType {
 		return this.isSymbolValueType_impl()
 	}
-	return this.self_.isSymbolValueType_impl()
+	return this.real_().isSymbolValueType_impl()
 }
 
 // matchesNumberContext: an object that is exactly a SymbolType calls its matchesNumberContext_impl directly (post-flip); others dispatch.
 func (this *SymbolType) matchesNumberContext() bool {
-	if p, _ := this.self_.(*SymbolType); p == this {
+	if this.class_ == JSType_class_SymbolType {
 		return this.matchesNumberContext_impl()
 	}
-	return this.self_.matchesNumberContext_impl()
+	return this.real_().matchesNumberContext_impl()
 }
 
 // matchesStringContext: an object that is exactly a SymbolType calls its matchesStringContext_impl directly (post-flip); others dispatch.
 func (this *SymbolType) matchesStringContext() bool {
-	if p, _ := this.self_.(*SymbolType); p == this {
+	if this.class_ == JSType_class_SymbolType {
 		return this.matchesStringContext_impl()
 	}
-	return this.self_.matchesStringContext_impl()
+	return this.real_().matchesStringContext_impl()
 }
 
 // matchesSymbolContext: an object that is exactly a SymbolType calls its matchesSymbolContext_impl directly (post-flip); others dispatch.
 func (this *SymbolType) matchesSymbolContext() bool {
-	if p, _ := this.self_.(*SymbolType); p == this {
+	if this.class_ == JSType_class_SymbolType {
 		return this.matchesSymbolContext_impl()
 	}
-	return this.self_.matchesSymbolContext_impl()
+	return this.real_().matchesSymbolContext_impl()
 }
 
 // matchesObjectContext: an object that is exactly a SymbolType calls its matchesObjectContext_impl directly (post-flip); others dispatch.
 func (this *SymbolType) matchesObjectContext() bool {
-	if p, _ := this.self_.(*SymbolType); p == this {
+	if this.class_ == JSType_class_SymbolType {
 		return this.matchesObjectContext_impl()
 	}
-	return this.self_.matchesObjectContext_impl()
+	return this.real_().matchesObjectContext_impl()
 }
 
 // getDisplayName: an object that is exactly a SymbolType calls its getDisplayName_impl directly (post-flip); others dispatch.
 func (this *SymbolType) getDisplayName() string {
-	if p, _ := this.self_.(*SymbolType); p == this {
+	if this.class_ == JSType_class_SymbolType {
 		return this.getDisplayName_impl()
 	}
-	return this.self_.getDisplayName_impl()
+	return this.real_().getDisplayName_impl()
 }
 
 // autoboxesTo: an object that is exactly a SymbolType calls its autoboxesTo_impl directly (post-flip); others dispatch.
 func (this *SymbolType) autoboxesTo() *JSType {
-	if p, _ := this.self_.(*SymbolType); p == this {
+	if this.class_ == JSType_class_SymbolType {
 		return this.autoboxesTo_impl()
 	}
-	return this.self_.autoboxesTo_impl()
+	return this.real_().autoboxesTo_impl()
 }
 
 // getPossibleToBooleanOutcomes: an object that is exactly a SymbolType calls its getPossibleToBooleanOutcomes_impl directly (post-flip); others dispatch.
 func (this *SymbolType) getPossibleToBooleanOutcomes() BooleanLiteralSet {
-	if p, _ := this.self_.(*SymbolType); p == this {
+	if this.class_ == JSType_class_SymbolType {
 		return this.getPossibleToBooleanOutcomes_impl()
 	}
-	return this.self_.getPossibleToBooleanOutcomes_impl()
+	return this.real_().getPossibleToBooleanOutcomes_impl()
 }

@@ -1,0 +1,2 @@
+selfclass: Base: 24 to 12 bytes; 2 classes, 1 tests of the class, 5 other uses
+selfclass: files changed: 1

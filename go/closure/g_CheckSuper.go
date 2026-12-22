@@ -2,6 +2,8 @@
 
 package closure
 
+import "unsafe"
+
 type CheckSuper struct {
 	compiler_    *AbstractCompiler
 	contextStack *TDeque[*CheckSuper_Context]
@@ -162,8 +164,37 @@ func CheckSuper_clinit() {
 }
 
 type CheckSuper_Context struct {
-	self_       CheckSuper_Context_I
+	class_      uint8 // the most derived class: see real_ (post-flip)
 	contextNode Node
+}
+
+// The classes of CheckSuper_Context, as class_ tells them (post-flip).
+const (
+	CheckSuper_Context_class_CheckSuper_ConstructorArrowContext uint8 = iota + 1
+	CheckSuper_Context_class_CheckSuper_ConstructorContext
+	CheckSuper_Context_class_CheckSuper_MethodContext
+	CheckSuper_Context_class_CheckSuper_SuperNotAllowedContext
+	CheckSuper_Context_class_CheckSuper_SuperPropertyAccessAllowedContext
+)
+
+// CheckSuper_Context_nils_ holds a nil of each class, for its method table (post-flip).
+var CheckSuper_Context_nils_ = [...]CheckSuper_Context_I{
+	CheckSuper_Context_class_CheckSuper_ConstructorArrowContext:           (*CheckSuper_ConstructorArrowContext)(nil),
+	CheckSuper_Context_class_CheckSuper_ConstructorContext:                (*CheckSuper_ConstructorContext)(nil),
+	CheckSuper_Context_class_CheckSuper_MethodContext:                     (*CheckSuper_MethodContext)(nil),
+	CheckSuper_Context_class_CheckSuper_SuperNotAllowedContext:            (*CheckSuper_SuperNotAllowedContext)(nil),
+	CheckSuper_Context_class_CheckSuper_SuperPropertyAccessAllowedContext: (*CheckSuper_SuperPropertyAccessAllowedContext)(nil),
+}
+
+// real_ is the object as one of its most derived class, which starts with its CheckSuper_Context: an interface is
+// the method table of the class and the address (post-flip). No switch: it is called on each dispatch.
+func (this *CheckSuper_Context) real_() CheckSuper_Context_I {
+	if this.class_ == 0 {
+		return nil
+	}
+	r := CheckSuper_Context_nils_[this.class_]
+	(*[2]unsafe.Pointer)(unsafe.Pointer(&r))[1] = unsafe.Pointer(this)
+	return r
 }
 
 // CheckSuper_Context_I holds the methods the dispatchers of CheckSuper_Context's hierarchy call on the most derived
@@ -196,7 +227,7 @@ func (this *CheckSuper_Context) self() any {
 	if this == nil {
 		return nil
 	}
-	return this.self_
+	return this.real_()
 }
 
 func (this *CheckSuper_Context) init_CheckSuper_Context(contextNode Node) {
@@ -223,27 +254,27 @@ func (this *CheckSuper_Context) visitContextNode_impl(t *NodeTraversal) {
 }
 
 func (this *CheckSuper_Context) visitSuperPropertyAccess(p0 *NodeTraversal, p1 Node) {
-	this.self_.visitSuperPropertyAccess_impl(p0, p1)
+	this.real_().visitSuperPropertyAccess_impl(p0, p1)
 }
 
 func (this *CheckSuper_Context) visitSuperConstructorCall(p0 *NodeTraversal, p1 Node) {
-	this.self_.visitSuperConstructorCall_impl(p0, p1)
+	this.real_().visitSuperConstructorCall_impl(p0, p1)
 }
 
 func (this *CheckSuper_Context) getContextForArrowFunctionNode(p0 Node) *CheckSuper_Context {
-	return this.self_.getContextForArrowFunctionNode_impl(p0)
+	return this.real_().getContextForArrowFunctionNode_impl(p0)
 }
 
 func (this *CheckSuper_Context) visitThis(p0 *NodeTraversal, p1 Node) {
-	this.self_.visitThis_impl(p0, p1)
+	this.real_().visitThis_impl(p0, p1)
 }
 
 func (this *CheckSuper_Context) visitReturn(p0 *NodeTraversal, p1 Node) {
-	this.self_.visitReturn_impl(p0, p1)
+	this.real_().visitReturn_impl(p0, p1)
 }
 
 func (this *CheckSuper_Context) visitContextNode(p0 *NodeTraversal) {
-	this.self_.visitContextNode_impl(p0)
+	this.real_().visitContextNode_impl(p0)
 }
 
 type CheckSuper_SuperPropertyAccessAllowedContext struct {
@@ -263,7 +294,7 @@ func (this *CheckSuper_SuperPropertyAccessAllowedContext) init_CheckSuper_SuperP
 
 func new_CheckSuper_SuperPropertyAccessAllowedContext(contextNode Node) *CheckSuper_SuperPropertyAccessAllowedContext {
 	this := &CheckSuper_SuperPropertyAccessAllowedContext{}
-	this.self_ = this
+	this.class_ = CheckSuper_Context_class_CheckSuper_SuperPropertyAccessAllowedContext
 	this.init_CheckSuper_SuperPropertyAccessAllowedContext(contextNode)
 	return this
 }
@@ -297,7 +328,7 @@ func (this *CheckSuper_SuperNotAllowedContext) init_CheckSuper_SuperNotAllowedCo
 
 func new_CheckSuper_SuperNotAllowedContext(contextNode Node) *CheckSuper_SuperNotAllowedContext {
 	this := &CheckSuper_SuperNotAllowedContext{}
-	this.self_ = this
+	this.class_ = CheckSuper_Context_class_CheckSuper_SuperNotAllowedContext
 	this.init_CheckSuper_SuperNotAllowedContext(contextNode)
 	return this
 }
@@ -347,7 +378,7 @@ func (this *CheckSuper_MethodContext) init_CheckSuper_MethodContext(functionNode
 
 func new_CheckSuper_MethodContext(functionNode Node) *CheckSuper_MethodContext {
 	this := &CheckSuper_MethodContext{}
-	this.self_ = this
+	this.class_ = CheckSuper_Context_class_CheckSuper_MethodContext
 	this.init_CheckSuper_MethodContext(functionNode)
 	return this
 }
@@ -428,7 +459,7 @@ func (this *CheckSuper_ConstructorContext) init_CheckSuper_ConstructorContext(co
 
 func new_CheckSuper_ConstructorContext(contextNode Node) *CheckSuper_ConstructorContext {
 	this := &CheckSuper_ConstructorContext{}
-	this.self_ = this
+	this.class_ = CheckSuper_Context_class_CheckSuper_ConstructorContext
 	this.init_CheckSuper_ConstructorContext(contextNode)
 	return this
 }
@@ -517,7 +548,7 @@ func (this *CheckSuper_ConstructorArrowContext) init_CheckSuper_ConstructorArrow
 
 func new_CheckSuper_ConstructorArrowContext(constructorContext *CheckSuper_ConstructorContext, arrowFn Node) *CheckSuper_ConstructorArrowContext {
 	this := &CheckSuper_ConstructorArrowContext{}
-	this.self_ = this
+	this.class_ = CheckSuper_Context_class_CheckSuper_ConstructorArrowContext
 	this.init_CheckSuper_ConstructorArrowContext(constructorContext, arrowFn)
 	return this
 }
@@ -542,157 +573,157 @@ func (this *CheckSuper_ConstructorArrowContext) visitSuperPropertyAccess_impl(t 
 
 // visitSuperPropertyAccess: an object that is exactly a CheckSuper_SuperPropertyAccessAllowedContext calls its visitSuperPropertyAccess_impl directly (post-flip); others dispatch.
 func (this *CheckSuper_SuperPropertyAccessAllowedContext) visitSuperPropertyAccess(p0 *NodeTraversal, p1 Node) {
-	if p, _ := this.self_.(*CheckSuper_SuperPropertyAccessAllowedContext); p == this {
+	if this.class_ == CheckSuper_Context_class_CheckSuper_SuperPropertyAccessAllowedContext {
 		this.visitSuperPropertyAccess_impl(p0, p1)
 		return
 	}
-	this.self_.visitSuperPropertyAccess_impl(p0, p1)
+	this.real_().visitSuperPropertyAccess_impl(p0, p1)
 }
 
 // visitSuperConstructorCall: an object that is exactly a CheckSuper_SuperPropertyAccessAllowedContext calls its visitSuperConstructorCall_impl directly (post-flip); others dispatch.
 func (this *CheckSuper_SuperPropertyAccessAllowedContext) visitSuperConstructorCall(p0 *NodeTraversal, p1 Node) {
-	if p, _ := this.self_.(*CheckSuper_SuperPropertyAccessAllowedContext); p == this {
+	if this.class_ == CheckSuper_Context_class_CheckSuper_SuperPropertyAccessAllowedContext {
 		this.visitSuperConstructorCall_impl(p0, p1)
 		return
 	}
-	this.self_.visitSuperConstructorCall_impl(p0, p1)
+	this.real_().visitSuperConstructorCall_impl(p0, p1)
 }
 
 // getContextForArrowFunctionNode: an object that is exactly a CheckSuper_SuperPropertyAccessAllowedContext calls its getContextForArrowFunctionNode_impl directly (post-flip); others dispatch.
 func (this *CheckSuper_SuperPropertyAccessAllowedContext) getContextForArrowFunctionNode(p0 Node) *CheckSuper_Context {
-	if p, _ := this.self_.(*CheckSuper_SuperPropertyAccessAllowedContext); p == this {
+	if this.class_ == CheckSuper_Context_class_CheckSuper_SuperPropertyAccessAllowedContext {
 		return this.getContextForArrowFunctionNode_impl(p0)
 	}
-	return this.self_.getContextForArrowFunctionNode_impl(p0)
+	return this.real_().getContextForArrowFunctionNode_impl(p0)
 }
 
 // getContextForArrowFunctionNode: an object that is exactly a CheckSuper_SuperNotAllowedContext calls its getContextForArrowFunctionNode_impl directly (post-flip); others dispatch.
 func (this *CheckSuper_SuperNotAllowedContext) getContextForArrowFunctionNode(p0 Node) *CheckSuper_Context {
-	if p, _ := this.self_.(*CheckSuper_SuperNotAllowedContext); p == this {
+	if this.class_ == CheckSuper_Context_class_CheckSuper_SuperNotAllowedContext {
 		return this.getContextForArrowFunctionNode_impl(p0)
 	}
-	return this.self_.getContextForArrowFunctionNode_impl(p0)
+	return this.real_().getContextForArrowFunctionNode_impl(p0)
 }
 
 // visitSuperConstructorCall: an object that is exactly a CheckSuper_SuperNotAllowedContext calls its visitSuperConstructorCall_impl directly (post-flip); others dispatch.
 func (this *CheckSuper_SuperNotAllowedContext) visitSuperConstructorCall(p0 *NodeTraversal, p1 Node) {
-	if p, _ := this.self_.(*CheckSuper_SuperNotAllowedContext); p == this {
+	if this.class_ == CheckSuper_Context_class_CheckSuper_SuperNotAllowedContext {
 		this.visitSuperConstructorCall_impl(p0, p1)
 		return
 	}
-	this.self_.visitSuperConstructorCall_impl(p0, p1)
+	this.real_().visitSuperConstructorCall_impl(p0, p1)
 }
 
 // visitSuperPropertyAccess: an object that is exactly a CheckSuper_SuperNotAllowedContext calls its visitSuperPropertyAccess_impl directly (post-flip); others dispatch.
 func (this *CheckSuper_SuperNotAllowedContext) visitSuperPropertyAccess(p0 *NodeTraversal, p1 Node) {
-	if p, _ := this.self_.(*CheckSuper_SuperNotAllowedContext); p == this {
+	if this.class_ == CheckSuper_Context_class_CheckSuper_SuperNotAllowedContext {
 		this.visitSuperPropertyAccess_impl(p0, p1)
 		return
 	}
-	this.self_.visitSuperPropertyAccess_impl(p0, p1)
+	this.real_().visitSuperPropertyAccess_impl(p0, p1)
 }
 
 // getContextForArrowFunctionNode: an object that is exactly a CheckSuper_MethodContext calls its getContextForArrowFunctionNode_impl directly (post-flip); others dispatch.
 func (this *CheckSuper_MethodContext) getContextForArrowFunctionNode(p0 Node) *CheckSuper_Context {
-	if p, _ := this.self_.(*CheckSuper_MethodContext); p == this {
+	if this.class_ == CheckSuper_Context_class_CheckSuper_MethodContext {
 		return this.getContextForArrowFunctionNode_impl(p0)
 	}
-	return this.self_.getContextForArrowFunctionNode_impl(p0)
+	return this.real_().getContextForArrowFunctionNode_impl(p0)
 }
 
 // visitSuperPropertyAccess: an object that is exactly a CheckSuper_MethodContext calls its visitSuperPropertyAccess_impl directly (post-flip); others dispatch.
 func (this *CheckSuper_MethodContext) visitSuperPropertyAccess(p0 *NodeTraversal, p1 Node) {
-	if p, _ := this.self_.(*CheckSuper_MethodContext); p == this {
+	if this.class_ == CheckSuper_Context_class_CheckSuper_MethodContext {
 		this.visitSuperPropertyAccess_impl(p0, p1)
 		return
 	}
-	this.self_.visitSuperPropertyAccess_impl(p0, p1)
+	this.real_().visitSuperPropertyAccess_impl(p0, p1)
 }
 
 // visitSuperConstructorCall: an object that is exactly a CheckSuper_MethodContext calls its visitSuperConstructorCall_impl directly (post-flip); others dispatch.
 func (this *CheckSuper_MethodContext) visitSuperConstructorCall(p0 *NodeTraversal, p1 Node) {
-	if p, _ := this.self_.(*CheckSuper_MethodContext); p == this {
+	if this.class_ == CheckSuper_Context_class_CheckSuper_MethodContext {
 		this.visitSuperConstructorCall_impl(p0, p1)
 		return
 	}
-	this.self_.visitSuperConstructorCall_impl(p0, p1)
+	this.real_().visitSuperConstructorCall_impl(p0, p1)
 }
 
 // getContextForArrowFunctionNode: an object that is exactly a CheckSuper_ConstructorContext calls its getContextForArrowFunctionNode_impl directly (post-flip); others dispatch.
 func (this *CheckSuper_ConstructorContext) getContextForArrowFunctionNode(p0 Node) *CheckSuper_Context {
-	if p, _ := this.self_.(*CheckSuper_ConstructorContext); p == this {
+	if this.class_ == CheckSuper_Context_class_CheckSuper_ConstructorContext {
 		return this.getContextForArrowFunctionNode_impl(p0)
 	}
-	return this.self_.getContextForArrowFunctionNode_impl(p0)
+	return this.real_().getContextForArrowFunctionNode_impl(p0)
 }
 
 // visitSuperConstructorCall: an object that is exactly a CheckSuper_ConstructorContext calls its visitSuperConstructorCall_impl directly (post-flip); others dispatch.
 func (this *CheckSuper_ConstructorContext) visitSuperConstructorCall(p0 *NodeTraversal, p1 Node) {
-	if p, _ := this.self_.(*CheckSuper_ConstructorContext); p == this {
+	if this.class_ == CheckSuper_Context_class_CheckSuper_ConstructorContext {
 		this.visitSuperConstructorCall_impl(p0, p1)
 		return
 	}
-	this.self_.visitSuperConstructorCall_impl(p0, p1)
+	this.real_().visitSuperConstructorCall_impl(p0, p1)
 }
 
 // visitSuperPropertyAccess: an object that is exactly a CheckSuper_ConstructorContext calls its visitSuperPropertyAccess_impl directly (post-flip); others dispatch.
 func (this *CheckSuper_ConstructorContext) visitSuperPropertyAccess(p0 *NodeTraversal, p1 Node) {
-	if p, _ := this.self_.(*CheckSuper_ConstructorContext); p == this {
+	if this.class_ == CheckSuper_Context_class_CheckSuper_ConstructorContext {
 		this.visitSuperPropertyAccess_impl(p0, p1)
 		return
 	}
-	this.self_.visitSuperPropertyAccess_impl(p0, p1)
+	this.real_().visitSuperPropertyAccess_impl(p0, p1)
 }
 
 // visitThis: an object that is exactly a CheckSuper_ConstructorContext calls its visitThis_impl directly (post-flip); others dispatch.
 func (this *CheckSuper_ConstructorContext) visitThis(p0 *NodeTraversal, p1 Node) {
-	if p, _ := this.self_.(*CheckSuper_ConstructorContext); p == this {
+	if this.class_ == CheckSuper_Context_class_CheckSuper_ConstructorContext {
 		this.visitThis_impl(p0, p1)
 		return
 	}
-	this.self_.visitThis_impl(p0, p1)
+	this.real_().visitThis_impl(p0, p1)
 }
 
 // visitReturn: an object that is exactly a CheckSuper_ConstructorContext calls its visitReturn_impl directly (post-flip); others dispatch.
 func (this *CheckSuper_ConstructorContext) visitReturn(p0 *NodeTraversal, p1 Node) {
-	if p, _ := this.self_.(*CheckSuper_ConstructorContext); p == this {
+	if this.class_ == CheckSuper_Context_class_CheckSuper_ConstructorContext {
 		this.visitReturn_impl(p0, p1)
 		return
 	}
-	this.self_.visitReturn_impl(p0, p1)
+	this.real_().visitReturn_impl(p0, p1)
 }
 
 // visitContextNode: an object that is exactly a CheckSuper_ConstructorContext calls its visitContextNode_impl directly (post-flip); others dispatch.
 func (this *CheckSuper_ConstructorContext) visitContextNode(p0 *NodeTraversal) {
-	if p, _ := this.self_.(*CheckSuper_ConstructorContext); p == this {
+	if this.class_ == CheckSuper_Context_class_CheckSuper_ConstructorContext {
 		this.visitContextNode_impl(p0)
 		return
 	}
-	this.self_.visitContextNode_impl(p0)
+	this.real_().visitContextNode_impl(p0)
 }
 
 // getContextForArrowFunctionNode: an object that is exactly a CheckSuper_ConstructorArrowContext calls its getContextForArrowFunctionNode_impl directly (post-flip); others dispatch.
 func (this *CheckSuper_ConstructorArrowContext) getContextForArrowFunctionNode(p0 Node) *CheckSuper_Context {
-	if p, _ := this.self_.(*CheckSuper_ConstructorArrowContext); p == this {
+	if this.class_ == CheckSuper_Context_class_CheckSuper_ConstructorArrowContext {
 		return this.getContextForArrowFunctionNode_impl(p0)
 	}
-	return this.self_.getContextForArrowFunctionNode_impl(p0)
+	return this.real_().getContextForArrowFunctionNode_impl(p0)
 }
 
 // visitSuperConstructorCall: an object that is exactly a CheckSuper_ConstructorArrowContext calls its visitSuperConstructorCall_impl directly (post-flip); others dispatch.
 func (this *CheckSuper_ConstructorArrowContext) visitSuperConstructorCall(p0 *NodeTraversal, p1 Node) {
-	if p, _ := this.self_.(*CheckSuper_ConstructorArrowContext); p == this {
+	if this.class_ == CheckSuper_Context_class_CheckSuper_ConstructorArrowContext {
 		this.visitSuperConstructorCall_impl(p0, p1)
 		return
 	}
-	this.self_.visitSuperConstructorCall_impl(p0, p1)
+	this.real_().visitSuperConstructorCall_impl(p0, p1)
 }
 
 // visitSuperPropertyAccess: an object that is exactly a CheckSuper_ConstructorArrowContext calls its visitSuperPropertyAccess_impl directly (post-flip); others dispatch.
 func (this *CheckSuper_ConstructorArrowContext) visitSuperPropertyAccess(p0 *NodeTraversal, p1 Node) {
-	if p, _ := this.self_.(*CheckSuper_ConstructorArrowContext); p == this {
+	if this.class_ == CheckSuper_Context_class_CheckSuper_ConstructorArrowContext {
 		this.visitSuperPropertyAccess_impl(p0, p1)
 		return
 	}
-	this.self_.visitSuperPropertyAccess_impl(p0, p1)
+	this.real_().visitSuperPropertyAccess_impl(p0, p1)
 }

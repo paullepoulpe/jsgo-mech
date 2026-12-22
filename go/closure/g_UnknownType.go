@@ -29,7 +29,7 @@ func (this *UnknownType) init_UnknownType(registry *JSTypeRegistry, isChecked bo
 
 func new_UnknownType(registry *JSTypeRegistry, isChecked bool) *UnknownType {
 	this := &UnknownType{}
-	this.self_ = this
+	this.class_ = JSType_class_UnknownType
 	this.const_ = UnknownType_const_
 	this.init_UnknownType(registry, isChecked)
 	return this
@@ -124,169 +124,169 @@ func (this *UnknownType) recursionUnsafeHashCode_impl() int32 {
 
 // getTypeClass: an object that is exactly a UnknownType calls its getTypeClass_impl directly (post-flip); others dispatch.
 func (this *UnknownType) getTypeClass() JSTypeClass {
-	if p, _ := this.self_.(*UnknownType); p == this {
+	if this.class_ == JSType_class_UnknownType {
 		return this.getTypeClass_impl()
 	}
-	return this.self_.getTypeClass_impl()
+	return this.real_().getTypeClass_impl()
 }
 
 // isUnknownType: an object that is exactly a UnknownType calls its isUnknownType_impl directly (post-flip); others dispatch.
 func (this *UnknownType) isUnknownType() bool {
-	if p, _ := this.self_.(*UnknownType); p == this {
+	if this.class_ == JSType_class_UnknownType {
 		return this.isUnknownType_impl()
 	}
-	return this.self_.isUnknownType_impl()
+	return this.real_().isUnknownType_impl()
 }
 
 // isCheckedUnknownType: an object that is exactly a UnknownType calls its isCheckedUnknownType_impl directly (post-flip); others dispatch.
 func (this *UnknownType) isCheckedUnknownType() bool {
-	if p, _ := this.self_.(*UnknownType); p == this {
+	if this.class_ == JSType_class_UnknownType {
 		return this.isCheckedUnknownType_impl()
 	}
-	return this.self_.isCheckedUnknownType_impl()
+	return this.real_().isCheckedUnknownType_impl()
 }
 
 // canBeCalled: an object that is exactly a UnknownType calls its canBeCalled_impl directly (post-flip); others dispatch.
 func (this *UnknownType) canBeCalled() bool {
-	if p, _ := this.self_.(*UnknownType); p == this {
+	if this.class_ == JSType_class_UnknownType {
 		return this.canBeCalled_impl()
 	}
-	return this.self_.canBeCalled_impl()
+	return this.real_().canBeCalled_impl()
 }
 
 // matchesNumberContext: an object that is exactly a UnknownType calls its matchesNumberContext_impl directly (post-flip); others dispatch.
 func (this *UnknownType) matchesNumberContext() bool {
-	if p, _ := this.self_.(*UnknownType); p == this {
+	if this.class_ == JSType_class_UnknownType {
 		return this.matchesNumberContext_impl()
 	}
-	return this.self_.matchesNumberContext_impl()
+	return this.real_().matchesNumberContext_impl()
 }
 
 // matchesObjectContext: an object that is exactly a UnknownType calls its matchesObjectContext_impl directly (post-flip); others dispatch.
 func (this *UnknownType) matchesObjectContext() bool {
-	if p, _ := this.self_.(*UnknownType); p == this {
+	if this.class_ == JSType_class_UnknownType {
 		return this.matchesObjectContext_impl()
 	}
-	return this.self_.matchesObjectContext_impl()
+	return this.real_().matchesObjectContext_impl()
 }
 
 // matchesStringContext: an object that is exactly a UnknownType calls its matchesStringContext_impl directly (post-flip); others dispatch.
 func (this *UnknownType) matchesStringContext() bool {
-	if p, _ := this.self_.(*UnknownType); p == this {
+	if this.class_ == JSType_class_UnknownType {
 		return this.matchesStringContext_impl()
 	}
-	return this.self_.matchesStringContext_impl()
+	return this.real_().matchesStringContext_impl()
 }
 
 // matchesSymbolContext: an object that is exactly a UnknownType calls its matchesSymbolContext_impl directly (post-flip); others dispatch.
 func (this *UnknownType) matchesSymbolContext() bool {
-	if p, _ := this.self_.(*UnknownType); p == this {
+	if this.class_ == JSType_class_UnknownType {
 		return this.matchesSymbolContext_impl()
 	}
-	return this.self_.matchesSymbolContext_impl()
+	return this.real_().matchesSymbolContext_impl()
 }
 
 // testForEquality: an object that is exactly a UnknownType calls its testForEquality_impl directly (post-flip); others dispatch.
 func (this *UnknownType) testForEquality(p0 *JSType) Tri {
-	if p, _ := this.self_.(*UnknownType); p == this {
+	if this.class_ == JSType_class_UnknownType {
 		return this.testForEquality_impl(p0)
 	}
-	return this.self_.testForEquality_impl(p0)
+	return this.real_().testForEquality_impl(p0)
 }
 
 // isNullable: an object that is exactly a UnknownType calls its isNullable_impl directly (post-flip); others dispatch.
 func (this *UnknownType) isNullable() bool {
-	if p, _ := this.self_.(*UnknownType); p == this {
+	if this.class_ == JSType_class_UnknownType {
 		return this.isNullable_impl()
 	}
-	return this.self_.isNullable_impl()
+	return this.real_().isNullable_impl()
 }
 
 // isVoidable: an object that is exactly a UnknownType calls its isVoidable_impl directly (post-flip); others dispatch.
 func (this *UnknownType) isVoidable() bool {
-	if p, _ := this.self_.(*UnknownType); p == this {
+	if this.class_ == JSType_class_UnknownType {
 		return this.isVoidable_impl()
 	}
-	return this.self_.isVoidable_impl()
+	return this.real_().isVoidable_impl()
 }
 
 // appendTo: an object that is exactly a UnknownType calls its appendTo_impl directly (post-flip); others dispatch.
 func (this *UnknownType) appendTo(p0 *TypeStringBuilder) {
-	if p, _ := this.self_.(*UnknownType); p == this {
+	if this.class_ == JSType_class_UnknownType {
 		this.appendTo_impl(p0)
 		return
 	}
-	this.self_.appendTo_impl(p0)
+	this.real_().appendTo_impl(p0)
 }
 
 // defineProperty: an object that is exactly a UnknownType calls its defineProperty_impl directly (post-flip); others dispatch.
 func (this *UnknownType) defineProperty(p0 Property_Key, p1 *JSType, p2 bool, p3 Node) bool {
-	if p, _ := this.self_.(*UnknownType); p == this {
+	if this.class_ == JSType_class_UnknownType {
 		return this.defineProperty_impl(p0, p1, p2, p3)
 	}
-	return this.self_.defineProperty_impl(p0, p1, p2, p3)
+	return this.real_().defineProperty_impl(p0, p1, p2, p3)
 }
 
 // getImplicitPrototype: an object that is exactly a UnknownType calls its getImplicitPrototype_impl directly (post-flip); others dispatch.
 func (this *UnknownType) getImplicitPrototype() *ObjectType {
-	if p, _ := this.self_.(*UnknownType); p == this {
+	if this.class_ == JSType_class_UnknownType {
 		return this.getImplicitPrototype_impl()
 	}
-	return this.self_.getImplicitPrototype_impl()
+	return this.real_().getImplicitPrototype_impl()
 }
 
 // getConstructor: an object that is exactly a UnknownType calls its getConstructor_impl directly (post-flip); others dispatch.
 func (this *UnknownType) getConstructor() *FunctionType {
-	if p, _ := this.self_.(*UnknownType); p == this {
+	if this.class_ == JSType_class_UnknownType {
 		return this.getConstructor_impl()
 	}
-	return this.self_.getConstructor_impl()
+	return this.real_().getConstructor_impl()
 }
 
 // getReferenceName: an object that is exactly a UnknownType calls its getReferenceName_impl directly (post-flip); others dispatch.
 func (this *UnknownType) getReferenceName() string {
-	if p, _ := this.self_.(*UnknownType); p == this {
+	if this.class_ == JSType_class_UnknownType {
 		return this.getReferenceName_impl()
 	}
-	return this.self_.getReferenceName_impl()
+	return this.real_().getReferenceName_impl()
 }
 
 // getDisplayName: an object that is exactly a UnknownType calls its getDisplayName_impl directly (post-flip); others dispatch.
 func (this *UnknownType) getDisplayName() string {
-	if p, _ := this.self_.(*UnknownType); p == this {
+	if this.class_ == JSType_class_UnknownType {
 		return this.getDisplayName_impl()
 	}
-	return this.self_.getDisplayName_impl()
+	return this.real_().getDisplayName_impl()
 }
 
 // hasDisplayName: an object that is exactly a UnknownType calls its hasDisplayName_impl directly (post-flip); others dispatch.
 func (this *UnknownType) hasDisplayName() bool {
-	if p, _ := this.self_.(*UnknownType); p == this {
+	if this.class_ == JSType_class_UnknownType {
 		return this.hasDisplayName_impl()
 	}
-	return this.self_.hasDisplayName_impl()
+	return this.real_().hasDisplayName_impl()
 }
 
 // getPossibleToBooleanOutcomes: an object that is exactly a UnknownType calls its getPossibleToBooleanOutcomes_impl directly (post-flip); others dispatch.
 func (this *UnknownType) getPossibleToBooleanOutcomes() BooleanLiteralSet {
-	if p, _ := this.self_.(*UnknownType); p == this {
+	if this.class_ == JSType_class_UnknownType {
 		return this.getPossibleToBooleanOutcomes_impl()
 	}
-	return this.self_.getPossibleToBooleanOutcomes_impl()
+	return this.real_().getPossibleToBooleanOutcomes_impl()
 }
 
 // resolveInternal: an object that is exactly a UnknownType calls its resolveInternal_impl directly (post-flip); others dispatch.
 func (this *UnknownType) resolveInternal(p0 ErrorReporter_rhino) *JSType {
-	if p, _ := this.self_.(*UnknownType); p == this {
+	if this.class_ == JSType_class_UnknownType {
 		return this.resolveInternal_impl(p0)
 	}
-	return this.self_.resolveInternal_impl(p0)
+	return this.real_().resolveInternal_impl(p0)
 }
 
 // recursionUnsafeHashCode: an object that is exactly a UnknownType calls its recursionUnsafeHashCode_impl directly (post-flip); others dispatch.
 func (this *UnknownType) recursionUnsafeHashCode() int32 {
-	if p, _ := this.self_.(*UnknownType); p == this {
+	if this.class_ == JSType_class_UnknownType {
 		return this.recursionUnsafeHashCode_impl()
 	}
-	return this.self_.recursionUnsafeHashCode_impl()
+	return this.real_().recursionUnsafeHashCode_impl()
 }

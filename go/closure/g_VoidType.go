@@ -26,7 +26,7 @@ func (this *VoidType) init_VoidType(registry *JSTypeRegistry) {
 
 func new_VoidType(registry *JSTypeRegistry) *VoidType {
 	this := &VoidType{}
-	this.self_ = this
+	this.class_ = JSType_class_VoidType
 	this.const_ = VoidType_const_
 	this.init_VoidType(registry)
 	return this
@@ -88,96 +88,96 @@ func (this *VoidType) getPossibleToBooleanOutcomes_impl() BooleanLiteralSet {
 
 // getTypeClass: an object that is exactly a VoidType calls its getTypeClass_impl directly (post-flip); others dispatch.
 func (this *VoidType) getTypeClass() JSTypeClass {
-	if p, _ := this.self_.(*VoidType); p == this {
+	if this.class_ == JSType_class_VoidType {
 		return this.getTypeClass_impl()
 	}
-	return this.self_.getTypeClass_impl()
+	return this.real_().getTypeClass_impl()
 }
 
 // restrictByNotNullOrUndefined: an object that is exactly a VoidType calls its restrictByNotNullOrUndefined_impl directly (post-flip); others dispatch.
 func (this *VoidType) restrictByNotNullOrUndefined() *JSType {
-	if p, _ := this.self_.(*VoidType); p == this {
+	if this.class_ == JSType_class_VoidType {
 		return this.restrictByNotNullOrUndefined_impl()
 	}
-	return this.self_.restrictByNotNullOrUndefined_impl()
+	return this.real_().restrictByNotNullOrUndefined_impl()
 }
 
 // restrictByNotUndefined: an object that is exactly a VoidType calls its restrictByNotUndefined_impl directly (post-flip); others dispatch.
 func (this *VoidType) restrictByNotUndefined() *JSType {
-	if p, _ := this.self_.(*VoidType); p == this {
+	if this.class_ == JSType_class_VoidType {
 		return this.restrictByNotUndefined_impl()
 	}
-	return this.self_.restrictByNotUndefined_impl()
+	return this.real_().restrictByNotUndefined_impl()
 }
 
 // testForEquality: an object that is exactly a VoidType calls its testForEquality_impl directly (post-flip); others dispatch.
 func (this *VoidType) testForEquality(p0 *JSType) Tri {
-	if p, _ := this.self_.(*VoidType); p == this {
+	if this.class_ == JSType_class_VoidType {
 		return this.testForEquality_impl(p0)
 	}
-	return this.self_.testForEquality_impl(p0)
+	return this.real_().testForEquality_impl(p0)
 }
 
 // matchesNumberContext: an object that is exactly a VoidType calls its matchesNumberContext_impl directly (post-flip); others dispatch.
 func (this *VoidType) matchesNumberContext() bool {
-	if p, _ := this.self_.(*VoidType); p == this {
+	if this.class_ == JSType_class_VoidType {
 		return this.matchesNumberContext_impl()
 	}
-	return this.self_.matchesNumberContext_impl()
+	return this.real_().matchesNumberContext_impl()
 }
 
 // matchesObjectContext: an object that is exactly a VoidType calls its matchesObjectContext_impl directly (post-flip); others dispatch.
 func (this *VoidType) matchesObjectContext() bool {
-	if p, _ := this.self_.(*VoidType); p == this {
+	if this.class_ == JSType_class_VoidType {
 		return this.matchesObjectContext_impl()
 	}
-	return this.self_.matchesObjectContext_impl()
+	return this.real_().matchesObjectContext_impl()
 }
 
 // matchesStringContext: an object that is exactly a VoidType calls its matchesStringContext_impl directly (post-flip); others dispatch.
 func (this *VoidType) matchesStringContext() bool {
-	if p, _ := this.self_.(*VoidType); p == this {
+	if this.class_ == JSType_class_VoidType {
 		return this.matchesStringContext_impl()
 	}
-	return this.self_.matchesStringContext_impl()
+	return this.real_().matchesStringContext_impl()
 }
 
 // isVoidType: an object that is exactly a VoidType calls its isVoidType_impl directly (post-flip); others dispatch.
 func (this *VoidType) isVoidType() bool {
-	if p, _ := this.self_.(*VoidType); p == this {
+	if this.class_ == JSType_class_VoidType {
 		return this.isVoidType_impl()
 	}
-	return this.self_.isVoidType_impl()
+	return this.real_().isVoidType_impl()
 }
 
 // isVoidable: an object that is exactly a VoidType calls its isVoidable_impl directly (post-flip); others dispatch.
 func (this *VoidType) isVoidable() bool {
-	if p, _ := this.self_.(*VoidType); p == this {
+	if this.class_ == JSType_class_VoidType {
 		return this.isVoidable_impl()
 	}
-	return this.self_.isVoidable_impl()
+	return this.real_().isVoidable_impl()
 }
 
 // isExplicitlyVoidable: an object that is exactly a VoidType calls its isExplicitlyVoidable_impl directly (post-flip); others dispatch.
 func (this *VoidType) isExplicitlyVoidable() bool {
-	if p, _ := this.self_.(*VoidType); p == this {
+	if this.class_ == JSType_class_VoidType {
 		return this.isExplicitlyVoidable_impl()
 	}
-	return this.self_.isExplicitlyVoidable_impl()
+	return this.real_().isExplicitlyVoidable_impl()
 }
 
 // getDisplayName: an object that is exactly a VoidType calls its getDisplayName_impl directly (post-flip); others dispatch.
 func (this *VoidType) getDisplayName() string {
-	if p, _ := this.self_.(*VoidType); p == this {
+	if this.class_ == JSType_class_VoidType {
 		return this.getDisplayName_impl()
 	}
-	return this.self_.getDisplayName_impl()
+	return this.real_().getDisplayName_impl()
 }
 
 // getPossibleToBooleanOutcomes: an object that is exactly a VoidType calls its getPossibleToBooleanOutcomes_impl directly (post-flip); others dispatch.
 func (this *VoidType) getPossibleToBooleanOutcomes() BooleanLiteralSet {
-	if p, _ := this.self_.(*VoidType); p == this {
+	if this.class_ == JSType_class_VoidType {
 		return this.getPossibleToBooleanOutcomes_impl()
 	}
-	return this.self_.getPossibleToBooleanOutcomes_impl()
+	return this.real_().getPossibleToBooleanOutcomes_impl()
 }

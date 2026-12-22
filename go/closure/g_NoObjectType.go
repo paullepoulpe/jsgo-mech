@@ -12,7 +12,7 @@ func (this *NoObjectType) self() any {
 	if this == nil {
 		return nil
 	}
-	return this.self_
+	return this.real_()
 }
 
 func (this *NoObjectType) up_FunctionType() *FunctionType {
@@ -54,7 +54,7 @@ func (this *NoObjectType) init_NoObjectType(registry *JSTypeRegistry) {
 
 func new_NoObjectType(registry *JSTypeRegistry) *NoObjectType {
 	this := &NoObjectType{}
-	this.self_ = this
+	this.class_ = JSType_class_NoObjectType
 	this.const_ = NoObjectType_const_
 	this.zero_NoObjectType()
 	this.init_NoObjectType(registry)
@@ -128,122 +128,122 @@ func (this *NoObjectType) resolveInternal_impl(reporter ErrorReporter_rhino) *JS
 
 // getTypeClass: an object that is exactly a NoObjectType calls its getTypeClass_impl directly (post-flip); others dispatch.
 func (this *NoObjectType) getTypeClass() JSTypeClass {
-	if p, _ := this.self_.(*NoObjectType); p == this {
+	if this.class_ == JSType_class_NoObjectType {
 		return this.getTypeClass_impl()
 	}
-	return this.self_.getTypeClass_impl()
+	return this.real_().getTypeClass_impl()
 }
 
 // toMaybeFunctionType: an object that is exactly a NoObjectType calls its toMaybeFunctionType_impl directly (post-flip); others dispatch.
 func (this *NoObjectType) toMaybeFunctionType() *FunctionType {
-	if p, _ := this.self_.(*NoObjectType); p == this {
+	if this.class_ == JSType_class_NoObjectType {
 		return this.toMaybeFunctionType_impl()
 	}
-	return this.self_.toMaybeFunctionType_impl()
+	return this.real_().toMaybeFunctionType_impl()
 }
 
 // isNoObjectType: an object that is exactly a NoObjectType calls its isNoObjectType_impl directly (post-flip); others dispatch.
 func (this *NoObjectType) isNoObjectType() bool {
-	if p, _ := this.self_.(*NoObjectType); p == this {
+	if this.class_ == JSType_class_NoObjectType {
 		return this.isNoObjectType_impl()
 	}
-	return this.self_.isNoObjectType_impl()
+	return this.real_().isNoObjectType_impl()
 }
 
 // getImplicitPrototype: an object that is exactly a NoObjectType calls its getImplicitPrototype_impl directly (post-flip); others dispatch.
 func (this *NoObjectType) getImplicitPrototype() *ObjectType {
-	if p, _ := this.self_.(*NoObjectType); p == this {
+	if this.class_ == JSType_class_NoObjectType {
 		return this.getImplicitPrototype_impl()
 	}
-	return this.self_.getImplicitPrototype_impl()
+	return this.real_().getImplicitPrototype_impl()
 }
 
 // getReferenceName: an object that is exactly a NoObjectType calls its getReferenceName_impl directly (post-flip); others dispatch.
 func (this *NoObjectType) getReferenceName() string {
-	if p, _ := this.self_.(*NoObjectType); p == this {
+	if this.class_ == JSType_class_NoObjectType {
 		return this.getReferenceName_impl()
 	}
-	return this.self_.getReferenceName_impl()
+	return this.real_().getReferenceName_impl()
 }
 
 // matchesNumberContext: an object that is exactly a NoObjectType calls its matchesNumberContext_impl directly (post-flip); others dispatch.
 func (this *NoObjectType) matchesNumberContext() bool {
-	if p, _ := this.self_.(*NoObjectType); p == this {
+	if this.class_ == JSType_class_NoObjectType {
 		return this.matchesNumberContext_impl()
 	}
-	return this.self_.matchesNumberContext_impl()
+	return this.real_().matchesNumberContext_impl()
 }
 
 // matchesObjectContext: an object that is exactly a NoObjectType calls its matchesObjectContext_impl directly (post-flip); others dispatch.
 func (this *NoObjectType) matchesObjectContext() bool {
-	if p, _ := this.self_.(*NoObjectType); p == this {
+	if this.class_ == JSType_class_NoObjectType {
 		return this.matchesObjectContext_impl()
 	}
-	return this.self_.matchesObjectContext_impl()
+	return this.real_().matchesObjectContext_impl()
 }
 
 // matchesStringContext: an object that is exactly a NoObjectType calls its matchesStringContext_impl directly (post-flip); others dispatch.
 func (this *NoObjectType) matchesStringContext() bool {
-	if p, _ := this.self_.(*NoObjectType); p == this {
+	if this.class_ == JSType_class_NoObjectType {
 		return this.matchesStringContext_impl()
 	}
-	return this.self_.matchesStringContext_impl()
+	return this.real_().matchesStringContext_impl()
 }
 
 // matchesSymbolContext: an object that is exactly a NoObjectType calls its matchesSymbolContext_impl directly (post-flip); others dispatch.
 func (this *NoObjectType) matchesSymbolContext() bool {
-	if p, _ := this.self_.(*NoObjectType); p == this {
+	if this.class_ == JSType_class_NoObjectType {
 		return this.matchesSymbolContext_impl()
 	}
-	return this.self_.matchesSymbolContext_impl()
+	return this.real_().matchesSymbolContext_impl()
 }
 
 // recursionUnsafeHashCode: an object that is exactly a NoObjectType calls its recursionUnsafeHashCode_impl directly (post-flip); others dispatch.
 func (this *NoObjectType) recursionUnsafeHashCode() int32 {
-	if p, _ := this.self_.(*NoObjectType); p == this {
+	if this.class_ == JSType_class_NoObjectType {
 		return this.recursionUnsafeHashCode_impl()
 	}
-	return this.self_.recursionUnsafeHashCode_impl()
+	return this.real_().recursionUnsafeHashCode_impl()
 }
 
 // defineProperty: an object that is exactly a NoObjectType calls its defineProperty_impl directly (post-flip); others dispatch.
 func (this *NoObjectType) defineProperty(p0 Property_Key, p1 *JSType, p2 bool, p3 Node) bool {
-	if p, _ := this.self_.(*NoObjectType); p == this {
+	if this.class_ == JSType_class_NoObjectType {
 		return this.defineProperty_impl(p0, p1, p2, p3)
 	}
-	return this.self_.defineProperty_impl(p0, p1, p2, p3)
+	return this.real_().defineProperty_impl(p0, p1, p2, p3)
 }
 
 // setPropertyJSDocInfoKey: an object that is exactly a NoObjectType calls its setPropertyJSDocInfoKey_impl directly (post-flip); others dispatch.
 func (this *NoObjectType) setPropertyJSDocInfoKey(p0 Property_Key, p1 *JSDocInfo) {
-	if p, _ := this.self_.(*NoObjectType); p == this {
+	if this.class_ == JSType_class_NoObjectType {
 		this.setPropertyJSDocInfoKey_impl(p0, p1)
 		return
 	}
-	this.self_.setPropertyJSDocInfoKey_impl(p0, p1)
+	this.real_().setPropertyJSDocInfoKey_impl(p0, p1)
 }
 
 // appendTo: an object that is exactly a NoObjectType calls its appendTo_impl directly (post-flip); others dispatch.
 func (this *NoObjectType) appendTo(p0 *TypeStringBuilder) {
-	if p, _ := this.self_.(*NoObjectType); p == this {
+	if this.class_ == JSType_class_NoObjectType {
 		this.appendTo_impl(p0)
 		return
 	}
-	this.self_.appendTo_impl(p0)
+	this.real_().appendTo_impl(p0)
 }
 
 // getConstructor: an object that is exactly a NoObjectType calls its getConstructor_impl directly (post-flip); others dispatch.
 func (this *NoObjectType) getConstructor() *FunctionType {
-	if p, _ := this.self_.(*NoObjectType); p == this {
+	if this.class_ == JSType_class_NoObjectType {
 		return this.getConstructor_impl()
 	}
-	return this.self_.getConstructor_impl()
+	return this.real_().getConstructor_impl()
 }
 
 // resolveInternal: an object that is exactly a NoObjectType calls its resolveInternal_impl directly (post-flip); others dispatch.
 func (this *NoObjectType) resolveInternal(p0 ErrorReporter_rhino) *JSType {
-	if p, _ := this.self_.(*NoObjectType); p == this {
+	if this.class_ == JSType_class_NoObjectType {
 		return this.resolveInternal_impl(p0)
 	}
-	return this.self_.resolveInternal_impl(p0)
+	return this.real_().resolveInternal_impl(p0)
 }

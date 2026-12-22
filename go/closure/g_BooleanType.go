@@ -26,7 +26,7 @@ func (this *BooleanType) init_BooleanType(registry *JSTypeRegistry) {
 
 func new_BooleanType(registry *JSTypeRegistry) *BooleanType {
 	this := &BooleanType{}
-	this.self_ = this
+	this.class_ = JSType_class_BooleanType
 	this.const_ = BooleanType_const_
 	this.init_BooleanType(registry)
 	return this
@@ -77,72 +77,72 @@ func (this *BooleanType) getPossibleToBooleanOutcomes_impl() BooleanLiteralSet {
 
 // getTypeClass: an object that is exactly a BooleanType calls its getTypeClass_impl directly (post-flip); others dispatch.
 func (this *BooleanType) getTypeClass() JSTypeClass {
-	if p, _ := this.self_.(*BooleanType); p == this {
+	if this.class_ == JSType_class_BooleanType {
 		return this.getTypeClass_impl()
 	}
-	return this.self_.getTypeClass_impl()
+	return this.real_().getTypeClass_impl()
 }
 
 // testForEquality: an object that is exactly a BooleanType calls its testForEquality_impl directly (post-flip); others dispatch.
 func (this *BooleanType) testForEquality(p0 *JSType) Tri {
-	if p, _ := this.self_.(*BooleanType); p == this {
+	if this.class_ == JSType_class_BooleanType {
 		return this.testForEquality_impl(p0)
 	}
-	return this.self_.testForEquality_impl(p0)
+	return this.real_().testForEquality_impl(p0)
 }
 
 // isBooleanValueType: an object that is exactly a BooleanType calls its isBooleanValueType_impl directly (post-flip); others dispatch.
 func (this *BooleanType) isBooleanValueType() bool {
-	if p, _ := this.self_.(*BooleanType); p == this {
+	if this.class_ == JSType_class_BooleanType {
 		return this.isBooleanValueType_impl()
 	}
-	return this.self_.isBooleanValueType_impl()
+	return this.real_().isBooleanValueType_impl()
 }
 
 // matchesNumberContext: an object that is exactly a BooleanType calls its matchesNumberContext_impl directly (post-flip); others dispatch.
 func (this *BooleanType) matchesNumberContext() bool {
-	if p, _ := this.self_.(*BooleanType); p == this {
+	if this.class_ == JSType_class_BooleanType {
 		return this.matchesNumberContext_impl()
 	}
-	return this.self_.matchesNumberContext_impl()
+	return this.real_().matchesNumberContext_impl()
 }
 
 // matchesStringContext: an object that is exactly a BooleanType calls its matchesStringContext_impl directly (post-flip); others dispatch.
 func (this *BooleanType) matchesStringContext() bool {
-	if p, _ := this.self_.(*BooleanType); p == this {
+	if this.class_ == JSType_class_BooleanType {
 		return this.matchesStringContext_impl()
 	}
-	return this.self_.matchesStringContext_impl()
+	return this.real_().matchesStringContext_impl()
 }
 
 // matchesObjectContext: an object that is exactly a BooleanType calls its matchesObjectContext_impl directly (post-flip); others dispatch.
 func (this *BooleanType) matchesObjectContext() bool {
-	if p, _ := this.self_.(*BooleanType); p == this {
+	if this.class_ == JSType_class_BooleanType {
 		return this.matchesObjectContext_impl()
 	}
-	return this.self_.matchesObjectContext_impl()
+	return this.real_().matchesObjectContext_impl()
 }
 
 // autoboxesTo: an object that is exactly a BooleanType calls its autoboxesTo_impl directly (post-flip); others dispatch.
 func (this *BooleanType) autoboxesTo() *JSType {
-	if p, _ := this.self_.(*BooleanType); p == this {
+	if this.class_ == JSType_class_BooleanType {
 		return this.autoboxesTo_impl()
 	}
-	return this.self_.autoboxesTo_impl()
+	return this.real_().autoboxesTo_impl()
 }
 
 // getDisplayName: an object that is exactly a BooleanType calls its getDisplayName_impl directly (post-flip); others dispatch.
 func (this *BooleanType) getDisplayName() string {
-	if p, _ := this.self_.(*BooleanType); p == this {
+	if this.class_ == JSType_class_BooleanType {
 		return this.getDisplayName_impl()
 	}
-	return this.self_.getDisplayName_impl()
+	return this.real_().getDisplayName_impl()
 }
 
 // getPossibleToBooleanOutcomes: an object that is exactly a BooleanType calls its getPossibleToBooleanOutcomes_impl directly (post-flip); others dispatch.
 func (this *BooleanType) getPossibleToBooleanOutcomes() BooleanLiteralSet {
-	if p, _ := this.self_.(*BooleanType); p == this {
+	if this.class_ == JSType_class_BooleanType {
 		return this.getPossibleToBooleanOutcomes_impl()
 	}
-	return this.self_.getPossibleToBooleanOutcomes_impl()
+	return this.real_().getPossibleToBooleanOutcomes_impl()
 }

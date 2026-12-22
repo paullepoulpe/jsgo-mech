@@ -26,7 +26,7 @@ func (this *NumberType) init_NumberType(registry *JSTypeRegistry) {
 
 func new_NumberType(registry *JSTypeRegistry) *NumberType {
 	this := &NumberType{}
-	this.self_ = this
+	this.class_ = JSType_class_NumberType
 	this.const_ = NumberType_const_
 	this.init_NumberType(registry)
 	return this
@@ -77,72 +77,72 @@ func (this *NumberType) autoboxesTo_impl() *JSType {
 
 // getTypeClass: an object that is exactly a NumberType calls its getTypeClass_impl directly (post-flip); others dispatch.
 func (this *NumberType) getTypeClass() JSTypeClass {
-	if p, _ := this.self_.(*NumberType); p == this {
+	if this.class_ == JSType_class_NumberType {
 		return this.getTypeClass_impl()
 	}
-	return this.self_.getTypeClass_impl()
+	return this.real_().getTypeClass_impl()
 }
 
 // testForEquality: an object that is exactly a NumberType calls its testForEquality_impl directly (post-flip); others dispatch.
 func (this *NumberType) testForEquality(p0 *JSType) Tri {
-	if p, _ := this.self_.(*NumberType); p == this {
+	if this.class_ == JSType_class_NumberType {
 		return this.testForEquality_impl(p0)
 	}
-	return this.self_.testForEquality_impl(p0)
+	return this.real_().testForEquality_impl(p0)
 }
 
 // isNumberValueType: an object that is exactly a NumberType calls its isNumberValueType_impl directly (post-flip); others dispatch.
 func (this *NumberType) isNumberValueType() bool {
-	if p, _ := this.self_.(*NumberType); p == this {
+	if this.class_ == JSType_class_NumberType {
 		return this.isNumberValueType_impl()
 	}
-	return this.self_.isNumberValueType_impl()
+	return this.real_().isNumberValueType_impl()
 }
 
 // matchesNumberContext: an object that is exactly a NumberType calls its matchesNumberContext_impl directly (post-flip); others dispatch.
 func (this *NumberType) matchesNumberContext() bool {
-	if p, _ := this.self_.(*NumberType); p == this {
+	if this.class_ == JSType_class_NumberType {
 		return this.matchesNumberContext_impl()
 	}
-	return this.self_.matchesNumberContext_impl()
+	return this.real_().matchesNumberContext_impl()
 }
 
 // matchesStringContext: an object that is exactly a NumberType calls its matchesStringContext_impl directly (post-flip); others dispatch.
 func (this *NumberType) matchesStringContext() bool {
-	if p, _ := this.self_.(*NumberType); p == this {
+	if this.class_ == JSType_class_NumberType {
 		return this.matchesStringContext_impl()
 	}
-	return this.self_.matchesStringContext_impl()
+	return this.real_().matchesStringContext_impl()
 }
 
 // matchesObjectContext: an object that is exactly a NumberType calls its matchesObjectContext_impl directly (post-flip); others dispatch.
 func (this *NumberType) matchesObjectContext() bool {
-	if p, _ := this.self_.(*NumberType); p == this {
+	if this.class_ == JSType_class_NumberType {
 		return this.matchesObjectContext_impl()
 	}
-	return this.self_.matchesObjectContext_impl()
+	return this.real_().matchesObjectContext_impl()
 }
 
 // getDisplayName: an object that is exactly a NumberType calls its getDisplayName_impl directly (post-flip); others dispatch.
 func (this *NumberType) getDisplayName() string {
-	if p, _ := this.self_.(*NumberType); p == this {
+	if this.class_ == JSType_class_NumberType {
 		return this.getDisplayName_impl()
 	}
-	return this.self_.getDisplayName_impl()
+	return this.real_().getDisplayName_impl()
 }
 
 // getPossibleToBooleanOutcomes: an object that is exactly a NumberType calls its getPossibleToBooleanOutcomes_impl directly (post-flip); others dispatch.
 func (this *NumberType) getPossibleToBooleanOutcomes() BooleanLiteralSet {
-	if p, _ := this.self_.(*NumberType); p == this {
+	if this.class_ == JSType_class_NumberType {
 		return this.getPossibleToBooleanOutcomes_impl()
 	}
-	return this.self_.getPossibleToBooleanOutcomes_impl()
+	return this.real_().getPossibleToBooleanOutcomes_impl()
 }
 
 // autoboxesTo: an object that is exactly a NumberType calls its autoboxesTo_impl directly (post-flip); others dispatch.
 func (this *NumberType) autoboxesTo() *JSType {
-	if p, _ := this.self_.(*NumberType); p == this {
+	if this.class_ == JSType_class_NumberType {
 		return this.autoboxesTo_impl()
 	}
-	return this.self_.autoboxesTo_impl()
+	return this.real_().autoboxesTo_impl()
 }

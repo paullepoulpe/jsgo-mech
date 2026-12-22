@@ -803,7 +803,7 @@ func (this *JSTypeRegistry) rememberJoin(a *JSType, b *JSType, result *JSType) {
 }
 
 func JSTypeRegistry_isJoinOfParts(a *JSType, b *JSType, result *JSType) bool {
-	union, ok := result.self_.(*UnionType)
+	union, ok := result.real_().(*UnionType)
 	if !ok {
 		return JSTypeRegistry_isPartOfJoin(a, b, result)
 	}
@@ -817,7 +817,7 @@ func JSTypeRegistry_isJoinOfParts(a *JSType, b *JSType, result *JSType) bool {
 }
 
 func JSTypeRegistry_isPartOfJoin(a *JSType, b *JSType, part *JSType) bool {
-	switch part.self_.(type) {
+	switch part.real_().(type) {
 	case *UnknownType, *AllType:
 		return true
 	}

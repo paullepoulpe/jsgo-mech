@@ -31,7 +31,7 @@ func (this *NoResolvedType) init_NoResolvedType(registry *JSTypeRegistry, refere
 
 func new_NoResolvedType(registry *JSTypeRegistry, referenceName string, templateTypes *TList[*JSType]) *NoResolvedType {
 	this := &NoResolvedType{}
-	this.self_ = this
+	this.class_ = JSType_class_NoResolvedType
 	this.const_ = NoResolvedType_const_
 	this.init_NoResolvedType(registry, referenceName, templateTypes)
 	return this
@@ -92,97 +92,97 @@ func (this *NoResolvedType) appendTo_impl(sb *TypeStringBuilder) {
 
 // getTypeClass: an object that is exactly a NoResolvedType calls its getTypeClass_impl directly (post-flip); others dispatch.
 func (this *NoResolvedType) getTypeClass() JSTypeClass {
-	if p, _ := this.self_.(*NoResolvedType); p == this {
+	if this.class_ == JSType_class_NoResolvedType {
 		return this.getTypeClass_impl()
 	}
-	return this.self_.getTypeClass_impl()
+	return this.real_().getTypeClass_impl()
 }
 
 // getReferenceName: an object that is exactly a NoResolvedType calls its getReferenceName_impl directly (post-flip); others dispatch.
 func (this *NoResolvedType) getReferenceName() string {
-	if p, _ := this.self_.(*NoResolvedType); p == this {
+	if this.class_ == JSType_class_NoResolvedType {
 		return this.getReferenceName_impl()
 	}
-	return this.self_.getReferenceName_impl()
+	return this.real_().getReferenceName_impl()
 }
 
 // getTemplateTypes: an object that is exactly a NoResolvedType calls its getTemplateTypes_impl directly (post-flip); others dispatch.
 func (this *NoResolvedType) getTemplateTypes() *TList[*JSType] {
-	if p, _ := this.self_.(*NoResolvedType); p == this {
+	if this.class_ == JSType_class_NoResolvedType {
 		return this.getTemplateTypes_impl()
 	}
-	return this.self_.getTemplateTypes_impl()
+	return this.real_().getTemplateTypes_impl()
 }
 
 // isNoResolvedType: an object that is exactly a NoResolvedType calls its isNoResolvedType_impl directly (post-flip); others dispatch.
 func (this *NoResolvedType) isNoResolvedType() bool {
-	if p, _ := this.self_.(*NoResolvedType); p == this {
+	if this.class_ == JSType_class_NoResolvedType {
 		return this.isNoResolvedType_impl()
 	}
-	return this.self_.isNoResolvedType_impl()
+	return this.real_().isNoResolvedType_impl()
 }
 
 // getPossibleToBooleanOutcomes: an object that is exactly a NoResolvedType calls its getPossibleToBooleanOutcomes_impl directly (post-flip); others dispatch.
 func (this *NoResolvedType) getPossibleToBooleanOutcomes() BooleanLiteralSet {
-	if p, _ := this.self_.(*NoResolvedType); p == this {
+	if this.class_ == JSType_class_NoResolvedType {
 		return this.getPossibleToBooleanOutcomes_impl()
 	}
-	return this.self_.getPossibleToBooleanOutcomes_impl()
+	return this.real_().getPossibleToBooleanOutcomes_impl()
 }
 
 // testForEquality: an object that is exactly a NoResolvedType calls its testForEquality_impl directly (post-flip); others dispatch.
 func (this *NoResolvedType) testForEquality(p0 *JSType) Tri {
-	if p, _ := this.self_.(*NoResolvedType); p == this {
+	if this.class_ == JSType_class_NoResolvedType {
 		return this.testForEquality_impl(p0)
 	}
-	return this.self_.testForEquality_impl(p0)
+	return this.real_().testForEquality_impl(p0)
 }
 
 // resolveInternal: an object that is exactly a NoResolvedType calls its resolveInternal_impl directly (post-flip); others dispatch.
 func (this *NoResolvedType) resolveInternal(p0 ErrorReporter_rhino) *JSType {
-	if p, _ := this.self_.(*NoResolvedType); p == this {
+	if this.class_ == JSType_class_NoResolvedType {
 		return this.resolveInternal_impl(p0)
 	}
-	return this.self_.resolveInternal_impl(p0)
+	return this.real_().resolveInternal_impl(p0)
 }
 
 // getConstructor: an object that is exactly a NoResolvedType calls its getConstructor_impl directly (post-flip); others dispatch.
 func (this *NoResolvedType) getConstructor() *FunctionType {
-	if p, _ := this.self_.(*NoResolvedType); p == this {
+	if this.class_ == JSType_class_NoResolvedType {
 		return this.getConstructor_impl()
 	}
-	return this.self_.getConstructor_impl()
+	return this.real_().getConstructor_impl()
 }
 
 // getImplicitPrototype: an object that is exactly a NoResolvedType calls its getImplicitPrototype_impl directly (post-flip); others dispatch.
 func (this *NoResolvedType) getImplicitPrototype() *ObjectType {
-	if p, _ := this.self_.(*NoResolvedType); p == this {
+	if this.class_ == JSType_class_NoResolvedType {
 		return this.getImplicitPrototype_impl()
 	}
-	return this.self_.getImplicitPrototype_impl()
+	return this.real_().getImplicitPrototype_impl()
 }
 
 // recursionUnsafeHashCode: an object that is exactly a NoResolvedType calls its recursionUnsafeHashCode_impl directly (post-flip); others dispatch.
 func (this *NoResolvedType) recursionUnsafeHashCode() int32 {
-	if p, _ := this.self_.(*NoResolvedType); p == this {
+	if this.class_ == JSType_class_NoResolvedType {
 		return this.recursionUnsafeHashCode_impl()
 	}
-	return this.self_.recursionUnsafeHashCode_impl()
+	return this.real_().recursionUnsafeHashCode_impl()
 }
 
 // defineProperty: an object that is exactly a NoResolvedType calls its defineProperty_impl directly (post-flip); others dispatch.
 func (this *NoResolvedType) defineProperty(p0 Property_Key, p1 *JSType, p2 bool, p3 Node) bool {
-	if p, _ := this.self_.(*NoResolvedType); p == this {
+	if this.class_ == JSType_class_NoResolvedType {
 		return this.defineProperty_impl(p0, p1, p2, p3)
 	}
-	return this.self_.defineProperty_impl(p0, p1, p2, p3)
+	return this.real_().defineProperty_impl(p0, p1, p2, p3)
 }
 
 // appendTo: an object that is exactly a NoResolvedType calls its appendTo_impl directly (post-flip); others dispatch.
 func (this *NoResolvedType) appendTo(p0 *TypeStringBuilder) {
-	if p, _ := this.self_.(*NoResolvedType); p == this {
+	if this.class_ == JSType_class_NoResolvedType {
 		this.appendTo_impl(p0)
 		return
 	}
-	this.self_.appendTo_impl(p0)
+	this.real_().appendTo_impl(p0)
 }

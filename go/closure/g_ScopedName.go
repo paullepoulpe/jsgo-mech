@@ -2,10 +2,37 @@
 
 package closure
 
+import "unsafe"
+
 type ScopedName struct {
-	self_     ScopedName_I
 	hashMemo_ int32 // hashCode, once computed, when it is not 0 (post-flip step hashmemo)
+	class_    uint8 // the most derived class: see real_ (post-flip)
 	place_    int32 // of a Var: see tconv_.place (post-flip)
+}
+
+// The classes of ScopedName, as class_ tells them (post-flip).
+const (
+	ScopedName_class_ScopedName_Simple uint8 = iota + 1
+	ScopedName_class_TypedVar
+	ScopedName_class_Var
+)
+
+// ScopedName_nils_ holds a nil of each class, for its method table (post-flip).
+var ScopedName_nils_ = [...]ScopedName_I{
+	ScopedName_class_ScopedName_Simple: (*ScopedName_Simple)(nil),
+	ScopedName_class_TypedVar:          (*TypedVar)(nil),
+	ScopedName_class_Var:               (*Var)(nil),
+}
+
+// real_ is the object as one of its most derived class, which starts with its ScopedName: an interface is
+// the method table of the class and the address (post-flip). No switch: it is called on each dispatch.
+func (this *ScopedName) real_() ScopedName_I {
+	if this.class_ == 0 {
+		return nil
+	}
+	r := ScopedName_nils_[this.class_]
+	(*[2]unsafe.Pointer)(unsafe.Pointer(&r))[1] = unsafe.Pointer(this)
+	return r
 }
 
 // ScopedName_I holds the methods the dispatchers of ScopedName's hierarchy call on the most derived
@@ -33,43 +60,43 @@ type ScopedName_I interface {
 // an assertion. They are never run (a dispatcher's object is of a subclass of its class,
 // which has the method) and panic where the assertion would have (post-flip).
 func (this *ScopedName) declarationType_impl() Token_rhino {
-	panic("declarationType_impl called on a " + goTypeName_(this.self_))
+	panic("declarationType_impl called on a " + goTypeName_(this.real_()))
 }
 func (this *ScopedName) getDeclaration_impl() StaticRef {
-	panic("getDeclaration_impl called on a " + goTypeName_(this.self_))
+	panic("getDeclaration_impl called on a " + goTypeName_(this.real_()))
 }
 func (this *ScopedName) getDeclaration_rAbstractVar_impl() *AbstractVar {
-	panic("getDeclaration_rAbstractVar_impl called on a " + goTypeName_(this.self_))
+	panic("getDeclaration_rAbstractVar_impl called on a " + goTypeName_(this.real_()))
 }
 func (this *ScopedName) getScope_impl() StaticScope {
-	panic("getScope_impl called on a " + goTypeName_(this.self_))
+	panic("getScope_impl called on a " + goTypeName_(this.real_()))
 }
 func (this *ScopedName) getScope_rAbstractScope_impl() *AbstractScope {
-	panic("getScope_rAbstractScope_impl called on a " + goTypeName_(this.self_))
+	panic("getScope_rAbstractScope_impl called on a " + goTypeName_(this.real_()))
 }
 func (this *ScopedName) getSourceFile_impl() StaticSourceFile {
-	panic("getSourceFile_impl called on a " + goTypeName_(this.self_))
+	panic("getSourceFile_impl called on a " + goTypeName_(this.real_()))
 }
 func (this *ScopedName) getSymbol_impl() StaticSlot {
-	panic("getSymbol_impl called on a " + goTypeName_(this.self_))
+	panic("getSymbol_impl called on a " + goTypeName_(this.real_()))
 }
 func (this *ScopedName) getSymbol_rAbstractVar_impl() *AbstractVar {
-	panic("getSymbol_rAbstractVar_impl called on a " + goTypeName_(this.self_))
+	panic("getSymbol_rAbstractVar_impl called on a " + goTypeName_(this.real_()))
 }
 func (this *ScopedName) isArguments_impl() bool {
-	panic("isArguments_impl called on a " + goTypeName_(this.self_))
+	panic("isArguments_impl called on a " + goTypeName_(this.real_()))
 }
 func (this *ScopedName) isGlobal_impl() bool {
-	panic("isGlobal_impl called on a " + goTypeName_(this.self_))
+	panic("isGlobal_impl called on a " + goTypeName_(this.real_()))
 }
 func (this *ScopedName) isGoogModuleExports_impl() bool {
-	panic("isGoogModuleExports_impl called on a " + goTypeName_(this.self_))
+	panic("isGoogModuleExports_impl called on a " + goTypeName_(this.real_()))
 }
 func (this *ScopedName) isLocal_impl() bool {
-	panic("isLocal_impl called on a " + goTypeName_(this.self_))
+	panic("isLocal_impl called on a " + goTypeName_(this.real_()))
 }
 func (this *ScopedName) isThis_impl() bool {
-	panic("isThis_impl called on a " + goTypeName_(this.self_))
+	panic("isThis_impl called on a " + goTypeName_(this.real_()))
 }
 
 // ScopedName_as is implemented by ScopedName and the classes that extend it: a cast to ScopedName asserts to it
@@ -98,7 +125,7 @@ func (this *ScopedName) self() any {
 	if this == nil {
 		return nil
 	}
-	return this.self_
+	return this.real_()
 }
 
 func (this *ScopedName) init_ScopedName() {
@@ -142,11 +169,11 @@ func (this *ScopedName) hashCodeOnce_() int32 {
 }
 
 func (this *ScopedName) getName() string {
-	return this.self_.getName_impl()
+	return this.real_().getName_impl()
 }
 
 func (this *ScopedName) getScopeRoot() Node {
-	return this.self_.getScopeRoot_impl()
+	return this.real_().getScopeRoot_impl()
 }
 
 type ScopedName_Simple struct {
@@ -174,7 +201,7 @@ func (this *ScopedName_Simple) init_ScopedName_Simple(name string, scopeRoot Nod
 
 func new_ScopedName_Simple(name string, scopeRoot Node) *ScopedName_Simple {
 	this := &ScopedName_Simple{}
-	this.self_ = this
+	this.class_ = ScopedName_class_ScopedName_Simple
 	this.zero_ScopedName_Simple()
 	this.init_ScopedName_Simple(name, scopeRoot)
 	return this
@@ -190,16 +217,16 @@ func (this *ScopedName_Simple) getScopeRoot_impl() Node {
 
 // getName: an object that is exactly a ScopedName_Simple calls its getName_impl directly (post-flip); others dispatch.
 func (this *ScopedName_Simple) getName() string {
-	if p, _ := this.self_.(*ScopedName_Simple); p == this {
+	if this.class_ == ScopedName_class_ScopedName_Simple {
 		return this.getName_impl()
 	}
-	return this.self_.getName_impl()
+	return this.real_().getName_impl()
 }
 
 // getScopeRoot: an object that is exactly a ScopedName_Simple calls its getScopeRoot_impl directly (post-flip); others dispatch.
 func (this *ScopedName_Simple) getScopeRoot() Node {
-	if p, _ := this.self_.(*ScopedName_Simple); p == this {
+	if this.class_ == ScopedName_class_ScopedName_Simple {
 		return this.getScopeRoot_impl()
 	}
-	return this.self_.getScopeRoot_impl()
+	return this.real_().getScopeRoot_impl()
 }

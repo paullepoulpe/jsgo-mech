@@ -40,7 +40,7 @@ func (this *Var) init_Var(name strId_, nameNode Node, scope *Scope, index int32,
 
 func new_Var(name strId_, nameNode Node, scope *Scope, index int32, input *CompilerInput, implicitGoogNamespaceDefinition Node) *Var {
 	this := scope.pool_.vars.next()
-	this.self_ = this
+	this.class_ = ScopedName_class_Var
 	this.zero_Var()
 	this.init_Var(name, nameNode, scope, index, input, implicitGoogNamespaceDefinition)
 	return this
@@ -145,88 +145,88 @@ const Var_EXPORTS string = "exports"
 
 // getScopeRoot: an object that is exactly a Var calls its getScopeRoot_impl directly (post-flip); others dispatch.
 func (this *Var) getScopeRoot() Node {
-	if p, _ := this.self_.(*Var); p == this {
+	if this.class_ == ScopedName_class_Var {
 		return this.getScopeRoot_impl()
 	}
-	return this.self_.getScopeRoot_impl()
+	return this.real_().getScopeRoot_impl()
 }
 
 // getSourceFile: an object that is exactly a Var calls its getSourceFile_impl directly (post-flip); others dispatch.
 func (this *Var) getSourceFile() StaticSourceFile {
-	if p, _ := this.self_.(*Var); p == this {
+	if this.class_ == ScopedName_class_Var {
 		return this.getSourceFile_impl()
 	}
-	return this.self_.getSourceFile_impl()
+	return this.real_().getSourceFile_impl()
 }
 
 // isGlobal: an object that is exactly a Var calls its isGlobal_impl directly (post-flip); others dispatch.
 func (this *Var) isGlobal() bool {
-	if p, _ := this.self_.(*Var); p == this {
+	if this.class_ == ScopedName_class_Var {
 		return this.isGlobal_impl()
 	}
-	return this.self_.isGlobal_impl()
+	return this.real_().isGlobal_impl()
 }
 
 // isLocal: an object that is exactly a Var calls its isLocal_impl directly (post-flip); others dispatch.
 func (this *Var) isLocal() bool {
-	if p, _ := this.self_.(*Var); p == this {
+	if this.class_ == ScopedName_class_Var {
 		return this.isLocal_impl()
 	}
-	return this.self_.isLocal_impl()
+	return this.real_().isLocal_impl()
 }
 
 // isArguments: an object that is exactly a Var calls its isArguments_impl directly (post-flip); others dispatch.
 func (this *Var) isArguments() bool {
-	if p, _ := this.self_.(*Var); p == this {
+	if this.class_ == ScopedName_class_Var {
 		return this.isArguments_impl()
 	}
-	return this.self_.isArguments_impl()
+	return this.real_().isArguments_impl()
 }
 
 // isGoogModuleExports: an object that is exactly a Var calls its isGoogModuleExports_impl directly (post-flip); others dispatch.
 func (this *Var) isGoogModuleExports() bool {
-	if p, _ := this.self_.(*Var); p == this {
+	if this.class_ == ScopedName_class_Var {
 		return this.isGoogModuleExports_impl()
 	}
-	return this.self_.isGoogModuleExports_impl()
+	return this.real_().isGoogModuleExports_impl()
 }
 
 // isThis: an object that is exactly a Var calls its isThis_impl directly (post-flip); others dispatch.
 func (this *Var) isThis() bool {
-	if p, _ := this.self_.(*Var); p == this {
+	if this.class_ == ScopedName_class_Var {
 		return this.isThis_impl()
 	}
-	return this.self_.isThis_impl()
+	return this.real_().isThis_impl()
 }
 
 // declarationType: an object that is exactly a Var calls its declarationType_impl directly (post-flip); others dispatch.
 func (this *Var) declarationType() Token_rhino {
-	if p, _ := this.self_.(*Var); p == this {
+	if this.class_ == ScopedName_class_Var {
 		return this.declarationType_impl()
 	}
-	return this.self_.declarationType_impl()
+	return this.real_().declarationType_impl()
 }
 
 // getSymbol_rAbstractVar: an object that is exactly a Var calls its getSymbol_rAbstractVar_impl directly (post-flip); others dispatch.
 func (this *Var) getSymbol_rAbstractVar() *AbstractVar {
-	if p, _ := this.self_.(*Var); p == this {
+	if this.class_ == ScopedName_class_Var {
 		return this.getSymbol_rAbstractVar_impl()
 	}
-	return this.self_.getSymbol_rAbstractVar_impl()
+	return this.real_().getSymbol_rAbstractVar_impl()
 }
 
 // getDeclaration_rAbstractVar: an object that is exactly a Var calls its getDeclaration_rAbstractVar_impl directly (post-flip); others dispatch.
 func (this *Var) getDeclaration_rAbstractVar() *AbstractVar {
-	if p, _ := this.self_.(*Var); p == this {
+	if this.class_ == ScopedName_class_Var {
 		return this.getDeclaration_rAbstractVar_impl()
 	}
-	return this.self_.getDeclaration_rAbstractVar_impl()
+	return this.real_().getDeclaration_rAbstractVar_impl()
 }
 
 // getScope_rAbstractScope: an object that is exactly a Var calls its getScope_rAbstractScope_impl directly (post-flip); others dispatch.
 func (this *Var) getScope_rAbstractScope() *AbstractScope {
-	if p, _ := this.self_.(*Var); p == this {
+	if this.class_ == ScopedName_class_Var {
 		return this.getScope_rAbstractScope_impl()
 	}
-	return this.self_.getScope_rAbstractScope_impl()
+	return this.real_().getScope_rAbstractScope_impl()
 }

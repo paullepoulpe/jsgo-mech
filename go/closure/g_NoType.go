@@ -51,7 +51,7 @@ func (this *NoType) init_NoType(registry *JSTypeRegistry) {
 
 func new_NoType(registry *JSTypeRegistry) *NoType {
 	this := &NoType{}
-	this.self_ = this
+	this.class_ = JSType_class_NoType
 	this.const_ = NoType_const_
 	this.zero_NoType()
 	this.init_NoType(registry)
@@ -93,57 +93,57 @@ func (this *NoType) appendTo_impl(sb *TypeStringBuilder) {
 
 // getTypeClass: an object that is exactly a NoType calls its getTypeClass_impl directly (post-flip); others dispatch.
 func (this *NoType) getTypeClass() JSTypeClass {
-	if p, _ := this.self_.(*NoType); p == this {
+	if this.class_ == JSType_class_NoType {
 		return this.getTypeClass_impl()
 	}
-	return this.self_.getTypeClass_impl()
+	return this.real_().getTypeClass_impl()
 }
 
 // isNoObjectType: an object that is exactly a NoType calls its isNoObjectType_impl directly (post-flip); others dispatch.
 func (this *NoType) isNoObjectType() bool {
-	if p, _ := this.self_.(*NoType); p == this {
+	if this.class_ == JSType_class_NoType {
 		return this.isNoObjectType_impl()
 	}
-	return this.self_.isNoObjectType_impl()
+	return this.real_().isNoObjectType_impl()
 }
 
 // isNoType: an object that is exactly a NoType calls its isNoType_impl directly (post-flip); others dispatch.
 func (this *NoType) isNoType() bool {
-	if p, _ := this.self_.(*NoType); p == this {
+	if this.class_ == JSType_class_NoType {
 		return this.isNoType_impl()
 	}
-	return this.self_.isNoType_impl()
+	return this.real_().isNoType_impl()
 }
 
 // isNullable: an object that is exactly a NoType calls its isNullable_impl directly (post-flip); others dispatch.
 func (this *NoType) isNullable() bool {
-	if p, _ := this.self_.(*NoType); p == this {
+	if this.class_ == JSType_class_NoType {
 		return this.isNullable_impl()
 	}
-	return this.self_.isNullable_impl()
+	return this.real_().isNullable_impl()
 }
 
 // isVoidable: an object that is exactly a NoType calls its isVoidable_impl directly (post-flip); others dispatch.
 func (this *NoType) isVoidable() bool {
-	if p, _ := this.self_.(*NoType); p == this {
+	if this.class_ == JSType_class_NoType {
 		return this.isVoidable_impl()
 	}
-	return this.self_.isVoidable_impl()
+	return this.real_().isVoidable_impl()
 }
 
 // getPossibleToBooleanOutcomes: an object that is exactly a NoType calls its getPossibleToBooleanOutcomes_impl directly (post-flip); others dispatch.
 func (this *NoType) getPossibleToBooleanOutcomes() BooleanLiteralSet {
-	if p, _ := this.self_.(*NoType); p == this {
+	if this.class_ == JSType_class_NoType {
 		return this.getPossibleToBooleanOutcomes_impl()
 	}
-	return this.self_.getPossibleToBooleanOutcomes_impl()
+	return this.real_().getPossibleToBooleanOutcomes_impl()
 }
 
 // appendTo: an object that is exactly a NoType calls its appendTo_impl directly (post-flip); others dispatch.
 func (this *NoType) appendTo(p0 *TypeStringBuilder) {
-	if p, _ := this.self_.(*NoType); p == this {
+	if this.class_ == JSType_class_NoType {
 		this.appendTo_impl(p0)
 		return
 	}
-	this.self_.appendTo_impl(p0)
+	this.real_().appendTo_impl(p0)
 }

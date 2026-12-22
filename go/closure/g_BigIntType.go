@@ -26,7 +26,7 @@ func (this *BigIntType) init_BigIntType(registry *JSTypeRegistry) {
 
 func new_BigIntType(registry *JSTypeRegistry) *BigIntType {
 	this := &BigIntType{}
-	this.self_ = this
+	this.class_ = JSType_class_BigIntType
 	this.const_ = BigIntType_const_
 	this.init_BigIntType(registry)
 	return this
@@ -77,72 +77,72 @@ func (this *BigIntType) autoboxesTo_impl() *JSType {
 
 // getTypeClass: an object that is exactly a BigIntType calls its getTypeClass_impl directly (post-flip); others dispatch.
 func (this *BigIntType) getTypeClass() JSTypeClass {
-	if p, _ := this.self_.(*BigIntType); p == this {
+	if this.class_ == JSType_class_BigIntType {
 		return this.getTypeClass_impl()
 	}
-	return this.self_.getTypeClass_impl()
+	return this.real_().getTypeClass_impl()
 }
 
 // testForEquality: an object that is exactly a BigIntType calls its testForEquality_impl directly (post-flip); others dispatch.
 func (this *BigIntType) testForEquality(p0 *JSType) Tri {
-	if p, _ := this.self_.(*BigIntType); p == this {
+	if this.class_ == JSType_class_BigIntType {
 		return this.testForEquality_impl(p0)
 	}
-	return this.self_.testForEquality_impl(p0)
+	return this.real_().testForEquality_impl(p0)
 }
 
 // isBigIntValueType: an object that is exactly a BigIntType calls its isBigIntValueType_impl directly (post-flip); others dispatch.
 func (this *BigIntType) isBigIntValueType() bool {
-	if p, _ := this.self_.(*BigIntType); p == this {
+	if this.class_ == JSType_class_BigIntType {
 		return this.isBigIntValueType_impl()
 	}
-	return this.self_.isBigIntValueType_impl()
+	return this.real_().isBigIntValueType_impl()
 }
 
 // matchesNumberContext: an object that is exactly a BigIntType calls its matchesNumberContext_impl directly (post-flip); others dispatch.
 func (this *BigIntType) matchesNumberContext() bool {
-	if p, _ := this.self_.(*BigIntType); p == this {
+	if this.class_ == JSType_class_BigIntType {
 		return this.matchesNumberContext_impl()
 	}
-	return this.self_.matchesNumberContext_impl()
+	return this.real_().matchesNumberContext_impl()
 }
 
 // matchesStringContext: an object that is exactly a BigIntType calls its matchesStringContext_impl directly (post-flip); others dispatch.
 func (this *BigIntType) matchesStringContext() bool {
-	if p, _ := this.self_.(*BigIntType); p == this {
+	if this.class_ == JSType_class_BigIntType {
 		return this.matchesStringContext_impl()
 	}
-	return this.self_.matchesStringContext_impl()
+	return this.real_().matchesStringContext_impl()
 }
 
 // matchesObjectContext: an object that is exactly a BigIntType calls its matchesObjectContext_impl directly (post-flip); others dispatch.
 func (this *BigIntType) matchesObjectContext() bool {
-	if p, _ := this.self_.(*BigIntType); p == this {
+	if this.class_ == JSType_class_BigIntType {
 		return this.matchesObjectContext_impl()
 	}
-	return this.self_.matchesObjectContext_impl()
+	return this.real_().matchesObjectContext_impl()
 }
 
 // getDisplayName: an object that is exactly a BigIntType calls its getDisplayName_impl directly (post-flip); others dispatch.
 func (this *BigIntType) getDisplayName() string {
-	if p, _ := this.self_.(*BigIntType); p == this {
+	if this.class_ == JSType_class_BigIntType {
 		return this.getDisplayName_impl()
 	}
-	return this.self_.getDisplayName_impl()
+	return this.real_().getDisplayName_impl()
 }
 
 // getPossibleToBooleanOutcomes: an object that is exactly a BigIntType calls its getPossibleToBooleanOutcomes_impl directly (post-flip); others dispatch.
 func (this *BigIntType) getPossibleToBooleanOutcomes() BooleanLiteralSet {
-	if p, _ := this.self_.(*BigIntType); p == this {
+	if this.class_ == JSType_class_BigIntType {
 		return this.getPossibleToBooleanOutcomes_impl()
 	}
-	return this.self_.getPossibleToBooleanOutcomes_impl()
+	return this.real_().getPossibleToBooleanOutcomes_impl()
 }
 
 // autoboxesTo: an object that is exactly a BigIntType calls its autoboxesTo_impl directly (post-flip); others dispatch.
 func (this *BigIntType) autoboxesTo() *JSType {
-	if p, _ := this.self_.(*BigIntType); p == this {
+	if this.class_ == JSType_class_BigIntType {
 		return this.autoboxesTo_impl()
 	}
-	return this.self_.autoboxesTo_impl()
+	return this.real_().autoboxesTo_impl()
 }

@@ -55,7 +55,7 @@ func (this *FunctionType) self() any {
 	if this == nil {
 		return nil
 	}
-	return this.self_
+	return this.real_()
 }
 
 func (this *FunctionType) up_PrototypeObjectType() *PrototypeObjectType {
@@ -146,7 +146,7 @@ func (this *FunctionType) init_FunctionType(builder *FunctionType_Builder) {
 
 func new_FunctionType(builder *FunctionType_Builder) *FunctionType {
 	this := FunctionType_slab_.next()
-	this.self_ = this
+	this.class_ = JSType_class_FunctionType
 	this.const_ = FunctionType_const_
 	this.zero_FunctionType()
 	this.init_FunctionType(builder)
@@ -1539,180 +1539,180 @@ func (this *FunctionType_Parameter) hashCode() int32 {
 
 // getTypeClass: an object that is exactly a FunctionType calls its getTypeClass_impl directly (post-flip); others dispatch.
 func (this *FunctionType) getTypeClass() JSTypeClass {
-	if p, _ := this.self_.(*FunctionType); p == this {
+	if this.class_ == JSType_class_FunctionType {
 		return this.getTypeClass_impl()
 	}
-	return this.self_.getTypeClass_impl()
+	return this.real_().getTypeClass_impl()
 }
 
 // getConstructor: an object that is exactly a FunctionType calls its getConstructor_impl directly (post-flip); others dispatch.
 func (this *FunctionType) getConstructor() *FunctionType {
-	if p, _ := this.self_.(*FunctionType); p == this {
+	if this.class_ == JSType_class_FunctionType {
 		return this.getConstructor_impl()
 	}
-	return this.self_.getConstructor_impl()
+	return this.real_().getConstructor_impl()
 }
 
 // isInstanceType: an object that is exactly a FunctionType calls its isInstanceType_impl directly (post-flip); others dispatch.
 func (this *FunctionType) isInstanceType() bool {
-	if p, _ := this.self_.(*FunctionType); p == this {
+	if this.class_ == JSType_class_FunctionType {
 		return this.isInstanceType_impl()
 	}
-	return this.self_.isInstanceType_impl()
+	return this.real_().isInstanceType_impl()
 }
 
 // isConstructor: an object that is exactly a FunctionType calls its isConstructor_impl directly (post-flip); others dispatch.
 func (this *FunctionType) isConstructor() bool {
-	if p, _ := this.self_.(*FunctionType); p == this {
+	if this.class_ == JSType_class_FunctionType {
 		return this.isConstructor_impl()
 	}
-	return this.self_.isConstructor_impl()
+	return this.real_().isConstructor_impl()
 }
 
 // isInterface: an object that is exactly a FunctionType calls its isInterface_impl directly (post-flip); others dispatch.
 func (this *FunctionType) isInterface() bool {
-	if p, _ := this.self_.(*FunctionType); p == this {
+	if this.class_ == JSType_class_FunctionType {
 		return this.isInterface_impl()
 	}
-	return this.self_.isInterface_impl()
+	return this.real_().isInterface_impl()
 }
 
 // isOrdinaryFunction: an object that is exactly a FunctionType calls its isOrdinaryFunction_impl directly (post-flip); others dispatch.
 func (this *FunctionType) isOrdinaryFunction() bool {
-	if p, _ := this.self_.(*FunctionType); p == this {
+	if this.class_ == JSType_class_FunctionType {
 		return this.isOrdinaryFunction_impl()
 	}
-	return this.self_.isOrdinaryFunction_impl()
+	return this.real_().isOrdinaryFunction_impl()
 }
 
 // toMaybeFunctionType: an object that is exactly a FunctionType calls its toMaybeFunctionType_impl directly (post-flip); others dispatch.
 func (this *FunctionType) toMaybeFunctionType() *FunctionType {
-	if p, _ := this.self_.(*FunctionType); p == this {
+	if this.class_ == JSType_class_FunctionType {
 		return this.toMaybeFunctionType_impl()
 	}
-	return this.self_.toMaybeFunctionType_impl()
+	return this.real_().toMaybeFunctionType_impl()
 }
 
 // canBeCalled: an object that is exactly a FunctionType calls its canBeCalled_impl directly (post-flip); others dispatch.
 func (this *FunctionType) canBeCalled() bool {
-	if p, _ := this.self_.(*FunctionType); p == this {
+	if this.class_ == JSType_class_FunctionType {
 		return this.canBeCalled_impl()
 	}
-	return this.self_.canBeCalled_impl()
+	return this.real_().canBeCalled_impl()
 }
 
 // getSlot: an object that is exactly a FunctionType calls its getSlot_impl directly (post-flip); others dispatch.
 func (this *FunctionType) getSlot(p0 Property_Key) *Property {
-	if p, _ := this.self_.(*FunctionType); p == this {
+	if this.class_ == JSType_class_FunctionType {
 		return this.getSlot_impl(p0)
 	}
-	return this.self_.getSlot_impl(p0)
+	return this.real_().getSlot_impl(p0)
 }
 
 // getOwnPropertyNames: an object that is exactly a FunctionType calls its getOwnPropertyNames_impl directly (post-flip); others dispatch.
 func (this *FunctionType) getOwnPropertyNames() SetT[string] {
-	if p, _ := this.self_.(*FunctionType); p == this {
+	if this.class_ == JSType_class_FunctionType {
 		return this.getOwnPropertyNames_impl()
 	}
-	return this.self_.getOwnPropertyNames_impl()
+	return this.real_().getOwnPropertyNames_impl()
 }
 
 // getPropertyTypeKey: an object that is exactly a FunctionType calls its getPropertyTypeKey_impl directly (post-flip); others dispatch.
 func (this *FunctionType) getPropertyTypeKey(p0 Property_Key) *JSType {
-	if p, _ := this.self_.(*FunctionType); p == this {
+	if this.class_ == JSType_class_FunctionType {
 		return this.getPropertyTypeKey_impl(p0)
 	}
-	return this.self_.getPropertyTypeKey_impl(p0)
+	return this.real_().getPropertyTypeKey_impl(p0)
 }
 
 // defineProperty: an object that is exactly a FunctionType calls its defineProperty_impl directly (post-flip); others dispatch.
 func (this *FunctionType) defineProperty(p0 Property_Key, p1 *JSType, p2 bool, p3 Node) bool {
-	if p, _ := this.self_.(*FunctionType); p == this {
+	if this.class_ == JSType_class_FunctionType {
 		return this.defineProperty_impl(p0, p1, p2, p3)
 	}
-	return this.self_.defineProperty_impl(p0, p1, p2, p3)
+	return this.real_().defineProperty_impl(p0, p1, p2, p3)
 }
 
 // getSuperClassConstructor: an object that is exactly a FunctionType calls its getSuperClassConstructor_impl directly (post-flip); others dispatch.
 func (this *FunctionType) getSuperClassConstructor() *FunctionType {
-	if p, _ := this.self_.(*FunctionType); p == this {
+	if this.class_ == JSType_class_FunctionType {
 		return this.getSuperClassConstructor_impl()
 	}
-	return this.self_.getSuperClassConstructor_impl()
+	return this.real_().getSuperClassConstructor_impl()
 }
 
 // recursionUnsafeHashCode: an object that is exactly a FunctionType calls its recursionUnsafeHashCode_impl directly (post-flip); others dispatch.
 func (this *FunctionType) recursionUnsafeHashCode() int32 {
-	if p, _ := this.self_.(*FunctionType); p == this {
+	if this.class_ == JSType_class_FunctionType {
 		return this.recursionUnsafeHashCode_impl()
 	}
-	return this.self_.recursionUnsafeHashCode_impl()
+	return this.real_().recursionUnsafeHashCode_impl()
 }
 
 // appendTo: an object that is exactly a FunctionType calls its appendTo_impl directly (post-flip); others dispatch.
 func (this *FunctionType) appendTo(p0 *TypeStringBuilder) {
-	if p, _ := this.self_.(*FunctionType); p == this {
+	if this.class_ == JSType_class_FunctionType {
 		this.appendTo_impl(p0)
 		return
 	}
-	this.self_.appendTo_impl(p0)
+	this.real_().appendTo_impl(p0)
 }
 
 // getTypeOfThis: an object that is exactly a FunctionType calls its getTypeOfThis_impl directly (post-flip); others dispatch.
 func (this *FunctionType) getTypeOfThis() *JSType {
-	if p, _ := this.self_.(*FunctionType); p == this {
+	if this.class_ == JSType_class_FunctionType {
 		return this.getTypeOfThis_impl()
 	}
-	return this.self_.getTypeOfThis_impl()
+	return this.real_().getTypeOfThis_impl()
 }
 
 // clearCachedValues: an object that is exactly a FunctionType calls its clearCachedValues_impl directly (post-flip); others dispatch.
 func (this *FunctionType) clearCachedValues() {
-	if p, _ := this.self_.(*FunctionType); p == this {
+	if this.class_ == JSType_class_FunctionType {
 		this.clearCachedValues_impl()
 		return
 	}
-	this.self_.clearCachedValues_impl()
+	this.real_().clearCachedValues_impl()
 }
 
 // hasCachedValues: an object that is exactly a FunctionType calls its hasCachedValues_impl directly (post-flip); others dispatch.
 func (this *FunctionType) hasCachedValues() bool {
-	if p, _ := this.self_.(*FunctionType); p == this {
+	if this.class_ == JSType_class_FunctionType {
 		return this.hasCachedValues_impl()
 	}
-	return this.self_.hasCachedValues_impl()
+	return this.real_().hasCachedValues_impl()
 }
 
 // resolveInternal: an object that is exactly a FunctionType calls its resolveInternal_impl directly (post-flip); others dispatch.
 func (this *FunctionType) resolveInternal(p0 ErrorReporter_rhino) *JSType {
-	if p, _ := this.self_.(*FunctionType); p == this {
+	if this.class_ == JSType_class_FunctionType {
 		return this.resolveInternal_impl(p0)
 	}
-	return this.self_.resolveInternal_impl(p0)
+	return this.real_().resolveInternal_impl(p0)
 }
 
 // hasAnyTemplateTypesInternal: an object that is exactly a FunctionType calls its hasAnyTemplateTypesInternal_impl directly (post-flip); others dispatch.
 func (this *FunctionType) hasAnyTemplateTypesInternal() bool {
-	if p, _ := this.self_.(*FunctionType); p == this {
+	if this.class_ == JSType_class_FunctionType {
 		return this.hasAnyTemplateTypesInternal_impl()
 	}
-	return this.self_.hasAnyTemplateTypesInternal_impl()
+	return this.real_().hasAnyTemplateTypesInternal_impl()
 }
 
 // isStructuralInterface: an object that is exactly a FunctionType calls its isStructuralInterface_impl directly (post-flip); others dispatch.
 func (this *FunctionType) isStructuralInterface() bool {
-	if p, _ := this.self_.(*FunctionType); p == this {
+	if this.class_ == JSType_class_FunctionType {
 		return this.isStructuralInterface_impl()
 	}
-	return this.self_.isStructuralInterface_impl()
+	return this.real_().isStructuralInterface_impl()
 }
 
 // getPropertyTypeMap: an object that is exactly a FunctionType calls its getPropertyTypeMap_impl directly (post-flip); others dispatch.
 func (this *FunctionType) getPropertyTypeMap() *TMap[string, *JSType] {
-	if p, _ := this.self_.(*FunctionType); p == this {
+	if this.class_ == JSType_class_FunctionType {
 		return this.getPropertyTypeMap_impl()
 	}
-	return this.self_.getPropertyTypeMap_impl()
+	return this.real_().getPropertyTypeMap_impl()
 }
 
 // build: an object that is exactly a FunctionType_Builder calls its build_impl directly (post-flip); others dispatch.

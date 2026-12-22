@@ -39,7 +39,7 @@ func (this *KnownSymbolType) init_KnownSymbolType(registry *JSTypeRegistry, name
 
 func new_KnownSymbolType(registry *JSTypeRegistry, name string) *KnownSymbolType {
 	this := &KnownSymbolType{}
-	this.self_ = this
+	this.class_ = JSType_class_KnownSymbolType
 	this.const_ = KnownSymbolType_const_
 	this.zero_KnownSymbolType()
 	this.init_KnownSymbolType(registry, name)
@@ -77,32 +77,32 @@ func KnownSymbolType_clinit() {
 
 // getTypeClass: an object that is exactly a KnownSymbolType calls its getTypeClass_impl directly (post-flip); others dispatch.
 func (this *KnownSymbolType) getTypeClass() JSTypeClass {
-	if p, _ := this.self_.(*KnownSymbolType); p == this {
+	if this.class_ == JSType_class_KnownSymbolType {
 		return this.getTypeClass_impl()
 	}
-	return this.self_.getTypeClass_impl()
+	return this.real_().getTypeClass_impl()
 }
 
 // getDisplayName: an object that is exactly a KnownSymbolType calls its getDisplayName_impl directly (post-flip); others dispatch.
 func (this *KnownSymbolType) getDisplayName() string {
-	if p, _ := this.self_.(*KnownSymbolType); p == this {
+	if this.class_ == JSType_class_KnownSymbolType {
 		return this.getDisplayName_impl()
 	}
-	return this.self_.getDisplayName_impl()
+	return this.real_().getDisplayName_impl()
 }
 
 // isKnownSymbolValueType: an object that is exactly a KnownSymbolType calls its isKnownSymbolValueType_impl directly (post-flip); others dispatch.
 func (this *KnownSymbolType) isKnownSymbolValueType() bool {
-	if p, _ := this.self_.(*KnownSymbolType); p == this {
+	if this.class_ == JSType_class_KnownSymbolType {
 		return this.isKnownSymbolValueType_impl()
 	}
-	return this.self_.isKnownSymbolValueType_impl()
+	return this.real_().isKnownSymbolValueType_impl()
 }
 
 // toMaybeKnownSymbolType: an object that is exactly a KnownSymbolType calls its toMaybeKnownSymbolType_impl directly (post-flip); others dispatch.
 func (this *KnownSymbolType) toMaybeKnownSymbolType() *KnownSymbolType {
-	if p, _ := this.self_.(*KnownSymbolType); p == this {
+	if this.class_ == JSType_class_KnownSymbolType {
 		return this.toMaybeKnownSymbolType_impl()
 	}
-	return this.self_.toMaybeKnownSymbolType_impl()
+	return this.real_().toMaybeKnownSymbolType_impl()
 }

@@ -27,7 +27,7 @@ func (m *propsModel_) putObj(p *Node_Prop, v any) {
 func propsListText_(l *Node_PropListItem) string {
 	s := ""
 	for x := l; x != nil; x = x.next_ {
-		switch it := x.self_.(type) {
+		switch it := x.real_().(type) {
 		case *Node_IntPropListItem:
 			s += fmt.Sprintf("[%d int %d]", x.propType, it.intValue)
 		case *Node_ObjectPropListItem:

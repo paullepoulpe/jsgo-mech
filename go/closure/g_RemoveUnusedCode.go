@@ -2,6 +2,8 @@
 
 package closure
 
+import "unsafe"
+
 import "strings"
 
 type RemoveUnusedCode struct {
@@ -1539,7 +1541,6 @@ func (this *RemoveUnusedCode_Continuation) apply() {
 }
 
 type RemoveUnusedCode_Removable struct {
-	self_                                RemoveUnusedCode_Removable_I
 	outer_                               *RemoveUnusedCode
 	continuations                        *[]*RemoveUnusedCode_Continuation
 	propertyName_                        string
@@ -1547,7 +1548,59 @@ type RemoveUnusedCode_Removable struct {
 	isPrototypeDotPropertyReferenceField bool
 	isThisDotPropertyReferenceField      bool
 	continuationsAreApplied              bool
+	class_                               uint8 // the most derived class: see real_ (post-flip)
 	isRemoved                            bool
+}
+
+// The classes of RemoveUnusedCode_Removable, as class_ tells them (post-flip).
+const (
+	RemoveUnusedCode_Removable_class_RemoveUnusedCode_AnonymousPrototypeNamedPropertyAssign uint8 = iota + 1
+	RemoveUnusedCode_Removable_class_RemoveUnusedCode_Assign
+	RemoveUnusedCode_Removable_class_RemoveUnusedCode_ClassDeclaration
+	RemoveUnusedCode_Removable_class_RemoveUnusedCode_ClassOrPrototypeNamedProperty
+	RemoveUnusedCode_Removable_class_RemoveUnusedCode_ClassSetupCall
+	RemoveUnusedCode_Removable_class_RemoveUnusedCode_FunctionDeclaration
+	RemoveUnusedCode_Removable_class_RemoveUnusedCode_IncOrDecOp
+	RemoveUnusedCode_Removable_class_RemoveUnusedCode_IndirectAssign
+	RemoveUnusedCode_Removable_class_RemoveUnusedCode_InstanceofName
+	RemoveUnusedCode_Removable_class_RemoveUnusedCode_NameDeclarationStatement
+	RemoveUnusedCode_Removable_class_RemoveUnusedCode_NamedClassExpression
+	RemoveUnusedCode_Removable_class_RemoveUnusedCode_ObjectDefinePropertiesDefinition
+	RemoveUnusedCode_Removable_class_RemoveUnusedCode_Polyfill
+	RemoveUnusedCode_Removable_class_RemoveUnusedCode_UnusedReadReference
+	RemoveUnusedCode_Removable_class_RemoveUnusedCode_VanillaForNameDeclaration
+	RemoveUnusedCode_Removable_class_RemoveUnusedCode_WeakUsageCall
+)
+
+// RemoveUnusedCode_Removable_nils_ holds a nil of each class, for its method table (post-flip).
+var RemoveUnusedCode_Removable_nils_ = [...]RemoveUnusedCode_Removable_I{
+	RemoveUnusedCode_Removable_class_RemoveUnusedCode_AnonymousPrototypeNamedPropertyAssign: (*RemoveUnusedCode_AnonymousPrototypeNamedPropertyAssign)(nil),
+	RemoveUnusedCode_Removable_class_RemoveUnusedCode_Assign:                                (*RemoveUnusedCode_Assign)(nil),
+	RemoveUnusedCode_Removable_class_RemoveUnusedCode_ClassDeclaration:                      (*RemoveUnusedCode_ClassDeclaration)(nil),
+	RemoveUnusedCode_Removable_class_RemoveUnusedCode_ClassOrPrototypeNamedProperty:         (*RemoveUnusedCode_ClassOrPrototypeNamedProperty)(nil),
+	RemoveUnusedCode_Removable_class_RemoveUnusedCode_ClassSetupCall:                        (*RemoveUnusedCode_ClassSetupCall)(nil),
+	RemoveUnusedCode_Removable_class_RemoveUnusedCode_FunctionDeclaration:                   (*RemoveUnusedCode_FunctionDeclaration)(nil),
+	RemoveUnusedCode_Removable_class_RemoveUnusedCode_IncOrDecOp:                            (*RemoveUnusedCode_IncOrDecOp)(nil),
+	RemoveUnusedCode_Removable_class_RemoveUnusedCode_IndirectAssign:                        (*RemoveUnusedCode_IndirectAssign)(nil),
+	RemoveUnusedCode_Removable_class_RemoveUnusedCode_InstanceofName:                        (*RemoveUnusedCode_InstanceofName)(nil),
+	RemoveUnusedCode_Removable_class_RemoveUnusedCode_NameDeclarationStatement:              (*RemoveUnusedCode_NameDeclarationStatement)(nil),
+	RemoveUnusedCode_Removable_class_RemoveUnusedCode_NamedClassExpression:                  (*RemoveUnusedCode_NamedClassExpression)(nil),
+	RemoveUnusedCode_Removable_class_RemoveUnusedCode_ObjectDefinePropertiesDefinition:      (*RemoveUnusedCode_ObjectDefinePropertiesDefinition)(nil),
+	RemoveUnusedCode_Removable_class_RemoveUnusedCode_Polyfill:                              (*RemoveUnusedCode_Polyfill)(nil),
+	RemoveUnusedCode_Removable_class_RemoveUnusedCode_UnusedReadReference:                   (*RemoveUnusedCode_UnusedReadReference)(nil),
+	RemoveUnusedCode_Removable_class_RemoveUnusedCode_VanillaForNameDeclaration:             (*RemoveUnusedCode_VanillaForNameDeclaration)(nil),
+	RemoveUnusedCode_Removable_class_RemoveUnusedCode_WeakUsageCall:                         (*RemoveUnusedCode_WeakUsageCall)(nil),
+}
+
+// real_ is the object as one of its most derived class, which starts with its RemoveUnusedCode_Removable: an interface is
+// the method table of the class and the address (post-flip). No switch: it is called on each dispatch.
+func (this *RemoveUnusedCode_Removable) real_() RemoveUnusedCode_Removable_I {
+	if this.class_ == 0 {
+		return nil
+	}
+	r := RemoveUnusedCode_Removable_nils_[this.class_]
+	(*[2]unsafe.Pointer)(unsafe.Pointer(&r))[1] = unsafe.Pointer(this)
+	return r
 }
 
 // RemoveUnusedCode_Removable_I holds the methods the dispatchers of RemoveUnusedCode_Removable's hierarchy call on the most derived
@@ -1589,7 +1642,7 @@ func (this *RemoveUnusedCode_Removable) self() any {
 	if this == nil {
 		return nil
 	}
-	return this.self_
+	return this.real_()
 }
 
 func (this *RemoveUnusedCode_Removable) finit_RemoveUnusedCode_Removable() {
@@ -1680,55 +1733,55 @@ func (this *RemoveUnusedCode_Removable) preventsRemovalOfVariableWithNonLocalVal
 }
 
 func (this *RemoveUnusedCode_Removable) removeInternal(p0 *AbstractCompiler) {
-	this.self_.removeInternal_impl(p0)
+	this.real_().removeInternal_impl(p0)
 }
 
 func (this *RemoveUnusedCode_Removable) preventsRemovalOfVariableWithNonLocalValueOrPrototype() bool {
-	return this.self_.preventsRemovalOfVariableWithNonLocalValueOrPrototype_impl()
+	return this.real_().preventsRemovalOfVariableWithNonLocalValueOrPrototype_impl()
 }
 
 func (this *RemoveUnusedCode_Removable) isVariableAssignment() bool {
-	return this.self_.isVariableAssignment_impl()
+	return this.real_().isVariableAssignment_impl()
 }
 
 func (this *RemoveUnusedCode_Removable) isThisDotPropertyReference() bool {
-	return this.self_.isThisDotPropertyReference_impl()
+	return this.real_().isThisDotPropertyReference_impl()
 }
 
 func (this *RemoveUnusedCode_Removable) isNamedProperty() bool {
-	return this.self_.isNamedProperty_impl()
+	return this.real_().isNamedProperty_impl()
 }
 
 func (this *RemoveUnusedCode_Removable) isNamedPropertyAssignment() bool {
-	return this.self_.isNamedPropertyAssignment_impl()
+	return this.real_().isNamedPropertyAssignment_impl()
 }
 
 func (this *RemoveUnusedCode_Removable) getPropertyName() string {
-	return this.self_.getPropertyName_impl()
+	return this.real_().getPropertyName_impl()
 }
 
 func (this *RemoveUnusedCode_Removable) isAssignedValueLocal() bool {
-	return this.self_.isAssignedValueLocal_impl()
+	return this.real_().isAssignedValueLocal_impl()
 }
 
 func (this *RemoveUnusedCode_Removable) getLocalAssignedValue() Node {
-	return this.self_.getLocalAssignedValue_impl()
+	return this.real_().getLocalAssignedValue_impl()
 }
 
 func (this *RemoveUnusedCode_Removable) isStaticProperty() bool {
-	return this.self_.isStaticProperty_impl()
+	return this.real_().isStaticProperty_impl()
 }
 
 func (this *RemoveUnusedCode_Removable) isClassOrPrototypeNamedProperty() bool {
-	return this.self_.isClassOrPrototypeNamedProperty_impl()
+	return this.real_().isClassOrPrototypeNamedProperty_impl()
 }
 
 func (this *RemoveUnusedCode_Removable) isObjectDefinePropertiesDefinition() bool {
-	return this.self_.isObjectDefinePropertiesDefinition_impl()
+	return this.real_().isObjectDefinePropertiesDefinition_impl()
 }
 
 func (this *RemoveUnusedCode_Removable) isPrototypeProperty() bool {
-	return this.self_.isPrototypeProperty_impl()
+	return this.real_().isPrototypeProperty_impl()
 }
 
 type RemoveUnusedCode_RemovableBuilder struct {
@@ -1885,7 +1938,7 @@ func (this *RemoveUnusedCode_UnusedReadReference) init_RemoveUnusedCode_UnusedRe
 
 func new_RemoveUnusedCode_UnusedReadReference(outer_ *RemoveUnusedCode, builder *RemoveUnusedCode_RemovableBuilder, referenceNode Node) *RemoveUnusedCode_UnusedReadReference {
 	this := &RemoveUnusedCode_UnusedReadReference{}
-	this.self_ = this
+	this.class_ = RemoveUnusedCode_Removable_class_RemoveUnusedCode_UnusedReadReference
 	this.outer_ = outer_
 	this.init_RemoveUnusedCode_UnusedReadReference(builder, referenceNode)
 	return this
@@ -1935,7 +1988,7 @@ func (this *RemoveUnusedCode_InstanceofName) init_RemoveUnusedCode_InstanceofNam
 
 func new_RemoveUnusedCode_InstanceofName(outer_ *RemoveUnusedCode, builder *RemoveUnusedCode_RemovableBuilder, instanceofNode Node) *RemoveUnusedCode_InstanceofName {
 	this := &RemoveUnusedCode_InstanceofName{}
-	this.self_ = this
+	this.class_ = RemoveUnusedCode_Removable_class_RemoveUnusedCode_InstanceofName
 	this.outer_ = outer_
 	this.init_RemoveUnusedCode_InstanceofName(builder, instanceofNode)
 	return this
@@ -1983,7 +2036,7 @@ func (this *RemoveUnusedCode_WeakUsageCall) init_RemoveUnusedCode_WeakUsageCall(
 
 func new_RemoveUnusedCode_WeakUsageCall(outer_ *RemoveUnusedCode, builder *RemoveUnusedCode_RemovableBuilder, weakCallNode Node) *RemoveUnusedCode_WeakUsageCall {
 	this := &RemoveUnusedCode_WeakUsageCall{}
-	this.self_ = this
+	this.class_ = RemoveUnusedCode_Removable_class_RemoveUnusedCode_WeakUsageCall
 	this.outer_ = outer_
 	this.init_RemoveUnusedCode_WeakUsageCall(builder, weakCallNode)
 	return this
@@ -2028,7 +2081,7 @@ func (this *RemoveUnusedCode_IncOrDecOp) init_RemoveUnusedCode_IncOrDecOp(builde
 
 func new_RemoveUnusedCode_IncOrDecOp(outer_ *RemoveUnusedCode, builder *RemoveUnusedCode_RemovableBuilder, incOrDecNode Node, toPreserve Node) *RemoveUnusedCode_IncOrDecOp {
 	this := &RemoveUnusedCode_IncOrDecOp{}
-	this.self_ = this
+	this.class_ = RemoveUnusedCode_Removable_class_RemoveUnusedCode_IncOrDecOp
 	this.outer_ = outer_
 	this.init_RemoveUnusedCode_IncOrDecOp(builder, incOrDecNode, toPreserve)
 	return this
@@ -2079,7 +2132,7 @@ func (this *RemoveUnusedCode_IndirectAssign) init_RemoveUnusedCode_IndirectAssig
 
 func new_RemoveUnusedCode_IndirectAssign(outer_ *RemoveUnusedCode, builder *RemoveUnusedCode_RemovableBuilder, root Node, targetNode Node) *RemoveUnusedCode_IndirectAssign {
 	this := outer_.slab_IndirectAssign_.next()
-	this.self_ = this
+	this.class_ = RemoveUnusedCode_Removable_class_RemoveUnusedCode_IndirectAssign
 	this.outer_ = outer_
 	this.init_RemoveUnusedCode_IndirectAssign(builder, root, targetNode)
 	return this
@@ -2178,7 +2231,7 @@ func (this *RemoveUnusedCode_Polyfill) init_RemoveUnusedCode_Polyfill(builder *R
 
 func new_RemoveUnusedCode_Polyfill(outer_ *RemoveUnusedCode, builder *RemoveUnusedCode_RemovableBuilder, polyfillNode Node) *RemoveUnusedCode_Polyfill {
 	this := &RemoveUnusedCode_Polyfill{}
-	this.self_ = this
+	this.class_ = RemoveUnusedCode_Removable_class_RemoveUnusedCode_Polyfill
 	this.outer_ = outer_
 	this.init_RemoveUnusedCode_Polyfill(builder, polyfillNode)
 	return this
@@ -2216,7 +2269,7 @@ func (this *RemoveUnusedCode_ClassDeclaration) init_RemoveUnusedCode_ClassDeclar
 
 func new_RemoveUnusedCode_ClassDeclaration(outer_ *RemoveUnusedCode, builder *RemoveUnusedCode_RemovableBuilder, classDeclarationNode Node) *RemoveUnusedCode_ClassDeclaration {
 	this := &RemoveUnusedCode_ClassDeclaration{}
-	this.self_ = this
+	this.class_ = RemoveUnusedCode_Removable_class_RemoveUnusedCode_ClassDeclaration
 	this.outer_ = outer_
 	this.init_RemoveUnusedCode_ClassDeclaration(builder, classDeclarationNode)
 	return this
@@ -2261,7 +2314,7 @@ func (this *RemoveUnusedCode_NamedClassExpression) init_RemoveUnusedCode_NamedCl
 
 func new_RemoveUnusedCode_NamedClassExpression(outer_ *RemoveUnusedCode, builder *RemoveUnusedCode_RemovableBuilder, classNode Node) *RemoveUnusedCode_NamedClassExpression {
 	this := &RemoveUnusedCode_NamedClassExpression{}
-	this.self_ = this
+	this.class_ = RemoveUnusedCode_Removable_class_RemoveUnusedCode_NamedClassExpression
 	this.outer_ = outer_
 	this.init_RemoveUnusedCode_NamedClassExpression(builder, classNode)
 	return this
@@ -2300,7 +2353,7 @@ func (this *RemoveUnusedCode_ClassOrPrototypeNamedProperty) init_RemoveUnusedCod
 
 func new_RemoveUnusedCode_ClassOrPrototypeNamedProperty(outer_ *RemoveUnusedCode, builder *RemoveUnusedCode_RemovableBuilder, propertyNode Node) *RemoveUnusedCode_ClassOrPrototypeNamedProperty {
 	this := &RemoveUnusedCode_ClassOrPrototypeNamedProperty{}
-	this.self_ = this
+	this.class_ = RemoveUnusedCode_Removable_class_RemoveUnusedCode_ClassOrPrototypeNamedProperty
 	this.outer_ = outer_
 	this.init_RemoveUnusedCode_ClassOrPrototypeNamedProperty(builder, propertyNode)
 	return this
@@ -2341,7 +2394,7 @@ func (this *RemoveUnusedCode_ObjectDefinePropertiesDefinition) init_RemoveUnused
 
 func new_RemoveUnusedCode_ObjectDefinePropertiesDefinition(outer_ *RemoveUnusedCode, builder *RemoveUnusedCode_RemovableBuilder, propertyNode Node) *RemoveUnusedCode_ObjectDefinePropertiesDefinition {
 	this := &RemoveUnusedCode_ObjectDefinePropertiesDefinition{}
-	this.self_ = this
+	this.class_ = RemoveUnusedCode_Removable_class_RemoveUnusedCode_ObjectDefinePropertiesDefinition
 	this.outer_ = outer_
 	this.init_RemoveUnusedCode_ObjectDefinePropertiesDefinition(builder, propertyNode)
 	return this
@@ -2374,7 +2427,7 @@ func (this *RemoveUnusedCode_FunctionDeclaration) init_RemoveUnusedCode_Function
 
 func new_RemoveUnusedCode_FunctionDeclaration(outer_ *RemoveUnusedCode, builder *RemoveUnusedCode_RemovableBuilder, functionDeclarationNode Node) *RemoveUnusedCode_FunctionDeclaration {
 	this := &RemoveUnusedCode_FunctionDeclaration{}
-	this.self_ = this
+	this.class_ = RemoveUnusedCode_Removable_class_RemoveUnusedCode_FunctionDeclaration
 	this.outer_ = outer_
 	this.init_RemoveUnusedCode_FunctionDeclaration(builder, functionDeclarationNode)
 	return this
@@ -2422,7 +2475,7 @@ func (this *RemoveUnusedCode_NameDeclarationStatement) init_RemoveUnusedCode_Nam
 
 func new_RemoveUnusedCode_NameDeclarationStatement(outer_ *RemoveUnusedCode, builder *RemoveUnusedCode_RemovableBuilder, declarationStatement Node) *RemoveUnusedCode_NameDeclarationStatement {
 	this := outer_.slab_NameDeclarationStatement_.next()
-	this.self_ = this
+	this.class_ = RemoveUnusedCode_Removable_class_RemoveUnusedCode_NameDeclarationStatement
 	this.outer_ = outer_
 	this.init_RemoveUnusedCode_NameDeclarationStatement(builder, declarationStatement)
 	return this
@@ -2579,7 +2632,7 @@ func (this *RemoveUnusedCode_Assign) init_RemoveUnusedCode_Assign(builder *Remov
 
 func new_RemoveUnusedCode_Assign(outer_ *RemoveUnusedCode, builder *RemoveUnusedCode_RemovableBuilder, assignNode Node, kind RemoveUnusedCode_Kind, propertyNode Node, varInfo RemoveUnusedCode_VarInfo) *RemoveUnusedCode_Assign {
 	this := outer_.slab_Assign_.next()
-	this.self_ = this
+	this.class_ = RemoveUnusedCode_Removable_class_RemoveUnusedCode_Assign
 	this.outer_ = outer_
 	this.init_RemoveUnusedCode_Assign(builder, assignNode, kind, propertyNode, varInfo)
 	return this
@@ -2677,7 +2730,7 @@ func (this *RemoveUnusedCode_AnonymousPrototypeNamedPropertyAssign) init_RemoveU
 
 func new_RemoveUnusedCode_AnonymousPrototypeNamedPropertyAssign(outer_ *RemoveUnusedCode, builder *RemoveUnusedCode_RemovableBuilder, assignNode Node) *RemoveUnusedCode_AnonymousPrototypeNamedPropertyAssign {
 	this := &RemoveUnusedCode_AnonymousPrototypeNamedPropertyAssign{}
-	this.self_ = this
+	this.class_ = RemoveUnusedCode_Removable_class_RemoveUnusedCode_AnonymousPrototypeNamedPropertyAssign
 	this.outer_ = outer_
 	this.init_RemoveUnusedCode_AnonymousPrototypeNamedPropertyAssign(builder, assignNode)
 	return this
@@ -2745,7 +2798,7 @@ func (this *RemoveUnusedCode_ClassSetupCall) init_RemoveUnusedCode_ClassSetupCal
 
 func new_RemoveUnusedCode_ClassSetupCall(outer_ *RemoveUnusedCode, builder *RemoveUnusedCode_RemovableBuilder, callNode Node, classDefiningCall bool) *RemoveUnusedCode_ClassSetupCall {
 	this := &RemoveUnusedCode_ClassSetupCall{}
-	this.self_ = this
+	this.class_ = RemoveUnusedCode_Removable_class_RemoveUnusedCode_ClassSetupCall
 	this.outer_ = outer_
 	this.init_RemoveUnusedCode_ClassSetupCall(builder, callNode, classDefiningCall)
 	return this
@@ -3167,7 +3220,7 @@ func (this *RemoveUnusedCode_VanillaForNameDeclaration) init_RemoveUnusedCode_Va
 
 func new_RemoveUnusedCode_VanillaForNameDeclaration(outer_ *RemoveUnusedCode, builder *RemoveUnusedCode_RemovableBuilder, nameNode Node) *RemoveUnusedCode_VanillaForNameDeclaration {
 	this := &RemoveUnusedCode_VanillaForNameDeclaration{}
-	this.self_ = this
+	this.class_ = RemoveUnusedCode_Removable_class_RemoveUnusedCode_VanillaForNameDeclaration
 	this.outer_ = outer_
 	this.init_RemoveUnusedCode_VanillaForNameDeclaration(builder, nameNode)
 	return this
@@ -3214,353 +3267,353 @@ func (this *RemoveUnusedCode_VanillaForNameDeclaration) getLocalAssignedValue_im
 
 // removeInternal: an object that is exactly a RemoveUnusedCode_UnusedReadReference calls its removeInternal_impl directly (post-flip); others dispatch.
 func (this *RemoveUnusedCode_UnusedReadReference) removeInternal(p0 *AbstractCompiler) {
-	if p, _ := this.self_.(*RemoveUnusedCode_UnusedReadReference); p == this {
+	if this.class_ == RemoveUnusedCode_Removable_class_RemoveUnusedCode_UnusedReadReference {
 		this.removeInternal_impl(p0)
 		return
 	}
-	this.self_.removeInternal_impl(p0)
+	this.real_().removeInternal_impl(p0)
 }
 
 // removeInternal: an object that is exactly a RemoveUnusedCode_InstanceofName calls its removeInternal_impl directly (post-flip); others dispatch.
 func (this *RemoveUnusedCode_InstanceofName) removeInternal(p0 *AbstractCompiler) {
-	if p, _ := this.self_.(*RemoveUnusedCode_InstanceofName); p == this {
+	if this.class_ == RemoveUnusedCode_Removable_class_RemoveUnusedCode_InstanceofName {
 		this.removeInternal_impl(p0)
 		return
 	}
-	this.self_.removeInternal_impl(p0)
+	this.real_().removeInternal_impl(p0)
 }
 
 // preventsRemovalOfVariableWithNonLocalValueOrPrototype: an object that is exactly a RemoveUnusedCode_InstanceofName calls its preventsRemovalOfVariableWithNonLocalValueOrPrototype_impl directly (post-flip); others dispatch.
 func (this *RemoveUnusedCode_InstanceofName) preventsRemovalOfVariableWithNonLocalValueOrPrototype() bool {
-	if p, _ := this.self_.(*RemoveUnusedCode_InstanceofName); p == this {
+	if this.class_ == RemoveUnusedCode_Removable_class_RemoveUnusedCode_InstanceofName {
 		return this.preventsRemovalOfVariableWithNonLocalValueOrPrototype_impl()
 	}
-	return this.self_.preventsRemovalOfVariableWithNonLocalValueOrPrototype_impl()
+	return this.real_().preventsRemovalOfVariableWithNonLocalValueOrPrototype_impl()
 }
 
 // removeInternal: an object that is exactly a RemoveUnusedCode_WeakUsageCall calls its removeInternal_impl directly (post-flip); others dispatch.
 func (this *RemoveUnusedCode_WeakUsageCall) removeInternal(p0 *AbstractCompiler) {
-	if p, _ := this.self_.(*RemoveUnusedCode_WeakUsageCall); p == this {
+	if this.class_ == RemoveUnusedCode_Removable_class_RemoveUnusedCode_WeakUsageCall {
 		this.removeInternal_impl(p0)
 		return
 	}
-	this.self_.removeInternal_impl(p0)
+	this.real_().removeInternal_impl(p0)
 }
 
 // removeInternal: an object that is exactly a RemoveUnusedCode_IncOrDecOp calls its removeInternal_impl directly (post-flip); others dispatch.
 func (this *RemoveUnusedCode_IncOrDecOp) removeInternal(p0 *AbstractCompiler) {
-	if p, _ := this.self_.(*RemoveUnusedCode_IncOrDecOp); p == this {
+	if this.class_ == RemoveUnusedCode_Removable_class_RemoveUnusedCode_IncOrDecOp {
 		this.removeInternal_impl(p0)
 		return
 	}
-	this.self_.removeInternal_impl(p0)
+	this.real_().removeInternal_impl(p0)
 }
 
 // isVariableAssignment: an object that is exactly a RemoveUnusedCode_IndirectAssign calls its isVariableAssignment_impl directly (post-flip); others dispatch.
 func (this *RemoveUnusedCode_IndirectAssign) isVariableAssignment() bool {
-	if p, _ := this.self_.(*RemoveUnusedCode_IndirectAssign); p == this {
+	if this.class_ == RemoveUnusedCode_Removable_class_RemoveUnusedCode_IndirectAssign {
 		return this.isVariableAssignment_impl()
 	}
-	return this.self_.isVariableAssignment_impl()
+	return this.real_().isVariableAssignment_impl()
 }
 
 // isThisDotPropertyReference: an object that is exactly a RemoveUnusedCode_IndirectAssign calls its isThisDotPropertyReference_impl directly (post-flip); others dispatch.
 func (this *RemoveUnusedCode_IndirectAssign) isThisDotPropertyReference() bool {
-	if p, _ := this.self_.(*RemoveUnusedCode_IndirectAssign); p == this {
+	if this.class_ == RemoveUnusedCode_Removable_class_RemoveUnusedCode_IndirectAssign {
 		return this.isThisDotPropertyReference_impl()
 	}
-	return this.self_.isThisDotPropertyReference_impl()
+	return this.real_().isThisDotPropertyReference_impl()
 }
 
 // isNamedProperty: an object that is exactly a RemoveUnusedCode_IndirectAssign calls its isNamedProperty_impl directly (post-flip); others dispatch.
 func (this *RemoveUnusedCode_IndirectAssign) isNamedProperty() bool {
-	if p, _ := this.self_.(*RemoveUnusedCode_IndirectAssign); p == this {
+	if this.class_ == RemoveUnusedCode_Removable_class_RemoveUnusedCode_IndirectAssign {
 		return this.isNamedProperty_impl()
 	}
-	return this.self_.isNamedProperty_impl()
+	return this.real_().isNamedProperty_impl()
 }
 
 // preventsRemovalOfVariableWithNonLocalValueOrPrototype: an object that is exactly a RemoveUnusedCode_IndirectAssign calls its preventsRemovalOfVariableWithNonLocalValueOrPrototype_impl directly (post-flip); others dispatch.
 func (this *RemoveUnusedCode_IndirectAssign) preventsRemovalOfVariableWithNonLocalValueOrPrototype() bool {
-	if p, _ := this.self_.(*RemoveUnusedCode_IndirectAssign); p == this {
+	if this.class_ == RemoveUnusedCode_Removable_class_RemoveUnusedCode_IndirectAssign {
 		return this.preventsRemovalOfVariableWithNonLocalValueOrPrototype_impl()
 	}
-	return this.self_.preventsRemovalOfVariableWithNonLocalValueOrPrototype_impl()
+	return this.real_().preventsRemovalOfVariableWithNonLocalValueOrPrototype_impl()
 }
 
 // isNamedPropertyAssignment: an object that is exactly a RemoveUnusedCode_IndirectAssign calls its isNamedPropertyAssignment_impl directly (post-flip); others dispatch.
 func (this *RemoveUnusedCode_IndirectAssign) isNamedPropertyAssignment() bool {
-	if p, _ := this.self_.(*RemoveUnusedCode_IndirectAssign); p == this {
+	if this.class_ == RemoveUnusedCode_Removable_class_RemoveUnusedCode_IndirectAssign {
 		return this.isNamedPropertyAssignment_impl()
 	}
-	return this.self_.isNamedPropertyAssignment_impl()
+	return this.real_().isNamedPropertyAssignment_impl()
 }
 
 // getPropertyName: an object that is exactly a RemoveUnusedCode_IndirectAssign calls its getPropertyName_impl directly (post-flip); others dispatch.
 func (this *RemoveUnusedCode_IndirectAssign) getPropertyName() string {
-	if p, _ := this.self_.(*RemoveUnusedCode_IndirectAssign); p == this {
+	if this.class_ == RemoveUnusedCode_Removable_class_RemoveUnusedCode_IndirectAssign {
 		return this.getPropertyName_impl()
 	}
-	return this.self_.getPropertyName_impl()
+	return this.real_().getPropertyName_impl()
 }
 
 // removeInternal: an object that is exactly a RemoveUnusedCode_IndirectAssign calls its removeInternal_impl directly (post-flip); others dispatch.
 func (this *RemoveUnusedCode_IndirectAssign) removeInternal(p0 *AbstractCompiler) {
-	if p, _ := this.self_.(*RemoveUnusedCode_IndirectAssign); p == this {
+	if this.class_ == RemoveUnusedCode_Removable_class_RemoveUnusedCode_IndirectAssign {
 		this.removeInternal_impl(p0)
 		return
 	}
-	this.self_.removeInternal_impl(p0)
+	this.real_().removeInternal_impl(p0)
 }
 
 // removeInternal: an object that is exactly a RemoveUnusedCode_Polyfill calls its removeInternal_impl directly (post-flip); others dispatch.
 func (this *RemoveUnusedCode_Polyfill) removeInternal(p0 *AbstractCompiler) {
-	if p, _ := this.self_.(*RemoveUnusedCode_Polyfill); p == this {
+	if this.class_ == RemoveUnusedCode_Removable_class_RemoveUnusedCode_Polyfill {
 		this.removeInternal_impl(p0)
 		return
 	}
-	this.self_.removeInternal_impl(p0)
+	this.real_().removeInternal_impl(p0)
 }
 
 // removeInternal: an object that is exactly a RemoveUnusedCode_ClassDeclaration calls its removeInternal_impl directly (post-flip); others dispatch.
 func (this *RemoveUnusedCode_ClassDeclaration) removeInternal(p0 *AbstractCompiler) {
-	if p, _ := this.self_.(*RemoveUnusedCode_ClassDeclaration); p == this {
+	if this.class_ == RemoveUnusedCode_Removable_class_RemoveUnusedCode_ClassDeclaration {
 		this.removeInternal_impl(p0)
 		return
 	}
-	this.self_.removeInternal_impl(p0)
+	this.real_().removeInternal_impl(p0)
 }
 
 // isVariableAssignment: an object that is exactly a RemoveUnusedCode_ClassDeclaration calls its isVariableAssignment_impl directly (post-flip); others dispatch.
 func (this *RemoveUnusedCode_ClassDeclaration) isVariableAssignment() bool {
-	if p, _ := this.self_.(*RemoveUnusedCode_ClassDeclaration); p == this {
+	if this.class_ == RemoveUnusedCode_Removable_class_RemoveUnusedCode_ClassDeclaration {
 		return this.isVariableAssignment_impl()
 	}
-	return this.self_.isVariableAssignment_impl()
+	return this.real_().isVariableAssignment_impl()
 }
 
 // isAssignedValueLocal: an object that is exactly a RemoveUnusedCode_ClassDeclaration calls its isAssignedValueLocal_impl directly (post-flip); others dispatch.
 func (this *RemoveUnusedCode_ClassDeclaration) isAssignedValueLocal() bool {
-	if p, _ := this.self_.(*RemoveUnusedCode_ClassDeclaration); p == this {
+	if this.class_ == RemoveUnusedCode_Removable_class_RemoveUnusedCode_ClassDeclaration {
 		return this.isAssignedValueLocal_impl()
 	}
-	return this.self_.isAssignedValueLocal_impl()
+	return this.real_().isAssignedValueLocal_impl()
 }
 
 // getLocalAssignedValue: an object that is exactly a RemoveUnusedCode_ClassDeclaration calls its getLocalAssignedValue_impl directly (post-flip); others dispatch.
 func (this *RemoveUnusedCode_ClassDeclaration) getLocalAssignedValue() Node {
-	if p, _ := this.self_.(*RemoveUnusedCode_ClassDeclaration); p == this {
+	if this.class_ == RemoveUnusedCode_Removable_class_RemoveUnusedCode_ClassDeclaration {
 		return this.getLocalAssignedValue_impl()
 	}
-	return this.self_.getLocalAssignedValue_impl()
+	return this.real_().getLocalAssignedValue_impl()
 }
 
 // removeInternal: an object that is exactly a RemoveUnusedCode_NamedClassExpression calls its removeInternal_impl directly (post-flip); others dispatch.
 func (this *RemoveUnusedCode_NamedClassExpression) removeInternal(p0 *AbstractCompiler) {
-	if p, _ := this.self_.(*RemoveUnusedCode_NamedClassExpression); p == this {
+	if this.class_ == RemoveUnusedCode_Removable_class_RemoveUnusedCode_NamedClassExpression {
 		this.removeInternal_impl(p0)
 		return
 	}
-	this.self_.removeInternal_impl(p0)
+	this.real_().removeInternal_impl(p0)
 }
 
 // isStaticProperty: an object that is exactly a RemoveUnusedCode_ClassOrPrototypeNamedProperty calls its isStaticProperty_impl directly (post-flip); others dispatch.
 func (this *RemoveUnusedCode_ClassOrPrototypeNamedProperty) isStaticProperty() bool {
-	if p, _ := this.self_.(*RemoveUnusedCode_ClassOrPrototypeNamedProperty); p == this {
+	if this.class_ == RemoveUnusedCode_Removable_class_RemoveUnusedCode_ClassOrPrototypeNamedProperty {
 		return this.isStaticProperty_impl()
 	}
-	return this.self_.isStaticProperty_impl()
+	return this.real_().isStaticProperty_impl()
 }
 
 // isClassOrPrototypeNamedProperty: an object that is exactly a RemoveUnusedCode_ClassOrPrototypeNamedProperty calls its isClassOrPrototypeNamedProperty_impl directly (post-flip); others dispatch.
 func (this *RemoveUnusedCode_ClassOrPrototypeNamedProperty) isClassOrPrototypeNamedProperty() bool {
-	if p, _ := this.self_.(*RemoveUnusedCode_ClassOrPrototypeNamedProperty); p == this {
+	if this.class_ == RemoveUnusedCode_Removable_class_RemoveUnusedCode_ClassOrPrototypeNamedProperty {
 		return this.isClassOrPrototypeNamedProperty_impl()
 	}
-	return this.self_.isClassOrPrototypeNamedProperty_impl()
+	return this.real_().isClassOrPrototypeNamedProperty_impl()
 }
 
 // removeInternal: an object that is exactly a RemoveUnusedCode_ClassOrPrototypeNamedProperty calls its removeInternal_impl directly (post-flip); others dispatch.
 func (this *RemoveUnusedCode_ClassOrPrototypeNamedProperty) removeInternal(p0 *AbstractCompiler) {
-	if p, _ := this.self_.(*RemoveUnusedCode_ClassOrPrototypeNamedProperty); p == this {
+	if this.class_ == RemoveUnusedCode_Removable_class_RemoveUnusedCode_ClassOrPrototypeNamedProperty {
 		this.removeInternal_impl(p0)
 		return
 	}
-	this.self_.removeInternal_impl(p0)
+	this.real_().removeInternal_impl(p0)
 }
 
 // isObjectDefinePropertiesDefinition: an object that is exactly a RemoveUnusedCode_ObjectDefinePropertiesDefinition calls its isObjectDefinePropertiesDefinition_impl directly (post-flip); others dispatch.
 func (this *RemoveUnusedCode_ObjectDefinePropertiesDefinition) isObjectDefinePropertiesDefinition() bool {
-	if p, _ := this.self_.(*RemoveUnusedCode_ObjectDefinePropertiesDefinition); p == this {
+	if this.class_ == RemoveUnusedCode_Removable_class_RemoveUnusedCode_ObjectDefinePropertiesDefinition {
 		return this.isObjectDefinePropertiesDefinition_impl()
 	}
-	return this.self_.isObjectDefinePropertiesDefinition_impl()
+	return this.real_().isObjectDefinePropertiesDefinition_impl()
 }
 
 // removeInternal: an object that is exactly a RemoveUnusedCode_ObjectDefinePropertiesDefinition calls its removeInternal_impl directly (post-flip); others dispatch.
 func (this *RemoveUnusedCode_ObjectDefinePropertiesDefinition) removeInternal(p0 *AbstractCompiler) {
-	if p, _ := this.self_.(*RemoveUnusedCode_ObjectDefinePropertiesDefinition); p == this {
+	if this.class_ == RemoveUnusedCode_Removable_class_RemoveUnusedCode_ObjectDefinePropertiesDefinition {
 		this.removeInternal_impl(p0)
 		return
 	}
-	this.self_.removeInternal_impl(p0)
+	this.real_().removeInternal_impl(p0)
 }
 
 // removeInternal: an object that is exactly a RemoveUnusedCode_FunctionDeclaration calls its removeInternal_impl directly (post-flip); others dispatch.
 func (this *RemoveUnusedCode_FunctionDeclaration) removeInternal(p0 *AbstractCompiler) {
-	if p, _ := this.self_.(*RemoveUnusedCode_FunctionDeclaration); p == this {
+	if this.class_ == RemoveUnusedCode_Removable_class_RemoveUnusedCode_FunctionDeclaration {
 		this.removeInternal_impl(p0)
 		return
 	}
-	this.self_.removeInternal_impl(p0)
+	this.real_().removeInternal_impl(p0)
 }
 
 // isVariableAssignment: an object that is exactly a RemoveUnusedCode_FunctionDeclaration calls its isVariableAssignment_impl directly (post-flip); others dispatch.
 func (this *RemoveUnusedCode_FunctionDeclaration) isVariableAssignment() bool {
-	if p, _ := this.self_.(*RemoveUnusedCode_FunctionDeclaration); p == this {
+	if this.class_ == RemoveUnusedCode_Removable_class_RemoveUnusedCode_FunctionDeclaration {
 		return this.isVariableAssignment_impl()
 	}
-	return this.self_.isVariableAssignment_impl()
+	return this.real_().isVariableAssignment_impl()
 }
 
 // isAssignedValueLocal: an object that is exactly a RemoveUnusedCode_FunctionDeclaration calls its isAssignedValueLocal_impl directly (post-flip); others dispatch.
 func (this *RemoveUnusedCode_FunctionDeclaration) isAssignedValueLocal() bool {
-	if p, _ := this.self_.(*RemoveUnusedCode_FunctionDeclaration); p == this {
+	if this.class_ == RemoveUnusedCode_Removable_class_RemoveUnusedCode_FunctionDeclaration {
 		return this.isAssignedValueLocal_impl()
 	}
-	return this.self_.isAssignedValueLocal_impl()
+	return this.real_().isAssignedValueLocal_impl()
 }
 
 // getLocalAssignedValue: an object that is exactly a RemoveUnusedCode_FunctionDeclaration calls its getLocalAssignedValue_impl directly (post-flip); others dispatch.
 func (this *RemoveUnusedCode_FunctionDeclaration) getLocalAssignedValue() Node {
-	if p, _ := this.self_.(*RemoveUnusedCode_FunctionDeclaration); p == this {
+	if this.class_ == RemoveUnusedCode_Removable_class_RemoveUnusedCode_FunctionDeclaration {
 		return this.getLocalAssignedValue_impl()
 	}
-	return this.self_.getLocalAssignedValue_impl()
+	return this.real_().getLocalAssignedValue_impl()
 }
 
 // removeInternal: an object that is exactly a RemoveUnusedCode_NameDeclarationStatement calls its removeInternal_impl directly (post-flip); others dispatch.
 func (this *RemoveUnusedCode_NameDeclarationStatement) removeInternal(p0 *AbstractCompiler) {
-	if p, _ := this.self_.(*RemoveUnusedCode_NameDeclarationStatement); p == this {
+	if this.class_ == RemoveUnusedCode_Removable_class_RemoveUnusedCode_NameDeclarationStatement {
 		this.removeInternal_impl(p0)
 		return
 	}
-	this.self_.removeInternal_impl(p0)
+	this.real_().removeInternal_impl(p0)
 }
 
 // isVariableAssignment: an object that is exactly a RemoveUnusedCode_NameDeclarationStatement calls its isVariableAssignment_impl directly (post-flip); others dispatch.
 func (this *RemoveUnusedCode_NameDeclarationStatement) isVariableAssignment() bool {
-	if p, _ := this.self_.(*RemoveUnusedCode_NameDeclarationStatement); p == this {
+	if this.class_ == RemoveUnusedCode_Removable_class_RemoveUnusedCode_NameDeclarationStatement {
 		return this.isVariableAssignment_impl()
 	}
-	return this.self_.isVariableAssignment_impl()
+	return this.real_().isVariableAssignment_impl()
 }
 
 // isAssignedValueLocal: an object that is exactly a RemoveUnusedCode_NameDeclarationStatement calls its isAssignedValueLocal_impl directly (post-flip); others dispatch.
 func (this *RemoveUnusedCode_NameDeclarationStatement) isAssignedValueLocal() bool {
-	if p, _ := this.self_.(*RemoveUnusedCode_NameDeclarationStatement); p == this {
+	if this.class_ == RemoveUnusedCode_Removable_class_RemoveUnusedCode_NameDeclarationStatement {
 		return this.isAssignedValueLocal_impl()
 	}
-	return this.self_.isAssignedValueLocal_impl()
+	return this.real_().isAssignedValueLocal_impl()
 }
 
 // getLocalAssignedValue: an object that is exactly a RemoveUnusedCode_NameDeclarationStatement calls its getLocalAssignedValue_impl directly (post-flip); others dispatch.
 func (this *RemoveUnusedCode_NameDeclarationStatement) getLocalAssignedValue() Node {
-	if p, _ := this.self_.(*RemoveUnusedCode_NameDeclarationStatement); p == this {
+	if this.class_ == RemoveUnusedCode_Removable_class_RemoveUnusedCode_NameDeclarationStatement {
 		return this.getLocalAssignedValue_impl()
 	}
-	return this.self_.getLocalAssignedValue_impl()
+	return this.real_().getLocalAssignedValue_impl()
 }
 
 // isVariableAssignment: an object that is exactly a RemoveUnusedCode_Assign calls its isVariableAssignment_impl directly (post-flip); others dispatch.
 func (this *RemoveUnusedCode_Assign) isVariableAssignment() bool {
-	if p, _ := this.self_.(*RemoveUnusedCode_Assign); p == this {
+	if this.class_ == RemoveUnusedCode_Removable_class_RemoveUnusedCode_Assign {
 		return this.isVariableAssignment_impl()
 	}
-	return this.self_.isVariableAssignment_impl()
+	return this.real_().isVariableAssignment_impl()
 }
 
 // isAssignedValueLocal: an object that is exactly a RemoveUnusedCode_Assign calls its isAssignedValueLocal_impl directly (post-flip); others dispatch.
 func (this *RemoveUnusedCode_Assign) isAssignedValueLocal() bool {
-	if p, _ := this.self_.(*RemoveUnusedCode_Assign); p == this {
+	if this.class_ == RemoveUnusedCode_Removable_class_RemoveUnusedCode_Assign {
 		return this.isAssignedValueLocal_impl()
 	}
-	return this.self_.isAssignedValueLocal_impl()
+	return this.real_().isAssignedValueLocal_impl()
 }
 
 // getLocalAssignedValue: an object that is exactly a RemoveUnusedCode_Assign calls its getLocalAssignedValue_impl directly (post-flip); others dispatch.
 func (this *RemoveUnusedCode_Assign) getLocalAssignedValue() Node {
-	if p, _ := this.self_.(*RemoveUnusedCode_Assign); p == this {
+	if this.class_ == RemoveUnusedCode_Removable_class_RemoveUnusedCode_Assign {
 		return this.getLocalAssignedValue_impl()
 	}
-	return this.self_.getLocalAssignedValue_impl()
+	return this.real_().getLocalAssignedValue_impl()
 }
 
 // preventsRemovalOfVariableWithNonLocalValueOrPrototype: an object that is exactly a RemoveUnusedCode_Assign calls its preventsRemovalOfVariableWithNonLocalValueOrPrototype_impl directly (post-flip); others dispatch.
 func (this *RemoveUnusedCode_Assign) preventsRemovalOfVariableWithNonLocalValueOrPrototype() bool {
-	if p, _ := this.self_.(*RemoveUnusedCode_Assign); p == this {
+	if this.class_ == RemoveUnusedCode_Removable_class_RemoveUnusedCode_Assign {
 		return this.preventsRemovalOfVariableWithNonLocalValueOrPrototype_impl()
 	}
-	return this.self_.preventsRemovalOfVariableWithNonLocalValueOrPrototype_impl()
+	return this.real_().preventsRemovalOfVariableWithNonLocalValueOrPrototype_impl()
 }
 
 // isNamedPropertyAssignment: an object that is exactly a RemoveUnusedCode_Assign calls its isNamedPropertyAssignment_impl directly (post-flip); others dispatch.
 func (this *RemoveUnusedCode_Assign) isNamedPropertyAssignment() bool {
-	if p, _ := this.self_.(*RemoveUnusedCode_Assign); p == this {
+	if this.class_ == RemoveUnusedCode_Removable_class_RemoveUnusedCode_Assign {
 		return this.isNamedPropertyAssignment_impl()
 	}
-	return this.self_.isNamedPropertyAssignment_impl()
+	return this.real_().isNamedPropertyAssignment_impl()
 }
 
 // isStaticProperty: an object that is exactly a RemoveUnusedCode_Assign calls its isStaticProperty_impl directly (post-flip); others dispatch.
 func (this *RemoveUnusedCode_Assign) isStaticProperty() bool {
-	if p, _ := this.self_.(*RemoveUnusedCode_Assign); p == this {
+	if this.class_ == RemoveUnusedCode_Removable_class_RemoveUnusedCode_Assign {
 		return this.isStaticProperty_impl()
 	}
-	return this.self_.isStaticProperty_impl()
+	return this.real_().isStaticProperty_impl()
 }
 
 // removeInternal: an object that is exactly a RemoveUnusedCode_Assign calls its removeInternal_impl directly (post-flip); others dispatch.
 func (this *RemoveUnusedCode_Assign) removeInternal(p0 *AbstractCompiler) {
-	if p, _ := this.self_.(*RemoveUnusedCode_Assign); p == this {
+	if this.class_ == RemoveUnusedCode_Removable_class_RemoveUnusedCode_Assign {
 		this.removeInternal_impl(p0)
 		return
 	}
-	this.self_.removeInternal_impl(p0)
+	this.real_().removeInternal_impl(p0)
 }
 
 // removeInternal: an object that is exactly a RemoveUnusedCode_AnonymousPrototypeNamedPropertyAssign calls its removeInternal_impl directly (post-flip); others dispatch.
 func (this *RemoveUnusedCode_AnonymousPrototypeNamedPropertyAssign) removeInternal(p0 *AbstractCompiler) {
-	if p, _ := this.self_.(*RemoveUnusedCode_AnonymousPrototypeNamedPropertyAssign); p == this {
+	if this.class_ == RemoveUnusedCode_Removable_class_RemoveUnusedCode_AnonymousPrototypeNamedPropertyAssign {
 		this.removeInternal_impl(p0)
 		return
 	}
-	this.self_.removeInternal_impl(p0)
+	this.real_().removeInternal_impl(p0)
 }
 
 // isPrototypeProperty: an object that is exactly a RemoveUnusedCode_AnonymousPrototypeNamedPropertyAssign calls its isPrototypeProperty_impl directly (post-flip); others dispatch.
 func (this *RemoveUnusedCode_AnonymousPrototypeNamedPropertyAssign) isPrototypeProperty() bool {
-	if p, _ := this.self_.(*RemoveUnusedCode_AnonymousPrototypeNamedPropertyAssign); p == this {
+	if this.class_ == RemoveUnusedCode_Removable_class_RemoveUnusedCode_AnonymousPrototypeNamedPropertyAssign {
 		return this.isPrototypeProperty_impl()
 	}
-	return this.self_.isPrototypeProperty_impl()
+	return this.real_().isPrototypeProperty_impl()
 }
 
 // removeInternal: an object that is exactly a RemoveUnusedCode_ClassSetupCall calls its removeInternal_impl directly (post-flip); others dispatch.
 func (this *RemoveUnusedCode_ClassSetupCall) removeInternal(p0 *AbstractCompiler) {
-	if p, _ := this.self_.(*RemoveUnusedCode_ClassSetupCall); p == this {
+	if this.class_ == RemoveUnusedCode_Removable_class_RemoveUnusedCode_ClassSetupCall {
 		this.removeInternal_impl(p0)
 		return
 	}
-	this.self_.removeInternal_impl(p0)
+	this.real_().removeInternal_impl(p0)
 }
 
 // preventsRemovalOfVariableWithNonLocalValueOrPrototype: an object that is exactly a RemoveUnusedCode_ClassSetupCall calls its preventsRemovalOfVariableWithNonLocalValueOrPrototype_impl directly (post-flip); others dispatch.
 func (this *RemoveUnusedCode_ClassSetupCall) preventsRemovalOfVariableWithNonLocalValueOrPrototype() bool {
-	if p, _ := this.self_.(*RemoveUnusedCode_ClassSetupCall); p == this {
+	if this.class_ == RemoveUnusedCode_Removable_class_RemoveUnusedCode_ClassSetupCall {
 		return this.preventsRemovalOfVariableWithNonLocalValueOrPrototype_impl()
 	}
-	return this.self_.preventsRemovalOfVariableWithNonLocalValueOrPrototype_impl()
+	return this.real_().preventsRemovalOfVariableWithNonLocalValueOrPrototype_impl()
 }
 
 // considerPossibleReferenceInternal: an object that is exactly a RemoveUnusedCode_GlobalPolyfillInfo calls its considerPossibleReferenceInternal_impl directly (post-flip); others dispatch.
@@ -3608,33 +3661,33 @@ func (this *RemoveUnusedCode_PrototypePropertyPolyfillInfo) considerPossibleRefe
 
 // removeInternal: an object that is exactly a RemoveUnusedCode_VanillaForNameDeclaration calls its removeInternal_impl directly (post-flip); others dispatch.
 func (this *RemoveUnusedCode_VanillaForNameDeclaration) removeInternal(p0 *AbstractCompiler) {
-	if p, _ := this.self_.(*RemoveUnusedCode_VanillaForNameDeclaration); p == this {
+	if this.class_ == RemoveUnusedCode_Removable_class_RemoveUnusedCode_VanillaForNameDeclaration {
 		this.removeInternal_impl(p0)
 		return
 	}
-	this.self_.removeInternal_impl(p0)
+	this.real_().removeInternal_impl(p0)
 }
 
 // isVariableAssignment: an object that is exactly a RemoveUnusedCode_VanillaForNameDeclaration calls its isVariableAssignment_impl directly (post-flip); others dispatch.
 func (this *RemoveUnusedCode_VanillaForNameDeclaration) isVariableAssignment() bool {
-	if p, _ := this.self_.(*RemoveUnusedCode_VanillaForNameDeclaration); p == this {
+	if this.class_ == RemoveUnusedCode_Removable_class_RemoveUnusedCode_VanillaForNameDeclaration {
 		return this.isVariableAssignment_impl()
 	}
-	return this.self_.isVariableAssignment_impl()
+	return this.real_().isVariableAssignment_impl()
 }
 
 // isAssignedValueLocal: an object that is exactly a RemoveUnusedCode_VanillaForNameDeclaration calls its isAssignedValueLocal_impl directly (post-flip); others dispatch.
 func (this *RemoveUnusedCode_VanillaForNameDeclaration) isAssignedValueLocal() bool {
-	if p, _ := this.self_.(*RemoveUnusedCode_VanillaForNameDeclaration); p == this {
+	if this.class_ == RemoveUnusedCode_Removable_class_RemoveUnusedCode_VanillaForNameDeclaration {
 		return this.isAssignedValueLocal_impl()
 	}
-	return this.self_.isAssignedValueLocal_impl()
+	return this.real_().isAssignedValueLocal_impl()
 }
 
 // getLocalAssignedValue: an object that is exactly a RemoveUnusedCode_VanillaForNameDeclaration calls its getLocalAssignedValue_impl directly (post-flip); others dispatch.
 func (this *RemoveUnusedCode_VanillaForNameDeclaration) getLocalAssignedValue() Node {
-	if p, _ := this.self_.(*RemoveUnusedCode_VanillaForNameDeclaration); p == this {
+	if this.class_ == RemoveUnusedCode_Removable_class_RemoveUnusedCode_VanillaForNameDeclaration {
 		return this.getLocalAssignedValue_impl()
 	}
-	return this.self_.getLocalAssignedValue_impl()
+	return this.real_().getLocalAssignedValue_impl()
 }

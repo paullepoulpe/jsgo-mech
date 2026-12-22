@@ -34,7 +34,7 @@ func (this *PrototypeObjectType) self() any {
 	if this == nil {
 		return nil
 	}
-	return this.self_
+	return this.real_()
 }
 
 func (this *PrototypeObjectType) up_ObjectType() *ObjectType {
@@ -87,7 +87,7 @@ func (this *PrototypeObjectType) init_PrototypeObjectType(builder *PrototypeObje
 
 func new_PrototypeObjectType(builder *PrototypeObjectType_Builder) *PrototypeObjectType {
 	this := &PrototypeObjectType{}
-	this.self_ = this
+	this.class_ = JSType_class_PrototypeObjectType
 	this.const_ = PrototypeObjectType_const_
 	this.init_PrototypeObjectType(builder)
 	return this
@@ -541,181 +541,181 @@ func (this *PrototypeObjectType_PropertyForPrettyPrinting) toString() string {
 
 // getTypeClass: an object that is exactly a PrototypeObjectType calls its getTypeClass_impl directly (post-flip); others dispatch.
 func (this *PrototypeObjectType) getTypeClass() JSTypeClass {
-	if p, _ := this.self_.(*PrototypeObjectType); p == this {
+	if this.class_ == JSType_class_PrototypeObjectType {
 		return this.getTypeClass_impl()
 	}
-	return this.self_.getTypeClass_impl()
+	return this.real_().getTypeClass_impl()
 }
 
 // getPropertyMap: an object that is exactly a PrototypeObjectType calls its getPropertyMap_impl directly (post-flip); others dispatch.
 func (this *PrototypeObjectType) getPropertyMap() *PropertyMap {
-	if p, _ := this.self_.(*PrototypeObjectType); p == this {
+	if this.class_ == JSType_class_PrototypeObjectType {
 		return this.getPropertyMap_impl()
 	}
-	return this.self_.getPropertyMap_impl()
+	return this.real_().getPropertyMap_impl()
 }
 
 // defineProperty: an object that is exactly a PrototypeObjectType calls its defineProperty_impl directly (post-flip); others dispatch.
 func (this *PrototypeObjectType) defineProperty(p0 Property_Key, p1 *JSType, p2 bool, p3 Node) bool {
-	if p, _ := this.self_.(*PrototypeObjectType); p == this {
+	if this.class_ == JSType_class_PrototypeObjectType {
 		return this.defineProperty_impl(p0, p1, p2, p3)
 	}
-	return this.self_.defineProperty_impl(p0, p1, p2, p3)
+	return this.real_().defineProperty_impl(p0, p1, p2, p3)
 }
 
 // setPropertyJSDocInfoKey: an object that is exactly a PrototypeObjectType calls its setPropertyJSDocInfoKey_impl directly (post-flip); others dispatch.
 func (this *PrototypeObjectType) setPropertyJSDocInfoKey(p0 Property_Key, p1 *JSDocInfo) {
-	if p, _ := this.self_.(*PrototypeObjectType); p == this {
+	if this.class_ == JSType_class_PrototypeObjectType {
 		this.setPropertyJSDocInfoKey_impl(p0, p1)
 		return
 	}
-	this.self_.setPropertyJSDocInfoKey_impl(p0, p1)
+	this.real_().setPropertyJSDocInfoKey_impl(p0, p1)
 }
 
 // setPropertyNode: an object that is exactly a PrototypeObjectType calls its setPropertyNode_impl directly (post-flip); others dispatch.
 func (this *PrototypeObjectType) setPropertyNode(p0 Property_Key, p1 Node) {
-	if p, _ := this.self_.(*PrototypeObjectType); p == this {
+	if this.class_ == JSType_class_PrototypeObjectType {
 		this.setPropertyNode_impl(p0, p1)
 		return
 	}
-	this.self_.setPropertyNode_impl(p0, p1)
+	this.real_().setPropertyNode_impl(p0, p1)
 }
 
 // matchesNumberContext: an object that is exactly a PrototypeObjectType calls its matchesNumberContext_impl directly (post-flip); others dispatch.
 func (this *PrototypeObjectType) matchesNumberContext() bool {
-	if p, _ := this.self_.(*PrototypeObjectType); p == this {
+	if this.class_ == JSType_class_PrototypeObjectType {
 		return this.matchesNumberContext_impl()
 	}
-	return this.self_.matchesNumberContext_impl()
+	return this.real_().matchesNumberContext_impl()
 }
 
 // matchesStringContext: an object that is exactly a PrototypeObjectType calls its matchesStringContext_impl directly (post-flip); others dispatch.
 func (this *PrototypeObjectType) matchesStringContext() bool {
-	if p, _ := this.self_.(*PrototypeObjectType); p == this {
+	if this.class_ == JSType_class_PrototypeObjectType {
 		return this.matchesStringContext_impl()
 	}
-	return this.self_.matchesStringContext_impl()
+	return this.real_().matchesStringContext_impl()
 }
 
 // matchesSymbolContext: an object that is exactly a PrototypeObjectType calls its matchesSymbolContext_impl directly (post-flip); others dispatch.
 func (this *PrototypeObjectType) matchesSymbolContext() bool {
-	if p, _ := this.self_.(*PrototypeObjectType); p == this {
+	if this.class_ == JSType_class_PrototypeObjectType {
 		return this.matchesSymbolContext_impl()
 	}
-	return this.self_.matchesSymbolContext_impl()
+	return this.real_().matchesSymbolContext_impl()
 }
 
 // matchesObjectContext: an object that is exactly a PrototypeObjectType calls its matchesObjectContext_impl directly (post-flip); others dispatch.
 func (this *PrototypeObjectType) matchesObjectContext() bool {
-	if p, _ := this.self_.(*PrototypeObjectType); p == this {
+	if this.class_ == JSType_class_PrototypeObjectType {
 		return this.matchesObjectContext_impl()
 	}
-	return this.self_.matchesObjectContext_impl()
+	return this.real_().matchesObjectContext_impl()
 }
 
 // appendTo: an object that is exactly a PrototypeObjectType calls its appendTo_impl directly (post-flip); others dispatch.
 func (this *PrototypeObjectType) appendTo(p0 *TypeStringBuilder) {
-	if p, _ := this.self_.(*PrototypeObjectType); p == this {
+	if this.class_ == JSType_class_PrototypeObjectType {
 		this.appendTo_impl(p0)
 		return
 	}
-	this.self_.appendTo_impl(p0)
+	this.real_().appendTo_impl(p0)
 }
 
 // getConstructor: an object that is exactly a PrototypeObjectType calls its getConstructor_impl directly (post-flip); others dispatch.
 func (this *PrototypeObjectType) getConstructor() *FunctionType {
-	if p, _ := this.self_.(*PrototypeObjectType); p == this {
+	if this.class_ == JSType_class_PrototypeObjectType {
 		return this.getConstructor_impl()
 	}
-	return this.self_.getConstructor_impl()
+	return this.real_().getConstructor_impl()
 }
 
 // getImplicitPrototype: an object that is exactly a PrototypeObjectType calls its getImplicitPrototype_impl directly (post-flip); others dispatch.
 func (this *PrototypeObjectType) getImplicitPrototype() *ObjectType {
-	if p, _ := this.self_.(*PrototypeObjectType); p == this {
+	if this.class_ == JSType_class_PrototypeObjectType {
 		return this.getImplicitPrototype_impl()
 	}
-	return this.self_.getImplicitPrototype_impl()
+	return this.real_().getImplicitPrototype_impl()
 }
 
 // getTemplateParamCount: an object that is exactly a PrototypeObjectType calls its getTemplateParamCount_impl directly (post-flip); others dispatch.
 func (this *PrototypeObjectType) getTemplateParamCount() int32 {
-	if p, _ := this.self_.(*PrototypeObjectType); p == this {
+	if this.class_ == JSType_class_PrototypeObjectType {
 		return this.getTemplateParamCount_impl()
 	}
-	return this.self_.getTemplateParamCount_impl()
+	return this.real_().getTemplateParamCount_impl()
 }
 
 // getReferenceName: an object that is exactly a PrototypeObjectType calls its getReferenceName_impl directly (post-flip); others dispatch.
 func (this *PrototypeObjectType) getReferenceName() string {
-	if p, _ := this.self_.(*PrototypeObjectType); p == this {
+	if this.class_ == JSType_class_PrototypeObjectType {
 		return this.getReferenceName_impl()
 	}
-	return this.self_.getReferenceName_impl()
+	return this.real_().getReferenceName_impl()
 }
 
 // isNativeObjectType: an object that is exactly a PrototypeObjectType calls its isNativeObjectType_impl directly (post-flip); others dispatch.
 func (this *PrototypeObjectType) isNativeObjectType() bool {
-	if p, _ := this.self_.(*PrototypeObjectType); p == this {
+	if this.class_ == JSType_class_PrototypeObjectType {
 		return this.isNativeObjectType_impl()
 	}
-	return this.self_.isNativeObjectType_impl()
+	return this.real_().isNativeObjectType_impl()
 }
 
 // setOwnerFunction: an object that is exactly a PrototypeObjectType calls its setOwnerFunction_impl directly (post-flip); others dispatch.
 func (this *PrototypeObjectType) setOwnerFunction(p0 *FunctionType) {
-	if p, _ := this.self_.(*PrototypeObjectType); p == this {
+	if this.class_ == JSType_class_PrototypeObjectType {
 		this.setOwnerFunction_impl(p0)
 		return
 	}
-	this.self_.setOwnerFunction_impl(p0)
+	this.real_().setOwnerFunction_impl(p0)
 }
 
 // getOwnerFunction: an object that is exactly a PrototypeObjectType calls its getOwnerFunction_impl directly (post-flip); others dispatch.
 func (this *PrototypeObjectType) getOwnerFunction() *FunctionType {
-	if p, _ := this.self_.(*PrototypeObjectType); p == this {
+	if this.class_ == JSType_class_PrototypeObjectType {
 		return this.getOwnerFunction_impl()
 	}
-	return this.self_.getOwnerFunction_impl()
+	return this.real_().getOwnerFunction_impl()
 }
 
 // getCtorImplementedInterfaces: an object that is exactly a PrototypeObjectType calls its getCtorImplementedInterfaces_impl directly (post-flip); others dispatch.
 func (this *PrototypeObjectType) getCtorImplementedInterfaces() IterableT[*ObjectType] {
-	if p, _ := this.self_.(*PrototypeObjectType); p == this {
+	if this.class_ == JSType_class_PrototypeObjectType {
 		return this.getCtorImplementedInterfaces_impl()
 	}
-	return this.self_.getCtorImplementedInterfaces_impl()
+	return this.real_().getCtorImplementedInterfaces_impl()
 }
 
 // getCtorExtendedInterfaces: an object that is exactly a PrototypeObjectType calls its getCtorExtendedInterfaces_impl directly (post-flip); others dispatch.
 func (this *PrototypeObjectType) getCtorExtendedInterfaces() IterableT[*ObjectType] {
-	if p, _ := this.self_.(*PrototypeObjectType); p == this {
+	if this.class_ == JSType_class_PrototypeObjectType {
 		return this.getCtorExtendedInterfaces_impl()
 	}
-	return this.self_.getCtorExtendedInterfaces_impl()
+	return this.real_().getCtorExtendedInterfaces_impl()
 }
 
 // resolveInternal: an object that is exactly a PrototypeObjectType calls its resolveInternal_impl directly (post-flip); others dispatch.
 func (this *PrototypeObjectType) resolveInternal(p0 ErrorReporter_rhino) *JSType {
-	if p, _ := this.self_.(*PrototypeObjectType); p == this {
+	if this.class_ == JSType_class_PrototypeObjectType {
 		return this.resolveInternal_impl(p0)
 	}
-	return this.self_.resolveInternal_impl(p0)
+	return this.real_().resolveInternal_impl(p0)
 }
 
 // matchConstraint: an object that is exactly a PrototypeObjectType calls its matchConstraint_impl directly (post-flip); others dispatch.
 func (this *PrototypeObjectType) matchConstraint(p0 *JSType) {
-	if p, _ := this.self_.(*PrototypeObjectType); p == this {
+	if this.class_ == JSType_class_PrototypeObjectType {
 		this.matchConstraint_impl(p0)
 		return
 	}
-	this.self_.matchConstraint_impl(p0)
+	this.real_().matchConstraint_impl(p0)
 }
 
 // recursionUnsafeHashCode: an object that is exactly a PrototypeObjectType calls its recursionUnsafeHashCode_impl directly (post-flip); others dispatch.
 func (this *PrototypeObjectType) recursionUnsafeHashCode() int32 {
-	if p, _ := this.self_.(*PrototypeObjectType); p == this {
+	if this.class_ == JSType_class_PrototypeObjectType {
 		return this.recursionUnsafeHashCode_impl()
 	}
-	return this.self_.recursionUnsafeHashCode_impl()
+	return this.real_().recursionUnsafeHashCode_impl()
 }

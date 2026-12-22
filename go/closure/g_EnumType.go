@@ -50,7 +50,7 @@ func (this *EnumType) init_EnumType(builder *EnumType_Builder) {
 
 func new_EnumType(builder *EnumType_Builder) *EnumType {
 	this := &EnumType{}
-	this.self_ = this
+	this.class_ = JSType_class_EnumType
 	this.const_ = EnumType_const_
 	this.zero_EnumType()
 	this.init_EnumType(builder)
@@ -230,99 +230,99 @@ func (this *EnumType_Builder) build_impl() *PrototypeObjectType {
 
 // getTypeClass: an object that is exactly a EnumType calls its getTypeClass_impl directly (post-flip); others dispatch.
 func (this *EnumType) getTypeClass() JSTypeClass {
-	if p, _ := this.self_.(*EnumType); p == this {
+	if this.class_ == JSType_class_EnumType {
 		return this.getTypeClass_impl()
 	}
-	return this.self_.getTypeClass_impl()
+	return this.real_().getTypeClass_impl()
 }
 
 // toMaybeEnumType: an object that is exactly a EnumType calls its toMaybeEnumType_impl directly (post-flip); others dispatch.
 func (this *EnumType) toMaybeEnumType() *EnumType {
-	if p, _ := this.self_.(*EnumType); p == this {
+	if this.class_ == JSType_class_EnumType {
 		return this.toMaybeEnumType_impl()
 	}
-	return this.self_.toMaybeEnumType_impl()
+	return this.real_().toMaybeEnumType_impl()
 }
 
 // getImplicitPrototype: an object that is exactly a EnumType calls its getImplicitPrototype_impl directly (post-flip); others dispatch.
 func (this *EnumType) getImplicitPrototype() *ObjectType {
-	if p, _ := this.self_.(*EnumType); p == this {
+	if this.class_ == JSType_class_EnumType {
 		return this.getImplicitPrototype_impl()
 	}
-	return this.self_.getImplicitPrototype_impl()
+	return this.real_().getImplicitPrototype_impl()
 }
 
 // getEnumeratedTypeOfEnumObject: an object that is exactly a EnumType calls its getEnumeratedTypeOfEnumObject_impl directly (post-flip); others dispatch.
 func (this *EnumType) getEnumeratedTypeOfEnumObject() *JSType {
-	if p, _ := this.self_.(*EnumType); p == this {
+	if this.class_ == JSType_class_EnumType {
 		return this.getEnumeratedTypeOfEnumObject_impl()
 	}
-	return this.self_.getEnumeratedTypeOfEnumObject_impl()
+	return this.real_().getEnumeratedTypeOfEnumObject_impl()
 }
 
 // testForEquality: an object that is exactly a EnumType calls its testForEquality_impl directly (post-flip); others dispatch.
 func (this *EnumType) testForEquality(p0 *JSType) Tri {
-	if p, _ := this.self_.(*EnumType); p == this {
+	if this.class_ == JSType_class_EnumType {
 		return this.testForEquality_impl(p0)
 	}
-	return this.self_.testForEquality_impl(p0)
+	return this.real_().testForEquality_impl(p0)
 }
 
 // appendTo: an object that is exactly a EnumType calls its appendTo_impl directly (post-flip); others dispatch.
 func (this *EnumType) appendTo(p0 *TypeStringBuilder) {
-	if p, _ := this.self_.(*EnumType); p == this {
+	if this.class_ == JSType_class_EnumType {
 		this.appendTo_impl(p0)
 		return
 	}
-	this.self_.appendTo_impl(p0)
+	this.real_().appendTo_impl(p0)
 }
 
 // getDisplayName: an object that is exactly a EnumType calls its getDisplayName_impl directly (post-flip); others dispatch.
 func (this *EnumType) getDisplayName() string {
-	if p, _ := this.self_.(*EnumType); p == this {
+	if this.class_ == JSType_class_EnumType {
 		return this.getDisplayName_impl()
 	}
-	return this.self_.getDisplayName_impl()
+	return this.real_().getDisplayName_impl()
 }
 
 // getConstructor: an object that is exactly a EnumType calls its getConstructor_impl directly (post-flip); others dispatch.
 func (this *EnumType) getConstructor() *FunctionType {
-	if p, _ := this.self_.(*EnumType); p == this {
+	if this.class_ == JSType_class_EnumType {
 		return this.getConstructor_impl()
 	}
-	return this.self_.getConstructor_impl()
+	return this.real_().getConstructor_impl()
 }
 
 // matchesNumberContext: an object that is exactly a EnumType calls its matchesNumberContext_impl directly (post-flip); others dispatch.
 func (this *EnumType) matchesNumberContext() bool {
-	if p, _ := this.self_.(*EnumType); p == this {
+	if this.class_ == JSType_class_EnumType {
 		return this.matchesNumberContext_impl()
 	}
-	return this.self_.matchesNumberContext_impl()
+	return this.real_().matchesNumberContext_impl()
 }
 
 // matchesStringContext: an object that is exactly a EnumType calls its matchesStringContext_impl directly (post-flip); others dispatch.
 func (this *EnumType) matchesStringContext() bool {
-	if p, _ := this.self_.(*EnumType); p == this {
+	if this.class_ == JSType_class_EnumType {
 		return this.matchesStringContext_impl()
 	}
-	return this.self_.matchesStringContext_impl()
+	return this.real_().matchesStringContext_impl()
 }
 
 // matchesObjectContext: an object that is exactly a EnumType calls its matchesObjectContext_impl directly (post-flip); others dispatch.
 func (this *EnumType) matchesObjectContext() bool {
-	if p, _ := this.self_.(*EnumType); p == this {
+	if this.class_ == JSType_class_EnumType {
 		return this.matchesObjectContext_impl()
 	}
-	return this.self_.matchesObjectContext_impl()
+	return this.real_().matchesObjectContext_impl()
 }
 
 // resolveInternal: an object that is exactly a EnumType calls its resolveInternal_impl directly (post-flip); others dispatch.
 func (this *EnumType) resolveInternal(p0 ErrorReporter_rhino) *JSType {
-	if p, _ := this.self_.(*EnumType); p == this {
+	if this.class_ == JSType_class_EnumType {
 		return this.resolveInternal_impl(p0)
 	}
-	return this.self_.resolveInternal_impl(p0)
+	return this.real_().resolveInternal_impl(p0)
 }
 
 // setName: an object that is exactly a EnumType_Builder calls its setName_impl directly (post-flip); others dispatch.

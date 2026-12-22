@@ -49,7 +49,7 @@ func (this *TemplatizedType) init_TemplatizedType(registry *JSTypeRegistry, obje
 
 func new_TemplatizedType(registry *JSTypeRegistry, objectType *ObjectType, templateTypes *TList[*JSType]) *TemplatizedType {
 	this := &TemplatizedType{}
-	this.self_ = this
+	this.class_ = JSType_class_TemplatizedType
 	this.const_ = TemplatizedType_const_
 	this.init_TemplatizedType(registry, objectType, templateTypes)
 	return this
@@ -179,89 +179,89 @@ func TemplatizedType_clinit() {
 
 // getTypeClass: an object that is exactly a TemplatizedType calls its getTypeClass_impl directly (post-flip); others dispatch.
 func (this *TemplatizedType) getTypeClass() JSTypeClass {
-	if p, _ := this.self_.(*TemplatizedType); p == this {
+	if this.class_ == JSType_class_TemplatizedType {
 		return this.getTypeClass_impl()
 	}
-	return this.self_.getTypeClass_impl()
+	return this.real_().getTypeClass_impl()
 }
 
 // getCtorImplementedInterfaces: an object that is exactly a TemplatizedType calls its getCtorImplementedInterfaces_impl directly (post-flip); others dispatch.
 func (this *TemplatizedType) getCtorImplementedInterfaces() IterableT[*ObjectType] {
-	if p, _ := this.self_.(*TemplatizedType); p == this {
+	if this.class_ == JSType_class_TemplatizedType {
 		return this.getCtorImplementedInterfaces_impl()
 	}
-	return this.self_.getCtorImplementedInterfaces_impl()
+	return this.real_().getCtorImplementedInterfaces_impl()
 }
 
 // getCtorExtendedInterfaces: an object that is exactly a TemplatizedType calls its getCtorExtendedInterfaces_impl directly (post-flip); others dispatch.
 func (this *TemplatizedType) getCtorExtendedInterfaces() IterableT[*ObjectType] {
-	if p, _ := this.self_.(*TemplatizedType); p == this {
+	if this.class_ == JSType_class_TemplatizedType {
 		return this.getCtorExtendedInterfaces_impl()
 	}
-	return this.self_.getCtorExtendedInterfaces_impl()
+	return this.real_().getCtorExtendedInterfaces_impl()
 }
 
 // appendTo: an object that is exactly a TemplatizedType calls its appendTo_impl directly (post-flip); others dispatch.
 func (this *TemplatizedType) appendTo(p0 *TypeStringBuilder) {
-	if p, _ := this.self_.(*TemplatizedType); p == this {
+	if this.class_ == JSType_class_TemplatizedType {
 		this.appendTo_impl(p0)
 		return
 	}
-	this.self_.appendTo_impl(p0)
+	this.real_().appendTo_impl(p0)
 }
 
 // recursionUnsafeHashCode: an object that is exactly a TemplatizedType calls its recursionUnsafeHashCode_impl directly (post-flip); others dispatch.
 func (this *TemplatizedType) recursionUnsafeHashCode() int32 {
-	if p, _ := this.self_.(*TemplatizedType); p == this {
+	if this.class_ == JSType_class_TemplatizedType {
 		return this.recursionUnsafeHashCode_impl()
 	}
-	return this.self_.recursionUnsafeHashCode_impl()
+	return this.real_().recursionUnsafeHashCode_impl()
 }
 
 // toMaybeTemplatizedType: an object that is exactly a TemplatizedType calls its toMaybeTemplatizedType_impl directly (post-flip); others dispatch.
 func (this *TemplatizedType) toMaybeTemplatizedType() *TemplatizedType {
-	if p, _ := this.self_.(*TemplatizedType); p == this {
+	if this.class_ == JSType_class_TemplatizedType {
 		return this.toMaybeTemplatizedType_impl()
 	}
-	return this.self_.toMaybeTemplatizedType_impl()
+	return this.real_().toMaybeTemplatizedType_impl()
 }
 
 // getTemplateTypes: an object that is exactly a TemplatizedType calls its getTemplateTypes_impl directly (post-flip); others dispatch.
 func (this *TemplatizedType) getTemplateTypes() *TList[*JSType] {
-	if p, _ := this.self_.(*TemplatizedType); p == this {
+	if this.class_ == JSType_class_TemplatizedType {
 		return this.getTemplateTypes_impl()
 	}
-	return this.self_.getTemplateTypes_impl()
+	return this.real_().getTemplateTypes_impl()
 }
 
 // getPropertyTypeKey: an object that is exactly a TemplatizedType calls its getPropertyTypeKey_impl directly (post-flip); others dispatch.
 func (this *TemplatizedType) getPropertyTypeKey(p0 Property_Key) *JSType {
-	if p, _ := this.self_.(*TemplatizedType); p == this {
+	if this.class_ == JSType_class_TemplatizedType {
 		return this.getPropertyTypeKey_impl(p0)
 	}
-	return this.self_.getPropertyTypeKey_impl(p0)
+	return this.real_().getPropertyTypeKey_impl(p0)
 }
 
 // getTemplateTypeMap: an object that is exactly a TemplatizedType calls its getTemplateTypeMap_impl directly (post-flip); others dispatch.
 func (this *TemplatizedType) getTemplateTypeMap() *TemplateTypeMap {
-	if p, _ := this.self_.(*TemplatizedType); p == this {
+	if this.class_ == JSType_class_TemplatizedType {
 		return this.getTemplateTypeMap_impl()
 	}
-	return this.self_.getTemplateTypeMap_impl()
+	return this.real_().getTemplateTypeMap_impl()
 }
 
 // hasAnyTemplateTypesInternal: an object that is exactly a TemplatizedType calls its hasAnyTemplateTypesInternal_impl directly (post-flip); others dispatch.
 func (this *TemplatizedType) hasAnyTemplateTypesInternal() bool {
-	if p, _ := this.self_.(*TemplatizedType); p == this {
+	if this.class_ == JSType_class_TemplatizedType {
 		return this.hasAnyTemplateTypesInternal_impl()
 	}
-	return this.self_.hasAnyTemplateTypesInternal_impl()
+	return this.real_().hasAnyTemplateTypesInternal_impl()
 }
 
 // resolveInternal: an object that is exactly a TemplatizedType calls its resolveInternal_impl directly (post-flip); others dispatch.
 func (this *TemplatizedType) resolveInternal(p0 ErrorReporter_rhino) *JSType {
-	if p, _ := this.self_.(*TemplatizedType); p == this {
+	if this.class_ == JSType_class_TemplatizedType {
 		return this.resolveInternal_impl(p0)
 	}
-	return this.self_.resolveInternal_impl(p0)
+	return this.real_().resolveInternal_impl(p0)
 }

@@ -2,6 +2,8 @@
 
 package closure
 
+import "unsafe"
+
 import "strings"
 
 type MakeDeclaredNamesUnique struct {
@@ -560,12 +562,35 @@ type MakeDeclaredNamesUnique_ContextualRenameInverter_VariableInfo interface {
 }
 
 type MakeDeclaredNamesUnique_ContextualRenamer struct {
-	self_        MakeDeclaredNamesUnique_ContextualRenamer_I
 	nameUsage    *SimpleMultiset[string]
 	declarations TMap[string, string] // null for a name that stays (post-flip)
 	hoistRenamer MakeDeclaredNamesUnique_Renamer
 	scopeRoot    Node
+	class_       uint8 // the most derived class: see real_ (post-flip)
 	global       bool
+}
+
+// The classes of MakeDeclaredNamesUnique_ContextualRenamer, as class_ tells them (post-flip).
+const (
+	MakeDeclaredNamesUnique_ContextualRenamer_class_MakeDeclaredNamesUnique_BoilerplateRenamer uint8 = iota + 1
+	MakeDeclaredNamesUnique_ContextualRenamer_class_MakeDeclaredNamesUnique_ContextualRenamer
+)
+
+// MakeDeclaredNamesUnique_ContextualRenamer_nils_ holds a nil of each class, for its method table (post-flip).
+var MakeDeclaredNamesUnique_ContextualRenamer_nils_ = [...]MakeDeclaredNamesUnique_ContextualRenamer_I{
+	MakeDeclaredNamesUnique_ContextualRenamer_class_MakeDeclaredNamesUnique_BoilerplateRenamer: (*MakeDeclaredNamesUnique_BoilerplateRenamer)(nil),
+	MakeDeclaredNamesUnique_ContextualRenamer_class_MakeDeclaredNamesUnique_ContextualRenamer:  (*MakeDeclaredNamesUnique_ContextualRenamer)(nil),
+}
+
+// real_ is the object as one of its most derived class, which starts with its MakeDeclaredNamesUnique_ContextualRenamer: an interface is
+// the method table of the class and the address (post-flip). No switch: it is called on each dispatch.
+func (this *MakeDeclaredNamesUnique_ContextualRenamer) real_() MakeDeclaredNamesUnique_ContextualRenamer_I {
+	if this.class_ == 0 {
+		return nil
+	}
+	r := MakeDeclaredNamesUnique_ContextualRenamer_nils_[this.class_]
+	(*[2]unsafe.Pointer)(unsafe.Pointer(&r))[1] = unsafe.Pointer(this)
+	return r
 }
 
 var MakeDeclaredNamesUnique_ContextualRenamer_slab_ gslab_[MakeDeclaredNamesUnique_ContextualRenamer]
@@ -595,7 +620,7 @@ func (this *MakeDeclaredNamesUnique_ContextualRenamer) self() any {
 	if this == nil {
 		return nil
 	}
-	return this.self_
+	return this.real_()
 }
 
 func (this *MakeDeclaredNamesUnique_ContextualRenamer) finit_MakeDeclaredNamesUnique_ContextualRenamer() {
@@ -612,7 +637,7 @@ func (this *MakeDeclaredNamesUnique_ContextualRenamer) init_MakeDeclaredNamesUni
 
 func new_MakeDeclaredNamesUnique_ContextualRenamer_0() *MakeDeclaredNamesUnique_ContextualRenamer {
 	this := MakeDeclaredNamesUnique_ContextualRenamer_slab_.next()
-	this.self_ = this
+	this.class_ = MakeDeclaredNamesUnique_ContextualRenamer_class_MakeDeclaredNamesUnique_ContextualRenamer
 	this.init_MakeDeclaredNamesUnique_ContextualRenamer_0()
 	return this
 }
@@ -645,7 +670,7 @@ func (this *MakeDeclaredNamesUnique_ContextualRenamer) init_MakeDeclaredNamesUni
 
 func new_MakeDeclaredNamesUnique_ContextualRenamer_Node_SimpleMultiset_boolean_Renamer(scopeRoot Node, nameUsage *SimpleMultiset[string], hoistingTargetScope bool, parent MakeDeclaredNamesUnique_Renamer) *MakeDeclaredNamesUnique_ContextualRenamer {
 	this := MakeDeclaredNamesUnique_ContextualRenamer_slab_.next()
-	this.self_ = this
+	this.class_ = MakeDeclaredNamesUnique_ContextualRenamer_class_MakeDeclaredNamesUnique_ContextualRenamer
 	this.init_MakeDeclaredNamesUnique_ContextualRenamer_Node_SimpleMultiset_boolean_Renamer(scopeRoot, nameUsage, hoistingTargetScope, parent)
 	return this
 }
@@ -712,7 +737,7 @@ func (this *MakeDeclaredNamesUnique_ContextualRenamer) getHoistRenamer() MakeDec
 }
 
 func (this *MakeDeclaredNamesUnique_ContextualRenamer) createForChildScope(p0 Node, p1 bool) MakeDeclaredNamesUnique_Renamer {
-	return this.self_.createForChildScope_impl(p0, p1)
+	return this.real_().createForChildScope_impl(p0, p1)
 }
 
 const MakeDeclaredNamesUnique_ContextualRenamer_UNIQUE_ID_SEPARATOR string = "$jscomp$"
@@ -824,7 +849,7 @@ func (this *MakeDeclaredNamesUnique_BoilerplateRenamer) init_MakeDeclaredNamesUn
 
 func new_MakeDeclaredNamesUnique_BoilerplateRenamer(convention CodingConvention, uniqueIdSupplier Supplier[string], idPrefix string) *MakeDeclaredNamesUnique_BoilerplateRenamer {
 	this := &MakeDeclaredNamesUnique_BoilerplateRenamer{}
-	this.self_ = this
+	this.class_ = MakeDeclaredNamesUnique_ContextualRenamer_class_MakeDeclaredNamesUnique_BoilerplateRenamer
 	this.zero_MakeDeclaredNamesUnique_BoilerplateRenamer()
 	this.init_MakeDeclaredNamesUnique_BoilerplateRenamer(convention, uniqueIdSupplier, idPrefix)
 	return this
@@ -904,8 +929,8 @@ func (this *MakeDeclaredNamesUnique) visit(p0 *NodeTraversal, p1 Node, p2 Node) 
 
 // createForChildScope: an object that is exactly a MakeDeclaredNamesUnique_BoilerplateRenamer calls its createForChildScope_impl directly (post-flip); others dispatch.
 func (this *MakeDeclaredNamesUnique_BoilerplateRenamer) createForChildScope(p0 Node, p1 bool) MakeDeclaredNamesUnique_Renamer {
-	if p, _ := this.self_.(*MakeDeclaredNamesUnique_BoilerplateRenamer); p == this {
+	if this.class_ == MakeDeclaredNamesUnique_ContextualRenamer_class_MakeDeclaredNamesUnique_BoilerplateRenamer {
 		return this.createForChildScope_impl(p0, p1)
 	}
-	return this.self_.createForChildScope_impl(p0, p1)
+	return this.real_().createForChildScope_impl(p0, p1)
 }

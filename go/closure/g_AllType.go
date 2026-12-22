@@ -20,7 +20,7 @@ func (this *AllType) init_AllType(registry *JSTypeRegistry) {
 
 func new_AllType(registry *JSTypeRegistry) *AllType {
 	this := &AllType{}
-	this.self_ = this
+	this.class_ = JSType_class_AllType
 	this.const_ = AllType_const_
 	this.init_AllType(registry)
 	return this
@@ -80,105 +80,105 @@ func (this *AllType) isVoidable_impl() bool {
 
 // getTypeClass: an object that is exactly a AllType calls its getTypeClass_impl directly (post-flip); others dispatch.
 func (this *AllType) getTypeClass() JSTypeClass {
-	if p, _ := this.self_.(*AllType); p == this {
+	if this.class_ == JSType_class_AllType {
 		return this.getTypeClass_impl()
 	}
-	return this.self_.getTypeClass_impl()
+	return this.real_().getTypeClass_impl()
 }
 
 // isAllType: an object that is exactly a AllType calls its isAllType_impl directly (post-flip); others dispatch.
 func (this *AllType) isAllType() bool {
-	if p, _ := this.self_.(*AllType); p == this {
+	if this.class_ == JSType_class_AllType {
 		return this.isAllType_impl()
 	}
-	return this.self_.isAllType_impl()
+	return this.real_().isAllType_impl()
 }
 
 // matchesStringContext: an object that is exactly a AllType calls its matchesStringContext_impl directly (post-flip); others dispatch.
 func (this *AllType) matchesStringContext() bool {
-	if p, _ := this.self_.(*AllType); p == this {
+	if this.class_ == JSType_class_AllType {
 		return this.matchesStringContext_impl()
 	}
-	return this.self_.matchesStringContext_impl()
+	return this.real_().matchesStringContext_impl()
 }
 
 // matchesObjectContext: an object that is exactly a AllType calls its matchesObjectContext_impl directly (post-flip); others dispatch.
 func (this *AllType) matchesObjectContext() bool {
-	if p, _ := this.self_.(*AllType); p == this {
+	if this.class_ == JSType_class_AllType {
 		return this.matchesObjectContext_impl()
 	}
-	return this.self_.matchesObjectContext_impl()
+	return this.real_().matchesObjectContext_impl()
 }
 
 // testForEquality: an object that is exactly a AllType calls its testForEquality_impl directly (post-flip); others dispatch.
 func (this *AllType) testForEquality(p0 *JSType) Tri {
-	if p, _ := this.self_.(*AllType); p == this {
+	if this.class_ == JSType_class_AllType {
 		return this.testForEquality_impl(p0)
 	}
-	return this.self_.testForEquality_impl(p0)
+	return this.real_().testForEquality_impl(p0)
 }
 
 // appendTo: an object that is exactly a AllType calls its appendTo_impl directly (post-flip); others dispatch.
 func (this *AllType) appendTo(p0 *TypeStringBuilder) {
-	if p, _ := this.self_.(*AllType); p == this {
+	if this.class_ == JSType_class_AllType {
 		this.appendTo_impl(p0)
 		return
 	}
-	this.self_.appendTo_impl(p0)
+	this.real_().appendTo_impl(p0)
 }
 
 // getDisplayName: an object that is exactly a AllType calls its getDisplayName_impl directly (post-flip); others dispatch.
 func (this *AllType) getDisplayName() string {
-	if p, _ := this.self_.(*AllType); p == this {
+	if this.class_ == JSType_class_AllType {
 		return this.getDisplayName_impl()
 	}
-	return this.self_.getDisplayName_impl()
+	return this.real_().getDisplayName_impl()
 }
 
 // hasDisplayName: an object that is exactly a AllType calls its hasDisplayName_impl directly (post-flip); others dispatch.
 func (this *AllType) hasDisplayName() bool {
-	if p, _ := this.self_.(*AllType); p == this {
+	if this.class_ == JSType_class_AllType {
 		return this.hasDisplayName_impl()
 	}
-	return this.self_.hasDisplayName_impl()
+	return this.real_().hasDisplayName_impl()
 }
 
 // getPossibleToBooleanOutcomes: an object that is exactly a AllType calls its getPossibleToBooleanOutcomes_impl directly (post-flip); others dispatch.
 func (this *AllType) getPossibleToBooleanOutcomes() BooleanLiteralSet {
-	if p, _ := this.self_.(*AllType); p == this {
+	if this.class_ == JSType_class_AllType {
 		return this.getPossibleToBooleanOutcomes_impl()
 	}
-	return this.self_.getPossibleToBooleanOutcomes_impl()
+	return this.real_().getPossibleToBooleanOutcomes_impl()
 }
 
 // resolveInternal: an object that is exactly a AllType calls its resolveInternal_impl directly (post-flip); others dispatch.
 func (this *AllType) resolveInternal(p0 ErrorReporter_rhino) *JSType {
-	if p, _ := this.self_.(*AllType); p == this {
+	if this.class_ == JSType_class_AllType {
 		return this.resolveInternal_impl(p0)
 	}
-	return this.self_.resolveInternal_impl(p0)
+	return this.real_().resolveInternal_impl(p0)
 }
 
 // recursionUnsafeHashCode: an object that is exactly a AllType calls its recursionUnsafeHashCode_impl directly (post-flip); others dispatch.
 func (this *AllType) recursionUnsafeHashCode() int32 {
-	if p, _ := this.self_.(*AllType); p == this {
+	if this.class_ == JSType_class_AllType {
 		return this.recursionUnsafeHashCode_impl()
 	}
-	return this.self_.recursionUnsafeHashCode_impl()
+	return this.real_().recursionUnsafeHashCode_impl()
 }
 
 // isNullable: an object that is exactly a AllType calls its isNullable_impl directly (post-flip); others dispatch.
 func (this *AllType) isNullable() bool {
-	if p, _ := this.self_.(*AllType); p == this {
+	if this.class_ == JSType_class_AllType {
 		return this.isNullable_impl()
 	}
-	return this.self_.isNullable_impl()
+	return this.real_().isNullable_impl()
 }
 
 // isVoidable: an object that is exactly a AllType calls its isVoidable_impl directly (post-flip); others dispatch.
 func (this *AllType) isVoidable() bool {
-	if p, _ := this.self_.(*AllType); p == this {
+	if this.class_ == JSType_class_AllType {
 		return this.isVoidable_impl()
 	}
-	return this.self_.isVoidable_impl()
+	return this.real_().isVoidable_impl()
 }

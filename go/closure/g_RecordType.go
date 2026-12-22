@@ -55,7 +55,7 @@ func (this *RecordType) init_RecordType(registry *JSTypeRegistry, properties Map
 
 func new_RecordType(registry *JSTypeRegistry, properties MapT[string, *RecordTypeBuilder_RecordProperty], declared bool) *RecordType {
 	this := &RecordType{}
-	this.self_ = this
+	this.class_ = JSType_class_RecordType
 	this.const_ = RecordType_const_
 	this.init_RecordType(registry, properties, declared)
 	return this
@@ -150,40 +150,40 @@ func RecordType_clinit() {
 
 // getTypeClass: an object that is exactly a RecordType calls its getTypeClass_impl directly (post-flip); others dispatch.
 func (this *RecordType) getTypeClass() JSTypeClass {
-	if p, _ := this.self_.(*RecordType); p == this {
+	if this.class_ == JSType_class_RecordType {
 		return this.getTypeClass_impl()
 	}
-	return this.self_.getTypeClass_impl()
+	return this.real_().getTypeClass_impl()
 }
 
 // getImplicitPrototype: an object that is exactly a RecordType calls its getImplicitPrototype_impl directly (post-flip); others dispatch.
 func (this *RecordType) getImplicitPrototype() *ObjectType {
-	if p, _ := this.self_.(*RecordType); p == this {
+	if this.class_ == JSType_class_RecordType {
 		return this.getImplicitPrototype_impl()
 	}
-	return this.self_.getImplicitPrototype_impl()
+	return this.real_().getImplicitPrototype_impl()
 }
 
 // defineProperty: an object that is exactly a RecordType calls its defineProperty_impl directly (post-flip); others dispatch.
 func (this *RecordType) defineProperty(p0 Property_Key, p1 *JSType, p2 bool, p3 Node) bool {
-	if p, _ := this.self_.(*RecordType); p == this {
+	if this.class_ == JSType_class_RecordType {
 		return this.defineProperty_impl(p0, p1, p2, p3)
 	}
-	return this.self_.defineProperty_impl(p0, p1, p2, p3)
+	return this.real_().defineProperty_impl(p0, p1, p2, p3)
 }
 
 // toMaybeRecordType: an object that is exactly a RecordType calls its toMaybeRecordType_impl directly (post-flip); others dispatch.
 func (this *RecordType) toMaybeRecordType() *RecordType {
-	if p, _ := this.self_.(*RecordType); p == this {
+	if this.class_ == JSType_class_RecordType {
 		return this.toMaybeRecordType_impl()
 	}
-	return this.self_.toMaybeRecordType_impl()
+	return this.real_().toMaybeRecordType_impl()
 }
 
 // isStructuralType: an object that is exactly a RecordType calls its isStructuralType_impl directly (post-flip); others dispatch.
 func (this *RecordType) isStructuralType() bool {
-	if p, _ := this.self_.(*RecordType); p == this {
+	if this.class_ == JSType_class_RecordType {
 		return this.isStructuralType_impl()
 	}
-	return this.self_.isStructuralType_impl()
+	return this.real_().isStructuralType_impl()
 }

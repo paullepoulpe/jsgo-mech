@@ -39,7 +39,7 @@ func (this *AbstractVar) self() any {
 	if this == nil {
 		return nil
 	}
-	return this.self_
+	return this.real_()
 }
 
 func (this *AbstractVar) up_ScopedName() *ScopedName {
@@ -201,55 +201,55 @@ func AbstractVar_strongerOf(left StaticSourceFile_SourceKind, right StaticSource
 }
 
 func (this *AbstractVar) getSourceFile() StaticSourceFile {
-	return this.self_.getSourceFile_impl()
+	return this.real_().getSourceFile_impl()
 }
 
 func (this *AbstractVar) isGlobal() bool {
-	return this.self_.isGlobal_impl()
+	return this.real_().isGlobal_impl()
 }
 
 func (this *AbstractVar) isLocal() bool {
-	return this.self_.isLocal_impl()
+	return this.real_().isLocal_impl()
 }
 
 func (this *AbstractVar) isArguments() bool {
-	return this.self_.isArguments_impl()
+	return this.real_().isArguments_impl()
 }
 
 func (this *AbstractVar) isGoogModuleExports() bool {
-	return this.self_.isGoogModuleExports_impl()
+	return this.real_().isGoogModuleExports_impl()
 }
 
 func (this *AbstractVar) isThis() bool {
-	return this.self_.isThis_impl()
+	return this.real_().isThis_impl()
 }
 
 func (this *AbstractVar) declarationType() Token_rhino {
-	return this.self_.declarationType_impl()
+	return this.real_().declarationType_impl()
 }
 
 func (this *AbstractVar) getSymbol_rAbstractVar() *AbstractVar {
-	return this.self_.getSymbol_rAbstractVar_impl()
+	return this.real_().getSymbol_rAbstractVar_impl()
 }
 
 func (this *AbstractVar) getDeclaration_rAbstractVar() *AbstractVar {
-	return this.self_.getDeclaration_rAbstractVar_impl()
+	return this.real_().getDeclaration_rAbstractVar_impl()
 }
 
 func (this *AbstractVar) getScope_rAbstractScope() *AbstractScope {
-	return this.self_.getScope_rAbstractScope_impl()
+	return this.real_().getScope_rAbstractScope_impl()
 }
 
 func (this *AbstractVar) getSymbol() StaticSlot {
-	return this.self_.getSymbol_impl()
+	return this.real_().getSymbol_impl()
 }
 
 func (this *AbstractVar) getDeclaration() StaticRef {
-	return this.self_.getDeclaration_impl()
+	return this.real_().getDeclaration_impl()
 }
 
 func (this *AbstractVar) getScope() StaticScope {
-	return this.self_.getScope_impl()
+	return this.real_().getScope_impl()
 }
 
 func (this *AbstractVar) getSymbol_impl() StaticSlot {
@@ -279,8 +279,8 @@ func AbstractVar_clinit() {
 
 // getName: an object that is exactly a AbstractVar calls its getName_impl directly (post-flip); others dispatch.
 func (this *AbstractVar) getName() string {
-	if this.self_ == any(this) {
+	if this.real_() == any(this) {
 		return this.getName_impl()
 	}
-	return this.self_.getName_impl()
+	return this.real_().getName_impl()
 }

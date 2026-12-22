@@ -48,7 +48,7 @@ func (this *TypedVar) init_TypedVar(inferred bool, name string, nameNode Node, t
 
 func new_TypedVar(inferred bool, name string, nameNode Node, type_ *JSType, scope *TypedScope, index int32, input *CompilerInput) *TypedVar {
 	this := TypedVar_slab_.next()
-	this.self_ = this
+	this.class_ = ScopedName_class_TypedVar
 	this.zero_TypedVar()
 	this.init_TypedVar(inferred, name, nameNode, type_, scope, index, input)
 	return this
@@ -212,88 +212,88 @@ func TypedVar_clinit() {
 
 // getScopeRoot: an object that is exactly a TypedVar calls its getScopeRoot_impl directly (post-flip); others dispatch.
 func (this *TypedVar) getScopeRoot() Node {
-	if p, _ := this.self_.(*TypedVar); p == this {
+	if this.class_ == ScopedName_class_TypedVar {
 		return this.getScopeRoot_impl()
 	}
-	return this.self_.getScopeRoot_impl()
+	return this.real_().getScopeRoot_impl()
 }
 
 // getSourceFile: an object that is exactly a TypedVar calls its getSourceFile_impl directly (post-flip); others dispatch.
 func (this *TypedVar) getSourceFile() StaticSourceFile {
-	if p, _ := this.self_.(*TypedVar); p == this {
+	if this.class_ == ScopedName_class_TypedVar {
 		return this.getSourceFile_impl()
 	}
-	return this.self_.getSourceFile_impl()
+	return this.real_().getSourceFile_impl()
 }
 
 // isGlobal: an object that is exactly a TypedVar calls its isGlobal_impl directly (post-flip); others dispatch.
 func (this *TypedVar) isGlobal() bool {
-	if p, _ := this.self_.(*TypedVar); p == this {
+	if this.class_ == ScopedName_class_TypedVar {
 		return this.isGlobal_impl()
 	}
-	return this.self_.isGlobal_impl()
+	return this.real_().isGlobal_impl()
 }
 
 // isLocal: an object that is exactly a TypedVar calls its isLocal_impl directly (post-flip); others dispatch.
 func (this *TypedVar) isLocal() bool {
-	if p, _ := this.self_.(*TypedVar); p == this {
+	if this.class_ == ScopedName_class_TypedVar {
 		return this.isLocal_impl()
 	}
-	return this.self_.isLocal_impl()
+	return this.real_().isLocal_impl()
 }
 
 // isArguments: an object that is exactly a TypedVar calls its isArguments_impl directly (post-flip); others dispatch.
 func (this *TypedVar) isArguments() bool {
-	if p, _ := this.self_.(*TypedVar); p == this {
+	if this.class_ == ScopedName_class_TypedVar {
 		return this.isArguments_impl()
 	}
-	return this.self_.isArguments_impl()
+	return this.real_().isArguments_impl()
 }
 
 // isGoogModuleExports: an object that is exactly a TypedVar calls its isGoogModuleExports_impl directly (post-flip); others dispatch.
 func (this *TypedVar) isGoogModuleExports() bool {
-	if p, _ := this.self_.(*TypedVar); p == this {
+	if this.class_ == ScopedName_class_TypedVar {
 		return this.isGoogModuleExports_impl()
 	}
-	return this.self_.isGoogModuleExports_impl()
+	return this.real_().isGoogModuleExports_impl()
 }
 
 // isThis: an object that is exactly a TypedVar calls its isThis_impl directly (post-flip); others dispatch.
 func (this *TypedVar) isThis() bool {
-	if p, _ := this.self_.(*TypedVar); p == this {
+	if this.class_ == ScopedName_class_TypedVar {
 		return this.isThis_impl()
 	}
-	return this.self_.isThis_impl()
+	return this.real_().isThis_impl()
 }
 
 // declarationType: an object that is exactly a TypedVar calls its declarationType_impl directly (post-flip); others dispatch.
 func (this *TypedVar) declarationType() Token_rhino {
-	if p, _ := this.self_.(*TypedVar); p == this {
+	if this.class_ == ScopedName_class_TypedVar {
 		return this.declarationType_impl()
 	}
-	return this.self_.declarationType_impl()
+	return this.real_().declarationType_impl()
 }
 
 // getSymbol_rAbstractVar: an object that is exactly a TypedVar calls its getSymbol_rAbstractVar_impl directly (post-flip); others dispatch.
 func (this *TypedVar) getSymbol_rAbstractVar() *AbstractVar {
-	if p, _ := this.self_.(*TypedVar); p == this {
+	if this.class_ == ScopedName_class_TypedVar {
 		return this.getSymbol_rAbstractVar_impl()
 	}
-	return this.self_.getSymbol_rAbstractVar_impl()
+	return this.real_().getSymbol_rAbstractVar_impl()
 }
 
 // getDeclaration_rAbstractVar: an object that is exactly a TypedVar calls its getDeclaration_rAbstractVar_impl directly (post-flip); others dispatch.
 func (this *TypedVar) getDeclaration_rAbstractVar() *AbstractVar {
-	if p, _ := this.self_.(*TypedVar); p == this {
+	if this.class_ == ScopedName_class_TypedVar {
 		return this.getDeclaration_rAbstractVar_impl()
 	}
-	return this.self_.getDeclaration_rAbstractVar_impl()
+	return this.real_().getDeclaration_rAbstractVar_impl()
 }
 
 // getScope_rAbstractScope: an object that is exactly a TypedVar calls its getScope_rAbstractScope_impl directly (post-flip); others dispatch.
 func (this *TypedVar) getScope_rAbstractScope() *AbstractScope {
-	if p, _ := this.self_.(*TypedVar); p == this {
+	if this.class_ == ScopedName_class_TypedVar {
 		return this.getScope_rAbstractScope_impl()
 	}
-	return this.self_.getScope_rAbstractScope_impl()
+	return this.real_().getScope_rAbstractScope_impl()
 }

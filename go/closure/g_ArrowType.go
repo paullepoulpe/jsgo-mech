@@ -36,7 +36,7 @@ func (this *ArrowType) init_ArrowType(registry *JSTypeRegistry, parameters *TLis
 
 func new_ArrowType(registry *JSTypeRegistry, parameters *TList[*FunctionType_Parameter], returnType *JSType, returnTypeInferred bool) *ArrowType {
 	this := ArrowType_slab_.next()
-	this.self_ = this
+	this.class_ = JSType_class_ArrowType
 	this.const_ = ArrowType_const_
 	this.init_ArrowType(registry, parameters, returnType, returnTypeInferred)
 	return this
@@ -142,81 +142,81 @@ func ArrowType_clinit() {
 
 // getTypeClass: an object that is exactly a ArrowType calls its getTypeClass_impl directly (post-flip); others dispatch.
 func (this *ArrowType) getTypeClass() JSTypeClass {
-	if p, _ := this.self_.(*ArrowType); p == this {
+	if this.class_ == JSType_class_ArrowType {
 		return this.getTypeClass_impl()
 	}
-	return this.self_.getTypeClass_impl()
+	return this.real_().getTypeClass_impl()
 }
 
 // recursionUnsafeHashCode: an object that is exactly a ArrowType calls its recursionUnsafeHashCode_impl directly (post-flip); others dispatch.
 func (this *ArrowType) recursionUnsafeHashCode() int32 {
-	if p, _ := this.self_.(*ArrowType); p == this {
+	if this.class_ == JSType_class_ArrowType {
 		return this.recursionUnsafeHashCode_impl()
 	}
-	return this.self_.recursionUnsafeHashCode_impl()
+	return this.real_().recursionUnsafeHashCode_impl()
 }
 
 // getLeastSupertype: an object that is exactly a ArrowType calls its getLeastSupertype_impl directly (post-flip); others dispatch.
 func (this *ArrowType) getLeastSupertype(p0 *JSType) *JSType {
-	if p, _ := this.self_.(*ArrowType); p == this {
+	if this.class_ == JSType_class_ArrowType {
 		return this.getLeastSupertype_impl(p0)
 	}
-	return this.self_.getLeastSupertype_impl(p0)
+	return this.real_().getLeastSupertype_impl(p0)
 }
 
 // getGreatestSubtype: an object that is exactly a ArrowType calls its getGreatestSubtype_impl directly (post-flip); others dispatch.
 func (this *ArrowType) getGreatestSubtype(p0 *JSType) *JSType {
-	if p, _ := this.self_.(*ArrowType); p == this {
+	if this.class_ == JSType_class_ArrowType {
 		return this.getGreatestSubtype_impl(p0)
 	}
-	return this.self_.getGreatestSubtype_impl(p0)
+	return this.real_().getGreatestSubtype_impl(p0)
 }
 
 // testForEquality: an object that is exactly a ArrowType calls its testForEquality_impl directly (post-flip); others dispatch.
 func (this *ArrowType) testForEquality(p0 *JSType) Tri {
-	if p, _ := this.self_.(*ArrowType); p == this {
+	if this.class_ == JSType_class_ArrowType {
 		return this.testForEquality_impl(p0)
 	}
-	return this.self_.testForEquality_impl(p0)
+	return this.real_().testForEquality_impl(p0)
 }
 
 // getPossibleToBooleanOutcomes: an object that is exactly a ArrowType calls its getPossibleToBooleanOutcomes_impl directly (post-flip); others dispatch.
 func (this *ArrowType) getPossibleToBooleanOutcomes() BooleanLiteralSet {
-	if p, _ := this.self_.(*ArrowType); p == this {
+	if this.class_ == JSType_class_ArrowType {
 		return this.getPossibleToBooleanOutcomes_impl()
 	}
-	return this.self_.getPossibleToBooleanOutcomes_impl()
+	return this.real_().getPossibleToBooleanOutcomes_impl()
 }
 
 // resolveInternal: an object that is exactly a ArrowType calls its resolveInternal_impl directly (post-flip); others dispatch.
 func (this *ArrowType) resolveInternal(p0 ErrorReporter_rhino) *JSType {
-	if p, _ := this.self_.(*ArrowType); p == this {
+	if this.class_ == JSType_class_ArrowType {
 		return this.resolveInternal_impl(p0)
 	}
-	return this.self_.resolveInternal_impl(p0)
+	return this.real_().resolveInternal_impl(p0)
 }
 
 // appendTo: an object that is exactly a ArrowType calls its appendTo_impl directly (post-flip); others dispatch.
 func (this *ArrowType) appendTo(p0 *TypeStringBuilder) {
-	if p, _ := this.self_.(*ArrowType); p == this {
+	if this.class_ == JSType_class_ArrowType {
 		this.appendTo_impl(p0)
 		return
 	}
-	this.self_.appendTo_impl(p0)
+	this.real_().appendTo_impl(p0)
 }
 
 // hasAnyTemplateTypesInternal: an object that is exactly a ArrowType calls its hasAnyTemplateTypesInternal_impl directly (post-flip); others dispatch.
 func (this *ArrowType) hasAnyTemplateTypesInternal() bool {
-	if p, _ := this.self_.(*ArrowType); p == this {
+	if this.class_ == JSType_class_ArrowType {
 		return this.hasAnyTemplateTypesInternal_impl()
 	}
-	return this.self_.hasAnyTemplateTypesInternal_impl()
+	return this.real_().hasAnyTemplateTypesInternal_impl()
 }
 
 // toString: an object that is exactly a ArrowType calls its toString_impl directly (post-flip); others dispatch.
 func (this *ArrowType) toString() string {
-	if p, _ := this.self_.(*ArrowType); p == this {
+	if this.class_ == JSType_class_ArrowType {
 		return this.toString_impl()
 	}
-	return this.self_.toString_impl()
+	return this.real_().toString_impl()
 }

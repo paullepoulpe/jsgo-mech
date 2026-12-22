@@ -2,10 +2,35 @@
 
 package closure
 
+import "unsafe"
+
 type AbstractScope struct {
-	self_     AbstractScope_I
 	rootNode_ Node
+	class_    uint8 // the most derived class: see real_ (post-flip)
 	depth     int32 // of both kinds of scopes, beside the node (post-flip)
+}
+
+// The classes of AbstractScope, as class_ tells them (post-flip).
+const (
+	AbstractScope_class_Scope uint8 = iota + 1
+	AbstractScope_class_TypedScope
+)
+
+// AbstractScope_nils_ holds a nil of each class, for its method table (post-flip).
+var AbstractScope_nils_ = [...]AbstractScope_I{
+	AbstractScope_class_Scope:      (*Scope)(nil),
+	AbstractScope_class_TypedScope: (*TypedScope)(nil),
+}
+
+// real_ is the object as one of its most derived class, which starts with its AbstractScope: an interface is
+// the method table of the class and the address (post-flip). No switch: it is called on each dispatch.
+func (this *AbstractScope) real_() AbstractScope_I {
+	if this.class_ == 0 {
+		return nil
+	}
+	r := AbstractScope_nils_[this.class_]
+	(*[2]unsafe.Pointer)(unsafe.Pointer(&r))[1] = unsafe.Pointer(this)
+	return r
 }
 
 // AbstractScope_I holds the methods the dispatchers of AbstractScope's hierarchy call on the most derived
@@ -65,7 +90,7 @@ func (this *AbstractScope) self() any {
 	if this == nil {
 		return nil
 	}
-	return this.self_
+	return this.real_()
 }
 
 func (this *AbstractScope) init_AbstractScope(rootNode Node) {
@@ -150,115 +175,115 @@ func (this *AbstractScope) checkRootScope() {
 }
 
 func (this *AbstractScope) untyped() *Scope {
-	return this.self_.untyped_impl()
+	return this.real_().untyped_impl()
 }
 
 func (this *AbstractScope) getDepth() int32 {
-	return this.self_.getDepth_impl()
+	return this.real_().getDepth_impl()
 }
 
 func (this *AbstractScope) clearVarsInternal() {
-	this.self_.clearVarsInternal_impl()
+	this.real_().clearVarsInternal_impl()
 }
 
 func (this *AbstractScope) hasOwnSlot(p0 string) bool {
-	return this.self_.hasOwnSlot_impl(p0)
+	return this.real_().hasOwnSlot_impl(p0)
 }
 
 func (this *AbstractScope) hasSlot(p0 string) bool {
-	return this.self_.hasSlot_impl(p0)
+	return this.real_().hasSlot_impl(p0)
 }
 
 func (this *AbstractScope) canDeclare(p0 string) bool {
-	return this.self_.canDeclare_impl(p0)
+	return this.real_().canDeclare_impl(p0)
 }
 
 func (this *AbstractScope) getVarCount() int32 {
-	return this.self_.getVarCount_impl()
+	return this.real_().getVarCount_impl()
 }
 
 func (this *AbstractScope) getParent() *AbstractScope {
-	return this.self_.getParent_impl()
+	return this.real_().getParent_impl()
 }
 
 func (this *AbstractScope) makeImplicitVar_ImplicitVar(p0 AbstractScope_ImplicitVar) *AbstractVar {
-	return this.self_.makeImplicitVar_ImplicitVar_impl(p0)
+	return this.real_().makeImplicitVar_ImplicitVar_impl(p0)
 }
 
 func (this *AbstractScope) getGlobalScope() *AbstractScope {
-	return this.self_.getGlobalScope_impl()
+	return this.real_().getGlobalScope_impl()
 }
 
 func (this *AbstractScope) getParentScope_rAbstractScope() *AbstractScope {
-	return this.self_.getParentScope_rAbstractScope_impl()
+	return this.real_().getParentScope_rAbstractScope_impl()
 }
 
 func (this *AbstractScope) getOwnSlot_String_rAbstractVar(p0 string) *AbstractVar {
-	return this.self_.getOwnSlot_String_rAbstractVar_impl(p0)
+	return this.real_().getOwnSlot_String_rAbstractVar_impl(p0)
 }
 
 func (this *AbstractScope) getSlot_String_rAbstractVar(p0 string) *AbstractVar {
-	return this.self_.getSlot_String_rAbstractVar_impl(p0)
+	return this.real_().getSlot_String_rAbstractVar_impl(p0)
 }
 
 func (this *AbstractScope) getVar_String(p0 string) *AbstractVar {
-	return this.self_.getVar_String_impl(p0)
+	return this.real_().getVar_String_impl(p0)
 }
 
 func (this *AbstractScope) getArgumentsVar() *AbstractVar {
-	return this.self_.getArgumentsVar_impl()
+	return this.real_().getArgumentsVar_impl()
 }
 
 func (this *AbstractScope) getVarIterable() IterableT[*AbstractVar] {
-	return this.self_.getVarIterable_impl()
+	return this.real_().getVarIterable_impl()
 }
 
 func (this *AbstractScope) getAllAccessibleVariables() IterableT[*AbstractVar] {
-	return this.self_.getAllAccessibleVariables_impl()
+	return this.real_().getAllAccessibleVariables_impl()
 }
 
 func (this *AbstractScope) getAllSymbols() IterableT[*AbstractVar] {
-	return this.self_.getAllSymbols_impl()
+	return this.real_().getAllSymbols_impl()
 }
 
 func (this *AbstractScope) getClosestHoistScope() *AbstractScope {
-	return this.self_.getClosestHoistScope_impl()
+	return this.real_().getClosestHoistScope_impl()
 }
 
 func (this *AbstractScope) getClosestCfgRootScope() *AbstractScope {
-	return this.self_.getClosestCfgRootScope_impl()
+	return this.real_().getClosestCfgRootScope_impl()
 }
 
 func (this *AbstractScope) getClosestContainerScope() *AbstractScope {
-	return this.self_.getClosestContainerScope_impl()
+	return this.real_().getClosestContainerScope_impl()
 }
 
 func (this *AbstractScope) getScopeOfThis() *AbstractScope {
-	return this.self_.getScopeOfThis_impl()
+	return this.real_().getScopeOfThis_impl()
 }
 
 func (this *AbstractScope) typed() *TypedScope {
-	return this.self_.typed_impl()
+	return this.real_().typed_impl()
 }
 
 func (this *AbstractScope) hasOwnImplicitSlot(p0 AbstractScope_ImplicitVar) bool {
-	return this.self_.hasOwnImplicitSlot_impl(p0)
+	return this.real_().hasOwnImplicitSlot_impl(p0)
 }
 
 func (this *AbstractScope) getTopmostScopeOfEventualDeclaration(p0 string) StaticScope {
-	return this.self_.getTopmostScopeOfEventualDeclaration_impl(p0)
+	return this.real_().getTopmostScopeOfEventualDeclaration_impl(p0)
 }
 
 func (this *AbstractScope) getParentScope() StaticScope {
-	return this.self_.getParentScope_impl()
+	return this.real_().getParentScope_impl()
 }
 
 func (this *AbstractScope) getOwnSlot_String(p0 string) StaticSlot {
-	return this.self_.getOwnSlot_String_impl(p0)
+	return this.real_().getOwnSlot_String_impl(p0)
 }
 
 func (this *AbstractScope) getSlot_String(p0 string) StaticSlot {
-	return this.self_.getSlot_String_impl(p0)
+	return this.real_().getSlot_String_impl(p0)
 }
 
 func (this *AbstractScope) getTopmostScopeOfEventualDeclaration_impl(p0 string) StaticScope {
