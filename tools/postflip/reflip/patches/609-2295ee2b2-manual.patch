@@ -1,0 +1,1360 @@
+diff --git a/go/closure/g_ArgumentListTree.go b/go/closure/g_ArgumentListTree.go
+index 1723d44e9..1d44f7c39 100644
+--- a/go/closure/g_ArgumentListTree.go
++++ b/go/closure/g_ArgumentListTree.go
+@@ -9,7 +9,7 @@ type ArgumentListTree struct {
+ 	hasTrailingComma_ bool
+ }
+ 
+-var ArgumentListTree_slab_ slab_[ArgumentListTree]
++var ArgumentListTree_slab_ gslab_[ArgumentListTree]
+ 
+ func (this *ArgumentListTree) up_ParseTree() *ParseTree {
+ 	if this == nil {
+diff --git a/go/closure/g_ArrowType.go b/go/closure/g_ArrowType.go
+index da4220198..e2e64d2a6 100644
+--- a/go/closure/g_ArrowType.go
++++ b/go/closure/g_ArrowType.go
+@@ -9,7 +9,7 @@ type ArrowType struct {
+ 	returnTypeInferred bool
+ }
+ 
+-var ArrowType_slab_ slab_[ArrowType]
++var ArrowType_slab_ gslab_[ArrowType]
+ 
+ func (this *ArrowType) up_JSType() *JSType {
+ 	if this == nil {
+diff --git a/go/closure/g_BinaryOperatorTree.go b/go/closure/g_BinaryOperatorTree.go
+index ee0543446..dd0f63c64 100644
+--- a/go/closure/g_BinaryOperatorTree.go
++++ b/go/closure/g_BinaryOperatorTree.go
+@@ -9,7 +9,7 @@ type BinaryOperatorTree struct {
+ 	right    *ParseTree
+ }
+ 
+-var BinaryOperatorTree_slab_ slab_[BinaryOperatorTree]
++var BinaryOperatorTree_slab_ gslab_[BinaryOperatorTree]
+ 
+ func (this *BinaryOperatorTree) up_ParseTree() *ParseTree {
+ 	if this == nil {
+diff --git a/go/closure/g_BlockTree.go b/go/closure/g_BlockTree.go
+index 060ab1e2f..2d8efd031 100644
+--- a/go/closure/g_BlockTree.go
++++ b/go/closure/g_BlockTree.go
+@@ -7,7 +7,7 @@ type BlockTree struct {
+ 	statements *TList[*ParseTree]
+ }
+ 
+-var BlockTree_slab_ slab_[BlockTree]
++var BlockTree_slab_ gslab_[BlockTree]
+ 
+ func (this *BlockTree) up_ParseTree() *ParseTree {
+ 	if this == nil {
+diff --git a/go/closure/g_CallExpressionTree.go b/go/closure/g_CallExpressionTree.go
+index 5d5b96073..5c12ca387 100644
+--- a/go/closure/g_CallExpressionTree.go
++++ b/go/closure/g_CallExpressionTree.go
+@@ -8,7 +8,7 @@ type CallExpressionTree struct {
+ 	arguments *ArgumentListTree
+ }
+ 
+-var CallExpressionTree_slab_ slab_[CallExpressionTree]
++var CallExpressionTree_slab_ gslab_[CallExpressionTree]
+ 
+ func (this *CallExpressionTree) up_ParseTree() *ParseTree {
+ 	if this == nil {
+diff --git a/go/closure/g_Comment.go b/go/closure/g_Comment.go
+index 2ca299372..1c5cb7f9b 100644
+--- a/go/closure/g_Comment.go
++++ b/go/closure/g_Comment.go
+@@ -8,7 +8,7 @@ type Comment struct {
+ 	type__    Comment_Type
+ }
+ 
+-var Comment_slab_ slab_[Comment]
++var Comment_slab_ gslab_[Comment]
+ 
+ func (this *Comment) zero_Comment() {
+ 	this.value_ = nullstr_
+diff --git a/go/closure/g_CrossChunkCodeMotion.go b/go/closure/g_CrossChunkCodeMotion.go
+index ef259f68b..1ced1b080 100644
+--- a/go/closure/g_CrossChunkCodeMotion.go
++++ b/go/closure/g_CrossChunkCodeMotion.go
+@@ -232,7 +232,7 @@ type CrossChunkCodeMotion_GlobalSymbol struct {
+ 	isMoveDeclarationStatementsDone              bool
+ }
+ 
+-var CrossChunkCodeMotion_GlobalSymbol_slab_ slab_[CrossChunkCodeMotion_GlobalSymbol]
++var CrossChunkCodeMotion_GlobalSymbol_slab_ gslab_[CrossChunkCodeMotion_GlobalSymbol]
+ 
+ func (this *CrossChunkCodeMotion_GlobalSymbol) finit_CrossChunkCodeMotion_GlobalSymbol() {
+ 	this.dsgStack = newTDeque_(tc_p_CrossChunkCodeMotion_DeclarationStatementGroup)
+diff --git a/go/closure/g_CrossChunkReferenceCollector.go b/go/closure/g_CrossChunkReferenceCollector.go
+index ff58d368b..d36b01e08 100644
+--- a/go/closure/g_CrossChunkReferenceCollector.go
++++ b/go/closure/g_CrossChunkReferenceCollector.go
+@@ -383,7 +383,7 @@ type CrossChunkReferenceCollector_TopLevelStatementDraft struct {
+ 	declaredNameNode         Node
+ }
+ 
+-var CrossChunkReferenceCollector_TopLevelStatementDraft_slab_ slab_[CrossChunkReferenceCollector_TopLevelStatementDraft]
++var CrossChunkReferenceCollector_TopLevelStatementDraft_slab_ gslab_[CrossChunkReferenceCollector_TopLevelStatementDraft]
+ 
+ func (this *CrossChunkReferenceCollector_TopLevelStatementDraft) finit_CrossChunkReferenceCollector_TopLevelStatementDraft() {
+ 	this.nonDeclarationReferences = &[]*Reference{}
+diff --git a/go/closure/g_DeadPropertyAssignmentElimination.go b/go/closure/g_DeadPropertyAssignmentElimination.go
+index 9c2ad1978..5d628add9 100644
+--- a/go/closure/g_DeadPropertyAssignmentElimination.go
++++ b/go/closure/g_DeadPropertyAssignmentElimination.go
+@@ -99,7 +99,7 @@ type DeadPropertyAssignmentElimination_Property struct {
+ 	children_ TSet[*DeadPropertyAssignmentElimination_Property]
+ }
+ 
+-var DeadPropertyAssignmentElimination_Property_slab_ slab_[DeadPropertyAssignmentElimination_Property]
++var DeadPropertyAssignmentElimination_Property_slab_ gslab_[DeadPropertyAssignmentElimination_Property]
+ 
+ func (this *DeadPropertyAssignmentElimination_Property) zero_DeadPropertyAssignmentElimination_Property() {
+ 	this.name_ = nullstr_
+diff --git a/go/closure/g_ExpressionStatementTree.go b/go/closure/g_ExpressionStatementTree.go
+index 88ffd8d74..092e6f649 100644
+--- a/go/closure/g_ExpressionStatementTree.go
++++ b/go/closure/g_ExpressionStatementTree.go
+@@ -7,7 +7,7 @@ type ExpressionStatementTree struct {
+ 	expression *ParseTree
+ }
+ 
+-var ExpressionStatementTree_slab_ slab_[ExpressionStatementTree]
++var ExpressionStatementTree_slab_ gslab_[ExpressionStatementTree]
+ 
+ func (this *ExpressionStatementTree) up_ParseTree() *ParseTree {
+ 	if this == nil {
+diff --git a/go/closure/g_FormalParameterListTree.go b/go/closure/g_FormalParameterListTree.go
+index d9c02c1ed..5e781546a 100644
+--- a/go/closure/g_FormalParameterListTree.go
++++ b/go/closure/g_FormalParameterListTree.go
+@@ -9,7 +9,7 @@ type FormalParameterListTree struct {
+ 	hasTrailingComma_ bool
+ }
+ 
+-var FormalParameterListTree_slab_ slab_[FormalParameterListTree]
++var FormalParameterListTree_slab_ gslab_[FormalParameterListTree]
+ 
+ func (this *FormalParameterListTree) up_ParseTree() *ParseTree {
+ 	if this == nil {
+diff --git a/go/closure/g_FunctionArgumentInjector.go b/go/closure/g_FunctionArgumentInjector.go
+index 330531bee..b4681947d 100644
+--- a/go/closure/g_FunctionArgumentInjector.go
++++ b/go/closure/g_FunctionArgumentInjector.go
+@@ -487,7 +487,7 @@ type FunctionArgumentInjector_ParamArgPair struct {
+ 	arg_       Node
+ }
+ 
+-var FunctionArgumentInjector_ParamArgPair_slab_ slab_[FunctionArgumentInjector_ParamArgPair]
++var FunctionArgumentInjector_ParamArgPair_slab_ gslab_[FunctionArgumentInjector_ParamArgPair]
+ 
+ func (this *FunctionArgumentInjector_ParamArgPair) init_FunctionArgumentInjector_ParamArgPair(paramNode Node, arg Node) {
+ 	if paramNode == 0 {
+diff --git a/go/closure/g_FunctionDeclarationTree.go b/go/closure/g_FunctionDeclarationTree.go
+index 22fca396a..d0a56a833 100644
+--- a/go/closure/g_FunctionDeclarationTree.go
++++ b/go/closure/g_FunctionDeclarationTree.go
+@@ -15,7 +15,7 @@ type FunctionDeclarationTree struct {
+ 	isAsync             bool
+ }
+ 
+-var FunctionDeclarationTree_slab_ slab_[FunctionDeclarationTree]
++var FunctionDeclarationTree_slab_ gslab_[FunctionDeclarationTree]
+ 
+ func (this *FunctionDeclarationTree) up_ParseTree() *ParseTree {
+ 	if this == nil {
+diff --git a/go/closure/g_FunctionInjector.go b/go/closure/g_FunctionInjector.go
+index e3f504885..f8de35653 100644
+--- a/go/closure/g_FunctionInjector.go
++++ b/go/closure/g_FunctionInjector.go
+@@ -12,6 +12,7 @@ type FunctionInjector struct {
+ 	functionArgumentInjector_ *FunctionArgumentInjector
+ 	referencesEvalCache       map[Node]any
+ 	innerFunctionCache        map[Node]Node
++	innerFns_                 FunctionInjector_innerFns_ // of innerFunctionOf (post-flip)
+ 	allowDecomposition_       bool
+ 	assumeStrictThis_         bool
+ }
+@@ -344,6 +345,25 @@ func (this *FunctionInjector) referencesEval(fn Node) bool {
+ 	return result
+ }
+ 
++// FunctionInjector_innerFns_ is the visitor of innerFunctionOf: the list it fills in Java is only
++// asked for its size and its first element (post-flip).
++type FunctionInjector_innerFns_ struct {
++	container, first Node
++	size             int32
++}
++
++func (this *FunctionInjector_innerFns_) visit(n Node) {
++	if equalsId_(n, this.container) {
++		return
++	}
++	if NodeUtil_isFunctionOrNonStaticClassFieldInitializer(n) {
++		if this.size == 0 {
++			this.first = n
++		}
++		this.size++
++	}
++}
++
+ func (this *FunctionInjector) innerFunctionOf(containerFn Node) Node {
+ 	if !containerFn.isFunction() {
+ 		panic(new_IllegalStateException_0())
+@@ -352,20 +372,14 @@ func (this *FunctionInjector) innerFunctionOf(containerFn Node) Node {
+ 	if cached != 0 {
+ 		return cached
+ 	}
+-	var innerFns []Node = []Node{}
+-	NodeUtil_visitPreOrder_Node_Visitor(containerFn, &NodeUtil_Visitor_fn{func(n Node) {
+-		if equalsId_(n, containerFn) {
+-			return
+-		}
+-		if NodeUtil_isFunctionOrNonStaticClassFieldInitializer(n) {
+-			innerFns = append(innerFns, n)
+-		}
+-	}})
+-	switch int32(len(innerFns)) {
++	fns := &this.innerFns_
++	*fns = FunctionInjector_innerFns_{container: containerFn}
++	NodeUtil_visitPreOrder_Node_Visitor(containerFn, fns)
++	switch fns.size {
+ 	case 0:
+ 		cached = FunctionInjector_NO_FUNCTIONS
+ 	case 1:
+-		cached = sliceAt_(innerFns, 0)
++		cached = fns.first
+ 	default:
+ 		cached = FunctionInjector_MULTIPLE_FUNCTIONS
+ 	}
+diff --git a/go/closure/g_FunctionParamBuilder.go b/go/closure/g_FunctionParamBuilder.go
+index 1c8295560..a5263d877 100644
+--- a/go/closure/g_FunctionParamBuilder.go
++++ b/go/closure/g_FunctionParamBuilder.go
+@@ -7,7 +7,7 @@ type FunctionParamBuilder struct {
+ 	parameters *TList[*FunctionType_Parameter]
+ }
+ 
+-var FunctionParamBuilder_slab_ slab_[FunctionParamBuilder]
++var FunctionParamBuilder_slab_ gslab_[FunctionParamBuilder]
+ 
+ func (this *FunctionParamBuilder) init_FunctionParamBuilder_JSTypeRegistry(registry *JSTypeRegistry) {
+ 	this.registry = registry
+diff --git a/go/closure/g_FunctionType.go b/go/closure/g_FunctionType.go
+index 879244745..02dfdd91b 100644
+--- a/go/closure/g_FunctionType.go
++++ b/go/closure/g_FunctionType.go
+@@ -22,7 +22,7 @@ type FunctionType struct {
+ 	isAbstractField            bool
+ }
+ 
+-var FunctionType_slab_ slab_[FunctionType]
++var FunctionType_slab_ gslab_[FunctionType]
+ 
+ // FunctionType_as is implemented by FunctionType and the classes that extend it: a cast to FunctionType asserts to it
+ // (post-flip).
+@@ -1255,7 +1255,7 @@ type FunctionType_Builder struct {
+ 	returnsOwnInstanceType  bool
+ }
+ 
+-var FunctionType_Builder_slab_ slab_[FunctionType_Builder]
++var FunctionType_Builder_slab_ gslab_[FunctionType_Builder]
+ 
+ // setNameT_ is setName for a FunctionType_Builder receiver: setName returns its receiver (Java's self type T = FunctionType_Builder), so the result is this (selftype).
+ func (this *FunctionType_Builder) setNameT_(p0 string) *FunctionType_Builder {
+@@ -1484,7 +1484,7 @@ type FunctionType_Parameter struct {
+ 	isVariadic_ bool
+ }
+ 
+-var FunctionType_Parameter_slab_ slab_[FunctionType_Parameter]
++var FunctionType_Parameter_slab_ gslab_[FunctionType_Parameter]
+ 
+ func (this *FunctionType_Parameter) init_FunctionType_Parameter(getJSType *JSType, isOptional bool, isVariadic bool) {
+ 	if getJSType == nil {
+diff --git a/go/closure/g_FunctionTypeBuilder.go b/go/closure/g_FunctionTypeBuilder.go
+index 620396166..6c31482a2 100644
+--- a/go/closure/g_FunctionTypeBuilder.go
++++ b/go/closure/g_FunctionTypeBuilder.go
+@@ -38,7 +38,7 @@ type FunctionTypeBuilder struct {
+ 	isKnownAmbiguous             bool
+ }
+ 
+-var FunctionTypeBuilder_slab_ slab_[FunctionTypeBuilder]
++var FunctionTypeBuilder_slab_ gslab_[FunctionTypeBuilder]
+ 
+ func (this *FunctionTypeBuilder) zero_FunctionTypeBuilder() {
+ 	this.fnName = nullstr_
+@@ -568,7 +568,7 @@ func (this *FunctionTypeBuilder) inferTemplateTypeName(info *JSDocInfo, ownerTyp
+ 		ownerTypeKeys = tlistEmptyImm_(tc_p_TemplateType)
+ 	}
+ 	if !this.templateTypeNames.isEmpty() || !ownerTypeKeys.isEmpty() {
+-		this.registerTemplates(iterableAs_(tc_p_TemplateType, Iterables_concat(Iterable(this.templateTypeNames.asList()), Iterable(ownerTypeKeys.asList()))), this.contents.getSourceNode())
++		this.registerTemplates(tlistConcat_(tc_p_TemplateType, this.templateTypeNames, ownerTypeKeys).asIterable(), this.contents.getSourceNode())
+ 	}
+ 	return this
+ }
+diff --git a/go/closure/g_GlobalNamespace.go b/go/closure/g_GlobalNamespace.go
+index e86aa88be..098cecb46 100644
+--- a/go/closure/g_GlobalNamespace.go
++++ b/go/closure/g_GlobalNamespace.go
+@@ -1111,7 +1111,7 @@ type GlobalNamespace_Name struct {
+ 	oneRef_                                         *TSet[*GlobalNamespace_Ref] // what getRefs gave for a single ref (post-flip)
+ }
+ 
+-var GlobalNamespace_Name_slab_ slab_[GlobalNamespace_Name]
++var GlobalNamespace_Name_slab_ gslab_[GlobalNamespace_Name]
+ 
+ func (this *GlobalNamespace_Name) zero_GlobalNamespace_Name() {
+ 	this.baseName = nullstr_
+diff --git a/go/closure/g_IdentifierExpressionTree.go b/go/closure/g_IdentifierExpressionTree.go
+index 5d8f19dce..bb5b2b3b8 100644
+--- a/go/closure/g_IdentifierExpressionTree.go
++++ b/go/closure/g_IdentifierExpressionTree.go
+@@ -7,7 +7,7 @@ type IdentifierExpressionTree struct {
+ 	identifierToken *IdentifierToken
+ }
+ 
+-var IdentifierExpressionTree_slab_ slab_[IdentifierExpressionTree]
++var IdentifierExpressionTree_slab_ gslab_[IdentifierExpressionTree]
+ 
+ func (this *IdentifierExpressionTree) up_ParseTree() *ParseTree {
+ 	if this == nil {
+diff --git a/go/closure/g_IdentifierToken.go b/go/closure/g_IdentifierToken.go
+index eb2cef7f3..edfcb971a 100644
+--- a/go/closure/g_IdentifierToken.go
++++ b/go/closure/g_IdentifierToken.go
+@@ -9,7 +9,7 @@ type IdentifierToken struct {
+ 	value_ string
+ }
+ 
+-var IdentifierToken_slab_ slab_[IdentifierToken]
++var IdentifierToken_slab_ gslab_[IdentifierToken]
+ 
+ func (this *IdentifierToken) up_Token_parser() *Token_parser {
+ 	if this == nil {
+diff --git a/go/closure/g_InlineFunctions.go b/go/closure/g_InlineFunctions.go
+index 8d12ca000..c9424cd17 100644
+--- a/go/closure/g_InlineFunctions.go
++++ b/go/closure/g_InlineFunctions.go
+@@ -1100,7 +1100,7 @@ type InlineFunctions_Reference struct {
+ 	inlined               bool
+ }
+ 
+-var InlineFunctions_Reference_slab_ slab_[InlineFunctions_Reference]
++var InlineFunctions_Reference_slab_ gslab_[InlineFunctions_Reference]
+ 
+ func (this *InlineFunctions_Reference) up_FunctionInjector_Reference() *FunctionInjector_Reference {
+ 	if this == nil {
+diff --git a/go/closure/g_JSDocInfo.go b/go/closure/g_JSDocInfo.go
+index ea9fac09d..36784fb04 100644
+--- a/go/closure/g_JSDocInfo.go
++++ b/go/closure/g_JSDocInfo.go
+@@ -8,7 +8,7 @@ type JSDocInfo struct {
+ 	propertyValues     any
+ }
+ 
+-var JSDocInfo_slab_ slab_[JSDocInfo]
++var JSDocInfo_slab_ gslab_[JSDocInfo]
+ 
+ func (this *JSDocInfo) init_JSDocInfo(bits int64, props *TMap[*JSDocInfo_Property, any]) {
+ 	var keys int64 = 0
+diff --git a/go/closure/g_LiteralExpressionTree.go b/go/closure/g_LiteralExpressionTree.go
+index b5bdf944e..50eee014f 100644
+--- a/go/closure/g_LiteralExpressionTree.go
++++ b/go/closure/g_LiteralExpressionTree.go
+@@ -7,7 +7,7 @@ type LiteralExpressionTree struct {
+ 	literalToken *Token_parser
+ }
+ 
+-var LiteralExpressionTree_slab_ slab_[LiteralExpressionTree]
++var LiteralExpressionTree_slab_ gslab_[LiteralExpressionTree]
+ 
+ func (this *LiteralExpressionTree) up_ParseTree() *ParseTree {
+ 	if this == nil {
+diff --git a/go/closure/g_LiteralToken.go b/go/closure/g_LiteralToken.go
+index 8cae6e613..d0fe40c6c 100644
+--- a/go/closure/g_LiteralToken.go
++++ b/go/closure/g_LiteralToken.go
+@@ -7,7 +7,7 @@ type LiteralToken struct {
+ 	value_ string
+ }
+ 
+-var LiteralToken_slab_ slab_[LiteralToken]
++var LiteralToken_slab_ gslab_[LiteralToken]
+ 
+ // LiteralToken_as is implemented by LiteralToken and the classes that extend it: a cast to LiteralToken asserts to it
+ // (post-flip).
+diff --git a/go/closure/g_MakeDeclaredNamesUnique.go b/go/closure/g_MakeDeclaredNamesUnique.go
+index 8b08db362..147428997 100644
+--- a/go/closure/g_MakeDeclaredNamesUnique.go
++++ b/go/closure/g_MakeDeclaredNamesUnique.go
+@@ -568,7 +568,7 @@ type MakeDeclaredNamesUnique_ContextualRenamer struct {
+ 	global       bool
+ }
+ 
+-var MakeDeclaredNamesUnique_ContextualRenamer_slab_ slab_[MakeDeclaredNamesUnique_ContextualRenamer]
++var MakeDeclaredNamesUnique_ContextualRenamer_slab_ gslab_[MakeDeclaredNamesUnique_ContextualRenamer]
+ 
+ // MakeDeclaredNamesUnique_ContextualRenamer_I holds the methods the dispatchers of MakeDeclaredNamesUnique_ContextualRenamer's hierarchy call on the most derived
+ // object (self_); every class of the hierarchy implements them (post-flip).
+diff --git a/go/closure/g_MemberExpressionTree.go b/go/closure/g_MemberExpressionTree.go
+index 2c78ddd6d..4051ab94d 100644
+--- a/go/closure/g_MemberExpressionTree.go
++++ b/go/closure/g_MemberExpressionTree.go
+@@ -8,7 +8,7 @@ type MemberExpressionTree struct {
+ 	memberName *IdentifierToken
+ }
+ 
+-var MemberExpressionTree_slab_ slab_[MemberExpressionTree]
++var MemberExpressionTree_slab_ gslab_[MemberExpressionTree]
+ 
+ func (this *MemberExpressionTree) up_ParseTree() *ParseTree {
+ 	if this == nil {
+diff --git a/go/closure/g_Node.go b/go/closure/g_Node.go
+index 18b38fefa..bbbc2e1ca 100644
+--- a/go/closure/g_Node.go
++++ b/go/closure/g_Node.go
+@@ -3272,7 +3272,7 @@ type Node_ObjectPropListItem struct {
+ 	objectValue any
+ }
+ 
+-var Node_ObjectPropListItem_slab_ slab_[Node_ObjectPropListItem]
++var Node_ObjectPropListItem_slab_ gslab_[Node_ObjectPropListItem]
+ 
+ func (this *Node_ObjectPropListItem) up_Node_PropListItem() *Node_PropListItem {
+ 	if this == nil {
+@@ -3317,7 +3317,7 @@ type Node_IntPropListItem struct {
+ 	intValue int32
+ }
+ 
+-var Node_IntPropListItem_slab_ slab_[Node_IntPropListItem]
++var Node_IntPropListItem_slab_ gslab_[Node_IntPropListItem]
+ 
+ func (this *Node_IntPropListItem) up_Node_PropListItem() *Node_PropListItem {
+ 	if this == nil {
+diff --git a/go/closure/g_NodeIterators.go b/go/closure/g_NodeIterators.go
+index 97c488915..eb71f6809 100644
+--- a/go/closure/g_NodeIterators.go
++++ b/go/closure/g_NodeIterators.go
+@@ -19,7 +19,7 @@ type NodeIterators_FunctionlessLocalScope struct {
+ 	ancestors *TDeque[Node]
+ }
+ 
+-var NodeIterators_FunctionlessLocalScope_slab_ slab_[NodeIterators_FunctionlessLocalScope]
++var NodeIterators_FunctionlessLocalScope_slab_ gslab_[NodeIterators_FunctionlessLocalScope]
+ 
+ func (this *NodeIterators_FunctionlessLocalScope) finit_NodeIterators_FunctionlessLocalScope() {
+ 	this.ancestors = newTDequeRoom_(tc_Node)
+@@ -105,7 +105,7 @@ type NodeIterators_LocalVarMotion struct {
+ 	valueHasSideEffects bool
+ }
+ 
+-var NodeIterators_LocalVarMotion_slab_ slab_[NodeIterators_LocalVarMotion]
++var NodeIterators_LocalVarMotion_slab_ gslab_[NodeIterators_LocalVarMotion]
+ 
+ func (this *NodeIterators_LocalVarMotion) zero_NodeIterators_LocalVarMotion() {
+ 	this.varName_ = nullstr_
+diff --git a/go/closure/g_OptimizeParameters.go b/go/closure/g_OptimizeParameters.go
+index 4fc38f3cb..41cf7a13a 100644
+--- a/go/closure/g_OptimizeParameters.go
++++ b/go/closure/g_OptimizeParameters.go
+@@ -891,7 +891,7 @@ type OptimizeParameters_CandidateAnalysis struct {
+ 	isSafeToOptimizeField  bool
+ }
+ 
+-var OptimizeParameters_CandidateAnalysis_slab_ slab_[OptimizeParameters_CandidateAnalysis]
++var OptimizeParameters_CandidateAnalysis_slab_ gslab_[OptimizeParameters_CandidateAnalysis]
+ 
+ func (this *OptimizeParameters_CandidateAnalysis) init_OptimizeParameters_CandidateAnalysis(builder *OptimizeParameters_CandidateAnalysisBuilder) {
+ 	this.taggedTemplateLiterals = builder.taggedTemplateLiterals
+@@ -926,7 +926,7 @@ type OptimizeParameters_CandidateAnalysisBuilder struct {
+ 	isSafeToOptimize_      bool
+ }
+ 
+-var OptimizeParameters_CandidateAnalysisBuilder_slab_ slab_[OptimizeParameters_CandidateAnalysisBuilder]
++var OptimizeParameters_CandidateAnalysisBuilder_slab_ gslab_[OptimizeParameters_CandidateAnalysisBuilder]
+ 
+ func (this *OptimizeParameters_CandidateAnalysisBuilder) finit_OptimizeParameters_CandidateAnalysisBuilder() {
+ 	this.taggedTemplateLiterals = &[]Node{}
+diff --git a/go/closure/g_PhaseOptimizer.go b/go/closure/g_PhaseOptimizer.go
+index d8e7c1168..4446b56f6 100644
+--- a/go/closure/g_PhaseOptimizer.go
++++ b/go/closure/g_PhaseOptimizer.go
+@@ -253,6 +253,7 @@ func (this *PhaseOptimizer_NamedPass) process_2(externs Node, root Node) {
+ 	this.tracer = new_Tracer_Optional_Optional("Compiler", optstrOf_(this.name_))
+ 	this.outer_.compiler_.beforePass(this.name_)
+ 	this.factory.create(this.outer_.compiler_).process_2(externs, root)
++	dropSlabs_() // (post-flip)
+ 	this.outer_.compiler_.afterPass(this.name_)
+ 	defer func() {
+ 		if r_ := recover(); r_ != nil {
+diff --git a/go/closure/g_Property.go b/go/closure/g_Property.go
+index b02cad142..29e024344 100644
+--- a/go/closure/g_Property.go
++++ b/go/closure/g_Property.go
+@@ -13,7 +13,7 @@ type Property struct {
+ 	inferred     bool
+ }
+ 
+-var Property_slab_ slab_[Property]
++var Property_slab_ gslab_[Property]
+ 
+ func (this *Property) finit_Property() {
+ 	this.docInfo = nil
+diff --git a/go/closure/g_PureFunctionIdentifier.go b/go/closure/g_PureFunctionIdentifier.go
+index 2fc059afd..69dc61e51 100644
+--- a/go/closure/g_PureFunctionIdentifier.go
++++ b/go/closure/g_PureFunctionIdentifier.go
+@@ -768,7 +768,7 @@ type PureFunctionIdentifier_FunctionBodyAnalyzer_FunctionStackEntry struct {
+ 	isArtificiallyPure bool
+ }
+ 
+-var PureFunctionIdentifier_FunctionBodyAnalyzer_FunctionStackEntry_slab_ slab_[PureFunctionIdentifier_FunctionBodyAnalyzer_FunctionStackEntry]
++var PureFunctionIdentifier_FunctionBodyAnalyzer_FunctionStackEntry_slab_ gslab_[PureFunctionIdentifier_FunctionBodyAnalyzer_FunctionStackEntry]
+ 
+ func (this *PureFunctionIdentifier_FunctionBodyAnalyzer_FunctionStackEntry) finit_PureFunctionIdentifier_FunctionBodyAnalyzer_FunctionStackEntry() {
+ 	this.skiplistedVars = map[varKey_]struct{}{}
+@@ -802,7 +802,7 @@ type PureFunctionIdentifier_SideEffectPropagation struct {
+ 	argumentsMatchParameters_  bool
+ }
+ 
+-var PureFunctionIdentifier_SideEffectPropagation_slab_ slab_[PureFunctionIdentifier_SideEffectPropagation]
++var PureFunctionIdentifier_SideEffectPropagation_slab_ gslab_[PureFunctionIdentifier_SideEffectPropagation]
+ 
+ func (this *PureFunctionIdentifier_SideEffectPropagation) init_PureFunctionIdentifier_SideEffectPropagation(callerIsAlias bool, calleeThisEqualsCallerThis bool, propagateThrows bool, invocation Node, callScope *Scope, callerEntry *PureFunctionIdentifier_FunctionBodyAnalyzer_FunctionStackEntry, argumentsMatchParameters bool) {
+ 	if invocation != 0 && !NodeUtil_isInvocation(invocation) {
+@@ -932,7 +932,7 @@ type PureFunctionIdentifier_AmbiguatedFunctionSummary struct {
+ 	alone                             *TList[*PureFunctionIdentifier_AmbiguatedFunctionSummary] // see alone_ (post-flip)
+ }
+ 
+-var PureFunctionIdentifier_AmbiguatedFunctionSummary_slab_ slab_[PureFunctionIdentifier_AmbiguatedFunctionSummary]
++var PureFunctionIdentifier_AmbiguatedFunctionSummary_slab_ gslab_[PureFunctionIdentifier_AmbiguatedFunctionSummary]
+ 
+ func (this *PureFunctionIdentifier_AmbiguatedFunctionSummary) zero_PureFunctionIdentifier_AmbiguatedFunctionSummary() {
+ 	this.name_ = nullstr_
+diff --git a/go/closure/g_QualifiedName.go b/go/closure/g_QualifiedName.go
+index 9fc2b3ff4..9df9b41e0 100644
+--- a/go/closure/g_QualifiedName.go
++++ b/go/closure/g_QualifiedName.go
+@@ -163,7 +163,7 @@ type QualifiedName_StringListQname struct {
+ 	size_ int32
+ }
+ 
+-var QualifiedName_StringListQname_slab_ slab_[QualifiedName_StringListQname]
++var QualifiedName_StringListQname_slab_ gslab_[QualifiedName_StringListQname]
+ 
+ func (this *QualifiedName_StringListQname) up_QualifiedName() *QualifiedName {
+ 	if this == nil {
+diff --git a/go/closure/g_RenameLabels.go b/go/closure/g_RenameLabels.go
+index 305e9a47f..cf1b7916d 100644
+--- a/go/closure/g_RenameLabels.go
++++ b/go/closure/g_RenameLabels.go
+@@ -206,7 +206,7 @@ type RenameLabels_LabelNamespace struct {
+ 	renameMap map[string]*RenameLabels_LabelInfo
+ }
+ 
+-var RenameLabels_LabelNamespace_slab_ slab_[RenameLabels_LabelNamespace]
++var RenameLabels_LabelNamespace_slab_ gslab_[RenameLabels_LabelNamespace]
+ 
+ func (this *RenameLabels_LabelNamespace) finit_RenameLabels_LabelNamespace() {
+ 	this.renameMap = map[string]*RenameLabels_LabelInfo{}
+diff --git a/go/closure/g_SourceMap.go b/go/closure/g_SourceMap.go
+index 3baf47fc4..091ae915b 100644
+--- a/go/closure/g_SourceMap.go
++++ b/go/closure/g_SourceMap.go
+@@ -363,7 +363,7 @@ type SourceMap_Mapping struct {
+ 	node_  Node
+ }
+ 
+-var SourceMap_Mapping_slab_ slab_[SourceMap_Mapping]
++var SourceMap_Mapping_slab_ gslab_[SourceMap_Mapping]
+ 
+ func (this *SourceMap_Mapping) init_SourceMap_Mapping() {
+ 
+diff --git a/go/closure/g_TemplateTypeMap.go b/go/closure/g_TemplateTypeMap.go
+index 5a1647f15..7af9ea18a 100644
+--- a/go/closure/g_TemplateTypeMap.go
++++ b/go/closure/g_TemplateTypeMap.go
+@@ -12,7 +12,7 @@ type TemplateTypeMap struct {
+ 	registry               *JSTypeRegistry
+ }
+ 
+-var TemplateTypeMap_slab_ slab_[TemplateTypeMap]
++var TemplateTypeMap_slab_ gslab_[TemplateTypeMap]
+ 
+ func (this *TemplateTypeMap) init_TemplateTypeMap(registry *JSTypeRegistry, templateKeys *TList[*TemplateType], templateValues *TList[*JSType], subMapStarts *BitSet) {
+ 	if templateKeys == nil {
+diff --git a/go/closure/g_Token.go b/go/closure/g_Token.go
+index 6317e46a4..333b39288 100644
+--- a/go/closure/g_Token.go
++++ b/go/closure/g_Token.go
+@@ -9,7 +9,7 @@ type Token_parser struct {
+ 	privateIdentifier bool  // of an IdentifierToken (post-flip)
+ }
+ 
+-var Token_parser_slab_ slab_[Token_parser]
++var Token_parser_slab_ gslab_[Token_parser]
+ 
+ // Token_parser_I holds the methods the dispatchers of Token_parser's hierarchy call on the most derived
+ // object; every class of the hierarchy implements them (post-flip).
+diff --git a/go/closure/g_TypeInference.go b/go/closure/g_TypeInference.go
+index 4c60435e8..f7090aa25 100644
+--- a/go/closure/g_TypeInference.go
++++ b/go/closure/g_TypeInference.go
+@@ -13,7 +13,7 @@ type TypeInference struct {
+ 	assertionFunctionLookup *CodingConvention_AssertionFunctionLookup
+ 	moduleImportResolver    *ModuleImportResolver
+ 	optChainArrayDeque      *[]*TypeInference_OptChainInfo
+-	inferredUnboundVars     map[*TypedScope]struct{}
++	inferredUnboundVars     TSet[*TypedScope] // an object of its own in Java (post-flip)
+ 	unknownType             *ObjectType
+ 	numberAdditionSupertype *JSType
+ 	brancher_               TypeInference_1 // of createFlowBrancher: a node is done before the next asks for one (post-flip)
+@@ -28,7 +28,7 @@ func (this *TypeInference) up_DataFlowAnalysis() *DataFlowAnalysis[Node, FlowSco
+ 
+ func (this *TypeInference) finit_TypeInference() {
+ 	this.optChainArrayDeque = &[]*TypeInference_OptChainInfo{}
+-	this.inferredUnboundVars = map[*TypedScope]struct{}{}
++	initTSet_(&this.inferredUnboundVars, tc_p_TypedScope)
+ }
+ 
+ func (this *TypeInference) init_TypeInference(compiler *AbstractCompiler, cfg *ControlFlowGraph[Node], reverseInterpreter ReverseAbstractInterpreter, syntacticScope *TypedScope, scopeCreator *TypedScopeCreator, assertionFunctionLookup *CodingConvention_AssertionFunctionLookup) {
+@@ -74,7 +74,7 @@ func new_TypeInference(compiler *AbstractCompiler, cfg *ControlFlowGraph[Node],
+ 
+ func (this *TypeInference) inferDeclarativelyUnboundVarsWithoutTypes(flow FlowScope) FlowScope {
+ 	var scope *TypedScope = cast_[*TypedScope](flow.getDeclarationScope())
+-	if !setAdd_(this.inferredUnboundVars, scope) {
++	if !this.inferredUnboundVars.Add(scope) {
+ 		return flow
+ 	}
+ 	for var_ := range elemsT_(scope.getVarIterable_rIterableOf_TypedVar()) {
+diff --git a/go/closure/g_TypedScope.go b/go/closure/g_TypedScope.go
+index 79773392c..07271d97a 100644
+--- a/go/closure/g_TypedScope.go
++++ b/go/closure/g_TypedScope.go
+@@ -15,7 +15,7 @@ type TypedScope struct {
+ 	isBottomField bool
+ }
+ 
+-var TypedScope_slab_ slab_[TypedScope]
++var TypedScope_slab_ gslab_[TypedScope]
+ 
+ func (this *TypedScope) up_AbstractScope() *AbstractScope {
+ 	if this == nil {
+diff --git a/go/closure/g_TypedScopeCreator.go b/go/closure/g_TypedScopeCreator.go
+index 74fc3fb12..cf0170250 100644
+--- a/go/closure/g_TypedScopeCreator.go
++++ b/go/closure/g_TypedScopeCreator.go
+@@ -2174,7 +2174,7 @@ type TypedScopeCreator_NormalScopeBuilder struct {
+ 	outer_ *TypedScopeCreator
+ }
+ 
+-var TypedScopeCreator_NormalScopeBuilder_slab_ slab_[TypedScopeCreator_NormalScopeBuilder]
++var TypedScopeCreator_NormalScopeBuilder_slab_ gslab_[TypedScopeCreator_NormalScopeBuilder]
+ 
+ func (this *TypedScopeCreator_NormalScopeBuilder) up_TypedScopeCreator_AbstractScopeBuilder() *TypedScopeCreator_AbstractScopeBuilder {
+ 	if this == nil {
+diff --git a/go/closure/g_TypedVar.go b/go/closure/g_TypedVar.go
+index c992abde5..7cf65400a 100644
+--- a/go/closure/g_TypedVar.go
++++ b/go/closure/g_TypedVar.go
+@@ -8,7 +8,7 @@ type TypedVar struct {
+ 	scope_ *TypedScope
+ }
+ 
+-var TypedVar_slab_ slab_[TypedVar]
++var TypedVar_slab_ gslab_[TypedVar]
+ 
+ func (this *TypedVar) up_AbstractVar() *AbstractVar {
+ 	if this == nil {
+diff --git a/go/closure/g_UnionType.go b/go/closure/g_UnionType.go
+index b785a4812..4137796d8 100644
+--- a/go/closure/g_UnionType.go
++++ b/go/closure/g_UnionType.go
+@@ -9,7 +9,7 @@ type UnionType struct {
+ 	alternatesResolvedBeforeBuild bool
+ }
+ 
+-var UnionType_slab_ slab_[UnionType]
++var UnionType_slab_ gslab_[UnionType]
+ 
+ func (this *UnionType) up_JSType() *JSType {
+ 	if this == nil {
+diff --git a/go/closure/rt_coll2.go b/go/closure/rt_coll2.go
+index 9a4491d30..79113d142 100644
+--- a/go/closure/rt_coll2.go
++++ b/go/closure/rt_coll2.go
+@@ -872,16 +872,20 @@ type BitSet struct {
+ 	w []uint64
+ }
+ 
+-func new_BitSet() *BitSet            { return &BitSet{} }
++func new_BitSet() *BitSet            { return newBitSetWords_(0) }
+ func new_BitSet_int(n int32) *BitSet { return newBitSetWords_(int(n+63) / 64) }
+ 
++type bitSet2_ struct {
++	BitSet
++	a [2]uint64
++}
++
++var bitSets_ slab_[bitSet2_]
++
+ // newBitSetWords_ is an empty set with room for n words; up to 2 in the same object.
+ func newBitSetWords_(n int) *BitSet {
+ 	if n <= 2 {
+-		b := &struct {
+-			BitSet
+-			a [2]uint64
+-		}{}
++		b := bitSets_.next()
+ 		b.w = b.a[:0]
+ 		return &b.BitSet
+ 	}
+diff --git a/go/closure/rt_core.go b/go/closure/rt_core.go
+index 207ab7a74..e2423aaea 100644
+--- a/go/closure/rt_core.go
++++ b/go/closure/rt_core.go
+@@ -50,7 +50,7 @@ func strobj_(s string) any {
+ 	if s == nullstr_ {
+ 		return nil
+ 	}
+-	return s
++	return strbox_(s)
+ }
+ 
+ // isnull_ is `v == null` for a value of a type argument, as the erased code would see it once
+diff --git a/go/closure/rt_lg.go b/go/closure/rt_lg.go
+index fc69e9483..6d03463a1 100644
+--- a/go/closure/rt_lg.go
++++ b/go/closure/rt_lg.go
+@@ -740,7 +740,10 @@ func (v *tentriesView_[K, V]) unwrap_() any {
+ 
+ // The entry set of a typed map gives its entries as typed entries: the objects the erased
+ // iterator gives (one per entry, as each entry of the Java map is an object).
+-type tmapEntryIter_[K comparable, V any] struct{ tmapIter_[K, V] }
++type tmapEntryIter_[K comparable, V any] struct {
++	tmapIter_[K, V]
++	views slab_[tentryView_[K, V]]
++}
+ 
+ func (it *tmapEntryIter_[K, V]) next_t() Map_EntryT[K, V] {
+ 	if !it.hasNext() {
+@@ -748,17 +751,21 @@ func (it *tmapEntryIter_[K, V]) next_t() Map_EntryT[K, V] {
+ 	}
+ 	it.last = int32(it.i)
+ 	it.i++
+-	return it.m.entryAt(int(it.last))
++	return it.m.entryIn(it.views.next(), int(it.last))
+ }
+ 
+ func (m *TMap[K, V]) entryAt(i int) *tentryView_[K, V] {
+-	v := &tentryView_[K, V]{own: TEntry[K, V]{m: m, i: int32(i), k: m.keys[i], v: m.vals[i]}}
++	return m.entryIn(&tentryView_[K, V]{}, i)
++}
++
++func (m *TMap[K, V]) entryIn(v *tentryView_[K, V], i int) *tentryView_[K, V] {
++	v.own = TEntry[K, V]{m: m, i: int32(i), k: m.keys[i], v: m.vals[i]}
+ 	v.e = &v.own
+ 	return v
+ }
+ 
+ func (v *tentriesView_[K, V]) iterator_t() IteratorT[Map_EntryT[K, V]] {
+-	return &tmapEntryIter_[K, V]{tmapIter_[K, V]{m: v.tm(), i: v.tm().first(), out: entryOut_[K, V]}}
++	return &tmapEntryIter_[K, V]{tmapIter_: tmapIter_[K, V]{m: v.tm(), i: v.tm().first(), out: entryOut_[K, V]}}
+ }
+ 
+ func (v *tentriesView_[K, V]) step_t(i int) (e Map_EntryT[K, V], next int, ok bool) {
+diff --git a/go/closure/rt_pools.go b/go/closure/rt_pools.go
+new file mode 100644
+index 000000000..dd25ad177
+--- /dev/null
++++ b/go/closure/rt_pools.go
+@@ -0,0 +1,128 @@
++package closure
++
++import "unsafe"
++
++// Collections in blocks (post-flip): most lists, sets and maps of the compiler hold a few
++// elements. Their headers and first arrays come from blocks that the converters of the element
++// types keep, not from the heap one by one.
++
++// tpools_ are the blocks for collections of one element type. A dead collection keeps what its
++// elements reach while a neighbour in its block lives, so blocks are for elements that reach
++// nothing (strings, numbers, handles) or nothing that dies before the stage does (types, colors)
++// or before the parse of a file does (trees); see init. The rest are objects of their own.
++type tpools_[T any] struct {
++	on     bool
++	lists  slab_[TList[T]]
++	deques slab_[TDeque[T]]
++	arrays troom_[T]
++	sets   any   // *slab_[tset4_[T]] (T has to be comparable for the type)
++	maps   []any // *slab_[TMap[T, V]] of the value types met so far
++}
++
++func init() {
++	tc_string.pools.on, tc_Node.pools.on, tc_strId.pools.on, tunit_.pools.on = true, true, true, true
++	tc_p_JSType.pools.on, tch_p_JSType.pools.on = true, true
++	tc_p_ObjectType.pools.on, tch_p_ObjectType.pools.on = true, true
++	tc_p_TemplateType.pools.on, tch_p_TemplateType.pools.on = true, true
++	tc_p_FunctionType_Parameter.pools.on, tc_p_Property.pools.on = true, true
++	tc_p_Color.pools.on, tch_p_Color.pools.on = true, true
++	tc_p_ParseTree.pools.on, tc_p_Comment.pools.on = true, true
++}
++
++type tset4_[K comparable] struct {
++	TSet[K]
++	k [4]K
++}
++
++// troom_ cuts short arrays from blocks of 64 elements (the first ones are smaller).
++type troom_[T any] struct {
++	block []T // what is left
++	size  int
++}
++
++// of is an empty slice with capacity n, of memory that nothing has used.
++func (p *tpools_[T]) of(n int) []T {
++	r := &p.arrays
++	if !p.on || n > 8 {
++		return make([]T, 0, n)
++	}
++	if len(r.block) < n {
++		r.size = min(max(2*r.size, 8), 64)
++		r.block = make([]T, r.size)
++	}
++	a := r.block[:0:n]
++	r.block = r.block[n:]
++	return a
++}
++
++// trim is a without its unused capacity, which the next array gets when a was cut last.
++func (p *tpools_[T]) trim(a []T) []T {
++	r := &p.arrays
++	n, c := len(a), cap(a)
++	if free := c - n; free > 0 && c <= 8 && len(r.block) > 0 && r.size-len(r.block) >= c { // (else a is no part of the block, only beside it)
++		var t T
++		end := unsafe.Add(unsafe.Pointer(unsafe.SliceData(a)), uintptr(c)*unsafe.Sizeof(t))
++		if end == unsafe.Pointer(&r.block[0]) && unsafe.Sizeof(t) != 0 {
++			r.block = unsafe.Slice((*T)(unsafe.Add(end, -int(uintptr(free)*unsafe.Sizeof(t)))), len(r.block)+free)
++		}
++	}
++	return a[:n:n]
++}
++
++// tsetRoom_ is an empty set with room for four elements.
++func tsetRoom_[K comparable](kc *tconv_[K]) *TSet[K] {
++	if !kc.pools.on {
++		s := &tset4_[K]{}
++		s.kc, s.vc, s.keys = kc, tunit_, s.k[:0]
++		return &s.TSet
++	}
++	p, ok := kc.pools.sets.(*slab_[tset4_[K]])
++	if !ok {
++		p = &slab_[tset4_[K]]{}
++		kc.pools.sets = p
++	}
++	s := p.next()
++	s.kc, s.vc, s.keys = kc, tunit_, s.k[:0]
++	return &s.TSet
++}
++
++// tmapNext_ is a zero map header.
++func tmapNext_[K comparable, V any](kc *tconv_[K]) *TMap[K, V] {
++	for i, x := range kc.pools.maps {
++		if p, ok := x.(*slab_[TMap[K, V]]); ok {
++			if i > 0 { // the types asked for most stay in front
++				kc.pools.maps[i], kc.pools.maps[i-1] = kc.pools.maps[i-1], x
++			}
++			return p.next()
++		}
++	}
++	p := &slab_[TMap[K, V]]{}
++	kc.pools.maps = append(kc.pools.maps, p)
++	return p.next()
++}
++
++// tlistConcat_ is the elements of a, then those of b, neither of which changes any more.
++func tlistConcat_[T any](c *tconv_[T], a, b *TList[T]) *TList[T] {
++	if len(a.items) == 0 {
++		return b
++	}
++	if len(b.items) == 0 {
++		return a
++	}
++	l := newTListN_(c, int32(len(a.items)+len(b.items)))
++	l.items = append(append(l.items, a.items...), b.items...)
++	return l
++}
++
++var strBoxes_ slab_[string]
++
++var strProto_ any = ""
++
++// strbox_ is any(s), its string header in a block.
++func strbox_(s string) any {
++	p := strBoxes_.next()
++	*p = s
++	v := strProto_
++	(*eface_)(unsafe.Pointer(&v)).data = unsafe.Pointer(p)
++	return v
++}
+diff --git a/go/closure/rt_pools_test.go b/go/closure/rt_pools_test.go
+new file mode 100644
+index 000000000..8e4858fb6
+--- /dev/null
++++ b/go/closure/rt_pools_test.go
+@@ -0,0 +1,130 @@
++package closure
++
++import (
++	"fmt"
++	"testing"
++)
++
++// TestPooledCollections fills collections made next to each other: none writes into another.
++func TestPooledCollections(t *testing.T) {
++	var lists []*TList[string]
++	var sets []*TSet[string]
++	var maps []*TMap[string, string]
++	var other []*TMap[string, Node]
++	for i := 0; i < 200; i++ {
++		lists = append(lists, newTListN_(tc_string, int32(i%11)), newTList_(tc_string))
++		sets = append(sets, newTSet_(tc_string))
++		maps = append(maps, newTMapN_(tc_string, tc_string, int32(i%6)))
++		other = append(other, newTMap_(tc_string, tc_Node))
++	}
++	for k := 0; k < 12; k++ {
++		for i, l := range lists {
++			l.add(fmt.Sprint(i, k))
++		}
++		for i := range sets {
++			sets[i].Add(fmt.Sprint(i, k))
++			maps[i].Put(fmt.Sprint(i, k), fmt.Sprint(k, i))
++			other[i].Put(fmt.Sprint(i, k), Node(i+k))
++		}
++	}
++	for i, l := range lists {
++		for k := 0; k < 12; k++ {
++			if l.get(int32(k)) != fmt.Sprint(i, k) {
++				t.Fatalf("list %d: %v", i, l.items)
++			}
++		}
++	}
++	for i := range sets {
++		for k := 0; k < 12; k++ {
++			if key := fmt.Sprint(i, k); !sets[i].Has(key) || maps[i].Get(key) != fmt.Sprint(k, i) || other[i].Get(key) != Node(i+k) {
++				t.Fatalf("set or map %d has not %s", i, key)
++			}
++		}
++		if sets[i].live != 12 || maps[i].live != 12 {
++			t.Fatalf("sizes of %d", i)
++		}
++	}
++}
++
++// TestBuilderTrim builds lists whose builders give back the room they did not use, and goes on
++// adding to a builder that has built.
++func TestBuilderTrim(t *testing.T) {
++	var made []*ImmutableList[string]
++	var want []string
++	for i := 0; i < 300; i++ {
++		b := immutableListBuilder_(tc_string)
++		for k := 0; k < i%7; k++ {
++			b.add(fmt.Sprint(i, k))
++		}
++		l := b.build()
++		made, want = append(made, l), append(want, fmt.Sprint(l.items))
++		if i%3 == 0 {
++			b.add("more")
++			m := b.build()
++			made, want = append(made, m), append(want, fmt.Sprint(m.items))
++			if m.size() != l.size()+1 {
++				t.Fatalf("built again: %v after %v", m.items, l.items)
++			}
++		}
++	}
++	for i, l := range made {
++		if fmt.Sprint(l.items) != want[i] {
++			t.Fatalf("list %d is now %v, was %s", i, l.items, want[i])
++		}
++	}
++}
++
++func TestStrbox(t *testing.T) {
++	var a []any
++	for i := 0; i < 100; i++ {
++		a = append(a, strobj_(fmt.Sprint(i)))
++	}
++	for i, x := range a {
++		if s, ok := x.(string); !ok || s != fmt.Sprint(i) || x != any(s) {
++			t.Fatalf("%d: %v", i, x)
++		}
++	}
++	if strobj_(nullstr_) != nil || strobj_("") != any("") {
++		t.Fatal("null or the empty string")
++	}
++	if n := testing.AllocsPerRun(320, func() { a[0] = strobj_("x") }); n != 0 {
++		t.Fatal(n, "allocations")
++	}
++}
++
++func TestConcatLists(t *testing.T) {
++	a, b, e := immutableListOf_(tc_string, "a"), immutableListOf_(tc_string, "b", "c"), tlistEmptyImm_(tc_string)
++	if tlistConcat_(tc_string, a, e) != a || tlistConcat_(tc_string, e, b) != b || fmt.Sprint(tlistConcat_(tc_string, a, b).items) != "[a b c]" {
++		t.Fatal("concat")
++	}
++}
++
++func TestByteOutput(t *testing.T) {
++	a, b := Wtf8_encodeToWtf8("one"), Wtf8_encodeToWtf8("zwei\u00e4")
++	if string(a.b_) != "one" || string(b.b_) != "zwei\u00e4" || Wtf8_encodeToWtf8("") != ByteString_EMPTY {
++		t.Fatalf("%q %q", a.b_, b.b_)
++	}
++}
++
++func TestReplaceAndNames(t *testing.T) {
++	r := &strBlocks_{}
++	a, b := r.of([]byte("ab")), r.ofCodePoints([]int32{'c', 0x1F600})
++	if a != "ab" || b != "c\U0001F600" || r.of(nil) != "" {
++		t.Fatalf("%q %q", a, b)
++	}
++}
++
++func TestDropSlabs(t *testing.T) {
++	type node struct{ next *node }
++	var s gslab_[node]
++	a, b := s.next(), s.next()
++	a.next = b
++	dropSlabs_()
++	if s.block != nil || s.open || len(openSlabs_) != 0 {
++		t.Fatal("not dropped")
++	}
++	if c := s.next(); c == a || c == b || c.next != nil || !s.open || a.next != b {
++		t.Fatal("an object handed out twice")
++	}
++	dropSlabs_()
++}
+diff --git a/go/closure/rt_proto.go b/go/closure/rt_proto.go
+index 6499eb484..a2725070f 100644
+--- a/go/closure/rt_proto.go
++++ b/go/closure/rt_proto.go
+@@ -1937,11 +1937,9 @@ func ByteString_copyFrom(p0 []int8) *ByteString {
+ }
+ 
+ func ByteString_newOutput(p0 int32) *ByteString_Output {
+-	o := &ByteString_Output{}
++	o := &byteOutput_ // Wtf8.encodeToWtf8, the one caller, is done with it when it returns (post-flip)
+ 	o.self_ = o
+-	if p0 > 0 {
+-		o.buf_ = make([]byte, 0, p0)
+-	}
++	o.buf_ = slices.Grow(o.buf_[:0], int(p0))
+ 	return o
+ }
+ 
+@@ -2031,9 +2029,17 @@ func (this *ByteString_Output) toByteString() *ByteString {
+ 	if len(this.buf_) == 0 {
+ 		return ByteString_EMPTY
+ 	}
+-	return &ByteString{b_: append([]byte(nil), this.buf_...)}
++	s, t := byteStrings_.next(), byteBlocks_.of(this.buf_)
++	s.b_ = unsafe.Slice(unsafe.StringData(t), len(t))
++	return s
+ }
+ 
++var (
++	byteOutput_  ByteString_Output
++	byteStrings_ slab_[ByteString]
++	byteBlocks_  strBlocks_
++)
++
+ // ---------------------------------------------------------------- WireFormat, ExtensionRegistry
+ 
+ type WireFormat struct {
+diff --git a/go/closure/rt_samestr.go b/go/closure/rt_samestr.go
+index 46f3283a1..0bfd24735 100644
+--- a/go/closure/rt_samestr.go
++++ b/go/closure/rt_samestr.go
+@@ -12,6 +12,7 @@ import (
+ var (
+ 	strRoom_    []byte
+ 	recentStrs_ [32768]string
++	sameBlocks_ strBlocks_
+ 	joinRoom_   []byte // the builder of the last QualifiedName.join
+ )
+ 
+@@ -30,7 +31,7 @@ func sameStr_(b []byte) string {
+ 	}
+ 	e := &recentStrs_[maphash.Bytes(fastSeed_, b)&uint64(len(recentStrs_)-1)]
+ 	if *e != unsafe.String(&b[0], len(b)) {
+-		*e = string(b)
++		*e = sameBlocks_.of(b)
+ 	}
+ 	return *e
+ }
+diff --git a/go/closure/rt_slab.go b/go/closure/rt_slab.go
+index 5458c38e2..6b61b0f58 100644
+--- a/go/closure/rt_slab.go
++++ b/go/closure/rt_slab.go
+@@ -22,3 +22,34 @@ func (s *slab_[T]) more() {
+ 	s.block = make([]T, min(max(2*len(s.block), 4), 32))
+ 	s.n = 0
+ }
++
++// gslab_ is slab_ for the block that a class keeps in a variable: dropSlabs_ lets go of it, else
++// the last objects of a pass would keep what they reach (post-flip).
++type gslab_[T any] struct {
++	slab_[T]
++	open bool // in openSlabs_
++}
++
++func (s *gslab_[T]) next() *T {
++	if s.n == len(s.block) {
++		if s.more(); !s.open {
++			s.open = true
++			openSlabs_ = append(openSlabs_, s)
++		}
++	}
++	x := &s.block[s.n]
++	s.n++
++	return x
++}
++
++func (s *gslab_[T]) drop_() { *s = gslab_[T]{} }
++
++var openSlabs_ []interface{ drop_() }
++
++// dropSlabs_ is called after each pass.
++func dropSlabs_() {
++	for _, s := range openSlabs_ {
++		s.drop_()
++	}
++	openSlabs_ = openSlabs_[:0]
++}
+diff --git a/go/closure/rt_strblocks.go b/go/closure/rt_strblocks.go
+index 9c0040396..0af11f5ee 100644
+--- a/go/closure/rt_strblocks.go
++++ b/go/closure/rt_strblocks.go
+@@ -21,3 +21,19 @@ func (r *strBlocks_) ofCodePoints(cps []int32) string {
+ 	}
+ 	return unsafe.String(&r.b[at], len(r.b)-at)
+ }
++
++// of is string(b).
++func (r *strBlocks_) of(b []byte) string {
++	if len(b) == 0 {
++		return ""
++	}
++	if cap(r.b)-len(r.b) < len(b) {
++		if len(b) > 1024 {
++			return string(b)
++		}
++		r.b = make([]byte, 0, 16384)
++	}
++	at := len(r.b)
++	r.b = append(r.b, b...)
++	return unsafe.String(&r.b[at], len(b))
++}
+diff --git a/go/closure/rt_tdeque.go b/go/closure/rt_tdeque.go
+index 59d2b10c0..dcc80b910 100644
+--- a/go/closure/rt_tdeque.go
++++ b/go/closure/rt_tdeque.go
+@@ -18,12 +18,20 @@ type TDeque[T any] struct {
+ // newTDeque_ is new ArrayDeque<>().
+ func newTDeque_[T any](c *tconv_[T]) *TDeque[T] {
+ 	d := &TDeque[T]{}
++	if c.pools.on {
++		d = c.pools.deques.next()
++	}
+ 	d.c = c
+ 	return d
+ }
+ 
+ // newTDequeRoom_ is newTDeque_ for a deque of a few elements, made with the room for them.
+ func newTDequeRoom_[T any](c *tconv_[T]) *TDeque[T] {
++	if c.pools.on {
++		d := c.pools.deques.next()
++		d.c, d.items = c, c.pools.of(4)
++		return d
++	}
+ 	d := &struct {
+ 		TDeque[T]
+ 		a [4]T
+diff --git a/go/closure/rt_timm.go b/go/closure/rt_timm.go
+index a6e8efb84..6ac612354 100644
+--- a/go/closure/rt_timm.go
++++ b/go/closure/rt_timm.go
+@@ -248,9 +248,10 @@ func (b *ImmutableList_Builder[T]) build() *ImmutableList[T] {
+ 	}
+ 	l := b.l
+ 	if b.l = nil; l == nil { // built before, or a builder with items of its own
+-		l = &TList[T]{c: b.c}
++		l = newTList_(b.c)
+ 	}
+-	l.items, l.imm = b.items[:len(b.items):len(b.items)], true
++	b.items = b.c.pools.trim(b.items) // no add writes behind the list's elements
++	l.items, l.imm = b.items, true
+ 	return l
+ }
+ 
+@@ -287,13 +288,8 @@ func tsetMake_[K comparable](kc *tconv_[K], xs []K) *ImmutableSet[K] {
+ 	}
+ 	var s *TSet[K]
+ 	if len(xs) <= 4 {
+-		o := &struct {
+-			TSet[K]
+-			k [4]K
+-		}{}
+-		s = &o.TSet
+-		initTSet_(s, kc)
+-		s.keys, s.vals = o.k[:0], make([]struct{}, 0, 4)
++		s = tsetRoom_(kc)
++		s.vals = make([]struct{}, 0, 4)
+ 	} else {
+ 		s = newTSet_(kc)
+ 		s.room(len(xs))
+@@ -378,7 +374,7 @@ func (b *ImmutableSet_Builder[K]) add(x K) *ImmutableSet_Builder[K] {
+ 		panic(new_NullPointerException_0().self()) // (Guava's checkNotNull: no message)
+ 	}
+ 	if cap(b.items) == 0 {
+-		b.items = make([]K, 0, 4)
++		b.items = b.c.pools.of(4)
+ 	}
+ 	b.items = append(b.items, x)
+ 	return b
+@@ -391,7 +387,7 @@ func (b *ImmutableSet_Builder[K]) addAll(from Iterable) *ImmutableSet_Builder[K]
+ 			panic(new_NullPointerException_0().self())
+ 		}
+ 		if cap(b.items) == 0 {
+-			b.items = make([]K, 0, 4)
++			b.items = b.c.pools.of(4)
+ 		}
+ 		b.items = append(b.items, b.c.unbox(x))
+ 	}
+@@ -460,8 +456,8 @@ func tmapMake_[K comparable, V any](kc *tconv_[K], vc *tconv_[V], keys []K, vals
+ 		}
+ 	}
+ 	m := newTMap_(kc, vc)
+-	m.keys = make([]K, 0, len(keys))
+-	m.vals = make([]V, 0, len(keys))
++	m.keys = kc.pools.of(len(keys))
++	m.vals = vc.pools.of(len(keys))
+ 	for i, k := range keys {
+ 		if j := m.find(k); j >= 0 {
+ 			if !keepLast {
+@@ -554,6 +550,9 @@ func (b *ImmutableMap_Builder[K, V]) put(k K, v V) *ImmutableMap_Builder[K, V] {
+ 	if immNull_(b.vc, v) {
+ 		throwNPE_("null value in entry: " + objstr_(b.kc.box(k)) + "=null")
+ 	}
++	if cap(b.keys) == 0 {
++		b.keys, b.vals = b.kc.pools.of(4), b.vc.pools.of(4)
++	}
+ 	b.keys = append(b.keys, k)
+ 	b.vals = append(b.vals, v)
+ 	return b
+diff --git a/go/closure/rt_tlist.go b/go/closure/rt_tlist.go
+index 9fce18e02..8c61bcf72 100644
+--- a/go/closure/rt_tlist.go
++++ b/go/closure/rt_tlist.go
+@@ -36,7 +36,8 @@ type tconv_[T any] struct {
+ 	emptyL *TList[T]
+ 	emptyS any
+ 	emptyM any
+-	emptyK any // an empty immutable map with these keys: the one asked for last
++	emptyK any        // an empty immutable map with these keys: the one asked for last
++	pools  tpools_[T] // rt_pools.go
+ }
+ 
+ type TList[T any] struct {
+@@ -50,10 +51,22 @@ type TList[T any] struct {
+ 	unmod bool
+ }
+ 
+-func newTList_[T any](c *tconv_[T]) *TList[T] { return &TList[T]{c: c} }
++func newTList_[T any](c *tconv_[T]) *TList[T] {
++	if !c.pools.on {
++		return &TList[T]{c: c}
++	}
++	l := c.pools.lists.next()
++	l.c = c
++	return l
++}
+ 
+ // newTListN_ is new ArrayList<>(n). A list for a few elements is made together with their array.
+ func newTListN_[T any](c *tconv_[T], n int32) *TList[T] {
++	if c.pools.on && n <= 8 {
++		l := c.pools.lists.next()
++		l.c, l.items = c, c.pools.of(int(n))
++		return l
++	}
+ 	if n > 0 && n <= 4 {
+ 		if n <= 2 {
+ 			l := &struct {
+@@ -184,7 +197,7 @@ func (l *TList[T]) add(v T) bool {
+ 		throwUOE_()
+ 	}
+ 	if l.items == nil {
+-		l.items = make([]T, 0, 4) // not 1, 2, 4
++		l.items = l.c.pools.of(4) // not 1, 2, 4
+ 	}
+ 	l.items = append(l.items, v)
+ 	return true
+diff --git a/go/closure/rt_tmap.go b/go/closure/rt_tmap.go
+index 9f594db72..c19ee350b 100644
+--- a/go/closure/rt_tmap.go
++++ b/go/closure/rt_tmap.go
+@@ -80,11 +80,23 @@ func (m *TMap[K, V]) first() int {
+ }
+ 
+ func newTMap_[K comparable, V any](kc *tconv_[K], vc *tconv_[V]) *TMap[K, V] {
++	if kc.pools.on && vc.pools.on {
++		m := tmapNext_[K, V](kc)
++		m.kc, m.vc = kc, vc
++		return m
++	}
+ 	return &TMap[K, V]{kc: kc, vc: vc}
+ }
+ 
+ // newTMapN_ is new LinkedHashMap<>(n): the capacity is not used (j2go).
+ func newTMapN_[K comparable, V any](kc *tconv_[K], vc *tconv_[V], n int32) *TMap[K, V] {
++	if kc.pools.on && vc.pools.on {
++		m := newTMap_(kc, vc)
++		if n > 0 && n <= 4 {
++			m.room(4)
++		}
++		return m
++	}
+ 	if n > 0 && n <= 4 { // a few entries are expected: the map is made together with their arrays
+ 		m := &struct {
+ 			TMap[K, V]
+@@ -116,6 +128,10 @@ func tmapCopy_[K comparable, V any](kc *tconv_[K], vc *tconv_[V], from *TMap[K,
+ 
+ // room makes the arrays of a map without entries, for n of them; up to 8 in one object.
+ func (m *TMap[K, V]) room(n int) {
++	if n <= 8 && m.kc.pools.on && m.vc.pools.on {
++		m.keys, m.vals = m.kc.pools.of(max(n, 4)), m.vc.pools.of(max(n, 4))
++		return
++	}
+ 	switch {
+ 	case n <= 4:
+ 		a := &struct {
+@@ -718,14 +734,7 @@ type TSet[K comparable] struct {
+ 
+ var tunit_ = &tconv_[struct{}]{box: func(struct{}) any { return nil }, unbox: func(any) struct{} { return struct{}{} }}
+ 
+-func newTSet_[K comparable](kc *tconv_[K]) *TSet[K] {
+-	s := &struct { // made with room for a few
+-		TSet[K]
+-		k [4]K
+-	}{}
+-	s.kc, s.vc, s.keys = kc, tunit_, s.k[:0]
+-	return &s.TSet
+-}
++func newTSet_[K comparable](kc *tconv_[K]) *TSet[K] { return tsetRoom_(kc) }
+ 
+ // newTSetN_ is new LinkedHashSet<>(n): the capacity is not used (j2go).
+ func newTSetN_[K comparable](kc *tconv_[K], n int32) *TSet[K] { return newTSet_(kc) }

@@ -1171,3 +1171,5 @@ cd64020e4 patch 605-cd64020e4-manual.patch
 #: 40 constructors; the classes the optimizations kept memory for in step 571 have blocks of the pass since (steps 598 to 605)
 4ccd0bd33 tools 4ccd0bd33
 4ccd0bd33 run t slabs && f
+# 609. postflip (runtime and manual): Small lists, sets and maps of strings, numbers, types and colors in blocks, also boxed strings, bit sets and map entries; the block a class keeps is dropped after each pass
+2295ee2b2 patch 609-2295ee2b2-manual.patch
