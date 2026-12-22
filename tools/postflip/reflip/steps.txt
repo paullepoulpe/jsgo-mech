@@ -1149,3 +1149,5 @@ f2c9a925b patch 596-f2c9a925b-manual.patch
 5d4b05023 patch 598-5d4b05023-manual.patch
 # 599. postflip (runtime and manual): a source range is 16 bytes and looks its lines up by offset; a graph node holds two edges in place
 d15216882 patch 599-d15216882-manual.patch
+# 600. postflip (runtime and manual): port of prep 35 (nodes are written as bytes, without messages); a source position is a file and an offset, and looks its line up when asked
+399fab726 patch 600-399fab726-manual.patch

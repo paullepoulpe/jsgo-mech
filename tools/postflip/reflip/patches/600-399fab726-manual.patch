@@ -1,0 +1,716 @@
+diff --git a/go/closure/g_CodeGenerator.go b/go/closure/g_CodeGenerator.go
+index 0bc21b55c..6a356118f 100644
+--- a/go/closure/g_CodeGenerator.go
++++ b/go/closure/g_CodeGenerator.go
+@@ -1660,12 +1660,12 @@ func (this *CodeGenerator) addNonJsDocNonTrailing(node Node, nonJsDocComment *No
+ 	var commentEndPosition SourcePosition_util = nonJsDocComment.getEndPosition()
+ 	var nodeLineNumber int32 = (node.getLineno() - 1)
+ 	if nonJsDocComment.isEndingAsLineComment() {
+-		if !this.gentsMode && commentEndPosition.line_ >= nodeLineNumber {
++		if !this.gentsMode && commentEndPosition.line() >= nodeLineNumber {
+ 			panic(new_IllegalStateException_String(objstr_("Non trailing line comments can not be on the same line as the node.")))
+ 		}
+ 		this.add((sstr_(content) + "\n"))
+ 	} else {
+-		if nodeLineNumber == commentEndPosition.line_ {
++		if nodeLineNumber == commentEndPosition.line() {
+ 			this.add((sstr_(content) + " "))
+ 		} else {
+ 			this.add((sstr_(content) + "\n"))
+diff --git a/go/closure/g_IRFactory.go b/go/closure/g_IRFactory.go
+index 33bb062bf..c5d4a733f 100644
+--- a/go/closure/g_IRFactory.go
++++ b/go/closure/g_IRFactory.go
+@@ -99,7 +99,7 @@ func IRFactory_transformTree(tree *ProgramTree, sourceFile StaticSourceFile, con
+ 	if tree.sourceComments != nil {
+ 		for comment := range tree.sourceComments.All() {
+ 			if ((comment.type__ == Comment_Type_JSDOC) || (comment.type__ == Comment_Type_IMPORTANT)) && !has_(irFactory.parsedComments, comment) {
+-				var useLicensesOnlyConfig bool = irFactory.withinClosureUnawareCodeRange(comment.location_.startLine(), comment.location_.startColumn())
++				var useLicensesOnlyConfig bool = irFactory.withinClosureUnawareCodeAt_(comment.location_.start())
+ 				irFactory.handlePossibleFileOverviewJsDoc_2(comment, useLicensesOnlyConfig)
+ 			}
+ 		}
+@@ -465,7 +465,7 @@ func (this *IRFactory) parseJSDocInfoFrom(comment *Comment) *JSDocInfo {
+ 	if comment == nil {
+ 		return nil
+ 	}
+-	if this.withinClosureUnawareCodeRange(comment.location_.startLine(), comment.location_.startColumn()) {
++	if this.withinClosureUnawareCodeAt_(comment.location_.start()) {
+ 		this.jsdocTracker.backtrack()
+ 		return nil
+ 	}
+@@ -498,7 +498,7 @@ func (this *IRFactory) parseJSDocInfoOnToken(token *Token_parser) *JSDocInfo {
+ }
+ 
+ func (this *IRFactory) parseInlineJSDocAt(pos SourcePosition_util) *JSDocInfo {
+-	if this.withinClosureUnawareCodeRange(pos.line_, pos.column_) {
++	if this.withinClosureUnawareCodeAt_(pos) {
+ 		return nil
+ 	}
+ 	var comment *Comment = this.getJSDocCommentAt(pos)
+@@ -513,7 +513,7 @@ func (this *IRFactory) hasAnyPendingCommentBefore(pos SourcePosition_util, withi
+ }
+ 
+ func (this *IRFactory) parseNonJSDocCommentAt(pos SourcePosition_util, isInline bool) *NonJSDocComment {
+-	var withinClosureUnawareCodeRange bool = this.withinClosureUnawareCodeRange(pos.line_, pos.column_)
++	var withinClosureUnawareCodeRange bool = this.withinClosureUnawareCodeAt_(pos)
+ 	var result strBuilder_
+ 	var firstComment *Comment = nil
+ 	var lastComment *Comment = nil
+@@ -569,7 +569,7 @@ func (this *IRFactory) parseTrailingNonJSDocCommentAt(tokenEnd SourcePosition_ut
+ 	}
+ 	var result strBuilder_
+ 	var comment *Comment = this.nonJsdocTracker.current()
+-	if tokenEnd.line_ != comment.location_.startLine() {
++	if tokenEnd.line() != comment.location_.startLine() {
+ 		return nil
+ 	}
+ 	if comment.location_.startOffset <= tokenEnd.offset {
+@@ -670,6 +670,11 @@ func (this *IRFactory) hideClosureUnawareCodeRoot(fn Node) Node {
+ 	return shadowNameNode
+ }
+ 
++// withinClosureUnawareCodeAt_ asks for the line and the column only if there are ranges (post-flip).
++func (this *IRFactory) withinClosureUnawareCodeAt_(pos SourcePosition_util) bool {
++	return !this.closureUnawareCodeRanges.isEmpty() && this.withinClosureUnawareCodeRange(pos.line(), pos.column())
++}
++
+ func (this *IRFactory) withinClosureUnawareCodeRange(line int32, lineColumnNo int32) bool {
+ 	if this.closureUnawareCodeRanges.isEmpty() {
+ 		return false
+@@ -707,7 +712,7 @@ func IRFactory_linenoToken(token *Token_parser) int32 {
+ }
+ 
+ func IRFactory_linenoSourcePosition(location SourcePosition_util) int32 {
+-	return (location.line_ + 1)
++	return (location.line() + 1)
+ }
+ 
+ func IRFactory_charnoParseTree(node *ParseTree) int32 {
+@@ -719,7 +724,7 @@ func IRFactory_charnoToken(token *Token_parser) int32 {
+ }
+ 
+ func IRFactory_charno(location SourcePosition_util) int32 {
+-	return location.column_
++	return location.column()
+ }
+ 
+ func IRFactory_languageFeatureWarningMessage(feature FeatureSet_Feature) string {
+@@ -733,7 +738,7 @@ func IRFactory_languageFeatureWarningMessage(feature FeatureSet_Feature) string
+ 
+ func (this *IRFactory) maybeWarnForFeature(node *ParseTree, feature FeatureSet_Feature) {
+ 	this.features_ = this.features_.with(feature)
+-	if this.withinClosureUnawareCodeRange(node.location_.startLine(), node.location_.startColumn()) {
++	if this.withinClosureUnawareCodeAt_(node.location_.start()) {
+ 		return
+ 	}
+ 	if this.currentFileIsExterns {
+@@ -746,7 +751,7 @@ func (this *IRFactory) maybeWarnForFeature(node *ParseTree, feature FeatureSet_F
+ 
+ func (this *IRFactory) maybeWarnForFeatureToken(token *Token_parser, feature FeatureSet_Feature) {
+ 	this.features_ = this.features_.with(feature)
+-	if this.withinClosureUnawareCodeRange(token.location_.startLine(), token.location_.startColumn()) {
++	if this.withinClosureUnawareCodeAt_(token.location_.start()) {
+ 		return
+ 	}
+ 	if this.currentFileIsExterns {
+@@ -1450,7 +1455,7 @@ func new_IRFactory_LineAndColumn(lineNo int32, column int32) *IRFactory_LineAndC
+ }
+ 
+ func IRFactory_LineAndColumn_fromSourcePosition(pos SourcePosition_util) *IRFactory_LineAndColumn {
+-	return new_IRFactory_LineAndColumn(pos.line_, pos.column_)
++	return new_IRFactory_LineAndColumn(pos.line(), pos.column())
+ }
+ 
+ func (this *IRFactory_LineAndColumn) compareTo_t(o *IRFactory_LineAndColumn) int32 {
+@@ -1537,7 +1542,7 @@ func (this *IRFactory_CommentTracker) backtrack() {
+ 
+ func (this *IRFactory_CommentTracker) hasPendingCommentBefore(pos SourcePosition_util) bool {
+ 	var c *Comment = this.current()
+-	return (((c != nil) && (c.location_.endLine() <= pos.line_)) && (c.location_.endOffset <= pos.offset))
++	return (((c != nil) && (c.location_.endOffset <= pos.offset)) && (c.location_.endLine() <= pos.line())) // the offset first: mostly it answers (post-flip)
+ }
+ 
+ type IRFactory_TransformDispatcher struct {
+@@ -1951,7 +1956,7 @@ func (this *IRFactory_TransformDispatcher) attachPossibleTrailingCommentsForArg(
+ }
+ 
+ func (this *IRFactory_TransformDispatcher) attachPossibleTrailingComment(node Node, tokenEnd SourcePosition_util) {
+-	var nextLine SourcePosition_util = new_SourcePosition_util(nil, int32(2147483647), (tokenEnd.line_ + 1), 0)
++	var nextLine SourcePosition_util = new_SourcePosition_util(nil, int32(2147483647), (tokenEnd.line() + 1), 0)
+ 	var trailingComment *NonJSDocComment = this.outer_.parseTrailingNonJSDocCommentAt(tokenEnd, nextLine)
+ 	if trailingComment == nil {
+ 		return
+@@ -1970,15 +1975,15 @@ func (this *IRFactory_TransformDispatcher) addExtraTrailingComment(node Node, la
+ 	var lastChild Node = node.getLastChild()
+ 	var currentComment *NonJSDocComment = lastChild.getTrailingNonJSDocComment()
+ 	if currentComment == nil {
+-		var newStart SourcePosition_util = new_SourcePosition_util(nil, (lastComment.getEndPosition().offset - 1), (lastComment.getEndPosition().line_ - 1), 0)
++		var newStart SourcePosition_util = new_SourcePosition_util(nil, (lastComment.getEndPosition().offset - 1), (lastComment.getEndPosition().line() - 1), 0)
+ 		var newlineComment *NonJSDocComment = new_NonJSDocComment(newStart, lastComment.getEndPosition(), ("\n" + sstr_(lastComment.getCommentString())))
+ 		node.getLastChild().setTrailingNonJSDocComment(newlineComment)
+ 		return
+ 	}
+-	var blankLines int32 = (lastComment.getStartPosition().line_ - currentComment.getEndPosition().line_)
++	var blankLines int32 = (lastComment.getStartPosition().line() - currentComment.getEndPosition().line())
+ 	var numWhiteSpace int32 = 0
+ 	if blankLines == 0 {
+-		numWhiteSpace = ((lastComment.getStartPosition().column_ - currentComment.getEndPosition().column_) - 1)
++		numWhiteSpace = ((lastComment.getStartPosition().column() - currentComment.getEndPosition().column()) - 1)
+ 	}
+ 	var comment *strBuilder_ = (&strBuilder_{}).append(currentComment.getCommentString())
+ 	for i := int32(0); i < numWhiteSpace; i++ {
+diff --git a/go/closure/g_LineNumberScanner.go b/go/closure/g_LineNumberScanner.go
+index b93b7cf61..a481d9746 100644
+--- a/go/closure/g_LineNumberScanner.go
++++ b/go/closure/g_LineNumberScanner.go
+@@ -37,7 +37,7 @@ func new_LineNumberScanner(sourceFile *SourceFile_parser) *LineNumberScanner {
+ 
+ func (this *LineNumberScanner) getSourcePosition(offset int32) SourcePosition_util {
+ 	this.advanceTo_(offset)
+-	return new_SourcePosition_util(this.sourceFile, offset, this.lastLine, (offset - this.lastLineStart))
++	return SourcePosition_util{source: this.sourceFile, offset: offset}
+ }
+ 
+ // advanceTo_ goes on to the line of offset (post-flip).
+@@ -61,8 +61,8 @@ func (this *LineNumberScanner) rewindTo(position SourcePosition_util) {
+ 		panic(new_IllegalArgumentException_0())
+ 	}
+ 	if position.offset < this.lastLineStart {
+-		this.lastLine = (position.line_ - 1)
+-		this.nextLineStart = (position.offset - position.column_)
++		this.lastLine = (position.line() - 1)
++		this.nextLineStart = (position.offset - position.column())
+ 		this.advanceLine()
+ 	}
+ }
+diff --git a/go/closure/g_Parser.go b/go/closure/g_Parser.go
+index 409cfc649..5971cf499 100644
+--- a/go/closure/g_Parser.go
++++ b/go/closure/g_Parser.go
+@@ -2450,7 +2450,7 @@ func (this *Parser) peekImplicitSemiColon_1(index int32) bool {
+ }
+ 
+ func (this *Parser) getLastLine() int32 {
+-	return this.lastSourcePosition.line_
++	return this.lastSourcePosition.line()
+ }
+ 
+ func (this *Parser) getNextLine() int32 {
+diff --git a/go/closure/g_ParserRunner.go b/go/closure/g_ParserRunner.go
+index 08dbe6de6..f347f735a 100644
+--- a/go/closure/g_ParserRunner.go
++++ b/go/closure/g_ParserRunner.go
+@@ -170,12 +170,12 @@ func new_ParserRunner_Es6ErrorReporter(reporter ErrorReporter_rhino, reportAllEr
+ func (this *ParserRunner_Es6ErrorReporter) reportError_impl(location SourcePosition_util, message string) {
+ 	if this.reportAllErrors || !this.errorSeen {
+ 		this.errorSeen = true
+-		this.reporter.error(message, optstrOf_(location.source.name_), (location.line_ + 1), location.column_)
++		this.reporter.error(message, optstrOf_(location.source.name_), (location.line() + 1), location.column())
+ 	}
+ }
+ 
+ func (this *ParserRunner_Es6ErrorReporter) reportWarning_impl(location SourcePosition_util, message string) {
+-	this.reporter.warning(message, optstrOf_(location.source.name_), (location.line_ + 1), location.column_)
++	this.reporter.warning(message, optstrOf_(location.source.name_), (location.line() + 1), location.column())
+ }
+ 
+ type ParserRunner_ParseResult struct {
+diff --git a/go/closure/g_SourcePosition.go b/go/closure/g_SourcePosition.go
+index b7a1a022c..9c261817b 100644
+--- a/go/closure/g_SourcePosition.go
++++ b/go/closure/g_SourcePosition.go
+@@ -2,18 +2,48 @@
+ 
+ package closure
+ 
++// SourcePosition_util is an offset in a file (post-flip): the file knows the line and the column. Only a
++// position made up by IRFactory, which has no file, holds its line itself; its column is 0 or, where
++// made_ is the complement of the line, the largest one.
+ type SourcePosition_util struct {
+-	source  *SourceFile_parser
+-	offset  int32
+-	line_   int32
+-	column_ int32
++	source *SourceFile_parser
++	offset int32
++	made_  int32
++}
++
++func (this SourcePosition_util) line() int32 {
++	if this.source != nil {
++		return this.source.lines_.lineOf(this.offset)
++	}
++	if this.made_ < 0 {
++		return ^this.made_
++	}
++	return this.made_
++}
++
++func (this SourcePosition_util) column() int32 {
++	if this.source != nil {
++		return this.offset - this.source.lines_.at[this.source.lines_.lineOf(this.offset)]
++	}
++	if this.made_ < 0 {
++		return 2147483647
++	}
++	return 0
+ }
+ 
+ func (this *SourcePosition_util) init_SourcePosition_util(source *SourceFile_parser, offset int32, line int32, column int32) {
+ 	this.source = source
+ 	this.offset = offset
+-	this.line_ = line
+-	this.column_ = column
++	if source == nil {
++		switch {
++		case line >= 0 && column == 0:
++			this.made_ = line
++		case line >= 0 && column == 2147483647:
++			this.made_ = ^line
++		default:
++			panic(new_IllegalArgumentException_0())
++		}
++	}
+ }
+ 
+ func new_SourcePosition_util(source *SourceFile_parser, offset int32, line int32, column int32) SourcePosition_util {
+@@ -30,7 +60,7 @@ func (this SourcePosition_util) getOffset() int32 {
+ }
+ 
+ func (this SourcePosition_util) toString() string {
+-	return (sstr_(this.shortSourceName()) + "(" + istr_(int64(int32((this.line_ + 1)))) + ", " + istr_(int64(int32((this.column_ + 1)))) + ")")
++	return (sstr_(this.shortSourceName()) + "(" + istr_(int64(int32((this.line() + 1)))) + ", " + istr_(int64(int32((this.column() + 1)))) + ")")
+ }
+ 
+ func (this SourcePosition_util) shortSourceName() string {
+diff --git a/go/closure/g_SourceRange.go b/go/closure/g_SourceRange.go
+index 23a1b6391..83291d87f 100644
+--- a/go/closure/g_SourceRange.go
++++ b/go/closure/g_SourceRange.go
+@@ -14,11 +14,11 @@ func new_SourceRange(start SourcePosition_util, end SourcePosition_util) SourceR
+ }
+ 
+ func (this *SourceRange) start() SourcePosition_util {
+-	return this.source.position_(this.startOffset)
++	return SourcePosition_util{source: this.source, offset: this.startOffset}
+ }
+ 
+ func (this *SourceRange) end() SourcePosition_util {
+-	return this.source.position_(this.endOffset)
++	return SourcePosition_util{source: this.source, offset: this.endOffset}
+ }
+ 
+ // ref_ is a pointer to a copy of the value, for the places that hold a nullable SourceRange (post-flip).
+@@ -30,6 +30,6 @@ func (this SourceRange) toString() string {
+ 
+ func (this *SourceRange) startLine() int32 { return this.source.lines_.lineOf(this.startOffset) }
+ 
+-func (this *SourceRange) startColumn() int32 { return this.source.position_(this.startOffset).column_ }
++func (this *SourceRange) startColumn() int32 { return this.start().column() }
+ 
+ func (this *SourceRange) endLine() int32 { return this.source.lines_.lineOf(this.endOffset) }
+diff --git a/go/closure/g_TypedAstSerializer.go b/go/closure/g_TypedAstSerializer.go
+index 498bf0d35..9cc982ecc 100644
+--- a/go/closure/g_TypedAstSerializer.go
++++ b/go/closure/g_TypedAstSerializer.go
+@@ -11,6 +11,7 @@ type TypedAstSerializer struct {
+ 	typeSerializer     TypedAstSerializer_TypeSerializer
+ 	previousLine       int32
+ 	previousColumn     int32
++	writer             AstNodeWriter
+ }
+ 
+ func (this *TypedAstSerializer) finit_TypedAstSerializer() {
+@@ -91,58 +92,119 @@ func (this *TypedAstSerializer) serializeScriptNode(script Node) *LazyAst {
+ 	this.previousColumn = 0
+ 	this.previousLine = 0
+ 	var sourceFile int32 = this.getSourceFilePointer(script)
+-	var scriptProto *AstNode = this.visit(script)
++	this.writer.clear()
++	this.visit(script)
+ 	sliceClear_(this.subtreeSourceFiles)
+ 	var encodedSourceMap string = this.compiler_.getBase64SourceMapContents(optstrFilter_(optstrOf_(script.getSourceFileName()), func(s string) bool {
+ 		return s != ""
+ 	}))
+-	var lazyAstBuilder *LazyAst_Builder = LazyAst_newBuilder().setScript(scriptProto.toByteString()).setSourceFile(sourceFile)
++	var lazyAstBuilder *LazyAst_Builder = LazyAst_newBuilder().setScript(this.writer.toByteString()).setSourceFile(sourceFile)
+ 	if encodedSourceMap != nullstr_ {
+ 		lazyAstBuilder.setSourceMappingUrl(optstrGet_(encodedSourceMap))
+ 	}
+ 	return lazyAstBuilder.buildLastT_()
+ }
+ 
+-func (this *TypedAstSerializer) createWithPositionInfo(n Node) *AstNode_Builder {
++const TypedAstSerializer_NO_POINTER int32 = -1
++
++func (this *TypedAstSerializer) visit(n Node) {
+ 	if n.getLength() < 0 {
+ 		panic(new_IllegalStateException_0())
+ 	}
+ 	var currentLine int32 = n.getLineno()
+ 	var currentColumn int32 = n.getCharno()
+-	var builder *AstNode_Builder = AstNode_newBuilder().setRelativeLine((currentLine - this.previousLine)).setRelativeColumn((currentColumn - this.previousColumn))
++	var relativeLine int32 = (currentLine - this.previousLine)
++	var relativeColumn int32 = (currentColumn - this.previousColumn)
+ 	this.previousLine = currentLine
+ 	this.previousColumn = currentColumn
+-	return builder
+-}
+-
+-func (this *TypedAstSerializer) visit(n Node) *AstNode {
+-	var builder *AstNode_Builder = this.createWithPositionInfo(n)
+-	this.addType(n, builder)
++	var type_ int32 = this.typeSerializer.getTypeForNode(n)
+ 	var serializedJsdoc *OptimizationJsdoc = JSDocSerializer_serializeJsdoc(n.getJSDocInfo(), this.stringPool)
+-	if serializedJsdoc != nil {
+-		builder.setJsdoc(serializedJsdoc)
+-	}
+-	builder.setKind(this.kindTranslator(n))
+-	this.valueTranslator(builder, n)
+-	builder.setBooleanProperties(n.serializeProperties())
++	var kind NodeKind = this.kindTranslator(n)
++	var stringValuePointer int32 = this.getStringValuePointer(n)
++	var templateStringValue *TemplateStringValue = this.getTemplateStringValue(n)
++	var booleanProperties int64 = n.serializeProperties()
+ 	var sourceFile int32 = this.getSourceFilePointer(n)
+-	builder.setSourceFile(sourceFile)
+-	builder.roomForChildren_(n.getChildCount())
+-	{
+-		var child Node = n.getFirstChild()
+-		for ; child != 0; child = child.getNext() {
+-			builder.addChild(this.visit(child))
+-		}
++	if kind.getNumber() != 0 {
++		this.writer.writeVarint(AstNode_KIND_FIELD_NUMBER, int64(kind.getNumber()))
++	}
++	for child := n.getFirstChild(); child != 0; child = child.getNext() {
++		this.visitChild(child)
+ 	}
+ 	var shadowedCode Node = n.getClosureUnawareShadow()
+ 	if shadowedCode != 0 {
+-		builder.addChild(this.visit(shadowedCode.getFirstFirstChild().getFirstChild()))
++		this.visitChild(shadowedCode.getFirstFirstChild().getFirstChild())
+ 	}
+ 	if sourceFile != 0 {
+ 		slicePop_(tc_p_SourceFile_jscomp, this.subtreeSourceFiles)
+ 	}
+-	this.setOriginalName(builder, n)
+-	return builder.buildLastT_()
++	var originalName string = n.getOriginalName()
++	var originalNamePointer int32 = 0
++	if originalName != "" {
++		originalNamePointer = this.stringPool.put(originalName)
++	}
++	if stringValuePointer != TypedAstSerializer_NO_POINTER {
++		this.writer.writeVarint(AstNode_STRING_VALUE_POINTER_FIELD_NUMBER, int64(uint32(stringValuePointer)))
++	}
++	if n.isNumber() {
++		this.writer.writeDouble(AstNode_DOUBLE_VALUE_FIELD_NUMBER, n.getDouble())
++	}
++	if relativeLine != 0 {
++		this.writer.writeVarint(AstNode_RELATIVE_LINE_FIELD_NUMBER, AstNodeWriter_encodeZigZag(relativeLine))
++	}
++	if relativeColumn != 0 {
++		this.writer.writeVarint(AstNode_RELATIVE_COLUMN_FIELD_NUMBER, AstNodeWriter_encodeZigZag(relativeColumn))
++	}
++	if serializedJsdoc != nil {
++		this.writer.writeBytes(AstNode_JSDOC_FIELD_NUMBER, serializedJsdoc.bytes_())
++	}
++	if templateStringValue != nil {
++		this.writer.writeBytes(AstNode_TEMPLATE_STRING_VALUE_FIELD_NUMBER, templateStringValue.bytes_())
++	}
++	if originalNamePointer != 0 {
++		this.writer.writeVarint(AstNode_ORIGINAL_NAME_POINTER_FIELD_NUMBER, int64(uint32(originalNamePointer)))
++	}
++	if booleanProperties != 0 {
++		this.writer.writeVarint(AstNode_BOOLEAN_PROPERTIES_FIELD_NUMBER, booleanProperties)
++	}
++	if type_ != TypedAstSerializer_NO_POINTER {
++		this.writer.writeVarint(AstNode_TYPE_FIELD_NUMBER, int64(type_))
++	}
++	if sourceFile != 0 {
++		this.writer.writeVarint(AstNode_SOURCE_FILE_FIELD_NUMBER, int64(uint32(sourceFile)))
++	}
++}
++
++func (this *TypedAstSerializer) visitChild(child Node) {
++	var lengthSize int32 = 1
++	if child.hasChildren() {
++		lengthSize = 2
++	}
++	var start int32 = this.writer.startMessage(AstNode_CHILD_FIELD_NUMBER, lengthSize)
++	this.visit(child)
++	this.writer.endMessage(start, lengthSize)
++}
++
++func (this *TypedAstSerializer) getStringValuePointer(n Node) int32 {
++	switch n.ns_().token {
++	case tokOrd1_GETPROP, tokOrd1_OPTCHAIN_GETPROP, tokOrd1_MEMBER_FUNCTION_DEF, tokOrd1_MEMBER_FIELD_DEF, tokOrd1_NAME, tokOrd1_STRINGLIT, tokOrd1_STRING_KEY, tokOrd1_GETTER_DEF, tokOrd1_SETTER_DEF, tokOrd1_LABEL_NAME, tokOrd1_IMPORT_STAR:
++		return this.stringPool.putId_(n.getStringId_())
++	case tokOrd1_BIGINT:
++		return this.stringPool.put(tostrR_(n.getBigInt()))
++	default:
++		return TypedAstSerializer_NO_POINTER
++	}
++}
++
++func (this *TypedAstSerializer) getTemplateStringValue(n Node) *TemplateStringValue {
++	if !n.isTemplateLitString() {
++		return nil
++	}
++	return TemplateStringValue_newBuilder().setRawStringPointer(this.stringPool.put(n.getRawString())).setCookedStringPointer(func() int32 {
++		if n.getCookedString() == nullstr_ {
++			return -1
++		}
++		return this.stringPool.put(optstrGet_(n.getCookedString()))
++	}()).buildLastT_()
+ }
+ 
+ func (this *TypedAstSerializer) getSourceFilePointer(n Node) int32 {
+@@ -162,43 +224,6 @@ func (this *TypedAstSerializer) getSourceFilePointer(n Node) int32 {
+ 	})))
+ }
+ 
+-func (this *TypedAstSerializer) addType(n Node, builder *AstNode_Builder) {
+-	this.typeSerializer.addTypeForNode(n, builder)
+-}
+-
+-func (this *TypedAstSerializer) valueTranslator(builder *AstNode_Builder, n Node) {
+-	switch n.ns_().token {
+-	case tokOrd1_GETPROP, tokOrd1_OPTCHAIN_GETPROP, tokOrd1_MEMBER_FUNCTION_DEF, tokOrd1_MEMBER_FIELD_DEF, tokOrd1_NAME, tokOrd1_STRINGLIT, tokOrd1_STRING_KEY, tokOrd1_GETTER_DEF, tokOrd1_SETTER_DEF, tokOrd1_LABEL_NAME, tokOrd1_IMPORT_STAR:
+-		builder.setStringValuePointer(this.stringPool.putId_(n.getStringId_()))
+-		return
+-	case tokOrd1_TEMPLATELIT_STRING:
+-		builder.setTemplateStringValue(TemplateStringValue_newBuilder().setRawStringPointer(this.stringPool.put(n.getRawString())).setCookedStringPointer(func() int32 {
+-			if n.getCookedString() == nullstr_ {
+-				return -1
+-			}
+-			return this.stringPool.put(optstrGet_(n.getCookedString()))
+-		}()).buildLastT_())
+-		return
+-	case tokOrd1_NUMBER:
+-		builder.setDoubleValue(n.getDouble())
+-		return
+-	case tokOrd1_BIGINT:
+-		builder.setStringValuePointer(this.stringPool.put(tostrR_(n.getBigInt())))
+-		return
+-	default:
+-		return
+-	}
+-}
+-
+-func (this *TypedAstSerializer) setOriginalName(builder *AstNode_Builder, n Node) {
+-	var originalName string = n.getOriginalName()
+-	if originalName == "" {
+-		builder.setOriginalNamePointer(0)
+-		return
+-	}
+-	builder.setOriginalNamePointer(this.stringPool.put(originalName))
+-}
+-
+ func (this *TypedAstSerializer) kindTranslator(n Node) NodeKind {
+ 	switch n.ns_().token {
+ 	case tokOrd1_SCRIPT:
+@@ -512,7 +537,7 @@ func TypedAstSerializer_collectUsedPropertyNames(compiler *AbstractCompiler) *TS
+ }
+ 
+ type TypedAstSerializer_TypeSerializer interface {
+-	addTypeForNode(Node, *AstNode_Builder)
++	getTypeForNode(Node) int32
+ 	generateTypePool() *TypePool
+ }
+ 
+@@ -529,8 +554,8 @@ func new_TypedAstSerializer_NoOpTypeSerializer() *TypedAstSerializer_NoOpTypeSer
+ 	return this
+ }
+ 
+-func (this *TypedAstSerializer_NoOpTypeSerializer) addTypeForNode(node Node, astNodeBuilder *AstNode_Builder) {
+-
++func (this *TypedAstSerializer_NoOpTypeSerializer) getTypeForNode(node Node) int32 {
++	return TypedAstSerializer_NO_POINTER
+ }
+ 
+ func (this *TypedAstSerializer_NoOpTypeSerializer) generateTypePool() *TypePool {
+@@ -553,15 +578,16 @@ func new_TypedAstSerializer_JSTypeSerializer(typesToPointers *LinkedIdentityHash
+ 	return this
+ }
+ 
+-func (this *TypedAstSerializer_JSTypeSerializer) addTypeForNode(node Node, astNodeBuilder *AstNode_Builder) {
++func (this *TypedAstSerializer_JSTypeSerializer) getTypeForNode(node Node) int32 {
+ 	var type_ *JSType = node.getJSType()
+-	if type_ != nil {
+-		nn_ := this.typesToPointers.get(type_)
+-		if nn_ == nil {
+-			panic(new_NullPointerException_String(Strings_lenientFormat("cannot find pointer for %s", type_)))
+-		}
+-		astNodeBuilder.setType(unbox_[int32](nn_))
++	if type_ == nil {
++		return TypedAstSerializer_NO_POINTER
++	}
++	nn_ := this.typesToPointers.get(type_)
++	if nn_ == nil {
++		panic(new_NullPointerException_String(Strings_lenientFormat("cannot find pointer for %s", type_)))
+ 	}
++	return unbox_[int32](nn_)
+ }
+ 
+ func (this *TypedAstSerializer_JSTypeSerializer) generateTypePool() *TypePool {
+@@ -584,11 +610,12 @@ func new_TypedAstSerializer_ColorTypeSerializer(colorSerializer *ColorSerializer
+ 	return this
+ }
+ 
+-func (this *TypedAstSerializer_ColorTypeSerializer) addTypeForNode(node Node, astNodeBuilder *AstNode_Builder) {
++func (this *TypedAstSerializer_ColorTypeSerializer) getTypeForNode(node Node) int32 {
+ 	var color *Color = node.getColor()
+-	if color != nil {
+-		astNodeBuilder.setType(this.colorSerializer.addColor(color))
++	if color == nil {
++		return TypedAstSerializer_NO_POINTER
+ 	}
++	return this.colorSerializer.addColor(color)
+ }
+ 
+ func (this *TypedAstSerializer_ColorTypeSerializer) generateTypePool() *TypePool {
+diff --git a/go/closure/rt_astnodewriter_test.go b/go/closure/rt_astnodewriter_test.go
+new file mode 100644
+index 000000000..5d1d0ec0e
+--- /dev/null
++++ b/go/closure/rt_astnodewriter_test.go
+@@ -0,0 +1,44 @@
++package closure
++
++import (
++	"bytes"
++	"testing"
++)
++
++func TestAstNodeWriter(t *testing.T) {
++	for _, size := range []int{0, 1, 125, 126, 127, 128, 129, 16380, 16383, 16384, 70000} {
++		jsdoc := OptimizationJsdoc_newBuilder()
++		for i := 0; i < size; i++ {
++			jsdoc.addKind(JsdocTag_JSDOC_NO_INLINE)
++		}
++		doc := jsdoc.buildLastT_()
++		child := AstNode_newBuilder().setKind(NodeKind_IDENTIFIER).setJsdoc(doc).buildLastT_()
++		want := AstNode_newBuilder().addChild(child).addChild(child).setSourceFile(3).buildLastT_().bytes_()
++		for lengthSize := int32(1); lengthSize <= 3; lengthSize++ {
++			var w AstNodeWriter
++			w.writeVarint(1, 1)
++			w.clear()
++			for i := 0; i < 2; i++ {
++				start := w.startMessage(AstNode_CHILD_FIELD_NUMBER, lengthSize)
++				w.writeVarint(AstNode_KIND_FIELD_NUMBER, int64(NodeKind_IDENTIFIER.getNumber()))
++				w.writeBytes(AstNode_JSDOC_FIELD_NUMBER, doc.bytes_())
++				w.endMessage(start, lengthSize)
++			}
++			w.writeVarint(AstNode_SOURCE_FILE_FIELD_NUMBER, 3)
++			if !bytes.Equal(w.toByteString().b_, want) {
++				t.Errorf("a child with %d bytes, %d bytes for its length", size, lengthSize)
++			}
++		}
++	}
++	for _, v := range []int32{1, -1, 63, 64, -64, -65, 2147483647, -2147483648} {
++		want := AstNode_newBuilder().setDoubleValue(float64(v) / 3).setRelativeLine(v).setBooleanProperties(int64(v) * 5).setType(v).buildLastT_().bytes_()
++		var w AstNodeWriter
++		w.writeDouble(AstNode_DOUBLE_VALUE_FIELD_NUMBER, float64(v)/3)
++		w.writeVarint(AstNode_RELATIVE_LINE_FIELD_NUMBER, AstNodeWriter_encodeZigZag(v))
++		w.writeVarint(AstNode_BOOLEAN_PROPERTIES_FIELD_NUMBER, int64(v)*5)
++		w.writeVarint(AstNode_TYPE_FIELD_NUMBER, int64(v))
++		if !bytes.Equal(w.bytes, want) {
++			t.Errorf("fields with %d", v)
++		}
++	}
++}
+diff --git a/go/closure/rt_linestarts.go b/go/closure/rt_linestarts.go
+index f9c5cd92a..c14a9b937 100644
+--- a/go/closure/rt_linestarts.go
++++ b/go/closure/rt_linestarts.go
+@@ -22,16 +22,11 @@ func (l *lineStarts_) has(line int, offset int32) bool {
+ func (l *lineStarts_) lineOf(offset int32) int32 {
+ 	i := int(l.last)
+ 	if l.has(i, offset) {
+-		return l.last
++		return int32(i)
+ 	}
+ 	if i++; !l.has(i, offset) {
+ 		i = sort.Search(len(l.at), func(i int) bool { return l.at[i] > offset }) - 1
+ 	}
+ 	l.last = int32(i)
+-	return l.last
+-}
+-
+-func (this *SourceFile_parser) position_(offset int32) SourcePosition_util {
+-	line := this.lines_.lineOf(offset)
+-	return SourcePosition_util{this, offset, line, offset - this.lines_.at[line]}
++	return int32(i)
+ }
+diff --git a/go/closure/rt_linestarts_test.go b/go/closure/rt_linestarts_test.go
+index 44a6bb053..4c033439d 100644
+--- a/go/closure/rt_linestarts_test.go
++++ b/go/closure/rt_linestarts_test.go
+@@ -4,28 +4,47 @@ import "testing"
+ 
+ func TestLineStarts(t *testing.T) {
+ 	text := "ab\ncd\r\n\n\u2028x\ry\n"
+-	n := String_length(text)
++	lines := [...]int32{0, 0, 0, 1, 1, 1, 1, 2, 3, 4, 4, 5, 5, 6}
++	columns := [...]int32{0, 1, 2, 0, 1, 2, 3, 0, 0, 0, 1, 0, 1, 0}
++	if String_length(text)+1 != int32(len(lines)) {
++		t.Fatal("the test is wrong")
++	}
+ 	f := new_SourceFile_parser("f", text)
+ 	scanner := new_LineNumberScanner(f)
+-	var want []SourcePosition_util
+-	for i := int32(0); i <= n; i++ {
+-		want = append(want, scanner.getSourcePosition(i))
++	check := func(i int) {
++		t.Helper()
++		if p := (SourcePosition_util{source: f, offset: int32(i)}); p.line() != lines[i] || p.column() != columns[i] {
++			t.Errorf("offset %d is at %d:%d, want %d:%d", i, p.line(), p.column(), lines[i], columns[i])
++		}
+ 	}
+-	if want[n].line_ != 6 || want[n].column_ != 0 {
+-		t.Errorf("the end is at %d:%d", want[n].line_, want[n].column_)
++	for i := range lines {
++		scanner.getSourcePosition(int32(i))
++		check(i)
+ 	}
+-	scanner.rewindTo(want[1])
+-	scanner.getSourcePosition(n)
+-	for i := range want {
+-		for j := range want { // j after i, so that every remembered line is tried
+-			if f.position_(want[i].offset) != want[i] || f.position_(want[j].offset) != want[j] {
+-				t.Fatalf("position %d or %d", i, j)
+-			}
++	scanner.rewindTo(SourcePosition_util{source: f, offset: 4})
++	if scanner.lastLine != 1 || scanner.lastLineStart != 3 || scanner.nextLineStart != 7 {
++		t.Errorf("rewound to line %d, %d to %d", scanner.lastLine, scanner.lastLineStart, scanner.nextLineStart)
++	}
++	scanner.getSourcePosition(int32(len(lines) - 1))
++	for i := range lines {
++		for j := range lines { // j after i, so that every remembered line is tried
++			check(i)
++			check(j)
+ 		}
+ 	}
+-	r := new_SourceRange(want[1], want[8])
+-	if r.start() != want[1] || r.end() != want[8] || r.startLine() != want[1].line_ ||
+-		r.startColumn() != want[1].column_ || r.endLine() != want[8].line_ {
+-		t.Error("a range does not give back its positions")
++	r := scannerRange_(f, 1, 8)
++	if r.startLine() != 0 || r.startColumn() != 1 || r.endLine() != 3 {
++		t.Error("a range does not know its lines")
+ 	}
++	for _, column := range [...]int32{0, 2147483647} {
++		for _, line := range [...]int32{0, 7} {
++			if p := new_SourcePosition_util(nil, 5, line, column); p.line() != line || p.column() != column || p.offset != 5 {
++				t.Errorf("a made-up position is at %d:%d, want %d:%d", p.line(), p.column(), line, column)
++			}
++		}
++	}
++}
++
++func scannerRange_(f *SourceFile_parser, start, end int32) SourceRange {
++	return new_SourceRange(SourcePosition_util{source: f, offset: start}, SourcePosition_util{source: f, offset: end})
+ }
