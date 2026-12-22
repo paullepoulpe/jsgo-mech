@@ -29,6 +29,7 @@ import java.util.ArrayDeque;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.Map;
+import java.util.Set;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -79,6 +80,17 @@ public final class ReferenceCollector
   private final LinkedHashSet<Node> collectedHoistedFunctions = new LinkedHashSet<>();
 
   private @Nullable Scope narrowScope;
+
+  /** If not null, other names are not even looked up. */
+  private @Nullable Set<String> onlyNames;
+
+  /**
+   * Collects references of variables with these names alone. The names must include those of the
+   * hoisted functions whose bodies are to be traversed when they are first referenced.
+   */
+  void collectOnlyNames(Set<String> names) {
+    this.onlyNames = names;
+  }
 
   /** Constructor initializes block stack. */
   public ReferenceCollector(AbstractCompiler compiler, Behavior behavior, ScopeCreator creator) {
@@ -279,7 +291,8 @@ public final class ReferenceCollector
     @Override
     public void visit(NodeTraversal t, Node n, Node parent) {
       Reference addedReference = null;
-      if ((n.isName() || n.isImportStar()) && !isNonLocalModuleSpecifierName(n, parent)) {
+      if ((n.isName() || n.isImportStar()) && !isNonLocalModuleSpecifierName(n, parent)
+          && (onlyNames == null || onlyNames.contains(n.getString()))) {
         Var v = t.getVar(n.getString());
         if (v != null) {
           addedReference = addReference(v, n, t);

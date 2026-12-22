@@ -56,10 +56,52 @@ class InlineObjectLiterals implements CompilerPass {
 
   @Override
   public void process(Node externs, Node root) {
+    Set<String> names = new LinkedHashSet<>();
+    if (!collectObjectLiteralNames(root, names)) {
+      return;
+    }
     ReferenceCollector callback =
         new ReferenceCollector(
             compiler, new InliningBehavior(), new SyntacticScopeCreator(compiler));
+    collectHoistedFunctionNames(root, names);
+    callback.collectOnlyNames(names);
     callback.process(externs, root);
+  }
+
+  /**
+   * Adds the names that a statement gives an object literal as their value, unless the statement is
+   * at the top of a script: only global variables get their value there. Only variables with such a
+   * name can be inlined. Returns whether there is one.
+   */
+  private static boolean collectObjectLiteralNames(Node n, Set<String> names) {
+    boolean found = false;
+    for (Node c = n.getFirstChild(); c != null; c = c.getNext()) {
+      if (c.isObjectLit()) {
+        Node name = n.isAssign() ? n.getFirstChild() : n;
+        if (name.isName()) {
+          Node statement = n.getParent();
+          if (!statement.getParent().isScript()) {
+            names.add(name.getString());
+            found = true;
+          }
+        }
+      }
+      if (c.hasChildren()) {
+        found |= collectObjectLiteralNames(c, names);
+      }
+    }
+    return found;
+  }
+
+  private static void collectHoistedFunctionNames(Node n, Set<String> names) {
+    for (Node c = n.getFirstChild(); c != null; c = c.getNext()) {
+      if (NodeUtil.isHoistedFunctionDeclaration(c)) {
+        names.add(c.getFirstChild().getString());
+      }
+      if (c.hasChildren()) {
+        collectHoistedFunctionNames(c, names);
+      }
+    }
   }
 
   /**
