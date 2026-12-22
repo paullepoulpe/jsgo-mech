@@ -9,6 +9,7 @@ type Scanner_parser struct {
 	contents           string
 	contentsU16        utf16_
 	currentTokens      *[]*Token_parser
+	spare_             []*Token_parser // tokens the parser is done with (post-flip)
 	commentRecorder    Scanner_CommentRecorder
 	contentsLength     int32
 	index_             int32
@@ -670,7 +671,7 @@ func (this *Scanner_parser) scanPostZero(beginToken int32) *Token_parser {
 }
 
 func (this *Scanner_parser) createToken(type_ TokenType, beginToken int32) *Token_parser {
-	return new_Token_parser(type_, this.getTokenRange(beginToken))
+	return this.plainToken_(type_, this.getTokenRange(beginToken))
 }
 
 func (this *Scanner_parser) scanIdentifierOrKeyword(beginToken int32, ch uint16) *Token_parser {
@@ -732,7 +733,7 @@ func (this *Scanner_parser) scanIdentifierOrKeyword(beginToken int32, ch uint16)
 	}
 	var k Keywords = Keywords_getString(optstrGet_(value))
 	if (k != 0) && !containsUnicodeEscape {
-		return new_Token_parser(Keywords_type___[k-1], this.getTokenRange(beginToken))
+		return this.plainToken_(Keywords_type___[k-1], this.getTokenRange(beginToken))
 	}
 	return new_IdentifierToken(this.getTokenRange(beginToken), optstrGet_(value)).up_Token_parser()
 }

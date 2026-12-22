@@ -23,7 +23,6 @@ func (this *ArrayLiteralExpressionTree) init_ArrayLiteralExpressionTree(location
 
 func new_ArrayLiteralExpressionTree(location SourceRange, elements *TList[*ParseTree], hasTrailingComma bool) *ArrayLiteralExpressionTree {
 	this := &ArrayLiteralExpressionTree{}
-	this.self_ = this
 	this.init_ArrayLiteralExpressionTree(location, elements, hasTrailingComma)
 	return this
 }

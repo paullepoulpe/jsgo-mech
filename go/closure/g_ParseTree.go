@@ -3,9 +3,8 @@
 package closure
 
 type ParseTree struct {
-	self_     ParseTree_as
-	type__    ParseTreeType
 	location_ SourceRange
+	type__    ParseTreeType // its class too: see self (post-flip)
 }
 
 // ParseTree_as is implemented by ParseTree and the classes that extend it: a cast to ParseTree asserts to it
@@ -27,19 +26,12 @@ func (this *ParseTree) self() any {
 	if this == nil {
 		return nil
 	}
-	return this.self_
+	return parseTreeSelf_(this)
 }
 
 func (this *ParseTree) init_ParseTree(type_ ParseTreeType, location SourceRange) {
 	this.type__ = type_
 	this.location_ = location
-}
-
-func new_ParseTree(type_ ParseTreeType, location SourceRange) *ParseTree {
-	this := &ParseTree{}
-	this.self_ = this
-	this.init_ParseTree(type_, location)
-	return this
 }
 
 func (this *ParseTree) getStart() SourcePosition_util {

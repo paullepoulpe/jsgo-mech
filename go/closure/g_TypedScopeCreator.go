@@ -16,8 +16,8 @@ type TypedScopeCreator struct {
 	memoized                     *TMap[Node, *TypedScope]
 	reservedNamesForScope        *SimpleListMultimap[Node, string]
 	functionsWithNonEmptyReturns map[Node]struct{}
-	escapedVarNames              *TSet[*ScopedName]
-	assignedVarNames             *SimpleMultiset[*ScopedName]
+	escapedVarNames              map[varKey_]struct{} // by what ScopedName.equals compares (post-flip)
+	assignedVarNames             map[varKey_]int32    // the count of each
 	unknownType                  *ObjectType
 	weakImports                  *[]*TypedScopeCreator_WeakModuleImport
 	unresolvedNodes              *[]Node
@@ -319,8 +319,8 @@ func (this *TypedScopeCreator) finishAndFreeze() {
 func (this *TypedScopeCreator) clearCommonState() {
 	this.reservedNamesForScope = SimpleListMultimap_create[Node, string]()
 	this.functionsWithNonEmptyReturns = map[Node]struct{}{}
-	this.escapedVarNames = newTSet_(tch_p_ScopedName)
-	this.assignedVarNames = SimpleMultiset_create[*ScopedName]()
+	this.escapedVarNames = map[varKey_]struct{}{}
+	this.assignedVarNames = map[varKey_]int32{}
 	this.weakImports = &[]*TypedScopeCreator_WeakModuleImport{}
 	this.unresolvedNodes = &[]Node{}
 	this.undeclaredNamesForClosure = map[Node]struct{}{}
@@ -1514,14 +1514,16 @@ func (this *TypedScopeCreator_AbstractScopeBuilder) createEnumTypeFromNodes(rVal
 
 func (this *TypedScopeCreator_AbstractScopeBuilder) declare(scope *TypedScope, name string, n Node, type_ *JSType, input *CompilerInput, inferred bool) *TypedVar {
 	var var_ *TypedVar = scope.declare(name, n, type_, input, inferred)
-	var scopedName *ScopedName = ScopedName_of(name, scope.getRootNode())
-	if this.outer_.escapedVarNames.Has(scopedName) {
+	scopedName := varKey_{name, scope.getRootNode()}
+	if has_(this.outer_.escapedVarNames, scopedName) {
 		var_.markEscaped()
 	}
-	if this.outer_.assignedVarNames.count(scopedName) == 1 {
+	if n := this.outer_.assignedVarNames[scopedName]; n == 1 {
 		var_.markAssignedExactlyOnce()
+		delete(this.outer_.assignedVarNames, scopedName)
+	} else if n > 1 {
+		this.outer_.assignedVarNames[scopedName] = n - 1
 	}
-	this.outer_.assignedVarNames.remove(scopedName)
 	return var_
 }
 
@@ -1895,7 +1897,7 @@ func (this *TypedScopeCreator_AbstractScopeBuilder) isQualifiedNameInferred(qNam
 	if this.hasControlStructureAncestor(n.getParent()) {
 		return true
 	}
-	if (ownerScope != nil) && this.outer_.escapedVarNames.Has(ScopedName_of(qName, ownerScope.getRootNode())) {
+	if (ownerScope != nil) && has_(this.outer_.escapedVarNames, varKey_{qName, ownerScope.getRootNode()}) {
 		return true
 	}
 	return false
@@ -2647,10 +2649,10 @@ func (this *TypedScopeCreator_FirstOrderFunctionAnalyzer) visit_impl(t *NodeTrav
 		if var_ != nil {
 			var ownerScope *Scope = var_.getScope_rAbstractScope_rScope()
 			if ownerScope.isLocal() {
-				var scopedName *ScopedName = ScopedName_of(name, ownerScope.getRootNode())
-				this.outer_.assignedVarNames.add(scopedName)
+				scopedName := varKey_{name, ownerScope.getRootNode()}
+				this.outer_.assignedVarNames[scopedName]++
 				if !containerScope.hasSameContainerScope(ownerScope) {
-					this.outer_.escapedVarNames.Add(scopedName)
+					this.outer_.escapedVarNames[scopedName] = struct{}{}
 				}
 			}
 		}
@@ -2661,7 +2663,7 @@ func (this *TypedScopeCreator_FirstOrderFunctionAnalyzer) visit_impl(t *NodeTrav
 		if var_ != nil {
 			var ownerScope *Scope = var_.getScope_rAbstractScope_rScope()
 			if ownerScope.isLocal() && !containerScope.hasSameContainerScope(ownerScope) {
-				this.outer_.escapedVarNames.Add(ScopedName_of(n.getQualifiedName(), ownerScope.getRootNode()))
+				this.outer_.escapedVarNames[varKey_{n.getQualifiedName(), ownerScope.getRootNode()}] = struct{}{}
 			}
 		}
 	}

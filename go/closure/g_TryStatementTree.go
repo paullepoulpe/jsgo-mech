@@ -25,7 +25,6 @@ func (this *TryStatementTree) init_TryStatementTree(location SourceRange, body *
 
 func new_TryStatementTree(location SourceRange, body *ParseTree, catchBlock *ParseTree, finallyBlock *ParseTree) *TryStatementTree {
 	this := &TryStatementTree{}
-	this.self_ = this
 	this.init_TryStatementTree(location, body, catchBlock, finallyBlock)
 	return this
 }

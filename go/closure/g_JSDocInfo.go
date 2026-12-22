@@ -2861,7 +2861,7 @@ func (this *JSDocInfo_Builder) putPropEntry(prop *JSDocInfo_Property, key any, v
 }
 
 func (this *JSDocInfo_Builder) populatePropEntry(prop *JSDocInfo_Property, key string, value any) bool {
-	if this.putPropEntry(prop, strobj_(key), value) {
+	if this.putPropEntry(prop, new_Property_StringKey(key).box_(), value) {
 		this.populated = true
 		return true
 	}
@@ -3006,4 +3006,20 @@ func (this *JSDocInfo) parameterNames_() IterableT[string] {
 		return params.keySet_t()
 	}
 	return tlistEmptyImm_(tc_string).asIterable()
+}
+
+// typeNodes_ yields the elements of getTypeNodes (post-flip).
+func (this *JSDocInfo) typeNodes_(yield func(Node) bool) {
+	for type_ := range this.typeExpressions_ {
+		if !yield(type_.getRoot()) {
+			return
+		}
+	}
+}
+
+func (this *JSDocInfo) noTypeNodes_() bool {
+	for range this.typeExpressions_ {
+		return false
+	}
+	return true
 }

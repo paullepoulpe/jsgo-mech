@@ -21,7 +21,6 @@ func (this *ObjectRestTree) init_ObjectRestTree(location SourceRange, assignment
 
 func new_ObjectRestTree(location SourceRange, assignmentTarget *ParseTree) *ObjectRestTree {
 	this := &ObjectRestTree{}
-	this.self_ = this
 	this.init_ObjectRestTree(location, assignmentTarget)
 	return this
 }

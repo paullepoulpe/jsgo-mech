@@ -21,7 +21,6 @@ func (this *IterRestTree) init_IterRestTree(location SourceRange, assignmentTarg
 
 func new_IterRestTree(location SourceRange, assignmentTarget *ParseTree) *IterRestTree {
 	this := &IterRestTree{}
-	this.self_ = this
 	this.init_IterRestTree(location, assignmentTarget)
 	return this
 }

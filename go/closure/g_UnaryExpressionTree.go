@@ -23,7 +23,6 @@ func (this *UnaryExpressionTree) init_UnaryExpressionTree(location SourceRange, 
 
 func new_UnaryExpressionTree(location SourceRange, operator *Token_parser, operand *ParseTree) *UnaryExpressionTree {
 	this := &UnaryExpressionTree{}
-	this.self_ = this
 	this.init_UnaryExpressionTree(location, operator, operand)
 	return this
 }

@@ -3,7 +3,8 @@
 package closure
 
 type StandardUnionFind[E comparable] struct {
-	elmap TMap[E, *StandardUnionFind_Node[E]]
+	elmap  TMap[E, *StandardUnionFind_Node[E]]
+	nodes_ slab_[StandardUnionFind_Node[E]] // the nodes of elmap (post-flip)
 }
 
 func (this *StandardUnionFind[E]) isa_StandardUnionFind_() {}
@@ -115,7 +116,9 @@ func (this *StandardUnionFind[E]) findRootOrCreateNode(e E) *StandardUnionFind_N
 	if node != nil {
 		return this.findRoot(node)
 	}
-	node = new_StandardUnionFind_Node[E](e)
+	node = this.nodes_.next()
+	node.zero_StandardUnionFind_Node()
+	node.init_StandardUnionFind_Node(e)
 	this.elmap.Put(e, node)
 	return node
 }
@@ -165,13 +168,6 @@ func (this *StandardUnionFind_Node[E]) init_StandardUnionFind_Node(element E) {
 	this.finit_StandardUnionFind_Node()
 	this.parent = this
 	this.element = element
-}
-
-func new_StandardUnionFind_Node[E comparable](element E) *StandardUnionFind_Node[E] {
-	this := &StandardUnionFind_Node[E]{}
-	this.zero_StandardUnionFind_Node()
-	this.init_StandardUnionFind_Node(element)
-	return this
 }
 
 type StandardUnionFind_1[E comparable] struct {

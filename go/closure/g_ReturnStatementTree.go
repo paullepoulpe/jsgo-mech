@@ -21,7 +21,6 @@ func (this *ReturnStatementTree) init_ReturnStatementTree(location SourceRange, 
 
 func new_ReturnStatementTree(location SourceRange, expression *ParseTree) *ReturnStatementTree {
 	this := &ReturnStatementTree{}
-	this.self_ = this
 	this.init_ReturnStatementTree(location, expression)
 	return this
 }

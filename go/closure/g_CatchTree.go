@@ -23,7 +23,6 @@ func (this *CatchTree) init_CatchTree(location SourceRange, exception *ParseTree
 
 func new_CatchTree(location SourceRange, exception *ParseTree, catchBody *ParseTree) *CatchTree {
 	this := &CatchTree{}
-	this.self_ = this
 	this.init_CatchTree(location, exception, catchBody)
 	return this
 }

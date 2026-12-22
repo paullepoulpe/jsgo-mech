@@ -21,7 +21,6 @@ func (this *CommaExpressionTree) init_CommaExpressionTree(location SourceRange, 
 
 func new_CommaExpressionTree(location SourceRange, expressions *TList[*ParseTree]) *CommaExpressionTree {
 	this := &CommaExpressionTree{}
-	this.self_ = this
 	this.init_CommaExpressionTree(location, expressions)
 	return this
 }

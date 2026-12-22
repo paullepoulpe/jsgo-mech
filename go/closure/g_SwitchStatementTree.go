@@ -23,7 +23,6 @@ func (this *SwitchStatementTree) init_SwitchStatementTree(location SourceRange, 
 
 func new_SwitchStatementTree(location SourceRange, expression *ParseTree, caseClauses *TList[*ParseTree]) *SwitchStatementTree {
 	this := &SwitchStatementTree{}
-	this.self_ = this
 	this.init_SwitchStatementTree(location, expression, caseClauses)
 	return this
 }

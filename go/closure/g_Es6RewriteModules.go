@@ -316,7 +316,7 @@ func (this *Es6RewriteModules) rewriteRequires(script Node) {
 	NodeTraversal_builder().setCompiler(this.compiler_).setCallbackAbstractPostOrderCallbackInterface(func(t *NodeTraversal, n Node, parent Node) {
 		var info *JSDocInfo = n.getJSDocInfo()
 		if info != nil {
-			for typeNode := range elemsT_(info.getTypeNodes()) {
+			for typeNode := range info.typeNodes_ {
 				this.inlineAliasedTypes(t, typeNode)
 			}
 		}
@@ -698,7 +698,7 @@ func new_Es6RewriteModules_RenameGlobalVars(outer_ *Es6RewriteModules, thisModul
 func (this *Es6RewriteModules_RenameGlobalVars) visit_impl(t *NodeTraversal, n Node, parent Node) {
 	var info *JSDocInfo = n.getJSDocInfo()
 	if info != nil {
-		for typeNode := range elemsT_(info.getTypeNodes()) {
+		for typeNode := range info.typeNodes_ {
 			this.fixTypeNode(t, typeNode)
 		}
 	}

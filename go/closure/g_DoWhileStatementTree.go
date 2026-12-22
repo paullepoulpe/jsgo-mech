@@ -23,7 +23,6 @@ func (this *DoWhileStatementTree) init_DoWhileStatementTree(location SourceRange
 
 func new_DoWhileStatementTree(location SourceRange, body *ParseTree, condition *ParseTree) *DoWhileStatementTree {
 	this := &DoWhileStatementTree{}
-	this.self_ = this
 	this.init_DoWhileStatementTree(location, body, condition)
 	return this
 }

@@ -1645,7 +1645,7 @@ func (this *SymbolTable_JSDocInfoCollector) visit_impl(t *NodeTraversal, n Node,
 		return
 	}
 	this.outer_.docInfos.add(n)
-	for typeAst := range elemsT_(info.getTypeNodes()) {
+	for typeAst := range info.typeNodes_ {
 		var scope *SymbolTable_SymbolScope = this.outer_.scopes.Get(t.getScopeRoot())
 		this.visitTypeNode(info.getTemplateTypes(), func() *SymbolTable_SymbolScope {
 			if scope == nil {

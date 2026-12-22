@@ -67,7 +67,7 @@ func (this *Parser) parseProgram() (ret_1 *ProgramTree) {
 	}()
 	var start SourcePosition_util = this.lastSourcePosition
 	var sourceElements *TList[*ParseTree] = this.parseGlobalSourceElements()
-	this.eat(TokenType_END_OF_FILE)
+	this.skip_(TokenType_END_OF_FILE)
 	return new_ProgramTree(this.getTreeLocation(start), sourceElements, this.commentRecorder.getComments())
 }
 
@@ -95,7 +95,7 @@ func (this *Parser) peekImportDeclaration() bool {
 
 func (this *Parser) parseImportDeclaration() *ParseTree {
 	var start SourcePosition_util = this.getTreeStartLocation()
-	this.eat(TokenType_IMPORT)
+	this.skip_(TokenType_IMPORT)
 	if this.peek(TokenType_STRING) {
 		var moduleSpecifier *LiteralToken = this.eat(TokenType_STRING).asLiteral()
 		this.eatPossiblyImplicitSemiColon()
@@ -108,7 +108,7 @@ func (this *Parser) parseImportDeclaration() *ParseTree {
 	if this.peekId() {
 		defaultBindingIdentifier = this.eatId()
 		if this.peek(TokenType_COMMA) {
-			this.eat(TokenType_COMMA)
+			this.skip_(TokenType_COMMA)
 		} else {
 			parseExplicitNames = false
 		}
@@ -118,7 +118,7 @@ func (this *Parser) parseImportDeclaration() *ParseTree {
 	}
 	if parseExplicitNames {
 		if this.peek(TokenType_STAR) {
-			this.eat(TokenType_STAR)
+			this.skip_(TokenType_STAR)
 			this.eatPredefinedString(PredefinedName_AS)
 			nameSpaceImportIdentifier = this.eatId()
 		} else {
@@ -139,14 +139,14 @@ func (this *Parser) parseImportDeclaration() *ParseTree {
 
 func (this *Parser) parseImportSpecifierSet() *TList[*ParseTree] {
 	var elements *ImmutableList_Builder[*ParseTree] = immutableListBuilder_(tc_p_ParseTree)
-	this.eat(TokenType_OPEN_CURLY)
+	this.skip_(TokenType_OPEN_CURLY)
 	for this.peekIdOrKeyword() {
 		elements.add(this.parseImportSpecifier())
 		if !this.peek(TokenType_CLOSE_CURLY) {
-			this.eat(TokenType_COMMA)
+			this.skip_(TokenType_COMMA)
 		}
 	}
-	this.eat(TokenType_CLOSE_CURLY)
+	this.skip_(TokenType_CLOSE_CURLY)
 	return elements.build()
 }
 
@@ -173,7 +173,7 @@ func (this *Parser) parseExportDeclaration() *ParseTree {
 	var isExportAll bool = false
 	var isExportSpecifier bool = false
 	var needsSemiColon bool = true
-	this.eat(TokenType_EXPORT)
+	this.skip_(TokenType_EXPORT)
 	var export *ParseTree = nil
 	var exportSpecifierList *TList[*ParseTree] = nil
 	switch this.peekType() {
@@ -219,14 +219,14 @@ func (this *Parser) parseExportDeclaration() *ParseTree {
 
 func (this *Parser) parseExportSpecifierSet() *TList[*ParseTree] {
 	var elements *ImmutableList_Builder[*ParseTree] = immutableListBuilder_(tc_p_ParseTree)
-	this.eat(TokenType_OPEN_CURLY)
+	this.skip_(TokenType_OPEN_CURLY)
 	for this.peekIdOrKeyword() {
 		elements.add(this.parseExportSpecifier())
 		if !this.peek(TokenType_CLOSE_CURLY) {
-			this.eat(TokenType_COMMA)
+			this.skip_(TokenType_COMMA)
 		}
 	}
-	this.eat(TokenType_CLOSE_CURLY)
+	this.skip_(TokenType_CLOSE_CURLY)
 	return elements.build()
 }
 
@@ -255,19 +255,19 @@ func (this *Parser) parseClassExpression() *ParseTree {
 
 func (this *Parser) parseClass(isExpression bool) *ParseTree {
 	var start SourcePosition_util = this.getTreeStartLocation()
-	this.eat(TokenType_CLASS)
+	this.skip_(TokenType_CLASS)
 	var name *IdentifierToken = nil
 	if !isExpression || this.peekId() {
 		name = this.eatId()
 	}
 	var superClass *ParseTree = nil
 	if this.peek(TokenType_EXTENDS) {
-		this.eat(TokenType_EXTENDS)
+		this.skip_(TokenType_EXTENDS)
 		superClass = this.parseLeftHandSideExpression()
 	}
-	this.eat(TokenType_OPEN_CURLY)
+	this.skip_(TokenType_OPEN_CURLY)
 	var elements *TList[*ParseTree] = this.parseClassElements()
-	this.eat(TokenType_CLOSE_CURLY)
+	this.skip_(TokenType_CLOSE_CURLY)
 	return new_ClassDeclarationTree(this.getTreeLocation(start), name, superClass, elements).up_ParseTree()
 }
 
@@ -276,7 +276,7 @@ func (this *Parser) parseClassElements() *TList[*ParseTree] {
 	for {
 		var token *Token_parser = this.peekToken()
 		if token.type__ == TokenType_SEMI_COLON {
-			this.eat(TokenType_SEMI_COLON)
+			this.skip_(TokenType_SEMI_COLON)
 			continue
 		} else {
 			if this.isClassElementStart(token) {
@@ -325,7 +325,7 @@ func (this *Parser) parseClassElement() *ParseTree {
 
 func (this *Parser) eatStaticIfNotElementName() bool {
 	if this.peek(TokenType_STATIC) && this.isClassElementStart(this.peekToken_1(1)) {
-		this.eat(TokenType_STATIC)
+		this.skip_(TokenType_STATIC)
 		return true
 	}
 	return false
@@ -426,7 +426,7 @@ func (this *Parser) parseAsyncMethod(elementInfo *ClassOrObjectElementInfo) *Par
 	this.eatPredefinedString(Parser_ASYNC)
 	var generator bool = this.peek(TokenType_STAR)
 	if generator {
-		this.eat(TokenType_STAR)
+		this.skip_(TokenType_STAR)
 	}
 	if this.peekPropertyName(0) {
 		if this.peekIdOrKeyword() {
@@ -466,7 +466,7 @@ func (this *Parser) parseAsyncMethod(elementInfo *ClassOrObjectElementInfo) *Par
 }
 
 func (this *Parser) parseClassStaticInitializerBlock() *ParseTree {
-	this.eat(TokenType_STATIC)
+	this.skip_(TokenType_STATIC)
 	return this.parseBlock().up_ParseTree()
 }
 
@@ -502,7 +502,7 @@ func (this *Parser) peekAsyncFunctionStart() bool {
 
 func (this *Parser) eatAsyncFunctionStart() {
 	this.eatPredefinedString(Parser_ASYNC)
-	this.eat(TokenType_FUNCTION)
+	this.skip_(TokenType_FUNCTION)
 }
 
 func (this *Parser) peekFunction() bool {
@@ -550,7 +550,7 @@ func (this *Parser) parseAsyncFunctionDeclaration() *ParseTree {
 	this.eatAsyncFunctionStart()
 	var generator bool = this.peek(TokenType_STAR)
 	if generator {
-		this.eat(TokenType_STAR)
+		this.skip_(TokenType_STAR)
 	}
 	var builder *FunctionDeclarationTree_Builder = FunctionDeclarationTree_builder(FunctionDeclarationTree_Kind_DECLARATION).setName(this.eatId()).setAsync(true)
 	this.parseFunctionTail(builder, func() Parser_FunctionFlavor {
@@ -567,7 +567,7 @@ func (this *Parser) parseAsyncFunctionExpression() *ParseTree {
 	this.eatAsyncFunctionStart()
 	var generator bool = this.peek(TokenType_STAR)
 	if generator {
-		this.eat(TokenType_STAR)
+		this.skip_(TokenType_STAR)
 	}
 	var builder *FunctionDeclarationTree_Builder = FunctionDeclarationTree_builder(FunctionDeclarationTree_Kind_EXPRESSION).setName(this.eatIdOpt()).setAsync(true)
 	this.parseFunctionTail(builder, func() Parser_FunctionFlavor {
@@ -599,7 +599,7 @@ func (this *Parser) parseParameter() *ParseTree {
 		panic(new_IllegalStateException_String("parseParameterCalled() without confirming a parameter exists."))
 	}
 	if !parameter.isRestParameter() && this.peek(TokenType_EQUAL) {
-		this.eat(TokenType_EQUAL)
+		this.skip_(TokenType_EQUAL)
 		var defaultValue *ParseTree = this.parseAssignmentExpression()
 		parameter = new_DefaultParameterTree(this.getTreeLocation(start), parameter, defaultValue).up_ParseTree()
 	}
@@ -608,7 +608,7 @@ func (this *Parser) parseParameter() *ParseTree {
 
 func (this *Parser) parseFormalParameterList() *FormalParameterListTree {
 	var listStart SourcePosition_util = this.getTreeStartLocation()
-	this.eat(TokenType_OPEN_PAREN)
+	this.skip_(TokenType_OPEN_PAREN)
 	var result *ImmutableList_Builder[*ParseTree] = immutableListBuilder_(tc_p_ParseTree)
 	var trailingComma bool = false
 	var commaPositions *ImmutableList_Builder[SourcePosition_util] = immutableListBuilder_(tc_SourcePosition_util)
@@ -629,7 +629,7 @@ func (this *Parser) parseFormalParameterList() *FormalParameterListTree {
 			}
 		}
 	}
-	this.eat(TokenType_CLOSE_PAREN)
+	this.skip_(TokenType_CLOSE_PAREN)
 	return new_FormalParameterListTree(this.getTreeLocation(listStart), result.build(), trailingComma, commaPositions.build())
 }
 
@@ -649,9 +649,9 @@ func (this *Parser) parseSetterParameterList() *FormalParameterListTree {
 
 func (this *Parser) parseFunctionBody() *BlockTree {
 	var start SourcePosition_util = this.getTreeStartLocation()
-	this.eat(TokenType_OPEN_CURLY)
+	this.skip_(TokenType_OPEN_CURLY)
 	var result *TList[*ParseTree] = this.parseSourceElementList()
-	this.eat(TokenType_CLOSE_CURLY)
+	this.skip_(TokenType_CLOSE_CURLY)
 	return new_BlockTree(this.getTreeLocation(start), result)
 }
 
@@ -665,7 +665,7 @@ func (this *Parser) parseSourceElementList() *TList[*ParseTree] {
 
 func (this *Parser) parseIterSpread() *IterSpreadTree {
 	var start SourcePosition_util = this.getTreeStartLocation()
-	this.eat(TokenType_ELLIPSIS)
+	this.skip_(TokenType_ELLIPSIS)
 	var operand *ParseTree = this.parseAssignmentExpression()
 	return new_IterSpreadTree(this.getTreeLocation(start), operand)
 }
@@ -729,9 +729,9 @@ func (this *Parser) peekStatementStandard() bool {
 
 func (this *Parser) parseBlock() *BlockTree {
 	var start SourcePosition_util = this.getTreeStartLocation()
-	this.eat(TokenType_OPEN_CURLY)
+	this.skip_(TokenType_OPEN_CURLY)
 	var result *TList[*ParseTree] = this.parseSourceElementList()
-	this.eat(TokenType_CLOSE_CURLY)
+	this.skip_(TokenType_CLOSE_CURLY)
 	return new_BlockTree(this.getTreeLocation(start), result)
 }
 
@@ -771,7 +771,7 @@ func (this *Parser) parseVariableDeclarationList_1(expressionIn Parser_Expressio
 	var declarations *ImmutableList_Builder[*VariableDeclarationTree] = immutableListBuilder_(tc_p_VariableDeclarationTree)
 	declarations.add(this.parseVariableDeclaration(token, expressionIn))
 	for this.peek(TokenType_COMMA) {
-		this.eat(TokenType_COMMA)
+		this.skip_(TokenType_COMMA)
 		declarations.add(this.parseVariableDeclaration(token, expressionIn))
 	}
 	return new_VariableDeclarationListTree(this.getTreeLocation(start), token, declarations.build())
@@ -795,13 +795,13 @@ func (this *Parser) parseVariableDeclaration(binding TokenType, expressionIn Par
 }
 
 func (this *Parser) parseInitializer(expressionIn Parser_Expression) *ParseTree {
-	this.eat(TokenType_EQUAL)
+	this.skip_(TokenType_EQUAL)
 	return this.parseAssignment(expressionIn)
 }
 
 func (this *Parser) parseEmptyStatement() *EmptyStatementTree {
 	var start SourcePosition_util = this.getTreeStartLocation()
-	this.eat(TokenType_SEMI_COLON)
+	this.skip_(TokenType_SEMI_COLON)
 	return new_EmptyStatementTree(this.getTreeLocation(start))
 }
 
@@ -814,14 +814,14 @@ func (this *Parser) parseExpressionStatement() *ExpressionStatementTree {
 
 func (this *Parser) parseIfStatement() *IfStatementTree {
 	var start SourcePosition_util = this.getTreeStartLocation()
-	this.eat(TokenType_IF)
-	this.eat(TokenType_OPEN_PAREN)
+	this.skip_(TokenType_IF)
+	this.skip_(TokenType_OPEN_PAREN)
 	var condition *ParseTree = this.parseExpression()
-	this.eat(TokenType_CLOSE_PAREN)
+	this.skip_(TokenType_CLOSE_PAREN)
 	var ifClause *ParseTree = this.parseStatement()
 	var elseClause *ParseTree = nil
 	if this.peek(TokenType_ELSE) {
-		this.eat(TokenType_ELSE)
+		this.skip_(TokenType_ELSE)
 		elseClause = this.parseStatement()
 	}
 	return new_IfStatementTree(this.getTreeLocation(start), condition, ifClause, elseClause)
@@ -829,36 +829,36 @@ func (this *Parser) parseIfStatement() *IfStatementTree {
 
 func (this *Parser) parseDoWhileStatement() *ParseTree {
 	var start SourcePosition_util = this.getTreeStartLocation()
-	this.eat(TokenType_DO)
+	this.skip_(TokenType_DO)
 	var body *ParseTree = this.parseStatement()
-	this.eat(TokenType_WHILE)
-	this.eat(TokenType_OPEN_PAREN)
+	this.skip_(TokenType_WHILE)
+	this.skip_(TokenType_OPEN_PAREN)
 	var condition *ParseTree = this.parseExpression()
-	this.eat(TokenType_CLOSE_PAREN)
+	this.skip_(TokenType_CLOSE_PAREN)
 	if this.peek(TokenType_SEMI_COLON) {
-		this.eat(TokenType_SEMI_COLON)
+		this.skip_(TokenType_SEMI_COLON)
 	}
 	return new_DoWhileStatementTree(this.getTreeLocation(start), body, condition).up_ParseTree()
 }
 
 func (this *Parser) parseWhileStatement() *ParseTree {
 	var start SourcePosition_util = this.getTreeStartLocation()
-	this.eat(TokenType_WHILE)
-	this.eat(TokenType_OPEN_PAREN)
+	this.skip_(TokenType_WHILE)
+	this.skip_(TokenType_OPEN_PAREN)
 	var condition *ParseTree = this.parseExpression()
-	this.eat(TokenType_CLOSE_PAREN)
+	this.skip_(TokenType_CLOSE_PAREN)
 	var body *ParseTree = this.parseStatement()
 	return new_WhileStatementTree(this.getTreeLocation(start), condition, body).up_ParseTree()
 }
 
 func (this *Parser) parseForStatement() *ParseTree {
 	var start SourcePosition_util = this.getTreeStartLocation()
-	this.eat(TokenType_FOR)
+	this.skip_(TokenType_FOR)
 	var awaited bool = this.peekPredefinedString(Parser_AWAIT)
 	if awaited {
 		this.eatPredefinedString(Parser_AWAIT)
 	}
-	this.eat(TokenType_OPEN_PAREN)
+	this.skip_(TokenType_OPEN_PAREN)
 	if this.peekVariableDeclarationList() {
 		var variables *VariableDeclarationListTree = this.parseVariableDeclarationListNoIn()
 		if this.peek(TokenType_IN) {
@@ -932,7 +932,7 @@ func (this *Parser) parseForStatement() *ParseTree {
 func (this *Parser) parseForOfStatement(start SourcePosition_util, initializer *ParseTree) *ParseTree {
 	this.eatPredefinedString(PredefinedName_OF)
 	var collection *ParseTree = this.parseExpression()
-	this.eat(TokenType_CLOSE_PAREN)
+	this.skip_(TokenType_CLOSE_PAREN)
 	var body *ParseTree = this.parseStatement()
 	return new_ForOfStatementTree(this.getTreeLocation(start), initializer, collection, body).up_ParseTree()
 }
@@ -940,7 +940,7 @@ func (this *Parser) parseForOfStatement(start SourcePosition_util, initializer *
 func (this *Parser) parseForAwaitOfStatement(start SourcePosition_util, initializer *ParseTree) *ParseTree {
 	this.eatPredefinedString(PredefinedName_OF)
 	var collection *ParseTree = this.parseExpression()
-	this.eat(TokenType_CLOSE_PAREN)
+	this.skip_(TokenType_CLOSE_PAREN)
 	var body *ParseTree = this.parseStatement()
 	return new_ForAwaitOfStatementTree(this.getTreeLocation(start), initializer, collection, body).up_ParseTree()
 }
@@ -974,36 +974,36 @@ func (this *Parser) parseForStatement_2(start SourcePosition_util, initializer *
 	if initializer == nil {
 		initializer = new_NullTree(new_SourceRange(this.getTreeEndLocation(), this.getTreeStartLocation())).up_ParseTree()
 	}
-	this.eat(TokenType_SEMI_COLON)
+	this.skip_(TokenType_SEMI_COLON)
 	var condition *ParseTree
 	if !this.peek(TokenType_SEMI_COLON) {
 		condition = this.parseExpression()
 	} else {
 		condition = new_NullTree(new_SourceRange(this.getTreeEndLocation(), this.getTreeStartLocation())).up_ParseTree()
 	}
-	this.eat(TokenType_SEMI_COLON)
+	this.skip_(TokenType_SEMI_COLON)
 	var increment *ParseTree
 	if !this.peek(TokenType_CLOSE_PAREN) {
 		increment = this.parseExpression()
 	} else {
 		increment = new_NullTree(new_SourceRange(this.getTreeEndLocation(), this.getTreeStartLocation())).up_ParseTree()
 	}
-	this.eat(TokenType_CLOSE_PAREN)
+	this.skip_(TokenType_CLOSE_PAREN)
 	var body *ParseTree = this.parseStatement()
 	return new_ForStatementTree(this.getTreeLocation(start), initializer, condition, increment, body).up_ParseTree()
 }
 
 func (this *Parser) parseForInStatement(start SourcePosition_util, initializer *ParseTree) *ParseTree {
-	this.eat(TokenType_IN)
+	this.skip_(TokenType_IN)
 	var collection *ParseTree = this.parseExpression()
-	this.eat(TokenType_CLOSE_PAREN)
+	this.skip_(TokenType_CLOSE_PAREN)
 	var body *ParseTree = this.parseStatement()
 	return new_ForInStatementTree(this.getTreeLocation(start), initializer, collection, body).up_ParseTree()
 }
 
 func (this *Parser) parseContinueStatement() *ParseTree {
 	var start SourcePosition_util = this.getTreeStartLocation()
-	this.eat(TokenType_CONTINUE)
+	this.skip_(TokenType_CONTINUE)
 	var name *IdentifierToken = nil
 	if !this.peekImplicitSemiColon() {
 		name = this.eatIdOpt()
@@ -1014,7 +1014,7 @@ func (this *Parser) parseContinueStatement() *ParseTree {
 
 func (this *Parser) parseBreakStatement() *ParseTree {
 	var start SourcePosition_util = this.getTreeStartLocation()
-	this.eat(TokenType_BREAK)
+	this.skip_(TokenType_BREAK)
 	var name *IdentifierToken = nil
 	if !this.peekImplicitSemiColon() {
 		name = this.eatIdOpt()
@@ -1025,7 +1025,7 @@ func (this *Parser) parseBreakStatement() *ParseTree {
 
 func (this *Parser) parseReturnStatement() *ParseTree {
 	var start SourcePosition_util = this.getTreeStartLocation()
-	this.eat(TokenType_RETURN)
+	this.skip_(TokenType_RETURN)
 	var expression *ParseTree = nil
 	if !this.peekImplicitSemiColon() {
 		expression = this.parseExpression()
@@ -1036,23 +1036,23 @@ func (this *Parser) parseReturnStatement() *ParseTree {
 
 func (this *Parser) parseWithStatement() *ParseTree {
 	var start SourcePosition_util = this.getTreeStartLocation()
-	this.eat(TokenType_WITH)
-	this.eat(TokenType_OPEN_PAREN)
+	this.skip_(TokenType_WITH)
+	this.skip_(TokenType_OPEN_PAREN)
 	var expression *ParseTree = this.parseExpression()
-	this.eat(TokenType_CLOSE_PAREN)
+	this.skip_(TokenType_CLOSE_PAREN)
 	var body *ParseTree = this.parseStatement()
 	return new_WithStatementTree(this.getTreeLocation(start), expression, body).up_ParseTree()
 }
 
 func (this *Parser) parseSwitchStatement() *ParseTree {
 	var start SourcePosition_util = this.getTreeStartLocation()
-	this.eat(TokenType_SWITCH)
-	this.eat(TokenType_OPEN_PAREN)
+	this.skip_(TokenType_SWITCH)
+	this.skip_(TokenType_OPEN_PAREN)
 	var expression *ParseTree = this.parseExpression()
-	this.eat(TokenType_CLOSE_PAREN)
-	this.eat(TokenType_OPEN_CURLY)
+	this.skip_(TokenType_CLOSE_PAREN)
+	this.skip_(TokenType_OPEN_CURLY)
 	var caseClauses *TList[*ParseTree] = this.parseCaseClauses()
-	this.eat(TokenType_CLOSE_CURLY)
+	this.skip_(TokenType_CLOSE_CURLY)
 	return new_SwitchStatementTree(this.getTreeLocation(start), expression, caseClauses).up_ParseTree()
 }
 
@@ -1063,9 +1063,9 @@ func (this *Parser) parseCaseClauses() *TList[*ParseTree] {
 		var start SourcePosition_util = this.getTreeStartLocation()
 		switch this.peekType() {
 		case TokenType_CASE:
-			this.eat(TokenType_CASE)
+			this.skip_(TokenType_CASE)
 			var expression *ParseTree = this.parseExpression()
-			this.eat(TokenType_COLON)
+			this.skip_(TokenType_COLON)
 			var statements *TList[*ParseTree] = this.parseCaseStatementsOpt()
 			result.add(new_CaseClauseTree(this.getTreeLocation(start), expression, statements).up_ParseTree())
 		case TokenType_DEFAULT:
@@ -1074,8 +1074,8 @@ func (this *Parser) parseCaseClauses() *TList[*ParseTree] {
 			} else {
 				foundDefaultClause = true
 			}
-			this.eat(TokenType_DEFAULT)
-			this.eat(TokenType_COLON)
+			this.skip_(TokenType_DEFAULT)
+			this.skip_(TokenType_COLON)
 			result.add(new_DefaultClauseTree(this.getTreeLocation(start), this.parseCaseStatementsOpt()).up_ParseTree())
 		default:
 			return result.build()
@@ -1090,7 +1090,7 @@ func (this *Parser) parseCaseStatementsOpt() *TList[*ParseTree] {
 func (this *Parser) parseLabelledStatement() *ParseTree {
 	var start SourcePosition_util = this.getTreeStartLocation()
 	var name *IdentifierToken = this.eatId()
-	this.eat(TokenType_COLON)
+	this.skip_(TokenType_COLON)
 	return new_LabelledStatementTree(this.getTreeLocation(start), name, this.parseStatement()).up_ParseTree()
 }
 
@@ -1100,7 +1100,7 @@ func (this *Parser) peekLabelledStatement() bool {
 
 func (this *Parser) parseThrowStatement() *ParseTree {
 	var start SourcePosition_util = this.getTreeStartLocation()
-	this.eat(TokenType_THROW)
+	this.skip_(TokenType_THROW)
 	var value *ParseTree = nil
 	if this.peekImplicitSemiColon() {
 		this.reportError("semicolon/newline not allowed after 'throw'")
@@ -1113,7 +1113,7 @@ func (this *Parser) parseThrowStatement() *ParseTree {
 
 func (this *Parser) parseTryStatement() *ParseTree {
 	var start SourcePosition_util = this.getTreeStartLocation()
-	this.eat(TokenType_TRY)
+	this.skip_(TokenType_TRY)
 	var body *ParseTree = this.parseBlock().up_ParseTree()
 	var catchBlock *ParseTree = nil
 	if this.peek(TokenType_CATCH) {
@@ -1131,16 +1131,16 @@ func (this *Parser) parseTryStatement() *ParseTree {
 
 func (this *Parser) parseCatch() *CatchTree {
 	var start SourcePosition_util = this.getTreeStartLocation()
-	this.eat(TokenType_CATCH)
+	this.skip_(TokenType_CATCH)
 	var exception *ParseTree = new_EmptyStatementTree(new_SourceRange(this.getTreeEndLocation(), this.getTreeStartLocation())).up_ParseTree()
 	if this.peekToken().type__ == TokenType_OPEN_PAREN {
-		this.eat(TokenType_OPEN_PAREN)
+		this.skip_(TokenType_OPEN_PAREN)
 		if this.peekPatternStart() {
 			exception = this.parsePattern(Parser_PatternKind_INITIALIZER)
 		} else {
 			exception = this.parseIdentifierExpression().up_ParseTree()
 		}
-		this.eat(TokenType_CLOSE_PAREN)
+		this.skip_(TokenType_CLOSE_PAREN)
 	} else {
 		this.recordFeatureUsed(FeatureSet_Feature_OPTIONAL_CATCH_BINDING)
 	}
@@ -1150,14 +1150,14 @@ func (this *Parser) parseCatch() *CatchTree {
 
 func (this *Parser) parseFinallyBlock() *FinallyTree {
 	var start SourcePosition_util = this.getTreeStartLocation()
-	this.eat(TokenType_FINALLY)
+	this.skip_(TokenType_FINALLY)
 	var finallyBlock *BlockTree = this.parseBlock()
 	return new_FinallyTree(this.getTreeLocation(start), finallyBlock.up_ParseTree())
 }
 
 func (this *Parser) parseDebuggerStatement() *ParseTree {
 	var start SourcePosition_util = this.getTreeStartLocation()
-	this.eat(TokenType_DEBUGGER)
+	this.skip_(TokenType_DEBUGGER)
 	this.eatPossiblyImplicitSemiColon()
 	return new_DebuggerStatementTree(this.getTreeLocation(start)).up_ParseTree()
 }
@@ -1193,7 +1193,7 @@ func (this *Parser) parsePrimaryExpression() *ParseTree {
 
 func (this *Parser) parseSuperExpression() *SuperExpressionTree {
 	var start SourcePosition_util = this.getTreeStartLocation()
-	this.eat(TokenType_SUPER)
+	this.skip_(TokenType_SUPER)
 	if this.peek(TokenType_QUESTION_DOT) {
 		this.reportError("Optional chaining is forbidden in super?.")
 	}
@@ -1202,19 +1202,19 @@ func (this *Parser) parseSuperExpression() *SuperExpressionTree {
 
 func (this *Parser) parseThisExpression() *ThisExpressionTree {
 	var start SourcePosition_util = this.getTreeStartLocation()
-	this.eat(TokenType_THIS)
+	this.skip_(TokenType_THIS)
 	return new_ThisExpressionTree(this.getTreeLocation(start))
 }
 
 func (this *Parser) parseDynamicImportExpression() *DynamicImportTree {
 	var start SourcePosition_util = this.getTreeStartLocation()
-	this.eat(TokenType_IMPORT)
+	this.skip_(TokenType_IMPORT)
 	if this.peek(TokenType_QUESTION_DOT) {
 		this.reportError("Optional chaining is forbidden in import?.")
 	}
-	this.eat(TokenType_OPEN_PAREN)
+	this.skip_(TokenType_OPEN_PAREN)
 	var argument *ParseTree = this.parseAssignmentExpression()
-	this.eat(TokenType_CLOSE_PAREN)
+	this.skip_(TokenType_CLOSE_PAREN)
 	this.recordFeatureUsed(FeatureSet_Feature_DYNAMIC_IMPORT)
 	return new_DynamicImportTree(this.getTreeLocation(start), argument)
 }
@@ -1295,7 +1295,7 @@ func (this *Parser) parseRegularExpressionLiteral() *ParseTree {
 func (this *Parser) parseArrayLiteral() *ParseTree {
 	var start SourcePosition_util = this.getTreeStartLocation()
 	var elements *ImmutableList_Builder[*ParseTree] = immutableListBuilder_(tc_p_ParseTree)
-	this.eat(TokenType_OPEN_SQUARE)
+	this.skip_(TokenType_OPEN_SQUARE)
 	var trailingCommaToken *Token_parser = nil
 	for (this.peek(TokenType_COMMA) || this.peek(TokenType_ELLIPSIS)) || this.peekAssignmentExpression() {
 		trailingCommaToken = nil
@@ -1315,7 +1315,7 @@ func (this *Parser) parseArrayLiteral() *ParseTree {
 			}
 		}
 	}
-	this.eat(TokenType_CLOSE_SQUARE)
+	this.skip_(TokenType_CLOSE_SQUARE)
 	this.maybeReportTrailingComma(trailingCommaToken)
 	return new_ArrayLiteralExpressionTree(this.getTreeLocation(start), elements.build(), (trailingCommaToken != nil)).up_ParseTree()
 }
@@ -1323,7 +1323,7 @@ func (this *Parser) parseArrayLiteral() *ParseTree {
 func (this *Parser) parseObjectLiteral() *ParseTree {
 	var start SourcePosition_util = this.getTreeStartLocation()
 	var result *ImmutableList_Builder[*ParseTree] = immutableListBuilder_(tc_p_ParseTree)
-	this.eat(TokenType_OPEN_CURLY)
+	this.skip_(TokenType_OPEN_CURLY)
 	var commaToken *Token_parser = nil
 	for (this.peek(TokenType_ELLIPSIS) || this.peekPropertyNameOrComputedProp(0)) || this.peek(TokenType_STAR) {
 		result.add(this.parseObjectLiteralPropertyAssignment())
@@ -1332,7 +1332,7 @@ func (this *Parser) parseObjectLiteral() *ParseTree {
 			break
 		}
 	}
-	this.eat(TokenType_CLOSE_CURLY)
+	this.skip_(TokenType_CLOSE_CURLY)
 	this.maybeReportTrailingComma(commaToken)
 	return new_ObjectLiteralExpressionTree(this.getTreeLocation(start), result.build(), (commaToken != nil)).up_ParseTree()
 }
@@ -1367,7 +1367,7 @@ func (this *Parser) parseObjectLiteralPropertyAssignment() *ParseTree {
 	} else if type_ == TokenType_ELLIPSIS {
 		this.recordFeatureUsed(FeatureSet_Feature_OBJECT_LITERALS_WITH_SPREAD)
 		var start SourcePosition_util = this.getTreeStartLocation()
-		this.eat(TokenType_ELLIPSIS)
+		this.skip_(TokenType_ELLIPSIS)
 		var operand *ParseTree = this.parseAssignmentExpression()
 		return new_ObjectSpreadTree(this.getTreeLocation(start), operand).up_ParseTree()
 	} else if ((((type_ == TokenType_STRING) || (type_ == TokenType_NUMBER)) || (type_ == TokenType_BIGINT)) || (type_ == TokenType_IDENTIFIER)) || Keywords_isKeyword(type_) {
@@ -1386,7 +1386,7 @@ func (this *Parser) parseObjectLiteralPropertyAssignment() *ParseTree {
 		var start SourcePosition_util = this.getTreeStartLocation()
 		var name *ParseTree = this.parseComputedPropertyName()
 		if this.peek(TokenType_COLON) {
-			this.eat(TokenType_COLON)
+			this.skip_(TokenType_COLON)
 			var value *ParseTree = this.parseAssignmentExpression()
 			return new_ComputedPropertyDefinitionTree(this.getTreeLocation(start), name, value).up_ParseTree()
 		} else {
@@ -1406,7 +1406,7 @@ func (this *Parser) parseObjectLiteralPropertyAssignmentGenerator() *ParseTree {
 		return this.parseObjectLiteralMethodDeclaration()
 	} else {
 		var start SourcePosition_util = this.getTreeStartLocation()
-		this.eat(TokenType_STAR)
+		this.skip_(TokenType_STAR)
 		var name *ParseTree = this.parseComputedPropertyName()
 		var builder *FunctionDeclarationTree_Builder = FunctionDeclarationTree_builder(FunctionDeclarationTree_Kind_EXPRESSION)
 		this.parseFunctionTail(builder, Parser_FunctionFlavor_GENERATOR)
@@ -1416,9 +1416,9 @@ func (this *Parser) parseObjectLiteralPropertyAssignmentGenerator() *ParseTree {
 }
 
 func (this *Parser) parseComputedPropertyName() *ParseTree {
-	this.eat(TokenType_OPEN_SQUARE)
+	this.skip_(TokenType_OPEN_SQUARE)
 	var assign *ParseTree = this.parseAssignmentExpression()
-	this.eat(TokenType_CLOSE_SQUARE)
+	this.skip_(TokenType_CLOSE_SQUARE)
 	return assign
 }
 
@@ -1451,15 +1451,15 @@ func (this *Parser) parseGetAccessor(elementInfo *ClassOrObjectElementInfo) *Par
 	this.eatPredefinedString(PredefinedName_GET)
 	if this.peekPropertyName(0) {
 		var propertyName *Token_parser = this.eatObjectLiteralPropertyName()
-		this.eat(TokenType_OPEN_PAREN)
-		this.eat(TokenType_CLOSE_PAREN)
+		this.skip_(TokenType_OPEN_PAREN)
+		this.skip_(TokenType_CLOSE_PAREN)
 		var body *BlockTree = this.parseFunctionBody()
 		this.recordFeatureUsed(FeatureSet_Feature_GETTER)
 		return new_GetAccessorTree(this.getTreeLocation(elementInfo.start_), propertyName, elementInfo.isClassMember, elementInfo.isStatic, body).up_ParseTree()
 	} else {
 		var property *ParseTree = this.parseComputedPropertyName()
-		this.eat(TokenType_OPEN_PAREN)
-		this.eat(TokenType_CLOSE_PAREN)
+		this.skip_(TokenType_OPEN_PAREN)
+		this.skip_(TokenType_CLOSE_PAREN)
 		var body *BlockTree = this.parseFunctionBody()
 		this.recordFeatureUsed(FeatureSet_Feature_GETTER)
 		return new_ComputedPropertyGetterTree(this.getTreeLocation(elementInfo.start_), property, elementInfo.isStatic, body).up_ParseTree()
@@ -1502,7 +1502,7 @@ func (this *Parser) parseObjectLiteralPropertyNameAssignment() *ParseTree {
 			this.reportError_3(name, "Cannot use keyword in short object literal")
 		} else if this.peek(TokenType_EQUAL) {
 			var idTree *IdentifierExpressionTree = new_IdentifierExpressionTree(this.getTreeLocation(start), cast_[*IdentifierToken](name.self()))
-			this.eat(TokenType_EQUAL)
+			this.skip_(TokenType_EQUAL)
 			var defaultValue *ParseTree = this.parseAssignmentExpression()
 			return new_DefaultParameterTree(this.getTreeLocation(start), idTree.up_ParseTree(), defaultValue).up_ParseTree()
 		}
@@ -1518,9 +1518,9 @@ func (this *Parser) parseObjectLiteralPropertyNameAssignment() *ParseTree {
 
 func (this *Parser) parseCoverParenthesizedExpressionAndArrowParameterList() *ParseTree {
 	var start SourcePosition_util = this.getTreeStartLocation()
-	this.eat(TokenType_OPEN_PAREN)
+	this.skip_(TokenType_OPEN_PAREN)
 	if this.peek(TokenType_CLOSE_PAREN) {
-		this.eat(TokenType_CLOSE_PAREN)
+		this.skip_(TokenType_CLOSE_PAREN)
 		if this.peek(TokenType_ARROW) {
 			return new_FormalParameterListTree(this.getTreeLocation(start), tlistEmptyImm_(tc_p_ParseTree), false, tlistEmptyImm_(tc_SourcePosition_util)).up_ParseTree()
 		} else {
@@ -1530,7 +1530,7 @@ func (this *Parser) parseCoverParenthesizedExpressionAndArrowParameterList() *Pa
 	}
 	if this.peek(TokenType_ELLIPSIS) {
 		var params *TList[*ParseTree] = immutableListOf_[*ParseTree](tc_p_ParseTree, this.parseParameter())
-		this.eat(TokenType_CLOSE_PAREN)
+		this.skip_(TokenType_CLOSE_PAREN)
 		if this.peek(TokenType_ARROW) {
 			return new_FormalParameterListTree(this.getTreeLocation(start), params, false, tlistEmptyImm_(tc_SourcePosition_util)).up_ParseTree()
 		} else {
@@ -1544,11 +1544,11 @@ func (this *Parser) parseCoverParenthesizedExpressionAndArrowParameterList() *Pa
 			this.resetScannerSourcePosition(start)
 			return this.parseFormalParameterList().up_ParseTree()
 		} else {
-			this.eat(TokenType_COMMA)
+			this.skip_(TokenType_COMMA)
 			result = new_CommaExpressionTree(this.getTreeLocation(start), immutableListOf_[*ParseTree](tc_p_ParseTree, result, this.parseParameter())).up_ParseTree()
 		}
 	}
-	this.eat(TokenType_CLOSE_PAREN)
+	this.skip_(TokenType_CLOSE_PAREN)
 	return new_ParenExpressionTree(this.getTreeLocation(start), result).up_ParseTree()
 }
 
@@ -1585,7 +1585,7 @@ func (this *Parser) parse(expressionIn Parser_Expression) *ParseTree {
 		var exprs *ImmutableList_Builder[*ParseTree] = immutableListBuilder_(tc_p_ParseTree)
 		exprs.add(result)
 		for (this.peek(TokenType_COMMA) && !this.peek_2(1, TokenType_ELLIPSIS)) && !this.peek_2(1, TokenType_CLOSE_PAREN) {
-			this.eat(TokenType_COMMA)
+			this.skip_(TokenType_COMMA)
 			exprs.add(this.parseAssignment(expressionIn))
 		}
 		return new_CommaExpressionTree(this.getTreeLocation(start), exprs.build()).up_ParseTree()
@@ -1660,7 +1660,7 @@ func (this *Parser) completeArrowFunctionParseAtArrow(leftOfArrow *ParseTree, ex
 	if this.peekImplicitSemiColon() {
 		this.reportError("No newline allowed before '=>'")
 	}
-	this.eat(TokenType_ARROW)
+	this.skip_(TokenType_ARROW)
 	var arrowFunctionBody *ParseTree = this.parseArrowFunctionBody(expressionIn, Parser_FunctionFlavor_NORMAL)
 	var builder *FunctionDeclarationTree_Builder = FunctionDeclarationTree_builder(FunctionDeclarationTree_Kind_ARROW).setFormalParameterList(arrowFormalParameters).setFunctionBody(arrowFunctionBody)
 	return builder.build(this.getTreeLocation(arrowFormalParameters.location_.start())).up_ParseTree()
@@ -1713,7 +1713,7 @@ func (this *Parser) parseAsyncArrowFunction(expressionIn Parser_Expression) *Par
 	if this.peekImplicitSemiColon() {
 		this.reportError("No newline allowed before '=>'")
 	}
-	this.eat(TokenType_ARROW)
+	this.skip_(TokenType_ARROW)
 	var arrowFunctionBody *ParseTree = this.parseArrowFunctionBody(expressionIn, Parser_FunctionFlavor_ASYNCHRONOUS)
 	var builder *FunctionDeclarationTree_Builder = FunctionDeclarationTree_builder(FunctionDeclarationTree_Kind_ARROW).setAsync(true).setFormalParameterList(arrowParameterList).setFunctionBody(arrowFunctionBody)
 	return builder.build(this.getTreeLocation(start)).up_ParseTree()
@@ -1778,7 +1778,7 @@ func (this *Parser) inGeneratorContext() bool {
 
 func (this *Parser) parseYield(expressionIn Parser_Expression) *ParseTree {
 	var start SourcePosition_util = this.getTreeStartLocation()
-	this.eat(TokenType_YIELD)
+	this.skip_(TokenType_YIELD)
 	var isYieldAll bool = false
 	var expression *ParseTree = nil
 	if !this.peekImplicitSemiColon() {
@@ -1796,9 +1796,9 @@ func (this *Parser) parseConditional(expressionIn Parser_Expression) *ParseTree 
 	var start SourcePosition_util = this.getTreeStartLocation()
 	var condition *ParseTree = this.parseShortCircuit(expressionIn)
 	if this.peek(TokenType_QUESTION) {
-		this.eat(TokenType_QUESTION)
+		this.skip_(TokenType_QUESTION)
 		var left *ParseTree = this.parseAssignment(expressionIn)
-		this.eat(TokenType_COLON)
+		this.skip_(TokenType_COLON)
 		var right *ParseTree = this.parseAssignment(expressionIn)
 		return new_ConditionalExpressionTree(this.getTreeLocation(start), condition, left, right).up_ParseTree()
 	}
@@ -2084,12 +2084,12 @@ func (this *Parser) parseLeftHandSideExpression() *ParseTree {
 				var arguments *ArgumentListTree = this.parseArguments()
 				operand = new_CallExpressionTree(this.getTreeLocation(start), operand, arguments).up_ParseTree()
 			case TokenType_OPEN_SQUARE:
-				this.eat(TokenType_OPEN_SQUARE)
+				this.skip_(TokenType_OPEN_SQUARE)
 				var member *ParseTree = this.parseExpression()
-				this.eat(TokenType_CLOSE_SQUARE)
+				this.skip_(TokenType_CLOSE_SQUARE)
 				operand = new_MemberLookupExpressionTree(this.getTreeLocation(start), operand, member).up_ParseTree()
 			case TokenType_PERIOD:
-				this.eat(TokenType_PERIOD)
+				this.skip_(TokenType_PERIOD)
 				var id *IdentifierToken = this.eatIdOrKeywordAsId()
 				operand = new_MemberExpressionTree(this.getTreeLocation(start), operand, id).up_ParseTree()
 			case TokenType_NO_SUBSTITUTION_TEMPLATE, TokenType_TEMPLATE_HEAD:
@@ -2110,15 +2110,15 @@ func (this *Parser) peekCallSuffix() bool {
 func (this *Parser) maybeParseOptionalExpression(operand *ParseTree) *ParseTree {
 	var start SourcePosition_util = operand.location_.start()
 	for this.peek(TokenType_QUESTION_DOT) {
-		this.eat(TokenType_QUESTION_DOT)
+		this.skip_(TokenType_QUESTION_DOT)
 		switch this.peekType() {
 		case TokenType_OPEN_PAREN:
 			var arguments *ArgumentListTree = this.parseArguments()
 			operand = new_OptChainCallExpressionTree(this.getTreeLocation(start), operand, arguments, true, arguments.hasTrailingComma_).up_ParseTree()
 		case TokenType_OPEN_SQUARE:
-			this.eat(TokenType_OPEN_SQUARE)
+			this.skip_(TokenType_OPEN_SQUARE)
 			var member *ParseTree = this.parseExpression()
-			this.eat(TokenType_CLOSE_SQUARE)
+			this.skip_(TokenType_CLOSE_SQUARE)
 			operand = new_OptionalMemberLookupExpressionTree(this.getTreeLocation(start), operand, member, true).up_ParseTree()
 		case TokenType_NO_SUBSTITUTION_TEMPLATE, TokenType_TEMPLATE_HEAD:
 			this.reportError("template literal cannot be used within optional chaining")
@@ -2144,16 +2144,16 @@ func (this *Parser) parseRemainingOptionalChainSegment(optionalExpression *Parse
 		}
 		switch this.peekType() {
 		case TokenType_PERIOD:
-			this.eat(TokenType_PERIOD)
+			this.skip_(TokenType_PERIOD)
 			var id *IdentifierToken = this.eatIdOrKeywordAsId()
 			optionalExpression = new_OptionalMemberExpressionTree(this.getTreeLocation(start), optionalExpression, id, false).up_ParseTree()
 		case TokenType_OPEN_PAREN:
 			var arguments *ArgumentListTree = this.parseArguments()
 			optionalExpression = new_OptChainCallExpressionTree(this.getTreeLocation(start), optionalExpression, arguments, false, arguments.hasTrailingComma_).up_ParseTree()
 		case TokenType_OPEN_SQUARE:
-			this.eat(TokenType_OPEN_SQUARE)
+			this.skip_(TokenType_OPEN_SQUARE)
 			var member *ParseTree = this.parseExpression()
-			this.eat(TokenType_CLOSE_SQUARE)
+			this.skip_(TokenType_CLOSE_SQUARE)
 			optionalExpression = new_OptionalMemberLookupExpressionTree(this.getTreeLocation(start), optionalExpression, member, false).up_ParseTree()
 		default:
 			panic(new_AssertionError_Object(strobj_(("unexpected case: " + jtostr_(this.peekType())))))
@@ -2181,12 +2181,12 @@ func (this *Parser) parseMemberExpressionNoNew() *ParseTree {
 	for this.peekMemberExpressionSuffix() {
 		switch this.peekType() {
 		case TokenType_OPEN_SQUARE:
-			this.eat(TokenType_OPEN_SQUARE)
+			this.skip_(TokenType_OPEN_SQUARE)
 			var member *ParseTree = this.parseExpression()
-			this.eat(TokenType_CLOSE_SQUARE)
+			this.skip_(TokenType_CLOSE_SQUARE)
 			operand = new_MemberLookupExpressionTree(this.getTreeLocation(start), operand, member).up_ParseTree()
 		case TokenType_PERIOD:
-			this.eat(TokenType_PERIOD)
+			this.skip_(TokenType_PERIOD)
 			var id *IdentifierToken = this.eatIdOrKeywordAsId()
 			operand = new_MemberExpressionTree(this.getTreeLocation(start), operand, id).up_ParseTree()
 		case TokenType_NO_SUBSTITUTION_TEMPLATE, TokenType_TEMPLATE_HEAD:
@@ -2209,7 +2209,7 @@ func (this *Parser) parseNewExpression() *ParseTree {
 		return this.parseNewDotSomething()
 	} else {
 		var start SourcePosition_util = this.getTreeStartLocation()
-		this.eat(TokenType_NEW)
+		this.skip_(TokenType_NEW)
 		if this.peek(TokenType_QUESTION_DOT) {
 			this.reportError("Optional chaining is forbidden in `new?.target` contexts.")
 		}
@@ -2227,16 +2227,16 @@ func (this *Parser) parseNewExpression() *ParseTree {
 
 func (this *Parser) parseNewDotSomething() *ParseTree {
 	var start SourcePosition_util = this.getTreeStartLocation()
-	this.eat(TokenType_NEW)
-	this.eat(TokenType_PERIOD)
+	this.skip_(TokenType_NEW)
+	this.skip_(TokenType_PERIOD)
 	this.eatPredefinedString("target")
 	return new_NewTargetExpressionTree(this.getTreeLocation(start)).up_ParseTree()
 }
 
 func (this *Parser) parseImportDotMeta() *ParseTree {
 	var start SourcePosition_util = this.getTreeStartLocation()
-	this.eat(TokenType_IMPORT)
-	this.eat(TokenType_PERIOD)
+	this.skip_(TokenType_IMPORT)
+	this.skip_(TokenType_PERIOD)
 	this.eatPredefinedString("meta")
 	return new_ImportMetaExpressionTree(this.getTreeLocation(start)).up_ParseTree()
 }
@@ -2246,7 +2246,7 @@ func (this *Parser) parseArguments() *ArgumentListTree {
 	var arguments *ImmutableList_Builder[*ParseTree] = immutableListBuilder_(tc_p_ParseTree)
 	var trailingComma bool = false
 	var commaPositions *ImmutableList_Builder[SourcePosition_util] = immutableListBuilder_(tc_SourcePosition_util)
-	this.eat(TokenType_OPEN_PAREN)
+	this.skip_(TokenType_OPEN_PAREN)
 	for this.peekAssignmentOrSpread() {
 		arguments.add(this.parseAssignmentOrSpread())
 		if !this.peek(TokenType_CLOSE_PAREN) {
@@ -2262,7 +2262,7 @@ func (this *Parser) parseArguments() *ArgumentListTree {
 			}
 		}
 	}
-	this.eat(TokenType_CLOSE_PAREN)
+	this.skip_(TokenType_CLOSE_PAREN)
 	return new_ArgumentListTree(this.getTreeLocation(start), arguments.build(), trailingComma, commaPositions.build())
 }
 
@@ -2296,7 +2296,7 @@ func (this *Parser) peekArrayPatternElement() bool {
 
 func (this *Parser) parseIterRest(patternKind Parser_PatternKind) *ParseTree {
 	var start SourcePosition_util = this.getTreeStartLocation()
-	this.eat(TokenType_ELLIPSIS)
+	this.skip_(TokenType_ELLIPSIS)
 	var patternAssignmentTarget *ParseTree = this.parseRestAssignmentTarget(patternKind)
 	return new_IterRestTree(this.getTreeLocation(start), patternAssignmentTarget).up_ParseTree()
 }
@@ -2312,16 +2312,16 @@ func (this *Parser) parseRestAssignmentTarget(patternKind Parser_PatternKind) *P
 func (this *Parser) parseArrayPattern(kind Parser_PatternKind) *ParseTree {
 	var start SourcePosition_util = this.getTreeStartLocation()
 	var elements *ImmutableList_Builder[*ParseTree] = immutableListBuilder_(tc_p_ParseTree)
-	this.eat(TokenType_OPEN_SQUARE)
+	this.skip_(TokenType_OPEN_SQUARE)
 	for this.peek(TokenType_COMMA) || this.peekArrayPatternElement() {
 		if this.peek(TokenType_COMMA) {
 			var nullStart SourcePosition_util = this.getTreeStartLocation()
-			this.eat(TokenType_COMMA)
+			this.skip_(TokenType_COMMA)
 			elements.add(new_NullTree(this.getTreeLocation(nullStart)).up_ParseTree())
 		} else {
 			elements.add(this.parsePatternAssignmentTarget(kind))
 			if this.peek(TokenType_COMMA) {
-				this.eat(TokenType_COMMA)
+				this.skip_(TokenType_COMMA)
 			} else {
 				break
 			}
@@ -2340,11 +2340,11 @@ func (this *Parser) parseArrayPattern(kind Parser_PatternKind) *ParseTree {
 func (this *Parser) parseObjectPattern(kind Parser_PatternKind) *ParseTree {
 	var start SourcePosition_util = this.getTreeStartLocation()
 	var fields *ImmutableList_Builder[*ParseTree] = immutableListBuilder_(tc_p_ParseTree)
-	this.eat(TokenType_OPEN_CURLY)
+	this.skip_(TokenType_OPEN_CURLY)
 	for this.peekObjectPatternField() {
 		fields.add(this.parseObjectPatternField(kind))
 		if this.peek(TokenType_COMMA) {
-			this.eat(TokenType_COMMA)
+			this.skip_(TokenType_COMMA)
 		} else {
 			break
 		}
@@ -2352,11 +2352,11 @@ func (this *Parser) parseObjectPattern(kind Parser_PatternKind) *ParseTree {
 	if this.peek(TokenType_ELLIPSIS) {
 		this.recordFeatureUsed(FeatureSet_Feature_OBJECT_PATTERN_REST)
 		var restStart SourcePosition_util = this.getTreeStartLocation()
-		this.eat(TokenType_ELLIPSIS)
+		this.skip_(TokenType_ELLIPSIS)
 		var patternAssignmentTarget *ParseTree = this.parseRestAssignmentTarget(kind)
 		fields.add(new_ObjectRestTree(this.getTreeLocation(restStart), patternAssignmentTarget).up_ParseTree())
 	}
-	this.eat(TokenType_CLOSE_CURLY)
+	this.skip_(TokenType_CLOSE_CURLY)
 	return new_ObjectPatternTree(this.getTreeLocation(start), fields.build()).up_ParseTree()
 }
 
@@ -2368,7 +2368,7 @@ func (this *Parser) parseObjectPatternField(kind Parser_PatternKind) *ParseTree 
 	var start SourcePosition_util = this.getTreeStartLocation()
 	if this.peekType() == TokenType_OPEN_SQUARE {
 		var key *ParseTree = this.parseComputedPropertyName()
-		this.eat(TokenType_COLON)
+		this.skip_(TokenType_COLON)
 		var value *ParseTree = this.parsePatternAssignmentTarget(kind)
 		return new_ComputedPropertyDefinitionTree(this.getTreeLocation(start), key, value).up_ParseTree()
 	}
@@ -2381,7 +2381,7 @@ func (this *Parser) parseObjectPatternField(kind Parser_PatternKind) *ParseTree 
 			}
 			if this.peek(TokenType_EQUAL) {
 				var idTree *IdentifierExpressionTree = new_IdentifierExpressionTree(this.getTreeLocation(start), idToken)
-				this.eat(TokenType_EQUAL)
+				this.skip_(TokenType_EQUAL)
 				var defaultValue *ParseTree = this.parseAssignmentExpression()
 				return new_DefaultParameterTree(this.getTreeLocation(start), idTree.up_ParseTree(), defaultValue).up_ParseTree()
 			}
@@ -2391,7 +2391,7 @@ func (this *Parser) parseObjectPatternField(kind Parser_PatternKind) *ParseTree 
 	} else {
 		name = this.parseLiteralExpression().literalToken
 	}
-	this.eat(TokenType_COLON)
+	this.skip_(TokenType_COLON)
 	var value *ParseTree = this.parsePatternAssignmentTarget(kind)
 	return new_PropertyNameAssignmentTree(this.getTreeLocation(start), name, value).up_ParseTree()
 }
@@ -2401,7 +2401,7 @@ func (this *Parser) parsePatternAssignmentTarget(patternKind Parser_PatternKind)
 	var assignmentTarget *ParseTree
 	assignmentTarget = this.parsePatternAssignmentTargetNoDefault(patternKind)
 	if this.peek(TokenType_EQUAL) {
-		this.eat(TokenType_EQUAL)
+		this.skip_(TokenType_EQUAL)
 		var defaultValue *ParseTree = this.parseAssignmentExpression()
 		assignmentTarget = new_DefaultParameterTree(this.getTreeLocation(start), assignmentTarget, defaultValue).up_ParseTree()
 	}
@@ -2426,7 +2426,7 @@ func (this *Parser) parsePatternAssignmentTargetNoDefault(kind Parser_PatternKin
 
 func (this *Parser) eatPossiblyImplicitSemiColon() {
 	if this.peek(TokenType_SEMI_COLON) {
-		this.eat(TokenType_SEMI_COLON)
+		this.skip_(TokenType_SEMI_COLON)
 		return
 	}
 	if this.peekImplicitSemiColon() {

@@ -21,7 +21,6 @@ func (this *ThrowStatementTree) init_ThrowStatementTree(location SourceRange, va
 
 func new_ThrowStatementTree(location SourceRange, value *ParseTree) *ThrowStatementTree {
 	this := &ThrowStatementTree{}
-	this.self_ = this
 	this.init_ThrowStatementTree(location, value)
 	return this
 }

@@ -398,8 +398,12 @@ func (this *FunctionType) setPrototypeNoCheck(prototype *ObjectType, propertyNod
 }
 
 func (this *FunctionType) getAllImplementedInterfaces() IterableT[*ObjectType] {
+	implemented := this.getImplementedInterfaces()
+	if implemented.isEmpty() {
+		return tlistEmptyImm_(tc_p_ObjectType).asIterable()
+	}
 	var interfaces *TSet[*ObjectType] = newTSet_(tch_p_ObjectType)
-	for type_ := range this.getImplementedInterfaces().All() {
+	for type_ := range implemented.All() {
 		this.addRelatedInterfaces(type_, interfaces)
 	}
 	return interfaces.asIterable()

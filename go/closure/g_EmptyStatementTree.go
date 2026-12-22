@@ -19,7 +19,6 @@ func (this *EmptyStatementTree) init_EmptyStatementTree(location SourceRange) {
 
 func new_EmptyStatementTree(location SourceRange) *EmptyStatementTree {
 	this := &EmptyStatementTree{}
-	this.self_ = this
 	this.init_EmptyStatementTree(location)
 	return this
 }

@@ -27,7 +27,6 @@ func (this *ComputedPropertySetterTree) init_ComputedPropertySetterTree(location
 
 func new_ComputedPropertySetterTree(location SourceRange, property *ParseTree, isStatic bool, parameter *FormalParameterListTree, body *BlockTree) *ComputedPropertySetterTree {
 	this := &ComputedPropertySetterTree{}
-	this.self_ = this
 	this.init_ComputedPropertySetterTree(location, property, isStatic, parameter, body)
 	return this
 }

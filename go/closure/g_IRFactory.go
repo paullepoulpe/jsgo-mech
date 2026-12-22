@@ -3400,6 +3400,7 @@ func (this *IRFactory_TransformDispatcher) process(node *ParseTree) Node {
 
 type IRFactory_TransformDispatcher_ScopeTracker struct {
 	usageCount int32
+	closed_    *IRFactory_TransformDispatcher_ScopeTracker_1 // one that is closed (post-flip)
 }
 
 func (this *IRFactory_TransformDispatcher_ScopeTracker) finit_IRFactory_TransformDispatcher_ScopeTracker() {
@@ -3434,6 +3435,11 @@ func (this *IRFactory_TransformDispatcher_ScopeTracker) maybeIncrement(condition
 			panic(new_IllegalStateException_0())
 		}
 		this.usageCount++
+	}
+	if d := this.closed_; d != nil {
+		this.closed_ = nil
+		d.cap_condition, d.closed = condition, false
+		return IRFactory_TransformDispatcher_AutoDecrement(d)
 	}
 	return IRFactory_TransformDispatcher_AutoDecrement(new_IRFactory_TransformDispatcher_ScopeTracker_1(this, condition))
 }
@@ -3551,4 +3557,5 @@ func (this *IRFactory_TransformDispatcher_ScopeTracker_1) close() {
 		}
 	}
 	this.closed = true
+	this.outer_.closed_ = this
 }

@@ -27,7 +27,6 @@ func (this *ArgumentListTree) init_ArgumentListTree(location SourceRange, argume
 
 func new_ArgumentListTree(location SourceRange, arguments *TList[*ParseTree], hasTrailingComma bool, commaPositions *TList[SourcePosition_util]) *ArgumentListTree {
 	this := ArgumentListTree_slab_.next()
-	this.self_ = this
 	this.init_ArgumentListTree(location, arguments, hasTrailingComma, commaPositions)
 	return this
 }

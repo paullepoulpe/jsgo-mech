@@ -19,7 +19,6 @@ func (this *NullTree) init_NullTree(location SourceRange) {
 
 func new_NullTree(location SourceRange) *NullTree {
 	this := &NullTree{}
-	this.self_ = this
 	this.init_NullTree(location)
 	return this
 }

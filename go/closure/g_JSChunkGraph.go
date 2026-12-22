@@ -431,7 +431,7 @@ func (this *JSChunkGraph) getDepthFirstDependenciesOf(rootInput *CompilerInput, 
 	if !setRemove_(unreachedInputs, rootInput) {
 		return orderedInputs
 	}
-	for importedNamespace := range elemsT_(rootInput.getRequiredSymbols()) {
+	for importedNamespace := range requiredSymbolsOf_(rootInput) {
 		if has_(inputsByProvide, importedNamespace) {
 			for input := range elemsT_(inputsByProvide[importedNamespace]) {
 				if has_(unreachedInputs, input) {

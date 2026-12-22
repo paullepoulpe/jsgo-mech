@@ -33,7 +33,7 @@ func (this *LiteralToken) self() any {
 	if this == nil {
 		return nil
 	}
-	return this.self_
+	return tokenSelf_(&this.Token_parser)
 }
 
 func (this *LiteralToken) up_Token_parser() *Token_parser {
@@ -54,7 +54,7 @@ func (this *LiteralToken) init_LiteralToken(type_ TokenType, value string, locat
 
 func new_LiteralToken(type_ TokenType, value string, location SourceRange) *LiteralToken {
 	this := &LiteralToken{}
-	this.self_ = this
+	this.class_ = tokenLiteral_
 	this.zero_LiteralToken()
 	this.init_LiteralToken(type_, value, location)
 	return this
@@ -62,12 +62,4 @@ func new_LiteralToken(type_ TokenType, value string, location SourceRange) *Lite
 
 func (this *LiteralToken) toString_impl() string {
 	return this.value_
-}
-
-// toString: an object that is exactly a LiteralToken calls its toString_impl directly (post-flip); others dispatch.
-func (this *LiteralToken) toString() string {
-	if p, _ := this.self_.(*LiteralToken); p == this {
-		return this.toString_impl()
-	}
-	return this.self_.toString_impl()
 }

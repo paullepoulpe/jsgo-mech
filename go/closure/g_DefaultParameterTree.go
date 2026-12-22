@@ -23,7 +23,6 @@ func (this *DefaultParameterTree) init_DefaultParameterTree(location SourceRange
 
 func new_DefaultParameterTree(location SourceRange, lhs *ParseTree, defaultValue *ParseTree) *DefaultParameterTree {
 	this := &DefaultParameterTree{}
-	this.self_ = this
 	this.init_DefaultParameterTree(location, lhs, defaultValue)
 	return this
 }

@@ -491,7 +491,7 @@ func (this *CheckJSDoc) validateJsDocTypeNames(info *JSDocInfo) {
 	if info == nil {
 		return
 	}
-	for typeNode := range elemsT_(info.getTypeNodes()) {
+	for typeNode := range info.typeNodes_ {
 		NodeUtil_visitPreOrder_Node_Visitor(typeNode, CheckJSDoc_CheckJsdocTypes_as_NodeUtil_Visitor(&this.checkJsDocTypesVisitor))
 	}
 }

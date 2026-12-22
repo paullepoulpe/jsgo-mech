@@ -23,7 +23,6 @@ func (this *ComputedPropertyMethodTree) init_ComputedPropertyMethodTree(location
 
 func new_ComputedPropertyMethodTree(location SourceRange, property *ParseTree, method *ParseTree) *ComputedPropertyMethodTree {
 	this := &ComputedPropertyMethodTree{}
-	this.self_ = this
 	this.init_ComputedPropertyMethodTree(location, property, method)
 	return this
 }

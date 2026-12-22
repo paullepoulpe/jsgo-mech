@@ -19,7 +19,6 @@ func (this *ThisExpressionTree) init_ThisExpressionTree(location SourceRange) {
 
 func new_ThisExpressionTree(location SourceRange) *ThisExpressionTree {
 	this := &ThisExpressionTree{}
-	this.self_ = this
 	this.init_ThisExpressionTree(location)
 	return this
 }

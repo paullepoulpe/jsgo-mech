@@ -27,7 +27,6 @@ func (this *ForStatementTree) init_ForStatementTree(location SourceRange, variab
 
 func new_ForStatementTree(location SourceRange, variables *ParseTree, condition *ParseTree, increment *ParseTree, body *ParseTree) *ForStatementTree {
 	this := &ForStatementTree{}
-	this.self_ = this
 	this.init_ForStatementTree(location, variables, condition, increment, body)
 	return this
 }

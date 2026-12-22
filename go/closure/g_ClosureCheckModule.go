@@ -151,7 +151,7 @@ func (this *ClosureCheckModule) visit_4_impl(t *NodeTraversal, n Node, currentMo
 }
 
 func (this *ClosureCheckModule) checkJSDoc(t *NodeTraversal, jsDoc *JSDocInfo) {
-	for typeNode := range elemsT_(jsDoc.getTypeNodes()) {
+	for typeNode := range jsDoc.typeNodes_ {
 		this.checkTypeExpression(t, typeNode)
 	}
 }

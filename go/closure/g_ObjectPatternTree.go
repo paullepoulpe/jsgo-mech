@@ -21,7 +21,6 @@ func (this *ObjectPatternTree) init_ObjectPatternTree(location SourceRange, fiel
 
 func new_ObjectPatternTree(location SourceRange, fields *TList[*ParseTree]) *ObjectPatternTree {
 	this := &ObjectPatternTree{}
-	this.self_ = this
 	this.init_ObjectPatternTree(location, fields)
 	return this
 }

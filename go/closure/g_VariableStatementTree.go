@@ -21,7 +21,6 @@ func (this *VariableStatementTree) init_VariableStatementTree(location SourceRan
 
 func new_VariableStatementTree(location SourceRange, declarations *VariableDeclarationListTree) *VariableStatementTree {
 	this := &VariableStatementTree{}
-	this.self_ = this
 	this.init_VariableStatementTree(location, declarations)
 	return this
 }

@@ -37,7 +37,7 @@ func (this *TemplateLiteralToken) init_TemplateLiteralToken(type_ TokenType, val
 
 func new_TemplateLiteralToken(type_ TokenType, value string, errorMsg string, errorLevel TemplateLiteralToken_ErrorLevel, position SourcePosition_util, location SourceRange) *TemplateLiteralToken {
 	this := &TemplateLiteralToken{}
-	this.self_ = this
+	this.class_ = tokenTemplate_
 	this.zero_TemplateLiteralToken()
 	this.init_TemplateLiteralToken(type_, value, errorMsg, errorLevel, position, location)
 	return this
@@ -116,12 +116,4 @@ func TemplateLiteralToken_ErrorLevel_clinit() {
 	TemplateLiteralToken_ErrorLevel_values_ = []TemplateLiteralToken_ErrorLevel{TemplateLiteralToken_ErrorLevel_WARNING, TemplateLiteralToken_ErrorLevel_ERROR}
 	registerEnum_("com.google.javascript.jscomp.parsing.parser.TemplateLiteralToken.ErrorLevel", enumValues_(TemplateLiteralToken_ErrorLevel_values_))
 
-}
-
-// toString: an object that is exactly a TemplateLiteralToken calls its toString_impl directly (post-flip); others dispatch.
-func (this *TemplateLiteralToken) toString() string {
-	if p, _ := this.self_.(*TemplateLiteralToken); p == this {
-		return this.toString_impl()
-	}
-	return this.self_.toString_impl()
 }

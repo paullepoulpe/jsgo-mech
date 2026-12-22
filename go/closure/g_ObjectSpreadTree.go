@@ -21,7 +21,6 @@ func (this *ObjectSpreadTree) init_ObjectSpreadTree(location SourceRange, expres
 
 func new_ObjectSpreadTree(location SourceRange, expression *ParseTree) *ObjectSpreadTree {
 	this := &ObjectSpreadTree{}
-	this.self_ = this
 	this.init_ObjectSpreadTree(location, expression)
 	return this
 }

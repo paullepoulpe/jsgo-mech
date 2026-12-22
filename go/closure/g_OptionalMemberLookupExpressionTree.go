@@ -25,7 +25,6 @@ func (this *OptionalMemberLookupExpressionTree) init_OptionalMemberLookupExpress
 
 func new_OptionalMemberLookupExpressionTree(location SourceRange, operand *ParseTree, memberExpression *ParseTree, isStartOfOptionalChain bool) *OptionalMemberLookupExpressionTree {
 	this := &OptionalMemberLookupExpressionTree{}
-	this.self_ = this
 	this.init_OptionalMemberLookupExpressionTree(location, operand, memberExpression, isStartOfOptionalChain)
 	return this
 }

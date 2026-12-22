@@ -59,7 +59,7 @@ func (this *GatherExternProperties) visit(t *NodeTraversal, n Node, parent Node)
 }
 
 func (this *GatherExternProperties) gatherPropertiesFromJSDocInfo(jsDocInfo *JSDocInfo) {
-	for jsTypeExpressionNode := range elemsT_(jsDocInfo.getTypeNodes()) {
+	for jsTypeExpressionNode := range jsDocInfo.typeNodes_ {
 		this.gatherPropertiesFromJsTypeExpressionNode(jsTypeExpressionNode)
 	}
 }

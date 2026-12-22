@@ -49,7 +49,7 @@ func qnameOf_(left, prop uint32) uint32 {
 			break
 		}
 	}
-	id := strid_(strid_str_(left) + "." + strid_str_(prop))
+	id := strIdJoin_(strid_str_(left), strid_str_(prop))
 	qnames_[j] = qnameEnt_{left, prop, id}
 	if qnamesN_++; 2*qnamesN_ > len(qnames_) {
 		old := qnames_

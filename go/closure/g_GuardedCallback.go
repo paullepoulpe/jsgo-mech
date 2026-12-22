@@ -8,7 +8,7 @@ type GuardedCallback[T comparable] struct {
 	registeredGuards *SimpleSetMultimap[Node, T]
 	guarded          *SimpleMultiset[T]
 	installedGuards  *SimpleListMultimap[Node, T]
-	contextStack     *[]*GuardedCallback_Context
+	contextStack     []GuardedCallback_Context // values: the one a context is linked to is below it (post-flip)
 }
 
 type GuardedCallback_vt_[T comparable] interface {
@@ -43,7 +43,7 @@ func (this *GuardedCallback[T]) finit_GuardedCallback() {
 	this.registeredGuards = SimpleSetMultimap_create[Node, T]()
 	this.guarded = SimpleMultiset_create[T]()
 	this.installedGuards = SimpleListMultimap_create[Node, T]()
-	this.contextStack = &[]*GuardedCallback_Context{}
+	this.contextStack = nil
 }
 
 func (this *GuardedCallback[T]) init_GuardedCallback(compiler *AbstractCompiler) {
@@ -53,9 +53,10 @@ func (this *GuardedCallback[T]) init_GuardedCallback(compiler *AbstractCompiler)
 
 func (this *GuardedCallback[T]) shouldTraverse(traversal *NodeTraversal, n Node, parent Node) bool {
 	if parent == 0 {
-		*this.contextStack = append(*this.contextStack, GuardedCallback_Context_EMPTY)
+		this.contextStack = append(this.contextStack, GuardedCallback_Context_EMPTY)
 	} else {
-		*this.contextStack = append(*this.contextStack, slicePeekTop_(tc_p_GuardedCallback_Context, *this.contextStack).descend(this.compiler_, parent, n))
+		top := int32(len(this.contextStack) - 1)
+		this.contextStack = append(this.contextStack, this.contextStack[top].descend(top, this.compiler_, parent, n))
 		if ((parent != 0) && GuardedCallback_CAN_HAVE_GUARDS_has_(parent.getToken())) && this.registeredGuards.containsKey(parent) {
 			for resource := range elemsT_(this.registeredGuards.removeAll(parent)) {
 				this.guarded.add(resource)
@@ -74,7 +75,7 @@ func (this *GuardedCallback[T]) visit(traversal *NodeTraversal, n Node, parent N
 		this.promoteAbruptReturns(parent)
 	}
 	this.visitGuarded(traversal, n, parent)
-	slicePop_(tc_p_GuardedCallback_Context, this.contextStack)
+	this.contextStack = this.contextStack[:len(this.contextStack)-1]
 }
 
 func (this *GuardedCallback[T]) promoteAbruptReturns(parent Node) {
@@ -93,13 +94,16 @@ func (this *GuardedCallback[T]) isGuarded(resource T) bool {
 	if this.guarded.contains(resource) {
 		return true
 	}
-	var context *GuardedCallback_Context = slicePeekTop_(tc_p_GuardedCallback_Context, *this.contextStack)
+	var context GuardedCallback_Context = this.contextStack[len(this.contextStack)-1]
 	if !context.safe {
 		return false
 	}
-	for (context != nil) && (context.conditional != 0) {
+	for context.conditional != 0 {
 		this.registeredGuards.put(context.conditional, resource)
-		context = context.linked
+		if context.linked < 0 {
+			break
+		}
+		context = this.contextStack[context.linked]
 	}
 	return true
 }
@@ -138,44 +142,25 @@ func GuardedCallback_clinit() {
 }
 
 type GuardedCallback_Context struct {
-	linked      *GuardedCallback_Context
-	other_      *GuardedCallback_Context // what propagate made: the same but for safe (post-flip)
+	linked      int32 // where it is on the stack, or -1 for null (post-flip)
 	conditional Node
 	safe        bool
 }
 
-func (this *GuardedCallback_Context) init_GuardedCallback_Context(conditional Node, safe bool, linked *GuardedCallback_Context) {
-	this.conditional = conditional
-	this.safe = safe
-	this.linked = linked
+// link: at is where this is on the stack.
+func (this GuardedCallback_Context) link(at int32, newConditional Node, newSafe bool) GuardedCallback_Context {
+	if this.conditional == 0 {
+		at = -1
+	}
+	return GuardedCallback_Context{at, newConditional, newSafe}
 }
 
-func new_GuardedCallback_Context(conditional Node, safe bool, linked *GuardedCallback_Context) *GuardedCallback_Context {
-	this := &GuardedCallback_Context{}
-	this.init_GuardedCallback_Context(conditional, safe, linked)
+func (this GuardedCallback_Context) propagate(newSafe bool) GuardedCallback_Context {
+	this.safe = newSafe
 	return this
 }
 
-func (this *GuardedCallback_Context) link(newConditional Node, newSafe bool) *GuardedCallback_Context {
-	return new_GuardedCallback_Context(newConditional, newSafe, func() *GuardedCallback_Context {
-		if this.conditional != 0 {
-			return this
-		}
-		return nil
-	}())
-}
-
-func (this *GuardedCallback_Context) propagate(newSafe bool) *GuardedCallback_Context {
-	if newSafe == this.safe {
-		return this
-	}
-	if this.other_ == nil {
-		this.other_ = new_GuardedCallback_Context(this.conditional, newSafe, this.linked)
-	}
-	return this.other_
-}
-
-func (this *GuardedCallback_Context) descend(compiler *AbstractCompiler, parent Node, child Node) *GuardedCallback_Context {
+func (this GuardedCallback_Context) descend(at int32, compiler *AbstractCompiler, parent Node, child Node) GuardedCallback_Context {
 	var first bool = (child == parent.getFirstChild())
 	switch parent.ns_().token {
 	case tokOrd1_CAST:
@@ -187,22 +172,22 @@ func (this *GuardedCallback_Context) descend(compiler *AbstractCompiler, parent 
 		return this.propagate(true)
 	case tokOrd1_AND:
 		if first {
-			return this.link(parent, true)
+			return this.link(at, parent, true)
 		}
 		return this
 	case tokOrd1_OR, tokOrd1_COALESCE:
 		if first {
-			return this.link(parent, false)
+			return this.link(at, parent, false)
 		}
 		return this
 	case tokOrd1_HOOK:
 		if first {
-			return this.link(parent, true)
+			return this.link(at, parent, true)
 		}
 		return this
 	case tokOrd1_IF:
 		if first {
-			return this.link(parent, true)
+			return this.link(at, parent, true)
 		}
 		return GuardedCallback_Context_EMPTY
 	case tokOrd1_INSTANCEOF, tokOrd1_ASSIGN:
@@ -215,7 +200,7 @@ func (this *GuardedCallback_Context) descend(compiler *AbstractCompiler, parent 
 		return GuardedCallback_Context_EMPTY
 	case tokOrd1_OPTCHAIN_CALL, tokOrd1_OPTCHAIN_GETELEM, tokOrd1_OPTCHAIN_GETPROP:
 		if first {
-			return this.link(parent, parent.isOptionalChainStart())
+			return this.link(at, parent, parent.isOptionalChainStart())
 		} else {
 			return this.propagate(false)
 		}
@@ -227,7 +212,7 @@ func (this *GuardedCallback_Context) descend(compiler *AbstractCompiler, parent 
 	}
 }
 
-var GuardedCallback_Context_EMPTY *GuardedCallback_Context
+var GuardedCallback_Context_EMPTY GuardedCallback_Context
 
 var GuardedCallback_Context_clinit_done bool
 
@@ -236,6 +221,6 @@ func GuardedCallback_Context_clinit() {
 		return
 	}
 	GuardedCallback_Context_clinit_done = true
-	GuardedCallback_Context_EMPTY = new_GuardedCallback_Context(0, false, nil)
+	GuardedCallback_Context_EMPTY = GuardedCallback_Context{-1, 0, false}
 
 }

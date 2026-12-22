@@ -25,7 +25,6 @@ func (this *OptionalMemberExpressionTree) init_OptionalMemberExpressionTree(loca
 
 func new_OptionalMemberExpressionTree(location SourceRange, operand *ParseTree, memberName *IdentifierToken, isStartOfOptionalChain bool) *OptionalMemberExpressionTree {
 	this := &OptionalMemberExpressionTree{}
-	this.self_ = this
 	this.init_OptionalMemberExpressionTree(location, operand, memberName, isStartOfOptionalChain)
 	return this
 }

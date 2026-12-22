@@ -2,11 +2,14 @@
 
 package closure
 
+import "slices"
+
 type TemplateTypeReplacer struct {
 	registry                   *JSTypeRegistry
 	bindings                   *TemplateTypeMap
 	keyType                    *TemplateType
-	seenTypes                  *TSet[*JSType]
+	seenTypes                  []*JSType // a stack: a type is taken out before those put in earlier (post-flip)
+	seenRoom_                  [2]*JSType
 	visitedObjectTypes         MapT[*JSType, *JSType]
 	ownSubMapBoundary          int32
 	visitProperties            bool
@@ -67,7 +70,17 @@ func (this *TemplateTypeReplacer) hasMadeReplacement() bool {
 
 func (this *TemplateTypeReplacer) initSeenTypes() {
 	if this.seenTypes == nil {
-		this.seenTypes = newTSet_(tconvIdT_[*JSType]())
+		this.seenTypes = this.seenRoom_[:0]
+	}
+}
+
+// unsee_ takes type_ out of seenTypes.
+func (this *TemplateTypeReplacer) unsee_(type_ *JSType) {
+	for i := len(this.seenTypes) - 1; i >= 0; i-- {
+		if this.seenTypes[i] == type_ {
+			this.seenTypes = slices.Delete(this.seenTypes, i, i+1)
+			return
+		}
 	}
 }
 
@@ -275,7 +288,7 @@ func (this *TemplateTypeReplacer) caseTemplateType(type_ *TemplateType) *JSType 
 		return type_.up_JSType()
 	}
 	this.initSeenTypes()
-	if this.seenTypes.Has(type_.up_JSType()) {
+	if slices.Contains(this.seenTypes, type_.up_JSType()) {
 		return type_.up_JSType()
 	} else if !this.bindings.hasTemplateType(type_) {
 		if this.useUnknownForMissingValues {
@@ -284,12 +297,12 @@ func (this *TemplateTypeReplacer) caseTemplateType(type_ *TemplateType) *JSType 
 		return type_.up_JSType()
 	}
 	var replacement *JSType = this.bindings.getUnresolvedOriginalTemplateType(type_)
-	if (replacement == this.keyType.up_JSType()) || this.seenTypes.Has(replacement) {
+	if (replacement == this.keyType.up_JSType()) || slices.Contains(this.seenTypes, replacement) {
 		return type_.up_JSType()
 	}
-	this.seenTypes.Add(type_.up_JSType())
+	this.seenTypes = append(this.seenTypes, type_.up_JSType())
 	var visitedReplacement *JSType = JSType_visit(replacement, Visitor[*JSType](this))
-	this.seenTypes.Delete(type_.up_JSType())
+	this.unsee_(type_.up_JSType())
 	if visitedReplacement == this.keyType.up_JSType() {
 		panic(new_IllegalStateException_String(Strings_lenientFormat("Trying to replace key %s with the same value", this.keyType)))
 	}
@@ -328,12 +341,11 @@ func (this *TemplateTypeReplacer) setKeyType(keyType *TemplateType, ownSubMapBou
 
 func (this *TemplateTypeReplacer) guardAgainstCycles(type_ *JSType, mapper Function[*JSType, *JSType]) (ret_1 *JSType) {
 	this.initSeenTypes()
-	if !this.seenTypes.Add(type_) {
+	if slices.Contains(this.seenTypes, type_) {
 		return type_
 	}
-	defer func() {
-		this.seenTypes.Delete(type_)
-	}()
+	this.seenTypes = append(this.seenTypes, type_)
+	defer this.unsee_(type_)
 	return mapper.apply(type_)
 }
 

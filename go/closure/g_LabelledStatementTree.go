@@ -23,7 +23,6 @@ func (this *LabelledStatementTree) init_LabelledStatementTree(location SourceRan
 
 func new_LabelledStatementTree(location SourceRange, name *IdentifierToken, statement *ParseTree) *LabelledStatementTree {
 	this := &LabelledStatementTree{}
-	this.self_ = this
 	this.init_LabelledStatementTree(location, name, statement)
 	return this
 }

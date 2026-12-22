@@ -3,7 +3,7 @@
 package closure
 
 // stringKeys_ holds the string keys made lately, by the hash of their strings.
-var stringKeys_ [16384]*Property_StringKey
+var stringKeys_ [1 << 17]*Property_StringKey
 
 type Property struct {
 	name_        any
@@ -45,10 +45,7 @@ func Property_createFromKey(name Property_Key, type_ *JSType, inferred bool, pro
 		switch name.kind() {
 		case Property_KeyKind_STRING:
 			if k, ok := name.(*Property_StringKey); ok {
-				if k.boxed_ == nil {
-					k.boxed_ = strobj_(k.string_)
-				}
-				return k.boxed_
+				return k.box_()
 			}
 			return strobj_(name.string())
 		case Property_KeyKind_SYMBOL:
@@ -277,6 +274,14 @@ func new_Property_StringKey(string_ string) *Property_StringKey {
 	this.init_Property_StringKey(string_)
 	*e = this
 	return this
+}
+
+// box_ is string_ as an object (post-flip).
+func (this *Property_StringKey) box_() any {
+	if this.boxed_ == nil {
+		this.boxed_ = strobj_(this.string_)
+	}
+	return this.boxed_
 }
 
 func (this *Property_StringKey) symbol() *KnownSymbolType {

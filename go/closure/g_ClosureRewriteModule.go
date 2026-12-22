@@ -57,7 +57,7 @@ func ClosureRewriteModule_getBinaryModuleNamespace(namespaceId string) string {
 
 func (this *ClosureRewriteModule) rewriteJsdoc(info *JSDocInfo, scope *Scope) {
 	var replacer *ClosureRewriteModule_ReplaceJsDocRefs = new_ClosureRewriteModule_ReplaceJsDocRefs(this, scope)
-	for typeNode := range elemsT_(info.getTypeNodes()) {
+	for typeNode := range info.typeNodes_ {
 		NodeUtil_visitPreOrder_Node_Visitor(typeNode, ClosureRewriteModule_ReplaceJsDocRefs_as_NodeUtil_Visitor(replacer))
 	}
 }

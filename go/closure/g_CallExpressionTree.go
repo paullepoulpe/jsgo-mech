@@ -25,7 +25,6 @@ func (this *CallExpressionTree) init_CallExpressionTree(location SourceRange, op
 
 func new_CallExpressionTree(location SourceRange, operand *ParseTree, arguments *ArgumentListTree) *CallExpressionTree {
 	this := CallExpressionTree_slab_.next()
-	this.self_ = this
 	this.init_CallExpressionTree(location, operand, arguments)
 	return this
 }

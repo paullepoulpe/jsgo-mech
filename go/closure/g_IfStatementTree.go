@@ -25,7 +25,6 @@ func (this *IfStatementTree) init_IfStatementTree(location SourceRange, conditio
 
 func new_IfStatementTree(location SourceRange, condition *ParseTree, ifClause *ParseTree, elseClause *ParseTree) *IfStatementTree {
 	this := &IfStatementTree{}
-	this.self_ = this
 	this.init_IfStatementTree(location, condition, ifClause, elseClause)
 	return this
 }

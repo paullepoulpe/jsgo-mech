@@ -25,7 +25,6 @@ func (this *FieldDeclarationTree) init_FieldDeclarationTree(location SourceRange
 
 func new_FieldDeclarationTree(location SourceRange, name *IdentifierToken, isStatic bool, initializer *ParseTree) *FieldDeclarationTree {
 	this := &FieldDeclarationTree{}
-	this.self_ = this
 	this.init_FieldDeclarationTree(location, name, isStatic, initializer)
 	return this
 }

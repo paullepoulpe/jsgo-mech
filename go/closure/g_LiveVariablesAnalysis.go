@@ -10,7 +10,9 @@ type LiveVariablesAnalysis struct {
 	scopeVariables map[string]any
 	orderedVars    *[]*Var
 	allVarsInFn    *TMap[string, *Var]
-	gen_, kill_    BitSet // of flowThrough_impl
+	gen_, kill_    BitSet                                     // of flowThrough_impl
+	empty_         *LiveVariablesAnalysis_LiveVariableLattice // every initial estimate: no lattice changes once made (post-flip)
+	lattices_      slab_[liveLattice_]
 }
 
 func (this *LiveVariablesAnalysis) up_DataFlowAnalysis() *DataFlowAnalysis[Node, *LiveVariablesAnalysis_LiveVariableLattice] {
@@ -75,7 +77,10 @@ func (this *LiveVariablesAnalysis) createEntryLattice_impl() *LiveVariablesAnaly
 }
 
 func (this *LiveVariablesAnalysis) createInitialEstimateLattice_impl() *LiveVariablesAnalysis_LiveVariableLattice {
-	return newLiveVariableLattice_((len(*this.orderedVars) + 63) / 64)
+	if this.empty_ == nil {
+		this.empty_ = newLiveVariableLattice_(0)
+	}
+	return this.empty_
 }
 
 func (this *LiveVariablesAnalysis) createFlowJoiner_impl() DataFlowAnalysis_FlowJoiner[*LiveVariablesAnalysis_LiveVariableLattice] {
@@ -97,7 +102,7 @@ func (this *LiveVariablesAnalysis) flowThrough_impl(node Node, input *LiveVariab
 		}
 	}
 	this.computeGenKill(node, gen, kill, conditional)
-	var result *LiveVariablesAnalysis_LiveVariableLattice = LiveVariablesAnalysis_LiveVariableLattice_createFromLattice(input)
+	var result *LiveVariablesAnalysis_LiveVariableLattice = this.lattices_.next().copyOf_(input)
 	result.liveSet.andNot(kill)
 	result.liveSet.or(gen)
 	return result
@@ -296,11 +301,23 @@ func place_new_LiveVariablesAnalysis_LiveVariableLattice(this *LiveVariablesAnal
 // newLiveVariableLattice_ is a lattice with an empty set, with room for the given number of words, in one
 // object for up to two (post-flip).
 func newLiveVariableLattice_(words int) *LiveVariablesAnalysis_LiveVariableLattice {
-	o := &struct {
-		LiveVariablesAnalysis_LiveVariableLattice
-		s BitSet
-		a [2]uint64
-	}{}
+	return new(liveLattice_).init(words)
+}
+
+type liveLattice_ struct {
+	LiveVariablesAnalysis_LiveVariableLattice
+	s BitSet
+	a [2]uint64
+}
+
+// copyOf_ is createFromLattice(other), in o.
+func (o *liveLattice_) copyOf_(other *LiveVariablesAnalysis_LiveVariableLattice) *LiveVariablesAnalysis_LiveVariableLattice {
+	o.init(len(other.liveSet.w))
+	o.s.w = append(o.s.w, other.liveSet.w...)
+	return &o.LiveVariablesAnalysis_LiveVariableLattice
+}
+
+func (o *liveLattice_) init(words int) *LiveVariablesAnalysis_LiveVariableLattice {
 	o.s.w = o.a[:0]
 	if words > len(o.a) {
 		o.s.w = make([]uint64, 0, words)

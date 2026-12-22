@@ -19,7 +19,6 @@ func (this *MissingPrimaryExpressionTree) init_MissingPrimaryExpressionTree(loca
 
 func new_MissingPrimaryExpressionTree(location SourceRange) *MissingPrimaryExpressionTree {
 	this := &MissingPrimaryExpressionTree{}
-	this.self_ = this
 	this.init_MissingPrimaryExpressionTree(location)
 	return this
 }

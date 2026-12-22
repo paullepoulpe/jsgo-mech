@@ -21,7 +21,6 @@ func (this *BreakStatementTree) init_BreakStatementTree(location SourceRange, na
 
 func new_BreakStatementTree(location SourceRange, name *IdentifierToken) *BreakStatementTree {
 	this := &BreakStatementTree{}
-	this.self_ = this
 	this.init_BreakStatementTree(location, name)
 	return this
 }

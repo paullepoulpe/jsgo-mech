@@ -25,7 +25,6 @@ func (this *ClassDeclarationTree) init_ClassDeclarationTree(location SourceRange
 
 func new_ClassDeclarationTree(location SourceRange, name *IdentifierToken, superClass *ParseTree, elements *TList[*ParseTree]) *ClassDeclarationTree {
 	this := &ClassDeclarationTree{}
-	this.self_ = this
 	this.init_ClassDeclarationTree(location, name, superClass, elements)
 	return this
 }

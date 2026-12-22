@@ -2,6 +2,8 @@
 
 package closure
 
+import "slices"
+
 type TemplateTypeMap struct {
 	templateKeys           *TList[*TemplateType]
 	templateValues         *TList[*JSType]
@@ -27,20 +29,41 @@ func (this *TemplateTypeMap) init_TemplateTypeMap(registry *JSTypeRegistry, temp
 	this.templateKeys = templateKeys
 	this.templateValues = templateValues
 	this.subMapStarts = subMapStarts
-	var replacer *TemplateTypeReplacer = TemplateTypeReplacer_forTotalReplacement(registry, this)
+	var replacer *TemplateTypeReplacer // forTotalReplacement, once a value needs it (post-flip)
 	var nValues int32 = this.templateValues.size()
 	var nKeys int32 = this.templateKeys.size()
-	var resolvedValues []*JSType = make([]*JSType, nKeys)
+	resolvedValues := templateValues.items // itself while no value differs (post-flip)
+	if nValues != nKeys {
+		resolvedValues = make([]*JSType, nKeys)
+	}
 	for i := int32(0); i < nKeys; i++ {
 		if i < nValues {
 			var nextSubMap int32 = this.nextSubMapStart((i + 1))
 			var templateKey *TemplateType = this.templateKeys.get(i)
+			if replacer == nil {
+				if replacer = registry.replacer_; replacer != nil {
+					registry.replacer_ = nil
+					replacer.init_TemplateTypeReplacer(registry, this, false, false, true)
+				} else {
+					replacer = TemplateTypeReplacer_forTotalReplacement(registry, this)
+				}
+			}
 			replacer.setKeyType(templateKey, nextSubMap)
 			var templateValue *JSType = this.templateValues.get(i)
-			resolvedValues[i] = JSType_visit(templateValue, TemplateTypeReplacer_as_Visitor(replacer))
+			resolved := JSType_visit(templateValue, TemplateTypeReplacer_as_Visitor(replacer))
+			if nValues == nKeys && resolved != templateValue && &resolvedValues[0] == &templateValues.items[0] {
+				resolvedValues = slices.Clone(templateValues.items)
+			}
+			if resolved != resolvedValues[i] {
+				resolvedValues[i] = resolved
+			}
 		} else {
 			resolvedValues[i] = this.templateKeys.get(i).getBound()
 		}
+	}
+	if replacer != nil {
+		replacer.bindings = nil
+		registry.replacer_ = replacer
 	}
 	this.resolvedTemplateValues = resolvedValues
 }
@@ -100,6 +123,9 @@ func (this *TemplateTypeMap) copyWithExtension_3(keys *TList[*TemplateType], val
 	}
 	if (this.numUnfilledTemplateKeys() == 0) && keys.isEmpty() {
 		return this
+	}
+	if this.templateKeys.isEmpty() { // the extension itself: none of the three changes (post-flip)
+		return new_TemplateTypeMap(this.registry, immutableListCopyOfT_(tc_p_TemplateType, keys), immutableListCopyOfT_(tc_p_JSType, values), newsubMapStarts)
 	}
 	var extendedKeys *TList[*TemplateType] = immutableListBuilder_(tc_p_TemplateType).addAll(this.templateKeys.asIterable()).addAll(keys.asIterable()).build()
 	var extendedValues *TList[*JSType] = newTList_(tc_p_JSType)

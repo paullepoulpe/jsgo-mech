@@ -25,7 +25,6 @@ func (this *ForOfStatementTree) init_ForOfStatementTree(location SourceRange, in
 
 func new_ForOfStatementTree(location SourceRange, initializer *ParseTree, collection *ParseTree, body *ParseTree) *ForOfStatementTree {
 	this := &ForOfStatementTree{}
-	this.self_ = this
 	this.init_ForOfStatementTree(location, initializer, collection, body)
 	return this
 }

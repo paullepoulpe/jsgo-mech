@@ -21,7 +21,6 @@ func (this *ContinueStatementTree) init_ContinueStatementTree(location SourceRan
 
 func new_ContinueStatementTree(location SourceRange, name *IdentifierToken) *ContinueStatementTree {
 	this := &ContinueStatementTree{}
-	this.self_ = this
 	this.init_ContinueStatementTree(location, name)
 	return this
 }

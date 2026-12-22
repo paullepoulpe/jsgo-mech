@@ -19,7 +19,6 @@ func (this *SuperExpressionTree) init_SuperExpressionTree(location SourceRange) 
 
 func new_SuperExpressionTree(location SourceRange) *SuperExpressionTree {
 	this := &SuperExpressionTree{}
-	this.self_ = this
 	this.init_SuperExpressionTree(location)
 	return this
 }

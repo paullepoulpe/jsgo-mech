@@ -23,7 +23,6 @@ func (this *ExpressionStatementTree) init_ExpressionStatementTree(location Sourc
 
 func new_ExpressionStatementTree(location SourceRange, expression *ParseTree) *ExpressionStatementTree {
 	this := ExpressionStatementTree_slab_.next()
-	this.self_ = this
 	this.init_ExpressionStatementTree(location, expression)
 	return this
 }

@@ -45,6 +45,7 @@ type JSTypeRegistry struct {
 	droppedPropertiesOfUnions       map[string]struct{}
 	eachRefTypeIndexedByProperty    *SimpleSetMultimap[string, *ObjectType]
 	emptyTemplateTypeMap            *TemplateTypeMap
+	replacer_                       *TemplateTypeReplacer // of init_TemplateTypeMap, while it is not in use (post-flip)
 	resolver                        *JSTypeResolver
 	nameTableGlobalRoot             Node
 	joinTypes                       []*JSType
@@ -648,24 +649,29 @@ func JSTypeRegistry_isNameDefinedLocally(resolutionScope StaticTypedScope, refer
 
 func (this *JSTypeRegistry) resolveViaClosureNamespace(reference string) *JSType {
 	var prefix string = reference
-	var unusedComponents *ImmutableList_Builder[string] = immutableListBuilder_(tc_string)
 	for {
 		var namespace *JSTypeRegistry_ClosureNamespace = this.closureNamespaces[prefix]
 		if namespace != nil {
 			if namespace.isLegacy() {
 				return nil
 			} else {
-				return this.resolveViaPropertyGivenSlot(namespace.type_(), namespace.definitionNode(), tlistImm_(tc_string, lgBox_(unusedComponents.build().asListT()).(*ErasedImmutableList).reverse()))
+				return this.resolveViaPropertyGivenSlot(namespace.type_(), namespace.definitionNode(), componentsAfter_(reference, prefix))
 			}
 		}
 		var lastDot int32 = int32(strings.LastIndex(prefix, "."))
 		if lastDot < 0 {
 			return nil
 		}
-		var postfix string = prefix[(lastDot + 1):]
-		unusedComponents.add(postfix)
 		prefix = prefix[:lastDot]
 	}
+}
+
+// componentsAfter_ is the list of the components of name after those of its prefix (post-flip).
+func componentsAfter_(name, prefix string) *TList[string] {
+	if len(name) == len(prefix) {
+		return tlistEmptyImm_(tc_string)
+	}
+	return immutableListOfRest_(tc_string, JSTypeRegistry_DOT_SPLITTER.splitStrs_(name[len(prefix)+1:]), 0)
 }
 
 func (this *JSTypeRegistry) resolveViaProperties(declarationScope StaticTypedScope, qualifiedName string) *JSType {

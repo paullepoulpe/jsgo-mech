@@ -829,7 +829,7 @@ func NodeUtil_isSimpleOperatorType(type_ Token_rhino) bool {
 
 func NodeUtil_isNamespaceDecl(n Node) bool {
 	var jsdoc *JSDocInfo = NodeUtil_getBestJSDocInfo(n)
-	if ((jsdoc != nil) && !jsdoc.getTypeNodes().isEmpty()) && !jsdoc.hasTypedefType() {
+	if ((jsdoc != nil) && !jsdoc.noTypeNodes_()) && !jsdoc.hasTypedefType() {
 		return false
 	}
 	var isMarkedConst bool = (n.getParent().isConst() || ((jsdoc != nil) && jsdoc.isConstant()))

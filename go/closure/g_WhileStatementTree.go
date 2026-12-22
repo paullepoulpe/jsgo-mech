@@ -23,7 +23,6 @@ func (this *WhileStatementTree) init_WhileStatementTree(location SourceRange, co
 
 func new_WhileStatementTree(location SourceRange, condition *ParseTree, body *ParseTree) *WhileStatementTree {
 	this := &WhileStatementTree{}
-	this.self_ = this
 	this.init_WhileStatementTree(location, condition, body)
 	return this
 }

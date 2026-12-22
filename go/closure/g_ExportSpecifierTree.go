@@ -23,7 +23,6 @@ func (this *ExportSpecifierTree) init_ExportSpecifierTree(location SourceRange, 
 
 func new_ExportSpecifierTree(location SourceRange, importedName *IdentifierToken, destinationName *IdentifierToken) *ExportSpecifierTree {
 	this := &ExportSpecifierTree{}
-	this.self_ = this
 	this.init_ExportSpecifierTree(location, importedName, destinationName)
 	return this
 }

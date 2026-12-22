@@ -27,7 +27,6 @@ func (this *ImportDeclarationTree) init_ImportDeclarationTree(location SourceRan
 
 func new_ImportDeclarationTree(location SourceRange, defaultBindingIdentifier *IdentifierToken, importSpecifierList *TList[*ParseTree], nameSpaceImportIdentifier *IdentifierToken, moduleSpecifier *LiteralToken) *ImportDeclarationTree {
 	this := &ImportDeclarationTree{}
-	this.self_ = this
 	this.init_ImportDeclarationTree(location, defaultBindingIdentifier, importSpecifierList, nameSpaceImportIdentifier, moduleSpecifier)
 	return this
 }

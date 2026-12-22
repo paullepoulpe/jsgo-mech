@@ -1925,9 +1925,11 @@ func (this *TypeCheck) checkNotReadonlyPropertyAssignment(lhs Node) {
 		return
 	}
 	var roArray *JSType = this.getNativeType(JSTypeNative_READONLY_ARRAY_TYPE)
-	var alternates *TList[*JSType] = TypeCheck_flattenUnion(lhsType)
-	for i := int32(0); i < alternates.size(); i++ {
-		var type_ *JSType = alternates.get(i)
+	alternates := []*JSType{lhsType}
+	if union := lhsType.toMaybeUnionType(); union != nil {
+		alternates = union.getAlternates().items
+	}
+	for _, type_ := range alternates {
 		if roArray.equals_JSType(type_) || roArray.equals_JSType(TypeCheck_maybeReferencedType(type_)) {
 			this.compiler_.report(JSError_make_Node_DiagnosticType_StringArr(lhs, TypeCheck_PROPERTY_ASSIGNMENT_TO_READONLY_VALUE, []string{type_.toString()}))
 			break
@@ -1941,14 +1943,6 @@ func TypeCheck_maybeReferencedType(type_ *JSType) *JSType {
 		return maybeTemplatized.getReferencedType().up_JSType()
 	}
 	return nil
-}
-
-func TypeCheck_flattenUnion(maybeUnion *JSType) *TList[*JSType] {
-	var union *UnionType = maybeUnion.toMaybeUnionType()
-	if union == nil {
-		return immutableListOf_[*JSType](tc_p_JSType, maybeUnion)
-	}
-	return union.getAlternates()
 }
 
 func TypeCheck_declaresOverride(jsdoc *JSDocInfo) bool {

@@ -21,7 +21,6 @@ func (this *ArrayPatternTree) init_ArrayPatternTree(location SourceRange, elemen
 
 func new_ArrayPatternTree(location SourceRange, elements *TList[*ParseTree]) *ArrayPatternTree {
 	this := &ArrayPatternTree{}
-	this.self_ = this
 	this.init_ArrayPatternTree(location, elements)
 	return this
 }

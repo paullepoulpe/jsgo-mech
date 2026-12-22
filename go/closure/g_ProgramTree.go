@@ -23,7 +23,6 @@ func (this *ProgramTree) init_ProgramTree(location SourceRange, sourceElements *
 
 func new_ProgramTree(location SourceRange, sourceElements *TList[*ParseTree], sourceComments *TList[*Comment]) *ProgramTree {
 	this := &ProgramTree{}
-	this.self_ = this
 	this.init_ProgramTree(location, sourceElements, sourceComments)
 	return this
 }

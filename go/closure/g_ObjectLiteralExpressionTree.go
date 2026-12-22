@@ -23,7 +23,6 @@ func (this *ObjectLiteralExpressionTree) init_ObjectLiteralExpressionTree(locati
 
 func new_ObjectLiteralExpressionTree(location SourceRange, propertyNameAndValues *TList[*ParseTree], hasTrailingComma bool) *ObjectLiteralExpressionTree {
 	this := &ObjectLiteralExpressionTree{}
-	this.self_ = this
 	this.init_ObjectLiteralExpressionTree(location, propertyNameAndValues, hasTrailingComma)
 	return this
 }

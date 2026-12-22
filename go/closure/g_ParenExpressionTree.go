@@ -21,7 +21,6 @@ func (this *ParenExpressionTree) init_ParenExpressionTree(location SourceRange, 
 
 func new_ParenExpressionTree(location SourceRange, expression *ParseTree) *ParenExpressionTree {
 	this := &ParenExpressionTree{}
-	this.self_ = this
 	this.init_ParenExpressionTree(location, expression)
 	return this
 }

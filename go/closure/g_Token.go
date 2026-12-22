@@ -3,16 +3,16 @@
 package closure
 
 type Token_parser struct {
-	self_             Token_parser_I
 	location_         SourceRange
 	type__            TokenType
-	privateIdentifier bool // of an IdentifierToken (post-flip)
+	class_            uint8 // see tokenSelf_ (post-flip)
+	privateIdentifier bool  // of an IdentifierToken (post-flip)
 }
 
 var Token_parser_slab_ slab_[Token_parser]
 
 // Token_parser_I holds the methods the dispatchers of Token_parser's hierarchy call on the most derived
-// object (self_); every class of the hierarchy implements them (post-flip).
+// object; every class of the hierarchy implements them (post-flip).
 type Token_parser_I interface {
 	toString_impl() string
 }
@@ -36,7 +36,7 @@ func (this *Token_parser) self() any {
 	if this == nil {
 		return nil
 	}
-	return this.self_
+	return tokenSelf_(this)
 }
 
 func (this *Token_parser) init_Token_parser(type_ TokenType, location SourceRange) {
@@ -46,7 +46,6 @@ func (this *Token_parser) init_Token_parser(type_ TokenType, location SourceRang
 
 func new_Token_parser(type_ TokenType, location SourceRange) *Token_parser {
 	this := Token_parser_slab_.next()
-	this.self_ = this
 	this.init_Token_parser(type_, location)
 	return this
 }
@@ -72,5 +71,5 @@ func (this *Token_parser) asTemplateLiteral() *TemplateLiteralToken {
 }
 
 func (this *Token_parser) toString() string {
-	return this.self_.toString_impl()
+	return tokenSelf_(this).(Token_parser_I).toString_impl()
 }

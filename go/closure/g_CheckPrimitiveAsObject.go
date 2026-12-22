@@ -38,7 +38,7 @@ func (this *CheckPrimitiveAsObject) visit_impl(t *NodeTraversal, n Node, parent 
 func (this *CheckPrimitiveAsObject) checkForPrimitiveObjectDeclaration(t *NodeTraversal, n Node) {
 	var jsDocInfo *JSDocInfo = n.getJSDocInfo()
 	if jsDocInfo != nil {
-		for typeRoot := range elemsT_(jsDocInfo.getTypeNodes()) {
+		for typeRoot := range jsDocInfo.typeNodes_ {
 			this.checkTypeNodeForPrimitiveObjectDeclaration(t, typeRoot)
 		}
 	}

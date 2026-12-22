@@ -23,7 +23,6 @@ func (this *VariableDeclarationTree) init_VariableDeclarationTree(location Sourc
 
 func new_VariableDeclarationTree(location SourceRange, lvalue *ParseTree, initializer *ParseTree) *VariableDeclarationTree {
 	this := &VariableDeclarationTree{}
-	this.self_ = this
 	this.init_VariableDeclarationTree(location, lvalue, initializer)
 	return this
 }

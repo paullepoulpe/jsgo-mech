@@ -23,7 +23,6 @@ func (this *VariableDeclarationListTree) init_VariableDeclarationListTree(locati
 
 func new_VariableDeclarationListTree(location SourceRange, declarationType TokenType, declarations *TList[*VariableDeclarationTree]) *VariableDeclarationListTree {
 	this := &VariableDeclarationListTree{}
-	this.self_ = this
 	this.init_VariableDeclarationListTree(location, declarationType, declarations)
 	return this
 }

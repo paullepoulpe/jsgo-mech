@@ -21,7 +21,6 @@ func (this *IterSpreadTree) init_IterSpreadTree(location SourceRange, expression
 
 func new_IterSpreadTree(location SourceRange, expression *ParseTree) *IterSpreadTree {
 	this := &IterSpreadTree{}
-	this.self_ = this
 	this.init_IterSpreadTree(location, expression)
 	return this
 }

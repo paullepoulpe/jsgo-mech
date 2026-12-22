@@ -21,7 +21,6 @@ func (this *TemplateLiteralPortionTree) init_TemplateLiteralPortionTree(location
 
 func new_TemplateLiteralPortionTree(location SourceRange, value *Token_parser) *TemplateLiteralPortionTree {
 	this := &TemplateLiteralPortionTree{}
-	this.self_ = this
 	this.init_TemplateLiteralPortionTree(location, value)
 	return this
 }

@@ -23,7 +23,6 @@ func (this *IdentifierExpressionTree) init_IdentifierExpressionTree(location Sou
 
 func new_IdentifierExpressionTree(location SourceRange, identifierToken *IdentifierToken) *IdentifierExpressionTree {
 	this := IdentifierExpressionTree_slab_.next()
-	this.self_ = this
 	this.init_IdentifierExpressionTree(location, identifierToken)
 	return this
 }

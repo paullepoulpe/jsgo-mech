@@ -21,7 +21,6 @@ func (this *DefaultClauseTree) init_DefaultClauseTree(location SourceRange, stat
 
 func new_DefaultClauseTree(location SourceRange, statements *TList[*ParseTree]) *DefaultClauseTree {
 	this := &DefaultClauseTree{}
-	this.self_ = this
 	this.init_DefaultClauseTree(location, statements)
 	return this
 }

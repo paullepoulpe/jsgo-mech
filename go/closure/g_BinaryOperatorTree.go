@@ -25,7 +25,6 @@ func (this *BinaryOperatorTree) init_BinaryOperatorTree(location SourceRange, le
 
 func new_BinaryOperatorTree(location SourceRange, left *ParseTree, operator *Token_parser, right *ParseTree) *BinaryOperatorTree {
 	this := &BinaryOperatorTree{}
-	this.self_ = this
 	this.init_BinaryOperatorTree(location, left, operator, right)
 	return this
 }

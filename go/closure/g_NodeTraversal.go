@@ -268,7 +268,7 @@ func NodeTraversal_traverseScopeRoots(compiler *AbstractCompiler, scopeNodes Lis
 	var scopeCreator *MemoizedScopeCreator = new_MemoizedScopeCreator(new_SyntacticScopeCreator_AbstractCompiler(compiler).createScopeAbstractScope_Node_AbstractScope)
 	for scopeNode := range elemsT_(scopeNodes) {
 		scb.scopeNode = scopeNode
-		NodeTraversal_builder().setCompiler(compiler).setCallback(NodeTraversal_1TraverseScopeRootsCallback_as_NodeTraversal_Callback(scb)).setScopeCreator(MemoizedScopeCreator_as_ScopeCreator(scopeCreator)).build().traverseScopeRoot(scopeNode)
+		NodeTraversal_builder().setCompiler(compiler).setCallback(NodeTraversal_1TraverseScopeRootsCallback_as_NodeTraversal_Callback(scb)).setScopeCreator(MemoizedScopeCreator_as_ScopeCreator(scopeCreator)).traverseScopeRoot_(scopeNode)
 	}
 }
 
@@ -1589,19 +1589,27 @@ func (this *NodeTraversal_Builder) build() *NodeTraversal {
 }
 
 func (this *NodeTraversal_Builder) traverse(root Node) {
-	this.build().traverse(root)
+	t := takeTraversal_(this)
+	t.traverse(root)
+	giveTraversal_(t)
 }
 
 func (this *NodeTraversal_Builder) traverseAtScope(scope *AbstractScope) {
-	this.build().traverseAtScope(scope)
+	t := takeTraversal_(this)
+	t.traverseAtScope(scope)
+	giveTraversal_(t)
 }
 
 func (this *NodeTraversal_Builder) traverseRoots(externs Node, root Node) {
-	this.build().traverseRoots(externs, root)
+	t := takeTraversal_(this)
+	t.traverseRoots(externs, root)
+	giveTraversal_(t)
 }
 
 func (this *NodeTraversal_Builder) traverseWithScope(root Node, s *AbstractScope) {
-	this.build().traverseWithScope(root, s)
+	t := takeTraversal_(this)
+	t.traverseWithScope(root, s)
+	giveTraversal_(t)
 }
 
 type NodeTraversal_1TraverseScopeRootsCallback struct {

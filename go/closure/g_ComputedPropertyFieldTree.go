@@ -25,7 +25,6 @@ func (this *ComputedPropertyFieldTree) init_ComputedPropertyFieldTree(location S
 
 func new_ComputedPropertyFieldTree(location SourceRange, property *ParseTree, isStatic bool, initializer *ParseTree) *ComputedPropertyFieldTree {
 	this := &ComputedPropertyFieldTree{}
-	this.self_ = this
 	this.init_ComputedPropertyFieldTree(location, property, isStatic, initializer)
 	return this
 }

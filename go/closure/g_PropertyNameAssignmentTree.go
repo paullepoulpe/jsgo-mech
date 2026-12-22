@@ -23,7 +23,6 @@ func (this *PropertyNameAssignmentTree) init_PropertyNameAssignmentTree(location
 
 func new_PropertyNameAssignmentTree(location SourceRange, name *Token_parser, value *ParseTree) *PropertyNameAssignmentTree {
 	this := &PropertyNameAssignmentTree{}
-	this.self_ = this
 	this.init_PropertyNameAssignmentTree(location, name, value)
 	return this
 }

@@ -5,6 +5,7 @@ package closure
 type PrototypeObjectType struct {
 	ObjectType
 	properties                *PropertyMap
+	properties_               PropertyMap // what properties points to at first (post-flip)
 	implicitPrototypeFallback *ObjectType
 	ownerFunction             *FunctionType
 	className                 string
@@ -51,7 +52,8 @@ func (this *PrototypeObjectType) up_JSType() *JSType {
 }
 
 func (this *PrototypeObjectType) finit_PrototypeObjectType() {
-	this.properties = new_PropertyMap_0()
+	this.properties_.init_PropertyMap_0()
+	this.properties = &this.properties_
 	this.ownerFunction = nil
 	this.prettyPrint = false
 }

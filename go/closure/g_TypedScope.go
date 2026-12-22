@@ -8,7 +8,7 @@ type TypedScope struct {
 	AbstractScope
 	parent        *TypedScope
 	module_       *Module
-	reservedNames *TSet[string]
+	reservedNames reservedNames_ // (post-flip)
 	vars          *TMap[strId_, *TypedVar]
 	names_        scopeNames_   // of the ids in vars (post-flip)
 	implicitVars_ *[5]*TypedVar // by AbstractScope_ImplicitVar; nil until one is asked for (post-flip)
@@ -33,11 +33,7 @@ func (this *TypedScope) init_TypedScope_TypedScope_Node_Set_Module(parent *Typed
 	this.parent = parent
 	this.depth = (parent.depth + 1)
 	this.isBottomField = false
-	if reservedNames.IsEmpty() {
-		this.reservedNames = tsetEmptyImm_(tc_string)
-	} else {
-		this.reservedNames = tsetCopy_(tc_string, reservedNames)
-	}
+	this.reservedNames.copyOf_(reservedNames)
 	this.module_ = module
 }
 
@@ -55,7 +51,7 @@ func (this *TypedScope) init_TypedScope_Node_boolean(rootNode Node, isBottom boo
 	this.parent = nil
 	this.depth = 0
 	this.isBottomField = isBottom
-	this.reservedNames = tsetEmptyImm_(tc_string)
+	this.reservedNames = reservedNames_{}
 	this.module_ = nil
 }
 
@@ -84,9 +80,9 @@ func (this *TypedScope) typed_impl() *TypedScope {
 
 func (this *TypedScope) validateCompletelyBuilt() {
 	if ok_, a1_, a2_ := this.reservedNames.IsEmpty(), this, this.reservedNames; !ok_ {
-		panic(new_IllegalStateException_String(Strings_lenientFormat("Expected %s to have no reserved names, found: %s. This probably indicates a bug in TypedScopeCreator where it is failing to declare a variable.", a1_, a2_.asSetT())))
+		panic(new_IllegalStateException_String(Strings_lenientFormat("Expected %s to have no reserved names, found: %s. This probably indicates a bug in TypedScopeCreator where it is failing to declare a variable.", a1_, a2_.asSetT_())))
 	}
-	this.reservedNames = tsetEmptyImm_(tc_string)
+	this.reservedNames = reservedNames_{}
 }
 
 func (this *TypedScope) isBottom() bool {

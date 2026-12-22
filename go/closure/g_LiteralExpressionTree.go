@@ -23,7 +23,6 @@ func (this *LiteralExpressionTree) init_LiteralExpressionTree(location SourceRan
 
 func new_LiteralExpressionTree(location SourceRange, literalToken *Token_parser) *LiteralExpressionTree {
 	this := LiteralExpressionTree_slab_.next()
-	this.self_ = this
 	this.init_LiteralExpressionTree(location, literalToken)
 	return this
 }

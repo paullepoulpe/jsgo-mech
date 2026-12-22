@@ -23,7 +23,6 @@ func (this *YieldExpressionTree) init_YieldExpressionTree(location SourceRange, 
 
 func new_YieldExpressionTree(location SourceRange, isYieldAll bool, expression *ParseTree) *YieldExpressionTree {
 	this := &YieldExpressionTree{}
-	this.self_ = this
 	this.init_YieldExpressionTree(location, isYieldAll, expression)
 	return this
 }

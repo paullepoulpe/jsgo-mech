@@ -42,7 +42,7 @@ func (this *RemoveUnusedCode) finit_RemoveUnusedCode() {
 	this.worklist = &[]*RemoveUnusedCode_Continuation{}
 	initTMap_(&this.varInfoMap, tch_p_Var, tc_RemoveUnusedCode_VarInfo)
 	this.pinnedPropertyNames = tsetCopy_(tc_string, RemoveUnusedCode_IMPLICITLY_USED_PROPERTIES)
-	this.removablesForPropertyNames = SimpleSetMultimap_createInsertionOrdered[string, *RemoveUnusedCode_Removable]()
+	this.removablesForPropertyNames = SimpleSetMultimap_create[string, *RemoveUnusedCode_Removable]() // values() is not used (post-flip)
 	this.allFunctionParamScopes = &[]*Scope{}
 	this.polyfills = SimpleSetMultimap_createInsertionOrdered[string, *RemoveUnusedCode_PolyfillInfo]()
 	this.guardedUsages = map[Node]struct{}{}

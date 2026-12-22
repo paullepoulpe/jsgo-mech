@@ -573,7 +573,7 @@ func ConvertToTypedInterface_SimplifyDeclarations_clinit() {
 		if jsdoc == nil {
 			return ConvertToTypedInterface_SimplifyDeclarations_TypingLevel_NO_JSDOC
 		}
-		if jsdoc.getTypeNodes().isEmpty() {
+		if jsdoc.noTypeNodes_() {
 			return ConvertToTypedInterface_SimplifyDeclarations_TypingLevel_UNTYPED_JSDOC_DECLARATION
 		}
 		return ConvertToTypedInterface_SimplifyDeclarations_TypingLevel_TYPED_JSDOC_DECLARATION

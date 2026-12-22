@@ -23,7 +23,6 @@ func (this *TemplateLiteralExpressionTree) init_TemplateLiteralExpressionTree(lo
 
 func new_TemplateLiteralExpressionTree(location SourceRange, operand *ParseTree, elements *TList[*ParseTree]) *TemplateLiteralExpressionTree {
 	this := &TemplateLiteralExpressionTree{}
-	this.self_ = this
 	this.init_TemplateLiteralExpressionTree(location, operand, elements)
 	return this
 }

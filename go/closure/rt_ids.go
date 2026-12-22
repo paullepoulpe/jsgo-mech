@@ -139,6 +139,28 @@ func strFind_(s string) uint32 {
 	return id
 }
 
+var strBlock_ []byte // of strIdJoin_
+
+// strIdJoin_ is the id of left + "." + prop. The table holds a string for good, so those it adds are cut
+// from blocks (post-flip).
+func strIdJoin_(left, prop string) uint32 {
+	n := len(left) + 1 + len(prop)
+	if n > 256 {
+		return strFind_(left + "." + prop)
+	}
+	if cap(strBlock_)-len(strBlock_) < n {
+		strBlock_ = make([]byte, 0, 8192)
+	}
+	at := len(strBlock_)
+	b := append(append(append(strBlock_, left...), '.'), prop...)
+	size := strTab_.n
+	id := strFind_(unsafe.String(&b[at], n))
+	if strTab_.n != size {
+		strBlock_ = b // the bytes are the new string's now
+	}
+	return id
+}
+
 // strid_ is the id of string s, interning it on first use.
 func strid_(s string) uint32 {
 	if len(s) == 0 {

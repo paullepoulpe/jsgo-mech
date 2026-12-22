@@ -23,7 +23,6 @@ func (this *MemberLookupExpressionTree) init_MemberLookupExpressionTree(location
 
 func new_MemberLookupExpressionTree(location SourceRange, operand *ParseTree, memberExpression *ParseTree) *MemberLookupExpressionTree {
 	this := &MemberLookupExpressionTree{}
-	this.self_ = this
 	this.init_MemberLookupExpressionTree(location, operand, memberExpression)
 	return this
 }

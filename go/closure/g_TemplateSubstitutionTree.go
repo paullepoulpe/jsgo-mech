@@ -21,7 +21,6 @@ func (this *TemplateSubstitutionTree) init_TemplateSubstitutionTree(location Sou
 
 func new_TemplateSubstitutionTree(location SourceRange, expression *ParseTree) *TemplateSubstitutionTree {
 	this := &TemplateSubstitutionTree{}
-	this.self_ = this
 	this.init_TemplateSubstitutionTree(location, expression)
 	return this
 }

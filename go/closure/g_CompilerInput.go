@@ -633,3 +633,22 @@ func (this *CompilerInput_JsAst) parse(compiler *AbstractCompiler) {
 	}
 	this.root.setStaticSourceFile(SourceFile_jscomp_as_StaticSourceFile(this.outer_.sourceFile))
 }
+
+// requiredSymbolsOf_ yields the elements of input.getRequiredSymbols() (post-flip).
+func requiredSymbolsOf_(input DependencyInfo_) func(func(string) bool) {
+	return func(yield func(string) bool) {
+		if this, ok := input.(*CompilerInput); ok && this.hasFullParseDependencyInfo {
+			for _, require := range this.orderedRequires.items {
+				if !yield(require.getSymbol()) {
+					return
+				}
+			}
+			return
+		}
+		for symbol := range elemsT_(input.getRequiredSymbols()) {
+			if !yield(symbol) {
+				return
+			}
+		}
+	}
+}

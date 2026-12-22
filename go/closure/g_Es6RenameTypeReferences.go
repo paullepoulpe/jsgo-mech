@@ -31,7 +31,7 @@ func new_Es6RenameTypeReferences(renameTable *SimpleTable[Node, string, string])
 func (this *Es6RenameTypeReferences) visit_impl(t *NodeTraversal, n Node, parent Node) {
 	var info *JSDocInfo = n.getJSDocInfo()
 	if info != nil {
-		for root := range elemsT_(info.getTypeNodes()) {
+		for root := range info.typeNodes_ {
 			this.renameTypeNodeRecursive(t, root)
 		}
 	}

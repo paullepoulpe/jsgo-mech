@@ -21,7 +21,6 @@ func (this *FinallyTree) init_FinallyTree(location SourceRange, block *ParseTree
 
 func new_FinallyTree(location SourceRange, block *ParseTree) *FinallyTree {
 	this := &FinallyTree{}
-	this.self_ = this
 	this.init_FinallyTree(location, block)
 	return this
 }

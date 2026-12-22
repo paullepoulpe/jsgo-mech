@@ -46,7 +46,6 @@ func (this *FunctionDeclarationTree) init_FunctionDeclarationTree(builder *Funct
 
 func new_FunctionDeclarationTree(builder *FunctionDeclarationTree_Builder) *FunctionDeclarationTree {
 	this := &FunctionDeclarationTree{}
-	this.self_ = this
 	this.init_FunctionDeclarationTree(builder)
 	return this
 }

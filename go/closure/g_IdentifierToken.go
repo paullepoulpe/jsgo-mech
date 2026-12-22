@@ -30,7 +30,7 @@ func (this *IdentifierToken) init_IdentifierToken(location SourceRange, value st
 
 func new_IdentifierToken(location SourceRange, value string) *IdentifierToken {
 	this := IdentifierToken_slab_.next()
-	this.self_ = this
+	this.class_ = tokenIdentifier_
 	this.zero_IdentifierToken()
 	this.init_IdentifierToken(location, value)
 	return this
@@ -61,12 +61,4 @@ func (this *IdentifierToken) getMaybePrivateValue() string {
 
 func (this *IdentifierToken) isPrivateIdentifier() bool {
 	return this.privateIdentifier
-}
-
-// toString: an object that is exactly a IdentifierToken calls its toString_impl directly (post-flip); others dispatch.
-func (this *IdentifierToken) toString() string {
-	if p, _ := this.self_.(*IdentifierToken); p == this {
-		return this.toString_impl()
-	}
-	return this.self_.toString_impl()
 }

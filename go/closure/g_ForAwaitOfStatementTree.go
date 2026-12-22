@@ -25,7 +25,6 @@ func (this *ForAwaitOfStatementTree) init_ForAwaitOfStatementTree(location Sourc
 
 func new_ForAwaitOfStatementTree(location SourceRange, initializer *ParseTree, collection *ParseTree, body *ParseTree) *ForAwaitOfStatementTree {
 	this := &ForAwaitOfStatementTree{}
-	this.self_ = this
 	this.init_ForAwaitOfStatementTree(location, initializer, collection, body)
 	return this
 }

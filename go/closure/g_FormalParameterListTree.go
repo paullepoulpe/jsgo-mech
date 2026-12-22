@@ -30,7 +30,6 @@ func (this *FormalParameterListTree) init_FormalParameterListTree(location Sourc
 
 func new_FormalParameterListTree(location SourceRange, parameters *TList[*ParseTree], hasTrailingComma bool, commaPositions *TList[SourcePosition_util]) *FormalParameterListTree {
 	this := &FormalParameterListTree{}
-	this.self_ = this
 	this.init_FormalParameterListTree(location, parameters, hasTrailingComma, commaPositions)
 	return this
 }

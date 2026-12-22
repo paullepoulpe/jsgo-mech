@@ -21,7 +21,6 @@ func (this *BlockTree) init_BlockTree(location SourceRange, statements *TList[*P
 
 func new_BlockTree(location SourceRange, statements *TList[*ParseTree]) *BlockTree {
 	this := &BlockTree{}
-	this.self_ = this
 	this.init_BlockTree(location, statements)
 	return this
 }

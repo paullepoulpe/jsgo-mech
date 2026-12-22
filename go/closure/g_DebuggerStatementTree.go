@@ -19,7 +19,6 @@ func (this *DebuggerStatementTree) init_DebuggerStatementTree(location SourceRan
 
 func new_DebuggerStatementTree(location SourceRange) *DebuggerStatementTree {
 	this := &DebuggerStatementTree{}
-	this.self_ = this
 	this.init_DebuggerStatementTree(location)
 	return this
 }

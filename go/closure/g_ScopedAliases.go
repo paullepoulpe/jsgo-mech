@@ -758,7 +758,7 @@ func (this *ScopedAliases_Traversal) visit_impl(t *NodeTraversal, n Node, parent
 	}
 	var info *JSDocInfo = n.getJSDocInfo()
 	if (info != nil) && !has_(this.injectedDecls, n) {
-		for node := range elemsT_(info.getTypeNodes()) {
+		for node := range info.typeNodes_ {
 			this.fixTypeNode(node)
 		}
 	}

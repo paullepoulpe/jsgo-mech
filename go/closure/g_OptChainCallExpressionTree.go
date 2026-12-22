@@ -27,7 +27,6 @@ func (this *OptChainCallExpressionTree) init_OptChainCallExpressionTree(location
 
 func new_OptChainCallExpressionTree(location SourceRange, operand *ParseTree, arguments *ArgumentListTree, isStartOfOptionalChain bool, hasTrailingComma bool) *OptChainCallExpressionTree {
 	this := &OptChainCallExpressionTree{}
-	this.self_ = this
 	this.init_OptChainCallExpressionTree(location, operand, arguments, isStartOfOptionalChain, hasTrailingComma)
 	return this
 }

@@ -21,7 +21,6 @@ func (this *AwaitExpressionTree) init_AwaitExpressionTree(location SourceRange, 
 
 func new_AwaitExpressionTree(location SourceRange, expression *ParseTree) *AwaitExpressionTree {
 	this := &AwaitExpressionTree{}
-	this.self_ = this
 	this.init_AwaitExpressionTree(location, expression)
 	return this
 }

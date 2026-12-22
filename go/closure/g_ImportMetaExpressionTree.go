@@ -19,7 +19,6 @@ func (this *ImportMetaExpressionTree) init_ImportMetaExpressionTree(location Sou
 
 func new_ImportMetaExpressionTree(location SourceRange) *ImportMetaExpressionTree {
 	this := &ImportMetaExpressionTree{}
-	this.self_ = this
 	this.init_ImportMetaExpressionTree(location)
 	return this
 }

@@ -27,7 +27,6 @@ func (this *GetAccessorTree) init_GetAccessorTree(location SourceRange, property
 
 func new_GetAccessorTree(location SourceRange, propertyName *Token_parser, isClassMember bool, isStatic bool, body *BlockTree) *GetAccessorTree {
 	this := &GetAccessorTree{}
-	this.self_ = this
 	this.init_GetAccessorTree(location, propertyName, isClassMember, isStatic, body)
 	return this
 }

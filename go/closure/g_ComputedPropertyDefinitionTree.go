@@ -23,7 +23,6 @@ func (this *ComputedPropertyDefinitionTree) init_ComputedPropertyDefinitionTree(
 
 func new_ComputedPropertyDefinitionTree(location SourceRange, property *ParseTree, value *ParseTree) *ComputedPropertyDefinitionTree {
 	this := &ComputedPropertyDefinitionTree{}
-	this.self_ = this
 	this.init_ComputedPropertyDefinitionTree(location, property, value)
 	return this
 }

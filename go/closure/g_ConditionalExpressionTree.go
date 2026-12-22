@@ -25,7 +25,6 @@ func (this *ConditionalExpressionTree) init_ConditionalExpressionTree(location S
 
 func new_ConditionalExpressionTree(location SourceRange, condition *ParseTree, left *ParseTree, right *ParseTree) *ConditionalExpressionTree {
 	this := &ConditionalExpressionTree{}
-	this.self_ = this
 	this.init_ConditionalExpressionTree(location, condition, left, right)
 	return this
 }

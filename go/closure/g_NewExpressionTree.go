@@ -25,7 +25,6 @@ func (this *NewExpressionTree) init_NewExpressionTree(location SourceRange, oper
 
 func new_NewExpressionTree(location SourceRange, operand *ParseTree, arguments *ArgumentListTree, hasTrailingComma bool) *NewExpressionTree {
 	this := &NewExpressionTree{}
-	this.self_ = this
 	this.init_NewExpressionTree(location, operand, arguments, hasTrailingComma)
 	return this
 }

@@ -29,7 +29,6 @@ func (this *ExportDeclarationTree) init_ExportDeclarationTree(location SourceRan
 
 func new_ExportDeclarationTree(location SourceRange, isDefault bool, isExportAll bool, declaration *ParseTree, exportSpecifierList *TList[*ParseTree], from *LiteralToken) *ExportDeclarationTree {
 	this := &ExportDeclarationTree{}
-	this.self_ = this
 	this.init_ExportDeclarationTree(location, isDefault, isExportAll, declaration, exportSpecifierList, from)
 	return this
 }

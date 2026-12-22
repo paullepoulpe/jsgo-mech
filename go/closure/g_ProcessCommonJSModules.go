@@ -1007,7 +1007,7 @@ func (this *ProcessCommonJSModules_RewriteModule) visit_impl(t *NodeTraversal, n
 func (this *ProcessCommonJSModules_RewriteModule) fixTypeAnnotationsForNode(t *NodeTraversal, n Node) {
 	var info *JSDocInfo = n.getJSDocInfo()
 	if info != nil {
-		for typeNode := range elemsT_(info.getTypeNodes()) {
+		for typeNode := range info.typeNodes_ {
 			this.fixTypeNode(t, typeNode)
 		}
 	}

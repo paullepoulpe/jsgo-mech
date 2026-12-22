@@ -21,7 +21,6 @@ func (this *DynamicImportTree) init_DynamicImportTree(location SourceRange, argu
 
 func new_DynamicImportTree(location SourceRange, argument *ParseTree) *DynamicImportTree {
 	this := &DynamicImportTree{}
-	this.self_ = this
 	this.init_DynamicImportTree(location, argument)
 	return this
 }

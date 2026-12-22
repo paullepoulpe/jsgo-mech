@@ -25,7 +25,6 @@ func (this *UpdateExpressionTree) init_UpdateExpressionTree(location SourceRange
 
 func new_UpdateExpressionTree(location SourceRange, operator *Token_parser, operatorPosition UpdateExpressionTree_OperatorPosition, operand *ParseTree) *UpdateExpressionTree {
 	this := &UpdateExpressionTree{}
-	this.self_ = this
 	this.init_UpdateExpressionTree(location, operator, operatorPosition, operand)
 	return this
 }

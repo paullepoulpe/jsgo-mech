@@ -35,7 +35,7 @@ func ImplicitNullabilityCheck_findImplicitNullabilityResults(info *JSDocInfo, t 
 		return tlistEmptyImm_(tc_p_ImplicitNullabilityCheck_Result)
 	}
 	var builder *ImmutableList_Builder[*ImplicitNullabilityCheck_Result] = immutableListBuilder_(tc_p_ImplicitNullabilityCheck_Result)
-	for typeRoot := range elemsT_(info.getTypeNodes()) {
+	for typeRoot := range info.typeNodes_ {
 		NodeUtil_visitPreOrder_Node_Visitor_Predicate(typeRoot, NodeUtil_Visitor(new_ImplicitNullabilityCheck_1(t, builder)), Predicates_alwaysTrue[Node]())
 	}
 	return builder.build()

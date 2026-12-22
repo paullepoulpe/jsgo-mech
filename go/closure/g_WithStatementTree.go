@@ -23,7 +23,6 @@ func (this *WithStatementTree) init_WithStatementTree(location SourceRange, expr
 
 func new_WithStatementTree(location SourceRange, expression *ParseTree, body *ParseTree) *WithStatementTree {
 	this := &WithStatementTree{}
-	this.self_ = this
 	this.init_WithStatementTree(location, expression, body)
 	return this
 }

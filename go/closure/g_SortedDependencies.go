@@ -48,7 +48,7 @@ func (this *SortedDependencies[InputT]) getStrongDependenciesOf(rootInputs ListT
 	for !worklist.isEmpty() {
 		var input InputT = worklist.popFirst_()
 		if includedInputs.Add(input) {
-			for symbolName := range elemsT_(input.getRequiredSymbols()) {
+			for symbolName := range requiredSymbolsOf_(input) {
 				var importedSymbolName InputT = this.exportingInputBySymbolName.Get(symbolName)
 				if !jisnull_(importedSymbolName) {
 					worklist.add(importedSymbolName)
@@ -152,7 +152,7 @@ func (this *SortedDependencies[InputT]) processInputs() {
 		}
 	}
 	for userOrderedInput := range this.userOrderedInputs.All() {
-		for symbolName := range elemsT_(userOrderedInput.getRequiredSymbols()) {
+		for symbolName := range requiredSymbolsOf_(userOrderedInput) {
 			var importedInput InputT = this.exportingInputBySymbolName.Get(symbolName)
 			if !jisnull_(importedInput) {
 				this.importedInputByImportingInput.put(userOrderedInput, importedInput)
