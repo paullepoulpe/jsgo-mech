@@ -1109,3 +1109,5 @@ d0732d460 run t constbits && f
 8d4f78ef7 run t soleimpl && f
 # 580. postflip (runtime and manual): fewer objects: a small map, set, list, bit set, enum set or string builder is one object with its first storage; scope stacks, references, blocks, flow states and name priorities are kept in place or in arrays; edges are sorted by keys made once
 43ffddb6b patch 580-43ffddb6b-manual.patch
+# 581. postflip (runtime and manual): fewer and smaller objects: a qualified name is one string of its size, decompression reads into an array of the content's size, property lookups give two values, interned strings are kept unboxed, lists start in their owner
+77e5cde8c patch 581-77e5cde8c-manual.patch

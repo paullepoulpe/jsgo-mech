@@ -1,0 +1,515 @@
+diff --git a/go/closure/g_AbstractCompiler.go b/go/closure/g_AbstractCompiler.go
+index e0e813f83..12d71b3ae 100644
+--- a/go/closure/g_AbstractCompiler.go
++++ b/go/closure/g_AbstractCompiler.go
+@@ -5,7 +5,8 @@ package closure
+ import "strings"
+ 
+ type AbstractCompiler struct {
+-	self_ AbstractCompiler_I
++	scopeCreator_ *SyntacticScopeCreator // the default one of its traversals; it never changes (post-flip)
++	self_         AbstractCompiler_I
+ }
+ 
+ // AbstractCompiler_I holds the methods the dispatchers of AbstractCompiler's hierarchy call on the most derived
+diff --git a/go/closure/g_Compiler.go b/go/closure/g_Compiler.go
+index e53b4a926..8d09800e2 100644
+--- a/go/closure/g_Compiler.go
++++ b/go/closure/g_Compiler.go
+@@ -3073,7 +3073,7 @@ func (this *Compiler) deserializeCompilerState(state []int8) {
+ 		stateProto = JSCompilerStateProto_parseFrom(in)
+ 		in.popLimit(stateLimit)
+ 	}
+-	var typedAsts []int8 = Arrays_copyOfRange(state, in.getTotalBytesRead(), int32(len(state)))
++	var typedAsts []int8 = state[in.getTotalBytesRead():len(state):len(state)] // no one writes to either (post-flip)
+ 	if this.chunkGraph == nil {
+ 		panic(new_NullPointerException_String("Did you forget to call .init or .initChunks before restoreState?"))
+ 	}
+diff --git a/go/closure/g_ControlFlowAnalysis.go b/go/closure/g_ControlFlowAnalysis.go
+index 28a4815ec..1168e921f 100644
+--- a/go/closure/g_ControlFlowAnalysis.go
++++ b/go/closure/g_ControlFlowAnalysis.go
+@@ -14,6 +14,7 @@ type ControlFlowAnalysis struct {
+ 	root                    Node
+ 	shouldTraverseFunctions bool
+ 	edgeAnnotations         bool
++	exceptionHandler_       []Node // what exceptionHandler points to (post-flip)
+ }
+ 
+ func (this *ControlFlowAnalysis) finit_ControlFlowAnalysis() {
+@@ -24,7 +25,7 @@ func (this *ControlFlowAnalysis) finit_ControlFlowAnalysis() {
+ 		}
+ 		return unbox_[int32](nn_)
+ 	}))
+-	this.exceptionHandler = &[]Node{}
++	this.exceptionHandler = &this.exceptionHandler_
+ 	this.finallyMap = SimpleSetMultimap_createInsertionOrdered[Node, Node]()
+ }
+ 
+diff --git a/go/closure/g_DefaultNameGenerator.go b/go/closure/g_DefaultNameGenerator.go
+index 7a840bcaa..37b52165d 100644
+--- a/go/closure/g_DefaultNameGenerator.go
++++ b/go/closure/g_DefaultNameGenerator.go
+@@ -53,6 +53,7 @@ func new_DefaultNameGenerator_Set_String_Set_Set(reservedNames SetT[string], pre
+ 
+ func (this *DefaultNameGenerator) init_DefaultNameGenerator_Set_String_Set_Set_Map(reservedNames *TSet[string], prefix string, reservedFirstCharacters *TSet[any], reservedNonFirstCharacters *TSet[any], priorityLookupMap *TMap[any, *DefaultNameGenerator_CharPriority]) {
+ 	this.priorityLookupMap = newTMapN_(tc_Character, tc_p_DefaultNameGenerator_CharPriority, int32(len(DefaultNameGenerator_NONFIRST_CHAR)))
++	this.priorityLookupMap.room(len(DefaultNameGenerator_NONFIRST_CHAR))
+ 	it_1 := priorityLookupMap.eachEntry()
+ 	for it_1.next() {
+ 		var entry *TEntry[any, *DefaultNameGenerator_CharPriority] = it_1.entry()
+@@ -70,6 +71,7 @@ func new_DefaultNameGenerator_Set_String_Set_Set_Map(reservedNames *TSet[string]
+ 
+ func (this *DefaultNameGenerator) buildPriorityLookupMap() {
+ 	this.priorityLookupMap = newTMapN_(tc_Character, tc_p_DefaultNameGenerator_CharPriority, int32(len(DefaultNameGenerator_NONFIRST_CHAR)))
++	this.priorityLookupMap.room(len(DefaultNameGenerator_NONFIRST_CHAR))
+ 	var order int32 = 0
+ 	priorities := make([]DefaultNameGenerator_CharPriority, len(DefaultNameGenerator_NONFIRST_CHAR))
+ 	for _, c := range DefaultNameGenerator_NONFIRST_CHAR {
+diff --git a/go/closure/g_GuardedCallback.go b/go/closure/g_GuardedCallback.go
+index f1c355227..df1c54ddc 100644
+--- a/go/closure/g_GuardedCallback.go
++++ b/go/closure/g_GuardedCallback.go
+@@ -139,6 +139,7 @@ func GuardedCallback_clinit() {
+ 
+ type GuardedCallback_Context struct {
+ 	linked      *GuardedCallback_Context
++	other_      *GuardedCallback_Context // what propagate made: the same but for safe (post-flip)
+ 	conditional Node
+ 	safe        bool
+ }
+@@ -168,7 +169,10 @@ func (this *GuardedCallback_Context) propagate(newSafe bool) *GuardedCallback_Co
+ 	if newSafe == this.safe {
+ 		return this
+ 	}
+-	return new_GuardedCallback_Context(this.conditional, newSafe, this.linked)
++	if this.other_ == nil {
++		this.other_ = new_GuardedCallback_Context(this.conditional, newSafe, this.linked)
++	}
++	return this.other_
+ }
+ 
+ func (this *GuardedCallback_Context) descend(compiler *AbstractCompiler, parent Node, child Node) *GuardedCallback_Context {
+diff --git a/go/closure/g_HamtPMap.go b/go/closure/g_HamtPMap.go
+index 875bf47ec..416d9fc67 100644
+--- a/go/closure/g_HamtPMap.go
++++ b/go/closure/g_HamtPMap.go
+@@ -485,8 +485,8 @@ func HamtPMap_deleteRoot[K comparable, V comparable](mask int32, children []*Ham
+ func HamtPMap_insertChild[K comparable, V comparable](children []*HamtPMap[K, V], index int32, child *HamtPMap[K, V]) []*HamtPMap[K, V] {
+ 	var newChildren []*HamtPMap[K, V] = make([]*HamtPMap[K, V], (int32(len(children)) + 1))
+ 	newChildren[index] = child
+-	System_arraycopy(children, 0, newChildren, 0, index)
+-	System_arraycopy(children, index, newChildren, (index + 1), (int32(len(children)) - index))
++	arraycopy_(children, 0, newChildren, 0, index)
++	arraycopy_(children, index, newChildren, (index + 1), (int32(len(children)) - index))
+ 	return newChildren
+ }
+ 
+@@ -501,8 +501,8 @@ func HamtPMap_deleteChild[K comparable, V comparable](children []*HamtPMap[K, V]
+ 		return HamtPMap_emptyChildren[K, V]()
+ 	}
+ 	var newChildren []*HamtPMap[K, V] = make([]*HamtPMap[K, V], (int32(len(children)) - 1))
+-	System_arraycopy(children, 0, newChildren, 0, index)
+-	System_arraycopy(children, (index + 1), newChildren, index, ((int32(len(children)) - index) - 1))
++	arraycopy_(children, 0, newChildren, 0, index)
++	arraycopy_(children, (index + 1), newChildren, index, ((int32(len(children)) - index) - 1))
+ 	return newChildren
+ }
+ 
+diff --git a/go/closure/g_MakeDeclaredNamesUnique.go b/go/closure/g_MakeDeclaredNamesUnique.go
+index 8139e0c8a..db71d913c 100644
+--- a/go/closure/g_MakeDeclaredNamesUnique.go
++++ b/go/closure/g_MakeDeclaredNamesUnique.go
+@@ -683,7 +683,7 @@ func (this *MakeDeclaredNamesUnique_ContextualRenamer) getReplacementName(oldNam
+ 	if !this.declarations.Has(oldName) {
+ 		return nullstr_
+ 	}
+-	return optstrUnbox_(this.declarations.Get(oldName).box_())
++	return optstr_(this.declarations.Get(oldName))
+ }
+ 
+ func MakeDeclaredNamesUnique_ContextualRenamer_getUniqueName(name string, id int32) string {
+diff --git a/go/closure/g_Node.go b/go/closure/g_Node.go
+index 5e7beb86c..d25e64c3c 100644
+--- a/go/closure/g_Node.go
++++ b/go/closure/g_Node.go
+@@ -5,6 +5,7 @@ package closure
+ import (
+ 	"strconv"
+ 	"strings"
++	"unsafe"
+ )
+ 
+ type Node uint32
+@@ -1818,11 +1819,7 @@ func (this Node) getQualifiedName() string {
+ 		}
+ 		return name
+ 	case Token_rhino_GETPROP:
+-		var builder *strBuilder_ = this.getQualifiedNameForGetProp(0)
+-		if builder != nil {
+-			return builder.toString()
+-		}
+-		return ""
++		return this.qualifiedNameOfGetProp_()
+ 	case Token_rhino_THIS:
+ 		return "this"
+ 	case Token_rhino_SUPER:
+@@ -1839,25 +1836,29 @@ func (this Node) getQualifiedNameObject() *QualifiedName {
+ 	return nil
+ }
+ 
+-func (this Node) getQualifiedNameForGetProp(reserve int32) *strBuilder_ {
+-	var propName string = this.getString()
+-	reserve += (1 + int32(len(propName)))
+-	var builder *strBuilder_
+-	if this.ns_().first.isGetProp() {
+-		builder = this.ns_().first.getQualifiedNameForGetProp(reserve)
+-		if builder == nil {
+-			return nil
+-		}
+-	} else {
+-		var left string = this.ns_().first.getQualifiedName()
+-		if left == "" {
+-			return nil
+-		}
+-		builder = strBuilderCap_((int32(len(left)) + reserve))
+-		builder.append(left)
++// qualifiedNameOfGetProp_ is getQualifiedNameForGetProp(0).toString(), or "" for its null: it
++// measures the name and then fills one string of that size from its end (post-flip).
++func (this Node) qualifiedNameOfGetProp_() string {
++	n, x := 0, this
++	for x.isGetProp() {
++		n += 1 + len(x.getString())
++		x = x.ns_().first
++	}
++	left := x.getQualifiedName()
++	if left == "" {
++		return ""
+ 	}
+-	builder.append_char('.').append(propName)
+-	return builder
++	name := make([]byte, len(left)+n)
++	n = len(name)
++	for x = this; x.isGetProp(); x = x.ns_().first {
++		prop := x.getString()
++		n -= len(prop)
++		copy(name[n:], prop)
++		n--
++		name[n] = '.'
++	}
++	copy(name, left)
++	return unsafe.String(&name[0], len(name))
+ }
+ 
+ func (this Node) getOriginalQualifiedName() string {
+diff --git a/go/closure/g_NodeTraversal.go b/go/closure/g_NodeTraversal.go
+index 282248c2b..0a037bc36 100644
+--- a/go/closure/g_NodeTraversal.go
++++ b/go/closure/g_NodeTraversal.go
+@@ -44,7 +44,10 @@ func (this *NodeTraversal) init_NodeTraversal(builder *NodeTraversal_Builder) {
+ 		this.scopeCallback = nil
+ 	}
+ 	if builder.scopeCreator == nil {
+-		this.scopeCreator = ScopeCreator(new_SyntacticScopeCreator_AbstractCompiler(this.compiler_))
++		if this.compiler_.scopeCreator_ == nil {
++			this.compiler_.scopeCreator_ = new_SyntacticScopeCreator_AbstractCompiler(this.compiler_)
++		}
++		this.scopeCreator = ScopeCreator(this.compiler_.scopeCreator_)
+ 	} else {
+ 		this.scopeCreator = builder.scopeCreator
+ 	}
+@@ -177,7 +180,8 @@ func (this *NodeTraversal) traverseAtScope(s *AbstractScope) {
+ 	var n Node = s.getRootNode()
+ 	this.initTraversal(n)
+ 	this.currentNode = n
+-	var parentScopes []*AbstractScope = []*AbstractScope{}
++	var room [16]*AbstractScope
++	var parentScopes []*AbstractScope = room[:0]
+ 	var temp *AbstractScope = s.getParent()
+ 	for temp != nil {
+ 		parentScopes = append(parentScopes, temp)
+diff --git a/go/closure/g_NodeUtil.go b/go/closure/g_NodeUtil.go
+index a0f726818..04a0de96c 100644
+--- a/go/closure/g_NodeUtil.go
++++ b/go/closure/g_NodeUtil.go
+@@ -4065,14 +4065,16 @@ func NodeUtil_getInvocationArgsAsIterable(invocation Node) IterableT[Node] {
+ 	if invocation.hasOneChild() {
+ 		return tlistEmptyImm_(tc_Node).asIterable()
+ 	}
+-	var list *ImmutableList_Builder[Node] = immutableListBuilder_(tc_Node)
+-	{
+-		var arg Node = invocation.getSecondChild()
+-		for ; arg != 0; arg = arg.getNext() {
+-			list.add(arg)
+-		}
++	var n int32
++	for arg := invocation.getSecondChild(); arg != 0; arg = arg.getNext() {
++		n++
++	}
++	list := newTListN_(tc_Node, n) // at its size, instead of a builder's array and a copy (post-flip)
++	for arg := invocation.getSecondChild(); arg != 0; arg = arg.getNext() {
++		list.items = append(list.items, arg)
+ 	}
+-	return list.build().asIterable()
++	list.imm = true
++	return list.asIterable()
+ }
+ 
+ func NodeUtil_getInvocationArgsCount(invocation Node) int32 {
+diff --git a/go/closure/g_ObjectType.go b/go/closure/g_ObjectType.go
+index 82a0966ce..53e1ab5c0 100644
+--- a/go/closure/g_ObjectType.go
++++ b/go/closure/g_ObjectType.go
+@@ -58,11 +58,8 @@ func (this *ObjectType) getPropertyMap_impl() *PropertyMap {
+ }
+ 
+ func (this *ObjectType) getSlot_impl(name Property_Key) *Property {
+-	var property *Property_OwnedProperty = this.getPropertyMap().findClosest(name)
+-	if property == nil {
+-		return nil
+-	}
+-	return property.getValue()
++	_, property := this.getPropertyMap().findClosestIn_(name)
++	return property
+ }
+ 
+ func (this *ObjectType) getSlotString(name string) *Property {
+@@ -181,11 +178,8 @@ func (this *ObjectType) getSuperClassConstructor_impl() *FunctionType {
+ }
+ 
+ func (this *ObjectType) getClosestDefiningType(propertyName string) *ObjectType {
+-	var property *Property_OwnedProperty = this.getPropertyMap().findClosest(Property_Key(new_Property_StringKey(propertyName)))
+-	if property == nil {
+-		return nil
+-	}
+-	return property.getOwner()
++	owner, _ := this.getPropertyMap().findClosestIn_(Property_Key(new_Property_StringKey(propertyName)))
++	return owner
+ }
+ 
+ func (this *ObjectType) findClosestDefinitionString(propertyName string) *Property_OwnedProperty {
+diff --git a/go/closure/g_PeepholeRemoveDeadCode.go b/go/closure/g_PeepholeRemoveDeadCode.go
+index cad3f4bb0..447062092 100644
+--- a/go/closure/g_PeepholeRemoveDeadCode.go
++++ b/go/closure/g_PeepholeRemoveDeadCode.go
+@@ -242,7 +242,7 @@ func (this *PeepholeRemoveDeadCode) tryFoldExpr(subtree Node) Node {
+ }
+ 
+ func (this *PeepholeRemoveDeadCode) trySimplifyUnusedResult(expression Node) Node {
+-	var sideEffectRoots *TDeque[Node] = newTDeque_(tc_Node)
++	var sideEffectRoots *TDeque[Node] = newTDequeRoom_(tc_Node)
+ 	var atFixedPoint bool = this.trySimplifyUnusedResultInternal(expression, sideEffectRoots)
+ 	if atFixedPoint {
+ 		return expression
+diff --git a/go/closure/g_PropertyMap.go b/go/closure/g_PropertyMap.go
+index 589dc72c4..9d9c08523 100644
+--- a/go/closure/g_PropertyMap.go
++++ b/go/closure/g_PropertyMap.go
+@@ -82,7 +82,7 @@ func (this *PropertyMap) findClosestString(name string) *Property_OwnedProperty
+ 	return this.findClosest(Property_Key(new_Property_StringKey(name)))
+ }
+ 
+-// findClosest is inlined into its callers, which drop the result: it stays on their stack (post-flip).
++// findClosest makes an object of what findClosestIn_ finds; callers that need one of the two ask that (post-flip).
+ func (this *PropertyMap) findClosest(name Property_Key) *Property_OwnedProperty {
+ 	owner, prop := this.findClosestIn_(name)
+ 	if prop == nil {
+diff --git a/go/closure/g_RemoveUnusedCode.go b/go/closure/g_RemoveUnusedCode.go
+index 006233c19..b6cb2069c 100644
+--- a/go/closure/g_RemoveUnusedCode.go
++++ b/go/closure/g_RemoveUnusedCode.go
+@@ -1720,7 +1720,12 @@ type RemoveUnusedCode_RemovableBuilder struct {
+ }
+ 
+ func (this *RemoveUnusedCode_RemovableBuilder) finit_RemoveUnusedCode_RemovableBuilder() {
+-	this.continuations = &[]*RemoveUnusedCode_Continuation{}
++	list := &struct { // made with room for the usual one or two (post-flip)
++		s []*RemoveUnusedCode_Continuation
++		a [2]*RemoveUnusedCode_Continuation
++	}{}
++	list.s = list.a[:0]
++	this.continuations = &list.s
+ 	this.propertyName_ = nullstr_
+ 	this.isPrototypeDotPropertyReference_ = false
+ 	this.isThisDotPropertyReference_ = false
+@@ -2867,6 +2872,8 @@ type RemoveUnusedCode_RealVarInfo struct {
+ 	hasNonLocalOrNonLiteralValue        bool
+ 	hasFunctionOrClassLiteralValueField bool
+ 	requiresLocalLiteralValueForRemoval bool
++	removables_                         []*RemoveUnusedCode_Removable // what removables points to, and its first room (post-flip)
++	room_                               [2]*RemoveUnusedCode_Removable
+ }
+ 
+ func (this *RemoveUnusedCode_RealVarInfo) zero_RemoveUnusedCode_RealVarInfo() {
+@@ -2874,7 +2881,8 @@ func (this *RemoveUnusedCode_RealVarInfo) zero_RemoveUnusedCode_RealVarInfo() {
+ }
+ 
+ func (this *RemoveUnusedCode_RealVarInfo) finit_RemoveUnusedCode_RealVarInfo() {
+-	this.removables = &[]*RemoveUnusedCode_Removable{}
++	this.removables_ = this.room_[:0]
++	this.removables = &this.removables_
+ 	this.isEntirelyRemovable = true
+ 	this.hasNonLocalOrNonLiteralValue = false
+ 	this.hasFunctionOrClassLiteralValueField = false
+diff --git a/go/closure/rt_blocks_test.go b/go/closure/rt_blocks_test.go
+index 9de4f6f12..fc4592b2e 100644
+--- a/go/closure/rt_blocks_test.go
++++ b/go/closure/rt_blocks_test.go
+@@ -1,6 +1,8 @@
+ package closure
+ 
+ import (
++	"bytes"
++	"compress/gzip"
+ 	"strings"
+ 	"testing"
+ 	"unsafe"
+@@ -136,3 +138,48 @@ func TestBitSetWords(t *testing.T) {
+ 		}
+ 	}
+ }
++
++func TestInternerAndGunzip(t *testing.T) {
++	in := Interners_newWeakInterner()
++	a := Interner_intern_s(in, strings.Repeat("a", 3))
++	if b := in.intern(strings.Repeat("a", 3)).(string); b != a || unsafe.StringData(a) != unsafe.StringData(Interner_intern_s(in, "aaa")) {
++		t.Error("one string, two samples")
++	}
++	if in.intern(int32(5)) != any(int32(5)) {
++		t.Error("not a string")
++	}
++	for _, n := range []int{0, 1, 100, 1 << 20} {
++		var z bytes.Buffer
++		w := gzip.NewWriter(&z)
++		w.Write(bytes.Repeat([]byte("x"), n))
++		w.Close()
++		for _, tail := range []string{"", "\x00\x00\x00\x00", "\xff\xff\xff\xff"} { // bytes after the member spoil the hint only
++			got := Io_gunzip(i8_(append(bytes.Clone(z.Bytes()), tail...)))
++			if got.isErr() || len(got.get()) != n {
++				t.Error(n, len(tail), "wrong content")
++			}
++		}
++	}
++	if !Io_gunzip(i8_([]byte("no gzip"))).isErr() {
++		t.Error("no error")
++	}
++}
++
++func TestQualifiedNames(t *testing.T) {
++	name := func(n Node, props ...string) Node {
++		for _, p := range props {
++			n = IR_getprop_Node_String(n, p)
++		}
++		return n
++	}
++	for want, n := range map[string]Node{
++		"a.b.c.\u00e9": name(IR_name("a"), "b", "c", "\u00e9"),
++		"this.x":       name(IR_thisNode(), "x"),
++		"a":            IR_name("a"),
++		"":             name(IR_number(1), "x", "y"),
++	} {
++		if got := n.getQualifiedName(); got != want {
++			t.Errorf("%q, want %q", got, want)
++		}
++	}
++}
+diff --git a/go/closure/rt_guava_util.go b/go/closure/rt_guava_util.go
+index 47192678c..bbfe65074 100644
+--- a/go/closure/rt_guava_util.go
++++ b/go/closure/rt_guava_util.go
+@@ -586,13 +586,17 @@ func (this *TreeRangeSet) toString() string { return objstr_(this.asRanges()) }
+ // ---- Interners
+ 
+ type interner_ struct {
+-	m *LinkedHashMap
++	m    *LinkedHashMap // the samples that are not strings
++	strs *TSet[string]
+ }
+ 
+ func (this *interner_) intern(v any) any {
+ 	if v == nil {
+ 		throwNPE_("null")
+ 	}
++	if s, ok := v.(string); ok {
++		return strobj_(Interner_intern_s(this, s))
++	}
+ 	if c := this.m.get(v); c != nil {
+ 		return c
+ 	}
+@@ -604,15 +608,19 @@ func (this *interner_) intern(v any) any {
+ // boxing s.
+ func Interner_intern_s(in Interner, s string) string {
+ 	if x, ok := in.(*interner_); ok && s != nullstr_ {
+-		if i := x.m.t.findStr(s); i >= 0 {
+-			return x.m.t.vals[i].(string)
++		if i := x.strs.find(s); i >= 0 {
++			return x.strs.keys[i]
+ 		}
++		x.strs.Add(s)
++		return s
+ 	}
+ 	return str_(in.intern(strobj_(s)))
+ }
+ 
+ // The interner holds its samples strongly (nothing observes the difference).
+-func Interners_newWeakInterner() Interner { return &interner_{m: new_LinkedHashMap()} }
++func Interners_newWeakInterner() Interner {
++	return &interner_{m: new_LinkedHashMap(), strs: newTSet_(tc_string)}
++}
+ 
+ // ---- MultimapBuilder
+ 
+diff --git a/go/closure/rt_io.go b/go/closure/rt_io.go
+index 7f6c79a32..84b0f5796 100644
+--- a/go/closure/rt_io.go
++++ b/go/closure/rt_io.go
+@@ -15,6 +15,7 @@ import (
+ 	"compress/flate"
+ 	"compress/gzip"
+ 	"encoding/base64"
++	"encoding/binary"
+ 	"io"
+ 	"os"
+ 	"os/signal"
+@@ -281,11 +282,17 @@ func Io_gunzip(gzipped []int8) *Outcome_base[[]int8] {
+ 		return ioErr_[[]int8]("Malformed gzip data")
+ 	}
+ 	r.Multistream(false) // bytes after the member are not looked at
+-	data, err := io.ReadAll(r)
+-	if err != nil {
++	// The last four bytes are the length of the content (mod 2^32); a hint only: the format allows
++	// bytes after the member. No content is more than 1032 times its compressed size.
++	var hint int
++	if n := len(gzipped); n >= 4 {
++		hint = min(int(binary.LittleEndian.Uint32(u8_(gzipped[n-4:]))), 1032*n)
++	}
++	data := bytes.NewBuffer(make([]byte, 0, hint+bytes.MinRead))
++	if _, err := data.ReadFrom(r); err != nil {
+ 		return ioErr_[[]int8]("Malformed gzip data")
+ 	}
+-	return Outcome_base_ok_Object(i8_(data))
++	return Outcome_base_ok_Object(i8_(data.Bytes()))
+ }
+ 
+ func Io_base64Encode(bytes []int8) string { return base64.StdEncoding.EncodeToString(u8_(bytes)) }
+diff --git a/go/closure/rt_tdeque.go b/go/closure/rt_tdeque.go
+index 411077689..59d2b10c0 100644
+--- a/go/closure/rt_tdeque.go
++++ b/go/closure/rt_tdeque.go
+@@ -22,6 +22,16 @@ func newTDeque_[T any](c *tconv_[T]) *TDeque[T] {
+ 	return d
+ }
+ 
++// newTDequeRoom_ is newTDeque_ for a deque of a few elements, made with the room for them.
++func newTDequeRoom_[T any](c *tconv_[T]) *TDeque[T] {
++	d := &struct {
++		TDeque[T]
++		a [4]T
++	}{}
++	d.c, d.items = c, d.a[:0]
++	return &d.TDeque
++}
++
+ // newTDequeN_ is new ArrayDeque<>(n): the capacity is not used.
+ func newTDequeN_[T any](c *tconv_[T], n int32) *TDeque[T] { return newTDeque_(c) }
+ 
