@@ -32,7 +32,7 @@ func (this *ErrorToFixMapper) getFixesForJsError(error_ *JSError) *TList[*Sugges
 	return tlistOfT_(tc_p_SuggestedFix, func() ListT[*SuggestedFix] {
 		switch error_.type_().key_ {
 		case "JSC_IMPLICITLY_NONNULL_JSDOC", "JSC_IMPLICITLY_NULLABLE_JSDOC", "JSC_MISSING_NULLABILITY_MODIFIER_JSDOC", "JSC_NULL_MISSING_NULLABILITY_MODIFIER_JSDOC":
-			return this.getFixesForImplicitNullabilityErrors(error_)
+			return this.getFixesForImplicitNullabilityErrors(error_).asListT()
 		default:
 			return tlistEmptyImm_(tc_p_SuggestedFix).asListT()
 		}
@@ -171,21 +171,21 @@ func (this *ErrorToFixMapper) getFixForReferenceToShortImportByLongName(error_ *
 	return fix.replace(error_.node(), NodeUtil_newQName_AbstractCompiler_String(this.compiler_, JString_replace_s(optstrGet_(oldName), fullName, optstrGet_(shortName))), this.compiler_).build()
 }
 
-func (this *ErrorToFixMapper) getFixesForImplicitNullabilityErrors(error_ *JSError) ListT[*SuggestedFix] {
+func (this *ErrorToFixMapper) getFixesForImplicitNullabilityErrors(error_ *JSError) *TList[*SuggestedFix] {
 	if error_.node().getSourceFileName() == "" {
-		return tlistEmptyImm_(tc_p_SuggestedFix).asListT()
+		return tlistEmptyImm_(tc_p_SuggestedFix)
 	}
 	var qmark *SuggestedFix = new_SuggestedFix_Builder().attachMatchedNodeInfo(error_.node(), this.compiler_).insertBefore(error_.node(), "?").setDescription("Make nullability explicit").build()
 	var bang *SuggestedFix = new_SuggestedFix_Builder().attachMatchedNodeInfo(error_.node(), this.compiler_).insertBefore(error_.node(), "!").setDescription("Make type non-nullable").build()
 	switch error_.type_().key_ {
 	case "JSC_NULL_MISSING_NULLABILITY_MODIFIER_JSDOC":
-		return immutableListOf_[*SuggestedFix](tc_p_SuggestedFix, qmark).asListT()
+		return immutableListOf_[*SuggestedFix](tc_p_SuggestedFix, qmark)
 	case "JSC_MISSING_NULLABILITY_MODIFIER_JSDOC":
-		return immutableListOf_[*SuggestedFix](tc_p_SuggestedFix, bang, qmark).asListT()
+		return immutableListOf_[*SuggestedFix](tc_p_SuggestedFix, bang, qmark)
 	case "JSC_IMPLICITLY_NULLABLE_JSDOC":
-		return immutableListOf_[*SuggestedFix](tc_p_SuggestedFix, qmark, bang).asListT()
+		return immutableListOf_[*SuggestedFix](tc_p_SuggestedFix, qmark, bang)
 	case "JSC_IMPLICITLY_NONNULL_JSDOC":
-		return immutableListOf_[*SuggestedFix](tc_p_SuggestedFix, bang).asListT()
+		return immutableListOf_[*SuggestedFix](tc_p_SuggestedFix, bang)
 	default:
 		panic(new_IllegalArgumentException_String(("Unexpected JSError Type: " + sstr_(error_.type_().key_))))
 	}

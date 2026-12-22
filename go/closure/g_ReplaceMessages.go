@@ -236,12 +236,12 @@ func (this *ReplaceMessages) constructStringExprNode(message *JsMessage, placeho
 	if len(message.getGenderedMessageVariants()) != 0 {
 		return this.createNodeForGenderedMsgString(message, placeholderMap, options, nodeToReplace)
 	} else {
-		return this.constructNonGenderedMsgNode(message, placeholderMap.asMapT(), options, nodeToReplace)
+		return this.constructNonGenderedMsgNode(message, placeholderMap, options, nodeToReplace)
 	}
 }
 
-func (this *ReplaceMessages) constructNonGenderedMsgNode(message *JsMessage, placeholderMap MapT[string, Node], options *ReplaceMessages_MsgOptions, nodeToReplace Node) *Outcome_base[Node] {
-	if placeholderMap.isEmpty() {
+func (this *ReplaceMessages) constructNonGenderedMsgNode(message *JsMessage, placeholderMap *TMap[string, Node], options *ReplaceMessages_MsgOptions, nodeToReplace Node) *Outcome_base[Node] {
+	if placeholderMap.IsEmpty() {
 		if options.isIcuTemplate() {
 			return Outcome_base_ok_Object[Node](this.createNodeForMsgString(options, message.asIcuMessageString()))
 		} else if message.jsPlaceholderNames().IsEmpty() {
@@ -255,7 +255,7 @@ func (this *ReplaceMessages) constructNonGenderedMsgNode(message *JsMessage, pla
 			}
 		}
 	}
-	return this.buildMessageNode(message.getParts(), options, nodeToReplace, func(p0 string) Node { return Map_get_sT_[Node](placeholderMap, p0) }, false)
+	return this.buildMessageNode(message.getParts(), options, nodeToReplace, func(p0 string) Node { return Map_get_sT_[Node](placeholderMap.asMapT(), p0) }, false)
 }
 
 func (this *ReplaceMessages) createNodeForMsgString(options *ReplaceMessages_MsgOptions, s string) Node {

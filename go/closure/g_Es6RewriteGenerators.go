@@ -852,8 +852,8 @@ func new_Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationCon
 }
 
 func (this *Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext) optimizeCaseIds() {
-	if ok_, a1_ := !this.allCases.isEmpty(), this.allCases.asListT(); !ok_ {
-		panic(new_IllegalStateException_String(objstr_(a1_)))
+	if ok_, a1_ := !this.allCases.isEmpty(), &this.allCases; !ok_ {
+		panic(new_IllegalStateException_String(objstr_(a1_.asListT())))
 	}
 	for currentCase := range this.allCases.All() {
 		if currentCase.jumpToField != nil {

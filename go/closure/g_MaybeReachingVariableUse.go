@@ -55,8 +55,8 @@ func (this *MaybeReachingVariableUse) flowThrough_impl(n Node, input *MaybeReach
 }
 
 func (this *MaybeReachingVariableUse) hasExceptionHandler(cfgNode Node) bool {
-	var branchEdges ListT[*LinkedDirectedGraph_LinkedDiGraphEdge[Node, ControlFlowGraph_Branch]] = this.getCfg().getOutEdges_Object_rListOf_LinkedDiGraphEdge(cfgNode)
-	it_1 := jeachOf_(branchEdges)
+	var branchEdges *TList[*LinkedDirectedGraph_LinkedDiGraphEdge[Node, ControlFlowGraph_Branch]] = this.getCfg().getOutEdges_Object_rListOf_LinkedDiGraphEdge(cfgNode)
+	it_1 := branchEdges.each()
 	for it_1.next() {
 		var edge *LinkedDirectedGraph_LinkedDiGraphEdge[Node, ControlFlowGraph_Branch] = it_1.v
 		if edge.getValue() == ControlFlowGraph_Branch_ON_EX {

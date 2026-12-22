@@ -9,12 +9,12 @@ type DominatorTree[N comparable] struct {
 
 func (this *DominatorTree[N]) isa_DominatorTree_() {}
 
-func (this *DominatorTree[N]) init_DominatorTree(idoms MapT[N, N], subtreeSizes MapT[N, any]) {
-	this.idoms = immutableMapCopyOf_(tchT_[N](), tcT_[N](), Map_un_(idoms))
-	this.subtreeSizes = immutableMapCopyOf_(tchT_[N](), tc_Integer, Map_un_(subtreeSizes))
+func (this *DominatorTree[N]) init_DominatorTree(idoms *TMap[N, N], subtreeSizes *TMap[N, any]) {
+	this.idoms = immutableMapCopyOf_(tchT_[N](), tcT_[N](), Map_un_(idoms.asMapT()))
+	this.subtreeSizes = immutableMapCopyOf_(tchT_[N](), tc_Integer, Map_un_(subtreeSizes.asMapT()))
 }
 
-func new_DominatorTree[N comparable](idoms MapT[N, N], subtreeSizes MapT[N, any]) *DominatorTree[N] {
+func new_DominatorTree[N comparable](idoms *TMap[N, N], subtreeSizes *TMap[N, any]) *DominatorTree[N] {
 	this := &DominatorTree[N]{}
 	this.init_DominatorTree(idoms, subtreeSizes)
 	return this
@@ -26,9 +26,9 @@ func DominatorTree_compute[N comparable, E comparable](graph *DiGraph[N, E], ent
 	}
 	var postOrder *TList[N] = newTList_(tcT_[N]())
 	var postOrderIndex *TMap[N, any] = newTMap_(tchT_[N](), tc_Integer)
-	DominatorTree_buildPostOrder[N, E](graph, entry, postOrder.asListT(), newTMap_(tchT_[N](), tc_Boolean).asMapT())
+	DominatorTree_buildPostOrder[N, E](graph, entry, postOrder, newTMap_(tchT_[N](), tc_Boolean))
 	var numNodes int32 = postOrder.size()
-	var reversePostOrder []N = DominatorTree_toReversedArray[N](postOrder.asListT())
+	var reversePostOrder []N = DominatorTree_toReversedArray[N](postOrder)
 	for i := int32(0); i < numNodes; i++ {
 		postOrderIndex.Put(postOrder.get(i), int32(i))
 	}
@@ -80,8 +80,8 @@ func DominatorTree_compute[N comparable, E comparable](graph *DiGraph[N, E], ent
 		}
 	}
 	var sizesMap *TMap[N, any] = newTMap_(tchT_[N](), tc_Integer)
-	DominatorTree_computeSubtreeSizes[N](entry, children, sizesMap.asMapT())
-	return new_DominatorTree[N](idomsMap.asMapT(), sizesMap.asMapT())
+	DominatorTree_computeSubtreeSizes[N](entry, children, sizesMap)
+	return new_DominatorTree[N](idomsMap, sizesMap)
 }
 
 func DominatorTree_intersect(idomIndexes []int32, i int32, j int32) int32 {
@@ -98,18 +98,18 @@ func DominatorTree_intersect(idomIndexes []int32, i int32, j int32) int32 {
 	return finger1
 }
 
-func DominatorTree_buildPostOrder[N comparable, E comparable](graph *DiGraph[N, E], node N, postOrder ListT[N], visited MapT[N, any]) {
-	visited.put_t(node, bool(true))
+func DominatorTree_buildPostOrder[N comparable, E comparable](graph *DiGraph[N, E], node N, postOrder *TList[N], visited *TMap[N, any]) {
+	visited.Put(node, bool(true))
 	for succ := range elemsBy_(graph.getDirectedSuccNodes_Object(node), to_LinkedDirectedGraph_LinkedDiGraphNode[N, E]) {
 		var succValue N = succ.getValue()
-		if !Map_containsKeyK_[N, any](visited, succValue) {
+		if !Map_containsKeyK_[N, any](visited.asMapT(), succValue) {
 			DominatorTree_buildPostOrder[N, E](graph, succValue, postOrder, visited)
 		}
 	}
-	postOrder.add_t(node)
+	postOrder.add(node)
 }
 
-func DominatorTree_computeSubtreeSizes[N comparable](node N, children *SimpleListMultimap[N, N], sizes MapT[N, any]) int32 {
+func DominatorTree_computeSubtreeSizes[N comparable](node N, children *SimpleListMultimap[N, N], sizes *TMap[N, any]) int32 {
 	var size int32 = 1
 	var nodeChildren ListT[N] = children.get(node)
 	if nodeChildren != nil {
@@ -117,7 +117,7 @@ func DominatorTree_computeSubtreeSizes[N comparable](node N, children *SimpleLis
 			size += DominatorTree_computeSubtreeSizes[N](child, children, sizes)
 		}
 	}
-	sizes.put_t(node, int32(size))
+	sizes.Put(node, int32(size))
 	return size
 }
 
@@ -129,15 +129,15 @@ func (this *DominatorTree[N]) getDominatedSubtreeSize(node N) int32 {
 	return unbox_[int32](this.subtreeSizes.GetOr(node, int32(0)))
 }
 
-func (this *DominatorTree[N]) getAllSubtreeSizes() MapT[N, any] {
-	return this.subtreeSizes.asMapT()
+func (this *DominatorTree[N]) getAllSubtreeSizes() *TMap[N, any] {
+	return this.subtreeSizes
 }
 
-func DominatorTree_toReversedArray[N comparable](list ListT[N]) []N {
+func DominatorTree_toReversedArray[N comparable](list *TList[N]) []N {
 	var size int32 = list.size()
 	var reversed []N = arrmap_(make([]any, size), junboxT_[N])
 	for i := int32(0); i < size; i++ {
-		reversed[i] = list.get_t(((size - 1) - i))
+		reversed[i] = list.get(((size - 1) - i))
 	}
 	return reversed
 }

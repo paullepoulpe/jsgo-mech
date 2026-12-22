@@ -62,14 +62,14 @@ func (this *RescopeGlobalSymbolsRewriteCallback) visit(t *NodeTraversal, n Node,
 }
 
 func (this *RescopeGlobalSymbolsRewriteCallback) visitNameDeclaration(t *NodeTraversal, declaration Node) {
-	var allLhsNodes ListT[Node] = newTList_(tc_Node).asListT()
-	NodeUtil_visitLhsNodesInNode(declaration, Consumer[Node](func(p0 Node) { allLhsNodes.add_t(p0) }))
+	var allLhsNodes *TList[Node] = newTList_(tc_Node)
+	NodeUtil_visitLhsNodesInNode(declaration, Consumer[Node](func(p0 Node) { allLhsNodes.add(p0) }))
 	if allLhsNodes.isEmpty() {
 		return
 	}
 	var hasImportantName bool = false
-	var isGlobalDeclaration bool = t.getScope().getVar_String_rVar(allLhsNodes.get_t(0).getString()).isGlobal()
-	for lhs := range elemsT_(allLhsNodes) {
+	var isGlobalDeclaration bool = t.getScope().getVar_String_rVar(allLhsNodes.get(0).getString()).isGlobal()
+	for lhs := range allLhsNodes.All() {
 		if !lhs.isName() {
 			panic(new_IllegalStateException_String(Strings_lenientFormat("Unexpected lhs node %s, expected NAME", lhs.box_())))
 		}
@@ -102,7 +102,7 @@ func (this *RescopeGlobalSymbolsRewriteCallback) globalVarStaysLocalInDefiningCh
 	return (!this.symbolInfo.crossChunkNamesWithWriteFromOtherChunk().Has(name) && this.symbolInfo.globalNamesWithReadInDefiningChunk().Has(name))
 }
 
-func (this *RescopeGlobalSymbolsRewriteCallback) rewriteNameDeclaration(t *NodeTraversal, declaration Node, allLhsNodes ListT[Node], isGlobalDeclaration bool) {
+func (this *RescopeGlobalSymbolsRewriteCallback) rewriteNameDeclaration(t *NodeTraversal, declaration Node, allLhsNodes *TList[Node], isGlobalDeclaration bool) {
 	if this.optimizeLocalAccess.shouldPreserveLocalVarDeclarations() && !NodeUtil_isAnyFor(declaration.getParent()) {
 		var changed bool = false
 		if (isGlobalDeclaration && !declaration.isVar()) && this.containsNonLocalOrInitializedVars(t, declaration, isGlobalDeclaration) {
@@ -144,7 +144,7 @@ func (this *RescopeGlobalSymbolsRewriteCallback) rewriteNameDeclaration(t *NodeT
 		return
 	}
 	if !this.optimizeLocalAccess.shouldOptimize() || this.containsNonLocalOrInitializedVars(t, declaration, isGlobalDeclaration) {
-		for lhs := range elemsT_(allLhsNodes) {
+		for lhs := range allLhsNodes.All() {
 			this.maybeAddPreDeclaration(t, lhs, isGlobalDeclaration)
 		}
 	}
@@ -429,7 +429,7 @@ func (this *RescopeGlobalSymbolsRewriteCallback) declareCleanupHelper(cleanupHel
 }
 
 func (this *RescopeGlobalSymbolsRewriteCallback) declareLocalAliasesAndWrappersForChunk(chunk *JSChunk, wrapperAssignmentChunks map[string]*JSChunk, cleanupHelperName string) bool {
-	var inputs []*CompilerInput = sliceOfT_(tc_p_CompilerInput, chunk.getInputs())
+	var inputs []*CompilerInput = sliceOfT_(tc_p_CompilerInput, chunk.getInputs().asListT())
 	if len(inputs) == 0 {
 		return false
 	}

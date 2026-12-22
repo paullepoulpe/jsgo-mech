@@ -1,0 +1,3 @@
+concret: 12 slots; left: map[a method of an interface (parameter):1 declared in another way:1 gets another value:2 its method value is used:2]
+concret: map[as a view:3 calls:4 declarations:6 loops:2 values:2]
+concret: files changed: 1

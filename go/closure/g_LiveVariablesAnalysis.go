@@ -88,8 +88,8 @@ func (this *LiveVariablesAnalysis) flowThrough_impl(node Node, input *LiveVariab
 	var gen *BitSet = new_BitSet_int(input.liveSet.size())
 	var kill *BitSet = new_BitSet_int(input.liveSet.size())
 	var conditional bool = false
-	var edgeList ListT[*LinkedDirectedGraph_LinkedDiGraphEdge[Node, ControlFlowGraph_Branch]] = this.getCfg().getOutEdges_Object_rListOf_LinkedDiGraphEdge(node)
-	for el_1 := range elemsT_(edgeList) {
+	var edgeList *TList[*LinkedDirectedGraph_LinkedDiGraphEdge[Node, ControlFlowGraph_Branch]] = this.getCfg().getOutEdges_Object_rListOf_LinkedDiGraphEdge(node)
+	for el_1 := range edgeList.All() {
 		var edge *LinkedDirectedGraph_LinkedDiGraphEdge[Node, ControlFlowGraph_Branch] = el_1
 		if ControlFlowGraph_Branch_ON_EX == edge.getValue() {
 			conditional = true

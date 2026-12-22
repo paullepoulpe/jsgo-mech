@@ -3,7 +3,7 @@
 package closure
 
 type SimpleMultiset[E comparable] struct {
-	counts     MapT[E, any]
+	counts     *TMap[E, any]
 	totalCount int32
 	frozen     bool
 }
@@ -19,23 +19,23 @@ func (this *SimpleMultiset[E]) finit_SimpleMultiset() {
 	this.frozen = false
 }
 
-func (this *SimpleMultiset[E]) init_SimpleMultiset(counts MapT[E, any]) {
+func (this *SimpleMultiset[E]) init_SimpleMultiset(counts *TMap[E, any]) {
 	this.finit_SimpleMultiset()
 	this.counts = counts
 }
 
-func new_SimpleMultiset[E comparable](counts MapT[E, any]) *SimpleMultiset[E] {
+func new_SimpleMultiset[E comparable](counts *TMap[E, any]) *SimpleMultiset[E] {
 	this := &SimpleMultiset[E]{}
 	this.init_SimpleMultiset(counts)
 	return this
 }
 
 func SimpleMultiset_create[E comparable]() *SimpleMultiset[E] {
-	return new_SimpleMultiset[E](newTMap_(tchT_[E](), tc_Integer).asMapT())
+	return new_SimpleMultiset[E](newTMap_(tchT_[E](), tc_Integer))
 }
 
 func SimpleMultiset_createSorted[E comparable]() *SimpleMultiset[E] {
-	return new_SimpleMultiset[E](newTSortedMap_(tchT_[E](), tc_Integer).asMapT())
+	return new_SimpleMultiset[E](newTSortedMap_(tchT_[E](), tc_Integer))
 }
 
 func SimpleMultiset_of[E comparable]() *SimpleMultiset[E] {
@@ -51,7 +51,7 @@ func SimpleMultiset_copyOf[E comparable](elements IterableT[E]) *SimpleMultiset[
 
 func (this *SimpleMultiset[E]) immutableCopy() *SimpleMultiset[E] {
 	var copy_ *SimpleMultiset[E] = SimpleMultiset_create[E]()
-	copy_.counts.putAll(Map_un_(this.counts))
+	copy_.counts.asMapT().putAll(Map_un_(this.counts.asMapT()))
 	copy_.totalCount = this.totalCount
 	copy_.frozen = true
 	return copy_
@@ -71,7 +71,7 @@ func (this *SimpleMultiset[E]) add_2(element E, occurrences int32) int32 {
 	}
 	var oldCount int32 = this.count(element)
 	if occurrences > 0 {
-		this.counts.put_t(element, int32((oldCount + occurrences)))
+		this.counts.Put(element, int32((oldCount + occurrences)))
 		this.totalCount += occurrences
 	}
 	return oldCount
@@ -94,9 +94,9 @@ func (this *SimpleMultiset[E]) setCount(element E, expectedOldCount int32, newCo
 		return false
 	}
 	if newCount == 0 {
-		Map_removeK_[E, any](this.counts, element)
+		Map_removeK_[E, any](this.counts.asMapT(), element)
 	} else {
-		this.counts.put_t(element, int32(newCount))
+		this.counts.Put(element, int32(newCount))
 	}
 	this.totalCount += (newCount - expectedOldCount)
 	return true
@@ -120,7 +120,7 @@ func (this *SimpleMultiset[E]) removeAll(elements IterableT[E]) bool {
 }
 
 func (this *SimpleMultiset[E]) count(element E) int32 {
-	var count any = this.counts.get(boxT_(element))
+	var count any = this.counts.asMapT().get(boxT_(element))
 	if count == nil {
 		return 0
 	}
@@ -128,19 +128,19 @@ func (this *SimpleMultiset[E]) count(element E) int32 {
 }
 
 func (this *SimpleMultiset[E]) contains(element E) bool {
-	return Map_containsKeyK_[E, any](this.counts, element)
+	return Map_containsKeyK_[E, any](this.counts.asMapT(), element)
 }
 
 func (this *SimpleMultiset[E]) elementSet() SetT[E] {
-	return this.counts.keySet_t()
+	return this.counts.keySetT()
 }
 
 func (this *SimpleMultiset[E]) entrySet() SetT[Map_EntryT[E, any]] {
-	return mapAs_(tcT_[E](), tc_Integer, Collections_unmodifiableMap(Map_un_(this.counts))).entrySet_t()
+	return mapAs_(tcT_[E](), tc_Integer, Collections_unmodifiableMap(Map_un_(this.counts.asMapT()))).entrySet_t()
 }
 
 func (this *SimpleMultiset[E]) untypedMap() MapOf[any, any] {
-	return Collections_unmodifiableMap(Map_un_(this.counts))
+	return Collections_unmodifiableMap(Map_un_(this.counts.asMapT()))
 }
 
 func (this *SimpleMultiset[E]) size() int32 {
@@ -153,7 +153,7 @@ func (this *SimpleMultiset[E]) isEmpty() bool {
 
 func (this *SimpleMultiset[E]) asList() ListT[E] {
 	var list *ImmutableList_Builder[E] = immutableListBuilder_(tcT_[E]())
-	for e := range elemsT_(this.counts.entrySet_t()) {
+	for e := range elemsT_(this.counts.asMapT().entrySet_t()) {
 		for i := int32(0); i < unbox_[int32](e.getValue_t()); i++ {
 			list.add(e.getKey_t())
 		}
@@ -171,16 +171,16 @@ func (this *SimpleMultiset[E]) iterator() Iterator {
 
 func (this *SimpleMultiset[E]) equals(o any) bool {
 	_, ok := o.(SimpleMultiset_isa)
-	return (ok && equalsDyn_(lgBox_(this.counts), o.(SimpleCollection).untypedMap()))
+	return (ok && equalsDyn_(lgBox_(this.counts.asMapT()), o.(SimpleCollection).untypedMap()))
 }
 
 func (this *SimpleMultiset[E]) hashCode() int32 {
-	return hashDyn_(lgBox_(this.counts))
+	return hashDyn_(lgBox_(this.counts.asMapT()))
 }
 
 func (this *SimpleMultiset[E]) toString() string {
 	var parts *TList[string] = newTList_(tc_string)
-	for e := range elemsT_(this.counts.entrySet_t()) {
+	for e := range elemsT_(this.counts.asMapT().entrySet_t()) {
 		var element string = objstr_(e.getKey())
 		parts.add(func() string {
 			if unbox_[int32](e.getValue_t()) == 1 {

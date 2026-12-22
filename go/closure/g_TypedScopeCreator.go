@@ -13,7 +13,7 @@ type TypedScopeCreator struct {
 	moduleMap                    *ModuleMap
 	metadataMap                  *ModuleMetadataMap
 	moduleImportResolver         *ModuleImportResolver
-	memoized                     MapT[Node, *TypedScope]
+	memoized                     *TMap[Node, *TypedScope]
 	reservedNamesForScope        *SimpleListMultimap[Node, string]
 	functionsWithNonEmptyReturns map[Node]struct{}
 	escapedVarNames              *TSet[*ScopedName]
@@ -28,7 +28,7 @@ type TypedScopeCreator struct {
 }
 
 func (this *TypedScopeCreator) finit_TypedScopeCreator() {
-	this.memoized = newTMap_(tc_Node, tc_p_TypedScope).asMapT()
+	this.memoized = newTMap_(tc_Node, tc_p_TypedScope)
 	this.stage = TypedScopeCreator_Stage_BUILDING
 }
 
@@ -81,22 +81,22 @@ func (this *TypedScopeCreator) getScope_StaticSlot_rTypedScope(var_ *TypedVar) *
 
 func (this *TypedScopeCreator) getAllSymbols() IterableT[*TypedVar] {
 	var vars *TList[*TypedVar] = newTList_(tc_p_TypedVar)
-	for s := range elemsT_(this.memoized.values_t()) {
+	for s := range elemsT_(this.memoized.valuesT()) {
 		Iterables_addAll(Collection(vars.asList()), Iterable_un_(s.getAllSymbols_rIterableOf_TypedVar()))
 	}
 	return vars.asIterable()
 }
 
 func (this *TypedScopeCreator) getNodeToScopeMapper() Function[Node, *TypedScope] {
-	return Function[Node, *TypedScope](func(p0 Node) *TypedScope { return Map_getK_[Node, *TypedScope](this.memoized, p0) })
+	return Function[Node, *TypedScope](func(p0 Node) *TypedScope { return Map_getK_[Node, *TypedScope](this.memoized.asMapT(), p0) })
 }
 
 func (this *TypedScopeCreator) getAllMemoizedScopes() CollectionT[*TypedScope] {
-	return collectionAs_(tc_p_TypedScope, Collection(Lists_reverse(ImmutableList_as_List(ImmutableList_copyOf(Collection_un_(this.memoized.values_t()))))))
+	return collectionAs_(tc_p_TypedScope, Collection(Lists_reverse(ImmutableList_as_List(ImmutableList_copyOf(Collection_un_(this.memoized.valuesT()))))))
 }
 
 func (this *TypedScopeCreator) createScope(n Node) *TypedScope {
-	var s *TypedScope = Map_getK_[Node, *TypedScope](this.memoized, n)
+	var s *TypedScope = Map_getK_[Node, *TypedScope](this.memoized.asMapT(), n)
 	if s != nil {
 		return s
 	}
@@ -108,14 +108,14 @@ func (this *TypedScopeCreator) createScopeAbstractScope_Node_AbstractScope_rType
 		panic(new_IllegalArgumentException_0())
 	}
 	var typedParent *TypedScope = cast_[*TypedScope](parent.self())
-	var scope *TypedScope = Map_getK_[Node, *TypedScope](this.memoized, root)
+	var scope *TypedScope = Map_getK_[Node, *TypedScope](this.memoized.asMapT(), root)
 	if scope != nil {
 		if typedParent != scope.getParent_rTypedScope() {
 			panic(new_IllegalStateException_0())
 		}
 	} else {
 		scope = this.createScopeInternal(root, typedParent)
-		this.memoized.put_t(root, scope)
+		this.memoized.Put(root, scope)
 	}
 	return scope
 }
@@ -256,7 +256,7 @@ func (this *TypedScopeCreator) createInitialScope(root Node) *TypedScope {
 	this.declareNativeValueType(s, "undefined", JSTypeNative_VOID_TYPE)
 	this.addWellKnownSymbols(s)
 	this.gatherAllProvides(root)
-	this.memoized.put_t(root, s)
+	this.memoized.Put(root, s)
 	return s
 }
 
@@ -490,7 +490,7 @@ func new_TypedScopeCreator_WeakModuleImport(outer_ *TypedScopeCreator, moduleLoc
 }
 
 func (this *TypedScopeCreator_WeakModuleImport) resolve() {
-	var resolvedScope *TypedScope = Map_getK_[Node, *TypedScope](this.outer_.memoized, this.scopedImport.getScopeRoot())
+	var resolvedScope *TypedScope = Map_getK_[Node, *TypedScope](this.outer_.memoized.asMapT(), this.scopedImport.getScopeRoot())
 	var requiredVar *TypedVar
 	if resolvedScope != nil {
 		requiredVar = resolvedScope.getSlot_String_rAbstractVar_rTypedVar(this.scopedImport.getName())
@@ -1133,7 +1133,7 @@ func (this *TypedScopeCreator_AbstractScopeBuilder) defineModuleImport(localName
 	}
 	var exportScope *TypedScope
 	if exportedName.getScopeRoot() != 0 {
-		exportScope = Map_getK_[Node, *TypedScope](this.outer_.memoized, exportedName.getScopeRoot())
+		exportScope = Map_getK_[Node, *TypedScope](this.outer_.memoized.asMapT(), exportedName.getScopeRoot())
 	} else {
 		exportScope = nil
 	}
@@ -1269,10 +1269,10 @@ func (this *TypedScopeCreator_AbstractScopeBuilder) getCtorForGoogModuleGet(exte
 		call = call.getFirstChild()
 	}
 	var extendsCall *ScopedName = this.outer_.moduleImportResolver.getClosureNamespaceTypeFromCall(call)
-	if (extendsCall == nil) || !Map_containsKeyK_[Node, *TypedScope](this.outer_.memoized, extendsCall.getScopeRoot()) {
+	if (extendsCall == nil) || !Map_containsKeyK_[Node, *TypedScope](this.outer_.memoized.asMapT(), extendsCall.getScopeRoot()) {
 		return nil
 	}
-	var moduleScope *TypedScope = Map_getK_[Node, *TypedScope](this.outer_.memoized, extendsCall.getScopeRoot())
+	var moduleScope *TypedScope = Map_getK_[Node, *TypedScope](this.outer_.memoized.asMapT(), extendsCall.getScopeRoot())
 	sliceInsert_(&properties, 0, extendsCall.getName())
 	var superclassName *QualifiedName = QualifiedName_of(Joiner_on_char('.').join(Iterable(sliceView_(tc_string, properties))))
 	return moduleScope.lookupQualifiedName(superclassName)

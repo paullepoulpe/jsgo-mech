@@ -61,11 +61,11 @@ func IsolatePolyfills_createJSCompPolyfillsAccess() Node {
 
 func (this *IsolatePolyfills) process_2(externs Node, root Node) {
 	var injectedPolyfills *TSet[string] = this.findAllInjectedPolyfills()
-	var polyfillUsages ListT[*PolyfillUsageFinder_PolyfillUsage] = newTList_(tc_p_PolyfillUsageFinder_PolyfillUsage).asListT()
+	var polyfillUsages *TList[*PolyfillUsageFinder_PolyfillUsage] = newTList_(tc_p_PolyfillUsageFinder_PolyfillUsage)
 	var shouldDisambiguateProperties bool = this.compiler_.getOptions().shouldDisambiguateProperties()
-	new_PolyfillUsageFinder(this.compiler_, this.polyfills, shouldDisambiguateProperties).traverseIncludingGuarded(root, Consumer[*PolyfillUsageFinder_PolyfillUsage](func(p0 *PolyfillUsageFinder_PolyfillUsage) { polyfillUsages.add_t(p0) }))
+	new_PolyfillUsageFinder(this.compiler_, this.polyfills, shouldDisambiguateProperties).traverseIncludingGuarded(root, Consumer[*PolyfillUsageFinder_PolyfillUsage](func(p0 *PolyfillUsageFinder_PolyfillUsage) { polyfillUsages.add(p0) }))
 	var visitedNodes map[Node]struct{} = map[Node]struct{}{}
-	for usage := range elemsT_(polyfillUsages) {
+	for usage := range polyfillUsages.All() {
 		if (has_(visitedNodes, usage.node()) || usage.polyfill().library == "") || !injectedPolyfills.Has(usage.polyfill().nativeSymbol) {
 			continue
 		}

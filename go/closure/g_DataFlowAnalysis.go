@@ -95,13 +95,13 @@ func (this *DataFlowAnalysis[N, L]) analyze() {
 		}
 		this.joinInputs(curNode)
 		if this.flow(curNode) {
-			var nextNodes ListT[*LinkedDirectedGraph_LinkedDiGraphNode[N, ControlFlowGraph_Branch]]
+			var nextNodes *TList[*LinkedDirectedGraph_LinkedDiGraphNode[N, ControlFlowGraph_Branch]]
 			if this.isForward() {
 				nextNodes = this.cfg.getDirectedSuccNodesDiGraphNode_DiGraphNode_rListOf_LinkedDiGraphNode(curNode)
 			} else {
 				nextNodes = this.cfg.getDirectedPredNodesDiGraphNode_DiGraphNode_rListOf_LinkedDiGraphNode(curNode)
 			}
-			for nextNode := range elemsT_(nextNodes) {
+			for nextNode := range nextNodes.All() {
 				if nextNode != this.cfg.getImplicitReturn() {
 					this.workQueue.add(nextNode)
 				}
@@ -123,7 +123,7 @@ func (this *DataFlowAnalysis[N, L]) initialize() {
 		}
 	}
 	if this.isBranched() {
-		for el_3 := range elemsT_(this.cfg.getEdges_rListOf_DiGraphEdge_rListOf_LinkedDiGraphEdge()) {
+		for el_3 := range this.cfg.getEdges_rListOf_DiGraphEdge_rListOf_LinkedDiGraphEdge().All() {
 			var edge *LinkedDirectedGraph_LinkedDiGraphEdge[N, ControlFlowGraph_Branch] = el_3
 			edge.setAnnotation(icast_Annotation_graph(boxT_(this.createInitialEstimateLattice())))
 		}
@@ -138,7 +138,7 @@ func (this *DataFlowAnalysis[N, L]) flow(node *LinkedDirectedGraph_LinkedDiGraph
 		var changed bool = !equalsTT_(outBefore, state.getOut())
 		if this.isBranched() {
 			var brancher DataFlowAnalysis_FlowBrancher[L] = this.createFlowBrancher(node.getValue(), state.getOut())
-			for outEdge := range elemsT_(node.getOutEdges_rListOf_LinkedDiGraphEdge()) {
+			for outEdge := range node.getOutEdges_rListOf_LinkedDiGraphEdge().All() {
 				var outBranchBefore L = junboxT_[L](outEdge.getAnnotationUntyped())
 				outEdge.setAnnotation(icast_Annotation_graph(boxT_(brancher.branchFlow(outEdge.value_))))
 				if !changed {
@@ -160,7 +160,7 @@ func (this *DataFlowAnalysis[N, L]) joinInputs(node *LinkedDirectedGraph_LinkedD
 		state.setIn(this.createEntryLattice())
 		return
 	}
-	var inEdges ListT[*LinkedDirectedGraph_LinkedDiGraphEdge[N, ControlFlowGraph_Branch]]
+	var inEdges *TList[*LinkedDirectedGraph_LinkedDiGraphEdge[N, ControlFlowGraph_Branch]]
 	if this.isForward() {
 		inEdges = node.getInEdges_rListOf_LinkedDiGraphEdge()
 	} else {
@@ -171,10 +171,10 @@ func (this *DataFlowAnalysis[N, L]) joinInputs(node *LinkedDirectedGraph_LinkedD
 	case 0:
 		return
 	case 1:
-		result = this.getInputFromEdge(inEdges.get_t(0))
+		result = this.getInputFromEdge(inEdges.get(0))
 	default:
 		var joiner DataFlowAnalysis_FlowJoiner[L] = this.createFlowJoiner()
-		for inEdge := range elemsT_(inEdges) {
+		for inEdge := range inEdges.All() {
 			joiner.joinFlow(this.getInputFromEdge(inEdge))
 		}
 		result = joiner.finish()

@@ -46,7 +46,7 @@ func (this *ConvertChunksToESModules) convertChunkSourcesToModules() {
 			continue
 		}
 		var firstInput *CompilerInput = nil
-		for input := range elemsT_(chunk.getInputs()) {
+		for input := range chunk.getInputs().All() {
 			var astRoot Node = input.getAstRoot(this.compiler_)
 			var scriptFeatures *FeatureSet = NodeUtil_getFeatureSetOfScript(astRoot)
 			if scriptFeatures.containsFeatureSet(FeatureSet_ES2015_MODULES) {

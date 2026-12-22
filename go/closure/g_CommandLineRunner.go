@@ -625,13 +625,13 @@ func CommandLineRunner_matchPaths(pattern string, allJsInputs *TMap[string, stri
 		pattern = String_substring_int(pattern, 1)
 	}
 	var separator string = FilePaths_SEPARATOR
-	var patternParts ListT[string] = splitToListST_(tc_string, Splitter_on_String(FilePaths_SEPARATOR), pattern).asListT()
+	var patternParts *TList[string] = splitToListST_(tc_string, Splitter_on_String(FilePaths_SEPARATOR), pattern)
 	var prefix string = "."
 	for i := int32(0); i < patternParts.size(); i++ {
-		if JString_contains_s(patternParts.get_t(i), "*") {
+		if JString_contains_s(patternParts.get(i), "*") {
 			if i > 0 {
-				prefix = Joiner_on(separator).join(Iterable(patternParts.subList(0, i)))
-				pattern = Joiner_on(separator).join(Iterable(patternParts.subList(i, patternParts.size())))
+				prefix = Joiner_on(separator).join(Iterable(patternParts.asListT().subList(0, i)))
+				pattern = Joiner_on(separator).join(Iterable(patternParts.asListT().subList(i, patternParts.size())))
 			}
 			break
 		}
@@ -703,8 +703,8 @@ type CommandLineRunner_Flags struct {
 	jscompDevMode                      CompilerOptions_DevMode
 	loggingLevel                       string
 	externs                            ListT[string]
-	js                                 ListT[string]
-	unusedJsZip                        ListT[string]
+	js                                 *TList[string]
+	unusedJsZip                        *TList[string]
 	jsOutputFile                       string
 	chunk_                             ListT[string]
 	segmentOfCompilationToRun          CompilerOptions_SegmentOfCompilationToRun
@@ -719,9 +719,9 @@ type CommandLineRunner_Flags struct {
 	sourceMapLocationMapping           ListT[string]
 	sourceMapInputs                    ListT[string]
 	parseInlineSourceMaps_             any
-	jscompError                        ListT[string]
-	jscompWarning                      ListT[string]
-	jscompOff                          ListT[string]
+	jscompError                        *TList[string]
+	jscompWarning                      *TList[string]
+	jscompOff                          *TList[string]
 	define                             ListT[string]
 	charset                            string
 	compilationLevel                   string
@@ -844,7 +844,7 @@ func (this *CommandLineRunner_Flags) finit_CommandLineRunner_Flags() {
 	this.jscompDevMode = CompilerOptions_DevMode_OFF
 	this.loggingLevel = Level_WARNING.getName()
 	this.externs = newTList_(tc_string).asListT()
-	this.js = newTList_(tc_string).asListT()
+	this.js = newTList_(tc_string)
 	this.unusedJsZip = nil
 	this.jsOutputFile = ""
 	this.chunk_ = newTList_(tc_string).asListT()
@@ -869,9 +869,9 @@ func (this *CommandLineRunner_Flags) finit_CommandLineRunner_Flags() {
 	this.sourceMapInputs = newTList_(tc_string).asListT()
 	this.parseInlineSourceMaps_ = any(bool(true))
 	this.applyInputSourceMaps = true
-	this.jscompError = newTList_(tc_string).asListT()
-	this.jscompWarning = newTList_(tc_string).asListT()
-	this.jscompOff = newTList_(tc_string).asListT()
+	this.jscompError = newTList_(tc_string)
+	this.jscompWarning = newTList_(tc_string)
+	this.jscompOff = newTList_(tc_string)
 	this.define = newTList_(tc_string).asListT()
 	this.charset = ""
 	this.compilationLevel = "SIMPLE"
@@ -996,10 +996,10 @@ func (this *CommandLineRunner_Flags) init_CommandLineRunner_Flags() {
 		this.externs = v
 	}))
 	this.parser.option("--js").usage("The JavaScript filename. You may specify multiple. The flag name is optional, because args are interpreted as files by default. You may also use minimatch-style glob patterns. For example, use --js='**.js' --js='!**_test.js' to recursively include all js files that do not end in _test.js").stringEach(Consumer[string](func(v string) {
-		this.js = CommandLineRunner_Flags_addMultiFlagValue(this.js, optstrOf_(v), obj_(AbstractCommandLineRunner_JsSourceType_JS), this.mixedJsSources.asListT())
+		this.js = CommandLineRunner_Flags_addMultiFlagValue(this.js, optstrOf_(v), obj_(AbstractCommandLineRunner_JsSourceType_JS), &this.mixedJsSources)
 	}))
 	this.parser.option("--jszip").hidden_1(true).usage("The JavaScript zip filename. You may specify multiple.").stringEach(Consumer[string](func(v string) {
-		this.unusedJsZip = CommandLineRunner_Flags_addMultiFlagValue(this.unusedJsZip, optstrOf_(v), obj_(AbstractCommandLineRunner_JsSourceType_JS_ZIP), this.mixedJsSources.asListT())
+		this.unusedJsZip = CommandLineRunner_Flags_addMultiFlagValue(this.unusedJsZip, optstrOf_(v), obj_(AbstractCommandLineRunner_JsSourceType_JS_ZIP), &this.mixedJsSources)
 	}))
 	this.parser.option("--js_output_file").usage("Primary output filename. If not specified, output is written to stdout").string(Supplier[string](func() string {
 		return this.jsOutputFile
@@ -1117,13 +1117,13 @@ func (this *CommandLineRunner_Flags) init_CommandLineRunner_Flags() {
 		this.applyInputSourceMaps = unbox_[bool](v)
 	}))
 	this.parser.option("--jscomp_error").usage("Make the named class of warnings an error. Must be one of the error group items. '*' adds all supported.").stringEach(Consumer[string](func(v string) {
-		this.jscompError = CommandLineRunner_Flags_addMultiFlagValue(this.jscompError, optstrOf_(v), obj_(CheckLevel_ERROR), this.guardLevels.asListT())
+		this.jscompError = CommandLineRunner_Flags_addMultiFlagValue(this.jscompError, optstrOf_(v), obj_(CheckLevel_ERROR), &this.guardLevels)
 	}))
 	this.parser.option("--jscomp_warning").usage("Make the named class of warnings a normal warning. Must be one of the error group items. '*' adds all supported.").stringEach(Consumer[string](func(v string) {
-		this.jscompWarning = CommandLineRunner_Flags_addMultiFlagValue(this.jscompWarning, optstrOf_(v), obj_(CheckLevel_WARNING), this.guardLevels.asListT())
+		this.jscompWarning = CommandLineRunner_Flags_addMultiFlagValue(this.jscompWarning, optstrOf_(v), obj_(CheckLevel_WARNING), &this.guardLevels)
 	}))
 	this.parser.option("--jscomp_off").usage("Turn off the named class of warnings. Must be one of the error group items. '*' adds all supported.").stringEach(Consumer[string](func(v string) {
-		this.jscompOff = CommandLineRunner_Flags_addMultiFlagValue(this.jscompOff, optstrOf_(v), obj_(CheckLevel_OFF), this.guardLevels.asListT())
+		this.jscompOff = CommandLineRunner_Flags_addMultiFlagValue(this.jscompOff, optstrOf_(v), obj_(CheckLevel_OFF), &this.guardLevels)
 	}))
 	this.parser.option("--define").aliases([]string{"--D", "-D"}).usage("Override the value of a variable annotated @define. The format is <name>[=<val>], where <name> is the name of a @define variable and <val> is a boolean, number, or a single-quoted string that contains no single quotes. If [=<val>] is omitted, the variable is marked true").stringList(Supplier[ListT[string]](func() ListT[string] {
 		return this.define
@@ -1652,17 +1652,17 @@ func (this *CommandLineRunner_Flags) getPackageJsonEntryNames() *TList[string] {
 	return splitToListST_(tc_string, Splitter_on(','), optstrGet_(this.packageJsonEntryNames))
 }
 
-func CommandLineRunner_Flags_addMultiFlagValue(values ListT[string], value string, flag any, entries ListT[*AbstractCommandLineRunner_FlagEntry[any]]) ListT[string] {
+func CommandLineRunner_Flags_addMultiFlagValue(values *TList[string], value string, flag any, entries *TList[*AbstractCommandLineRunner_FlagEntry[any]]) *TList[string] {
 	var normalizedValue string = value
 	var valueU16 utf16_
 	if ((value != nullstr_ && (len(optstrGet_(value)) != 0)) && ((valueU16.of(optstrGet_(value)).substring(0, 1) == "'") || (valueU16.of(optstrGet_(value)).substring(0, 1) == "\""))) && (valueU16.of(optstrGet_(value)).substring_int((valueU16.of(optstrGet_(value)).length() - 1)) == valueU16.of(optstrGet_(value)).substring(0, 1)) {
 		normalizedValue = optstrOf_(valueU16.of(optstrGet_(value)).substring(1, (valueU16.of(optstrGet_(value)).length() - 1)))
 	}
 	if values == nil {
-		values = newTList_(tc_string).asListT()
+		values = newTList_(tc_string)
 	}
-	values.add_t(normalizedValue)
-	entries.add_t(new_AbstractCommandLineRunner_FlagEntry(flag, normalizedValue))
+	values.add(normalizedValue)
+	entries.add(new_AbstractCommandLineRunner_FlagEntry(flag, normalizedValue))
 	return values
 }
 

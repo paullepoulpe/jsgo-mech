@@ -94,7 +94,7 @@ func (this *ControlFlowAnalysis) prioritizeFromEntryNode(entry *LinkedDirectedGr
 		}
 		this.priorityCounter++
 		current.setPriority(this.priorityCounter)
-		for successor := range elemsT_(this.cfg.getDirectedSuccNodesDiGraphNode_DiGraphNode_rListOf_LinkedDiGraphNode(current)) {
+		for successor := range this.cfg.getDirectedSuccNodesDiGraphNode_DiGraphNode_rListOf_LinkedDiGraphNode(current).All() {
 			worklist.add_t(successor)
 		}
 	}

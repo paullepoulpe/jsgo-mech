@@ -28,8 +28,8 @@ func ReportDecoder_parseMappingFromFile(mappingFilePath string) *Outcome_base[Ma
 func ReportDecoder_parseMapping(mappingFileContent string) *Outcome_base[MapT[string, *InstrumentationPoint]] {
 	var mapping *TMap[string, *InstrumentationPoint] = newTMap_(tc_string, tc_p_InstrumentationPoint)
 	var linesOfFile *TList[string] = splitToListST_(tc_string, Splitter_on('\n').omitEmptyStrings(), mappingFileContent)
-	if ok_, a1_ := (linesOfFile.size() >= 3), linesOfFile.asListT(); !ok_ {
-		panic(new_IllegalStateException_String(Strings_lenientFormat("Malformed report %s", a1_)))
+	if ok_, a1_ := (linesOfFile.size() >= 3), linesOfFile; !ok_ {
+		panic(new_IllegalStateException_String(Strings_lenientFormat("Malformed report %s", a1_.asListT())))
 	}
 	var fileNamesLine string = strings.Trim(linesOfFile.get(0), javaSpace_)
 	var functionNamesLine string = strings.Trim(linesOfFile.get(1), javaSpace_)

@@ -100,14 +100,14 @@ func (this *StandardUnionFind[E]) allEquivalenceClasses() ListT[SetT[E]] {
 	return result.build().asListT()
 }
 
-func (this *StandardUnionFind[E]) allRepresentatives() SetT[E] {
+func (this *StandardUnionFind[E]) allRepresentatives() *TSet[E] {
 	var result *ImmutableSet_Builder[E] = immutableSetBuilder_(tchT_[E]())
 	for n := range this.elmap.Values() {
 		if n == n.parent {
 			result.add(n.element)
 		}
 	}
-	return result.build().asSetT()
+	return result.build()
 }
 
 func (this *StandardUnionFind[E]) findRootOrCreateNode(e E) *StandardUnionFind_Node[E] {

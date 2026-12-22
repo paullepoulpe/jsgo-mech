@@ -1106,16 +1106,16 @@ func (this *JSDocInfo_TypeListProperty) getUnmodifiable(info *JSDocInfo) ListT[*
 func (this *JSDocInfo_TypeListProperty) clone_impl(arg_ any, transform func(*JSTypeExpression) *JSTypeExpression) any {
 	var arg ListT[*JSTypeExpression] = listAs_(tc_p_JSTypeExpression, icast_List(arg_))
 	_ = arg
-	var out ListT[*JSTypeExpression] = tlistFrom_(tc_p_JSTypeExpression, Collection(List_un_(arg))).asListT()
+	var out *TList[*JSTypeExpression] = tlistFrom_(tc_p_JSTypeExpression, Collection(List_un_(arg)))
 	if transform != nil {
 		for i := int32(0); i < out.size(); i++ {
-			var elem *JSTypeExpression = out.get_t(i)
+			var elem *JSTypeExpression = out.get(i)
 			if elem != nil {
-				out.set_t(i, transform(elem))
+				out.set(i, transform(elem))
 			}
 		}
 	}
-	return lgBox_(out)
+	return lgBox_(out.asListT())
 }
 
 func (this *JSDocInfo_TypeListProperty) equalValues_impl(left_ any, right_ any) bool {
@@ -1174,16 +1174,16 @@ func new_JSDocInfo_TypeMapProperty(name string) *JSDocInfo_TypeMapProperty {
 func (this *JSDocInfo_TypeMapProperty) clone_impl(arg_ any, transform func(*JSTypeExpression) *JSTypeExpression) any {
 	var arg MapT[string, *JSTypeExpression] = mapAs_(tc_string, tc_p_JSTypeExpression, icast_Map(arg_))
 	_ = arg
-	var out MapT[string, *JSTypeExpression] = tmapFrom_(tc_string, tc_p_JSTypeExpression, Map_un_(arg), false).asMapT()
+	var out *TMap[string, *JSTypeExpression] = tmapFrom_(tc_string, tc_p_JSTypeExpression, Map_un_(arg), false)
 	if transform != nil {
-		for entry := range elemsT_(out.entrySet_t()) {
+		for entry := range elemsT_(out.asMapT().entrySet_t()) {
 			var elem *JSTypeExpression = entry.getValue_t()
 			if elem != nil {
 				entry.setValue_t(transform(elem))
 			}
 		}
 	}
-	return lgBox_(out)
+	return lgBox_(out.asMapT())
 }
 
 func (this *JSDocInfo_TypeMapProperty) equalValues_impl(left_ any, right_ any) bool {

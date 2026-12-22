@@ -1703,25 +1703,25 @@ func (this Node) isEquivalentTo_5(node Node, recursion Node_RecursionMode, typeC
 	} else if !thisDte.isEquivalentTo_5(thatDte, recursion, typeConfig, jsDocConfig, sideEffectConfig) {
 		return false
 	}
-	var propSet SetT[*Node_Prop] = tenumSetNoneOf_(tc_p_Node_Prop, classOf_("com.google.javascript.rhino.Node.Prop")).asSetT()
+	var propSet *TSet[*Node_Prop] = tenumSetNoneOf_(tc_p_Node_Prop, classOf_("com.google.javascript.rhino.Node.Prop"))
 	{
 		var propListItem *Node_PropListItem = this.propListHead_get_()
 		for ; propListItem != nil; propListItem = propListItem.next_ {
 			var prop *Node_Prop = Node_propValues[propListItem.propType]
-			propSet.add_t(prop)
+			propSet.Add(prop)
 		}
 	}
 	{
 		var propListItem *Node_PropListItem = node.propListHead_get_()
 		for ; propListItem != nil; propListItem = propListItem.next_ {
 			var prop *Node_Prop = Node_propValues[propListItem.propType]
-			propSet.add_t(prop)
+			propSet.Add(prop)
 		}
 	}
-	it_3 := jeachOf_(propSet)
+	it_3 := propSet.each()
 	for it_3.next() {
 		var prop *Node_Prop = it_3.v
-		if Set_containsE_[*Node_Prop](Node_propMapForEqualityKeys, prop) {
+		if Set_containsE_[*Node_Prop](Node_propMapForEqualityKeys.asSetT(), prop) {
 			var getter Function[Node, any] = Map_getK_[*Node_Prop, Function[Node, any]](Node_PROP_MAP_FOR_EQUALITY, prop)
 			if !Objects_equals(getter.apply(this), getter.apply(node)) {
 				return false
@@ -2939,7 +2939,7 @@ const Node_CHARNO_BITS int32 = 12
 const Node_MAX_COLUMN_NUMBER int32 = 4095
 
 var Node_PROP_MAP_FOR_EQUALITY MapT[*Node_Prop, Function[Node, any]]
-var Node_propMapForEqualityKeys SetT[*Node_Prop]
+var Node_propMapForEqualityKeys *TSet[*Node_Prop]
 
 var Node_clinit_done bool
 
@@ -3088,7 +3088,7 @@ func Node_clinit() {
 		}
 		return func(p0 any) any { return f_(Node_of_(p0)) }
 	}()).buildOrThrowErased()))
-	Node_propMapForEqualityKeys = tenumSetCopyOf_(tc_p_Node_Prop, Collection(Set_un_(Node_PROP_MAP_FOR_EQUALITY.keySet_t()))).asSetT()
+	Node_propMapForEqualityKeys = tenumSetCopyOf_(tc_p_Node_Prop, Collection(Set_un_(Node_PROP_MAP_FOR_EQUALITY.keySet_t())))
 
 }
 

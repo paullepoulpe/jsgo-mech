@@ -11,7 +11,7 @@ type ExpressionDecomposer struct {
 	safeNameIdSupplier_    Supplier[string]
 	knownConstantFunctions *TSet[string]
 	scope_                 *Scope
-	enabledWorkarounds     SetT[ExpressionDecomposer_Workaround]
+	enabledWorkarounds     *TSet[ExpressionDecomposer_Workaround]
 	unknownType            *JSType
 	tempNamePrefix         string
 	resultNamePrefix       string
@@ -27,7 +27,7 @@ func (this *ExpressionDecomposer) finit_ExpressionDecomposer() {
 	this.resultNamePrefix = "JSCompiler_inline_result"
 }
 
-func (this *ExpressionDecomposer) init_ExpressionDecomposer(compiler *AbstractCompiler, safeNameIdSupplier Supplier[string], constFunctionNames *TSet[string], scope *Scope, enabledWorkarounds SetT[ExpressionDecomposer_Workaround]) {
+func (this *ExpressionDecomposer) init_ExpressionDecomposer(compiler *AbstractCompiler, safeNameIdSupplier Supplier[string], constFunctionNames *TSet[string], scope *Scope, enabledWorkarounds *TSet[ExpressionDecomposer_Workaround]) {
 	this.finit_ExpressionDecomposer()
 	if compiler == nil {
 		panic(new_NullPointerException_0())
@@ -56,7 +56,7 @@ func (this *ExpressionDecomposer) init_ExpressionDecomposer(compiler *AbstractCo
 	}
 }
 
-func new_ExpressionDecomposer(compiler *AbstractCompiler, safeNameIdSupplier Supplier[string], constFunctionNames *TSet[string], scope *Scope, enabledWorkarounds SetT[ExpressionDecomposer_Workaround]) *ExpressionDecomposer {
+func new_ExpressionDecomposer(compiler *AbstractCompiler, safeNameIdSupplier Supplier[string], constFunctionNames *TSet[string], scope *Scope, enabledWorkarounds *TSet[ExpressionDecomposer_Workaround]) *ExpressionDecomposer {
 	this := &ExpressionDecomposer{}
 	this.zero_ExpressionDecomposer()
 	this.init_ExpressionDecomposer(compiler, safeNameIdSupplier, constFunctionNames, scope, enabledWorkarounds)
@@ -615,7 +615,7 @@ func (this *ExpressionDecomposer) isExpressionTreeUnsafe(tree Node, followingSid
 				return false
 			}
 		}
-		if Set_containsE_[ExpressionDecomposer_Workaround](this.enabledWorkarounds, ExpressionDecomposer_Workaround_BROKEN_IE11_LOCATION_ASSIGN) && ExpressionDecomposer_WINDOW_LOCATION_ASSIGN.matches(tree) {
+		if Set_containsE_[ExpressionDecomposer_Workaround](this.enabledWorkarounds.asSetT(), ExpressionDecomposer_Workaround_BROKEN_IE11_LOCATION_ASSIGN) && ExpressionDecomposer_WINDOW_LOCATION_ASSIGN.matches(tree) {
 			return false
 		}
 		return NodeUtil_canBeSideEffected_Node_Set_Scope(tree, this.knownConstantFunctions, this.scope_)

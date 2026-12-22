@@ -121,8 +121,8 @@ func (this *Var) declarationType_impl() Token_rhino {
 			}
 		}
 	}
-	if ok_, a1_, a2_ := this.isImplicit(), this, AbstractVar_DECLARATION_TYPES.asSetT(); !ok_ {
-		panic(new_IllegalStateException_String(Strings_lenientFormat("The nameNode for %s must be a descendant of one of: %s", a1_, a2_)))
+	if ok_, a1_, a2_ := this.isImplicit(), this, AbstractVar_DECLARATION_TYPES; !ok_ {
+		panic(new_IllegalStateException_String(Strings_lenientFormat("The nameNode for %s must be a descendant of one of: %s", a1_, a2_.asSetT())))
 	}
 	return 0
 }

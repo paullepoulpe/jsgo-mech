@@ -47,9 +47,9 @@ func new_PhaseOptimizer(comp *AbstractCompiler, tracker *PerformanceTracker) *Ph
 	return this
 }
 
-func (this *PhaseOptimizer) consume(factories ListT[*PassFactory]) {
+func (this *PhaseOptimizer) consume(factories *TList[*PassFactory]) {
 	var currentLoop *PhaseOptimizer_Loop = new_PhaseOptimizer_Loop(this)
-	for factory := range elemsT_(factories) {
+	for factory := range factories.All() {
 		if factory.isRunInFixedPointLoop() {
 			currentLoop.addLoopedPass(factory)
 		} else {

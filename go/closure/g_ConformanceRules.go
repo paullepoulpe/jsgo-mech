@@ -3373,7 +3373,7 @@ type ConformanceRules_SecuritySensitiveAttributes struct {
 }
 
 func (this *ConformanceRules_SecuritySensitiveAttributes) init_ConformanceRules_SecuritySensitiveAttributes_0() {
-	this.init_ConformanceRules_SecuritySensitiveAttributes_Collection_Supplier(ConformanceRules_SecuritySensitiveAttributes_ALL_BANNED_ATTRS, Supplier[*GlobalNamespace](func() *GlobalNamespace {
+	this.init_ConformanceRules_SecuritySensitiveAttributes_Collection_Supplier(ConformanceRules_SecuritySensitiveAttributes_ALL_BANNED_ATTRS.asSetT(), Supplier[*GlobalNamespace](func() *GlobalNamespace {
 		return nil
 	}))
 }
@@ -3385,7 +3385,7 @@ func new_ConformanceRules_SecuritySensitiveAttributes_0() *ConformanceRules_Secu
 }
 
 func (this *ConformanceRules_SecuritySensitiveAttributes) init_ConformanceRules_SecuritySensitiveAttributes_Supplier(globalNamespaceSupplier Supplier[*GlobalNamespace]) {
-	this.init_ConformanceRules_SecuritySensitiveAttributes_Collection_Supplier(ConformanceRules_SecuritySensitiveAttributes_ALL_BANNED_ATTRS, globalNamespaceSupplier)
+	this.init_ConformanceRules_SecuritySensitiveAttributes_Collection_Supplier(ConformanceRules_SecuritySensitiveAttributes_ALL_BANNED_ATTRS.asSetT(), globalNamespaceSupplier)
 }
 
 func new_ConformanceRules_SecuritySensitiveAttributes_Supplier(globalNamespaceSupplier Supplier[*GlobalNamespace]) *ConformanceRules_SecuritySensitiveAttributes {
@@ -3445,7 +3445,7 @@ func (this *ConformanceRules_SecuritySensitiveAttributes) checkConformanceForAtt
 	return ConformanceRules_ConformanceResult_CONFORMANCE
 }
 
-var ConformanceRules_SecuritySensitiveAttributes_ALL_BANNED_ATTRS SetT[string]
+var ConformanceRules_SecuritySensitiveAttributes_ALL_BANNED_ATTRS *TSet[string]
 
 var ConformanceRules_SecuritySensitiveAttributes_clinit_done bool
 
@@ -3454,7 +3454,7 @@ func ConformanceRules_SecuritySensitiveAttributes_clinit() {
 		return
 	}
 	ConformanceRules_SecuritySensitiveAttributes_clinit_done = true
-	ConformanceRules_SecuritySensitiveAttributes_ALL_BANNED_ATTRS = immutableSetOf_[string](tc_string, "href", "rel", "src", "srcdoc", "action", "formaction", "sandbox", "icon", "codebase", "data").asSetT()
+	ConformanceRules_SecuritySensitiveAttributes_ALL_BANNED_ATTRS = immutableSetOf_[string](tc_string, "href", "rel", "src", "srcdoc", "action", "formaction", "sandbox", "icon", "codebase", "data")
 
 }
 

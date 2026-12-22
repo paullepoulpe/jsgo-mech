@@ -76,8 +76,8 @@ func (this *AbstractPeepholeOptimization) beginTraversal_impl(compiler *Abstract
 }
 
 func (this *AbstractPeepholeOptimization) endTraversal() {
-	if ok_, a1_, a2_ := this.newFeatures.IsEmpty(), this.newFeatures.asSetT(), Object_getClass(this.self()).getName(); !ok_ {
-		panic(new_IllegalStateException_String(Strings_lenientFormat("Expected getNewFeatures() to be empty in endTraversal() but found %s for %s", a1_, a2_)))
+	if ok_, a1_, a2_ := this.newFeatures.IsEmpty(), &this.newFeatures, Object_getClass(this.self()).getName(); !ok_ {
+		panic(new_IllegalStateException_String(Strings_lenientFormat("Expected getNewFeatures() to be empty in endTraversal() but found %s for %s", a1_.asSetT(), a2_)))
 	}
 	this.compiler_ = nil
 	this.astAnalyzer = nil

@@ -764,8 +764,8 @@ func (this *Es6RewriteModules_RenameGlobalVars) fixTypeNode(t *NodeTraversal, ty
 	if typeNode.isStringLit() {
 		var thisModule *Module = this.outer_.moduleMap.getModule(t.getInput().getPath())
 		var name string = typeNode.getString()
-		var splitted ListT[string] = splitToListST_(tc_string, Es6RewriteModules_DOT_SPLITTER, name).asListT()
-		var baseName string = splitted.get_t(0)
+		var splitted *TList[string] = splitToListST_(tc_string, Es6RewriteModules_DOT_SPLITTER, name)
+		var baseName string = splitted.get(0)
 		var rest string = ""
 		baseNameU16 := utf16Of_(baseName)
 		if splitted.size() > 1 {
@@ -776,7 +776,7 @@ func (this *Es6RewriteModules_RenameGlobalVars) fixTypeNode(t *NodeTraversal, ty
 			this.maybeSetNewName(t, typeNode, name, (sstr_(optstrOr_(ModuleRenaming_getGlobalNameOfEsModuleLocalVariable(thisModule.metadata(), optstrOf_(baseName)).join(), "null")) + sstr_(rest)))
 		} else if (var_ == nil) && thisModule.boundNames().Has(baseName) {
 			var binding *Binding = thisModule.boundNames().Get(baseName)
-			var globalName string = ModuleRenaming_getGlobalNameForJsDoc(this.outer_.moduleMap, binding, listAs_(tc_string, splitted.subList(1, splitted.size())))
+			var globalName string = ModuleRenaming_getGlobalNameForJsDoc(this.outer_.moduleMap, binding, listAs_(tc_string, splitted.asListT().subList(1, splitted.size())))
 			this.maybeSetNewName(t, typeNode, name, optstrGet_(globalName))
 			if this.outer_.preprocessorSymbolTable != nil {
 				var onlyBaseName Node = Node_newString_String(baseName).srcref(typeNode)

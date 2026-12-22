@@ -1,0 +1,54 @@
+package closure
+
+type G[N any] struct {
+	list  TList[N]
+	field *TList[N]
+	mixed ListT[string]
+}
+
+func (g *G[N]) edges() *TList[N] { return &g.list }
+
+func (g *G[N]) uses(o any) *TList[N] {
+	var e *TList[N] = g.edges()
+	for x := range g.edges().All() {
+		e.add(x)
+	}
+	it := e.each()
+	for it.next() {
+		g.take(e, e.get(0))
+	}
+	if e == nil || e.asListT().contains(o) {
+		return nil
+	}
+	g.field = e
+	return g.field
+}
+
+func (g *G[N]) take(l *TList[N], x N) int32 { return l.size() }
+
+// Left: another value flows in, a parameter of a method that an interface has, a function used
+// as a value, the result of a function literal.
+func (g *G[N]) kept(l *TList[string]) ListT[string] {
+	g.mixed = l.asListT()
+	g.mixed = other_()
+	return g.mixed
+}
+
+type Runner interface{ run(l ListT[string]) }
+
+func (g *G[N]) run(l ListT[string]) {}
+
+func asValue(l ListT[string]) ListT[string] { return l }
+
+func calls(g *G[string], l *TList[string]) {
+	g.run(l.asListT())
+	f := asValue
+	f(l.asListT())
+	h := func() ListT[string] { return g.edges().asListT() }
+	h()
+}
+
+func mapUse(m *TMap[string, int], k string, o any) int {
+	var v *TMap[string, int] = m
+	return v.Get(k) + v.asMapT().get_t(o)
+}

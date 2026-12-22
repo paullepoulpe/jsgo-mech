@@ -32,9 +32,9 @@ func SimpleBiMap_create[K comparable, V comparable]() *SimpleBiMap[K, V] {
 	return new_SimpleBiMap[K, V]()
 }
 
-func SimpleBiMap_copyOf[K comparable, V comparable](map_ MapT[K, V]) *SimpleBiMap[K, V] {
+func SimpleBiMap_copyOf[K comparable, V comparable](map_ *TMap[K, V]) *SimpleBiMap[K, V] {
 	var copy_ *SimpleBiMap[K, V] = new_SimpleBiMap[K, V]()
-	for e := range elemsT_(map_.entrySet_t()) {
+	for e := range elemsT_(map_.asMapT().entrySet_t()) {
 		copy_.put(e.getKey_t(), e.getValue_t())
 	}
 	return copy_
@@ -84,8 +84,8 @@ func (this *SimpleBiMap[K, V]) untypedMap() MapOf[any, any] {
 	return Map_un_(this.asMap())
 }
 
-func (this *SimpleBiMap[K, V]) inverse() MapT[V, K] {
-	return this.backward.asMapT()
+func (this *SimpleBiMap[K, V]) inverse() *TMap[V, K] {
+	return &this.backward
 }
 
 func (this *SimpleBiMap[K, V]) toString() string {

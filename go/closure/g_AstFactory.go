@@ -423,11 +423,11 @@ func (this *AstFactory) createQNameUsingJSTypeInfo(globalTypedScope *TypedScope,
 		panic(new_IllegalArgumentException_String(objstr_(globalTypedScope)))
 	}
 	this.assertNotAddingColors()
-	var nameParts ListT[string] = splitToListST_(tc_string, AstFactory_DOT_SPLITTER, qname).asListT()
+	var nameParts *TList[string] = splitToListST_(tc_string, AstFactory_DOT_SPLITTER, qname)
 	if nameParts.isEmpty() {
 		panic(new_IllegalStateException_0())
 	}
-	var receiverPart string = nameParts.get_t(0)
+	var receiverPart string = nameParts.get(0)
 	var receiver Node = IR_name(receiverPart)
 	if this.isAddingTypes() {
 		var var_ *TypedVar = globalTypedScope.getVar_String_rTypedVar(receiverPart)
@@ -440,7 +440,7 @@ func (this *AstFactory) createQNameUsingJSTypeInfo(globalTypedScope *TypedScope,
 		}
 		receiver.setJSType(nn_)
 	}
-	var otherParts ListT[string] = listAs_(tc_string, nameParts.subList(1, nameParts.size()))
+	var otherParts ListT[string] = listAs_(tc_string, nameParts.asListT().subList(1, nameParts.size()))
 	return this.createGetPropsWithoutColors(receiver, otherParts)
 }
 

@@ -53,7 +53,7 @@ func (this *UseSiteRenamer) getRenamingIndex() *SimpleSetMultimap[string, string
 
 func UseSiteRenamer_createAllClusterNames(prop *PropertyClustering) *TMap[*ColorGraphNode, string] {
 	var result *ImmutableMap_Builder[*ColorGraphNode, string] = immutableMapBuilder_(tc_p_ColorGraphNode, tc_string)
-	for r := range elemsT_(prop.getClusters().allRepresentatives()) {
+	for r := range prop.getClusters().allRepresentatives().All() {
 		result.put(r, UseSiteRenamer_createClusterName(prop, r))
 	}
 	return result.buildOrThrow()

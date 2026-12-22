@@ -1438,30 +1438,30 @@ func (this *JSTypeRegistry) parseTemplateArgs(nominalType *JSType, typeNode Node
 	if typeList == 0 {
 		return nil
 	}
-	var templateArgs ListT[*JSType] = newTList_(tc_p_JSType).asListT()
+	var templateArgs *TList[*JSType] = newTList_(tc_p_JSType)
 	{
 		var templateNode Node = typeList.getFirstChild()
 		for ; templateNode != 0; templateNode = templateNode.getNext() {
-			templateArgs.add_t(this.createTypeFromCommentNode_3(templateNode, sourceName, scope))
+			templateArgs.add(this.createTypeFromCommentNode_3(templateNode, sourceName, scope))
 		}
 	}
 	var isObject bool = ((typeNode.getStringIs_(sid_Object)) || (typeNode.getStringIs_(sidx_77696e646f772e4f626a656374)))
 	if isObject && (templateArgs.size() == 1) {
-		templateArgs.add_int_Object(0, this.getNativeType(JSTypeNative_UNKNOWN_TYPE).self())
+		templateArgs.asListT().add_int_Object(0, this.getNativeType(JSTypeNative_UNKNOWN_TYPE).self())
 	}
 	if nominalType.isNamedType() && !nominalType.isResolved() {
-		return immutableListCopyOf_(tc_p_JSType, Collection(List_un_(templateArgs)))
+		return immutableListCopyOf_(tc_p_JSType, Collection(List_un_(templateArgs.asListT())))
 	}
 	var requiredTemplateArgCount int32 = nominalType.getTemplateParamCount()
 	if templateArgs.size() <= requiredTemplateArgCount {
-		return immutableListCopyOf_(tc_p_JSType, Collection(List_un_(templateArgs)))
+		return immutableListCopyOf_(tc_p_JSType, Collection(List_un_(templateArgs.asListT())))
 	}
 	if !nominalType.isUnknownType() && !this.isNonNullableName(StaticScope(scope), typeNode.getString()) {
 		var firstExtraTemplateParam Node = typeNode.getFirstChild().getChildAtIndex(requiredTemplateArgCount)
 		var message string = ("Too many template parameters\nFound " + istr_(int64(templateArgs.size())) + ", required at most " + istr_(int64(requiredTemplateArgCount)))
 		this.reporter.warning(message, sourceName, firstExtraTemplateParam.getLineno(), firstExtraTemplateParam.getCharno())
 	}
-	return immutableListCopyOf_(tc_p_JSType, Collection(templateArgs.subList(0, requiredTemplateArgCount)))
+	return immutableListCopyOf_(tc_p_JSType, Collection(templateArgs.asListT().subList(0, requiredTemplateArgCount)))
 }
 
 func (this *JSTypeRegistry) createRecordTypeFromNodes(n Node, sourceName string, scope StaticTypedScope) *JSType {

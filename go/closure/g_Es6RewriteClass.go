@@ -263,7 +263,7 @@ func (this *Es6RewriteClass) visitNonMethodMember(member Node, metadata *Es6Rewr
 	if member.isComputedProp() {
 		panic(new_IllegalStateException_String(tostr_(member)))
 	}
-	var membersToDeclare MapT[string, *Es6RewriteClass_ClassProperty] = metadata.classMembersToDeclare()
+	var membersToDeclare *TMap[string, *Es6RewriteClass_ClassProperty] = metadata.classMembersToDeclare()
 	var builder *Es6RewriteClass_ClassProperty_Builder = Es6RewriteClass_ClassProperty_builder()
 	var memberName string = member.getString()
 	if member.isQuotedStringKey() {
@@ -275,7 +275,7 @@ func (this *Es6RewriteClass) visitNonMethodMember(member Node, metadata *Es6Rewr
 	var jsDoc *JSDocInfo_Builder = JSDocInfo_builder()
 	jsDoc.recordNoCollapse()
 	builder.jsDocInfo(jsDoc.build())
-	membersToDeclare.put_t(memberName, builder.build())
+	membersToDeclare.Put(memberName, builder.build())
 }
 
 func (this *Es6RewriteClass) visitMethod(member Node, metadata *Es6RewriteClass_ClassDeclarationMetadata) {
@@ -297,7 +297,7 @@ func (this *Es6RewriteClass) visitMethod(member Node, metadata *Es6RewriteClass_
 }
 
 func (this *Es6RewriteClass) addTypeDeclarations(metadata *Es6RewriteClass_ClassDeclarationMetadata, insertionPoint Node) {
-	for property := range elemsT_(metadata.classMembersToDeclare().values_t()) {
+	for property := range elemsT_(metadata.classMembersToDeclare().valuesT()) {
 		var declaration Node = property.getDeclaration(this.astFactory_, metadata.fullClassNameNode().cloneTree())
 		declaration.srcrefTreeIfMissing(metadata.classNameNode())
 		declaration.insertAfter(insertionPoint)
@@ -564,7 +564,7 @@ func (this *Es6RewriteClass_ClassProperty_Builder) build() *Es6RewriteClass_Clas
 
 type Es6RewriteClass_ClassDeclarationMetadata struct {
 	insertionPointField                  *Es6RewriteClass_InsertionPoint
-	classMembersToDeclareField           MapT[string, *Es6RewriteClass_ClassProperty]
+	classMembersToDeclareField           *TMap[string, *Es6RewriteClass_ClassProperty]
 	definePropertiesObjForPrototypeField Node
 	definePropertiesObjForClassField     Node
 	fullClassNameNodeField               Node
@@ -587,7 +587,7 @@ func (this *Es6RewriteClass_ClassDeclarationMetadata) init_Es6RewriteClass_Class
 		panic(new_NullPointerException_String("definePropertiesObjForClass"))
 	}
 	this.definePropertiesObjForClassField = definePropertiesObjForClass
-	this.classMembersToDeclareField = Objects_requireNonNull_T(classMembersToDeclare, "classMembersToDeclare").asMapT()
+	this.classMembersToDeclareField = Objects_requireNonNull_T(classMembersToDeclare, "classMembersToDeclare")
 	if fullClassNameNode == 0 {
 		panic(new_NullPointerException_String("fullClassNameNode"))
 	}
@@ -633,7 +633,7 @@ func (this *Es6RewriteClass_ClassDeclarationMetadata) resetDefinePropertiesObjFo
 	this.definePropertiesObjForClassField = astFactory.createObjectLit_2(AstFactory_type_Node(this.fullClassNameNodeField), []Node{})
 }
 
-func (this *Es6RewriteClass_ClassDeclarationMetadata) classMembersToDeclare() MapT[string, *Es6RewriteClass_ClassProperty] {
+func (this *Es6RewriteClass_ClassDeclarationMetadata) classMembersToDeclare() *TMap[string, *Es6RewriteClass_ClassProperty] {
 	return this.classMembersToDeclareField
 }
 

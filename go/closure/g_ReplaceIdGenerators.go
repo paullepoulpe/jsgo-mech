@@ -204,7 +204,7 @@ type ReplaceIdGenerators_NameSupplier interface {
 
 type ReplaceIdGenerators_ObfuscatedNameSupplier struct {
 	generator        NameGenerator
-	previousMappings MapT[string, string]
+	previousMappings *TMap[string, string]
 	renameStrategy   ReplaceIdGenerators_RenameStrategy
 }
 
@@ -221,7 +221,7 @@ func new_ReplaceIdGenerators_ObfuscatedNameSupplier(renameStrategy ReplaceIdGene
 }
 
 func (this *ReplaceIdGenerators_ObfuscatedNameSupplier) getName(id string, name string) string {
-	var newName string = Map_get_sT_[string](this.previousMappings, id)
+	var newName string = Map_get_sT_[string](this.previousMappings.asMapT(), id)
 	if newName == nullstr_ {
 		newName = optstrOf_(this.generator.generateNextName())
 	}

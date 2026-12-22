@@ -415,9 +415,9 @@ func (this *PotentialDeclaration_NameDeclaration) breakDownDestructure_impl(comp
 	}
 	var definitionNode Node = rootTarget.getGrandparent()
 	var prev Node = 0
-	var lhsNodes ListT[Node] = newTList_(tc_Node).asListT()
-	NodeUtil_visitLhsNodesInNode(rootTarget.getParent(), Consumer[Node](func(p0 Node) { lhsNodes.add_t(p0) }))
-	for n := range elemsT_(lhsNodes) {
+	var lhsNodes *TList[Node] = newTList_(tc_Node)
+	NodeUtil_visitLhsNodesInNode(rootTarget.getParent(), Consumer[Node](func(p0 Node) { lhsNodes.add(p0) }))
+	for n := range lhsNodes.All() {
 		n.detach()
 		var temp Node = IR_var_Node(n)
 		if prev == 0 {

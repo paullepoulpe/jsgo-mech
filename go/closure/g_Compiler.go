@@ -11,7 +11,7 @@ type Compiler struct {
 	AbstractCompiler
 	options_                       *CompilerOptions
 	passes                         *PassConfig
-	externs                        ListT[*CompilerInput]
+	externs                        *TList[*CompilerInput]
 	chunkGraph                     *JSChunkGraph
 	moduleLoader                   *ModuleLoader
 	moduleTypesByName              map[string]CompilerInput_ModuleType
@@ -98,7 +98,7 @@ func (this *Compiler) zero_Compiler() {
 func (this *Compiler) finit_Compiler() {
 	this.options_ = nil
 	this.passes = nil
-	this.externs = newTList_(tc_p_CompilerInput).asListT()
+	this.externs = newTList_(tc_p_CompilerInput)
 	this.lastJsSource = nullstr_
 	this.inputsById = mapAs_(tc_p_InputId, tc_p_CompilerInput, Map(new_ConcurrentHashMap()))
 	this.scriptNodeByFilename = mapAs_(tc_string, tc_Node, Map(new_ConcurrentHashMap()))
@@ -275,7 +275,7 @@ func (this *Compiler) initOptions(options *CompilerOptions) {
 
 func (this *Compiler) printConfig() {
 	if this.isDebugLoggingEnabled() {
-		this.logToFile("externs.log", Supplier[string](func() string { return Object_toString(lgBox_(this.externs)) }))
+		this.logToFile("externs.log", Supplier[string](func() string { return Object_toString(lgBox_(this.externs.asListT())) }))
 		this.logToFile("inputs.json", func() Supplier[string] {
 			recv_1 := Compiler_toPrettyJson(this.chunkGraph.toJson())
 			return Supplier[string](func() string { return recv_1 })
@@ -289,7 +289,7 @@ func (this *Compiler) printConfig() {
 	} else {
 		var err *Output = Output_stderr()
 		err.println("==== Externs ====")
-		err.println(objstr_(lgBox_(this.externs)))
+		err.println(objstr_(lgBox_(this.externs.asListT())))
 		err.println("==== Inputs ====")
 		err.println(Compiler_toPrettyJson(this.chunkGraph.toJson()))
 		err.println("==== CompilerOptions ====")
@@ -377,7 +377,7 @@ func (this *Compiler) initChunksWithTypedAstFilesystem(externs ListT[*SourceFile
 	var filesBuilder *ImmutableSet_Builder[*SourceFile_jscomp] = immutableSetBuilder_(tc_p_SourceFile_jscomp)
 	filesBuilder.addAll(externs)
 	for chunk := range elemsT_(chunks) {
-		for input := range elemsT_(chunk.getInputs()) {
+		for input := range chunk.getInputs().All() {
 			filesBuilder.add(input.getSourceFile())
 		}
 	}
@@ -449,9 +449,9 @@ func (this *Compiler) init(externs ListT[*SourceFile_jscomp], sources ListT[*Sou
 func (this *Compiler) initChunks(externs ListT[*SourceFile_jscomp], chunks ListT[*JSChunk], options *CompilerOptions) {
 	this.initOptions(options)
 	this.checkFirstChunk(chunks)
-	this.externs.clear()
+	this.externs.asListT().clear()
 	for file := range elemsT_(externs) {
-		this.externs.add_t(new_CompilerInput_SourceFile_boolean(file, true))
+		this.externs.add(new_CompilerInput_SourceFile_boolean(file, true))
 	}
 	var chunkGraphOutcome *Outcome_base[*JSChunkGraph] = JSChunkGraph_create(chunks)
 	if chunkGraphOutcome.isErr() {
@@ -529,7 +529,7 @@ func (this *Compiler) rebuildInputsFromChunks() {
 
 func (this *Compiler) initInputsByIdMap() {
 	this.inputsById.clear()
-	for input := range elemsT_(this.externs) {
+	for input := range this.externs.All() {
 		var previous *CompilerInput = this.putCompilerInput(input)
 		if previous != nil {
 			this.report(JSError_make_DiagnosticType_StringArr(Compiler_DUPLICATE_EXTERN_INPUT, []string{input.getName()}))
@@ -884,7 +884,7 @@ func (this *Compiler) createPhaseOptimizer() *PhaseOptimizer {
 func (this *Compiler) check() {
 	this.runCustomPasses(CustomPassExecutionTime_BEFORE_CHECKS)
 	this.phaseOptimizer = this.createPhaseOptimizer()
-	this.phaseOptimizer.consume(this.getPassConfig().getChecks().build().asListT())
+	this.phaseOptimizer.consume(this.getPassConfig().getChecks().build())
 	this.phaseOptimizer.process_2(this.externsRoot, this.jsRoot)
 	if this.hasErrors() {
 		return
@@ -957,11 +957,11 @@ func (this *Compiler) createDefaultExpressionDecomposer_impl() *ExpressionDecomp
 }
 
 func (this *Compiler) createExpressionDecomposer_impl(uniqueNameIdSupplier Supplier[string], knownConstantFunctions *TSet[string], scope *Scope) *ExpressionDecomposer {
-	var enabledWorkarounds SetT[ExpressionDecomposer_Workaround]
+	var enabledWorkarounds *TSet[ExpressionDecomposer_Workaround]
 	if FeatureSet_ES5.containsFeatureSet(this.getOptions().getOutputFeatureSet()) {
-		enabledWorkarounds = tenumSetOf_(tc_p_ExpressionDecomposer_Workaround, ExpressionDecomposer_Workaround_BROKEN_IE11_LOCATION_ASSIGN.enum_()).asSetT()
+		enabledWorkarounds = tenumSetOf_(tc_p_ExpressionDecomposer_Workaround, ExpressionDecomposer_Workaround_BROKEN_IE11_LOCATION_ASSIGN.enum_())
 	} else {
-		enabledWorkarounds = tenumSetNoneOf_(tc_p_ExpressionDecomposer_Workaround, classOf_("com.google.javascript.jscomp.ExpressionDecomposer.Workaround")).asSetT()
+		enabledWorkarounds = tenumSetNoneOf_(tc_p_ExpressionDecomposer_Workaround, classOf_("com.google.javascript.jscomp.ExpressionDecomposer.Workaround"))
 	}
 	return new_ExpressionDecomposer(this.up_AbstractCompiler(), uniqueNameIdSupplier, knownConstantFunctions, scope, enabledWorkarounds)
 }
@@ -1464,9 +1464,9 @@ func (this *Compiler) parseInputs() (ret_1 Node) {
 		this.stopTracer(tracer, PassNames_PARSE_INPUTS)
 	}()
 	if this.options_.getNumParallelThreads() > 1 {
-		new_PrebuildAst(this.up_AbstractCompiler(), this.options_.getNumParallelThreads()).prebuild(this.externs)
+		new_PrebuildAst(this.up_AbstractCompiler(), this.options_.getNumParallelThreads()).prebuild(this.externs.asListT())
 	}
-	it_2 := jeachOf_(this.externs)
+	it_2 := this.externs.each()
 	for it_2.next() {
 		var input *CompilerInput = it_2.v
 		var n Node = input.getAstRoot(this.up_AbstractCompiler())
@@ -1586,7 +1586,7 @@ func (this *Compiler) orderInputs() {
 	this.maybeDoThreadedParsing()
 	var originalInputs *TList[*CompilerInput] = immutableListCopyOf_(tc_p_CompilerInput, Iterable_un_(this.chunkGraph.getAllInputs()))
 	if this.tracker != nil {
-		this.tracker.recordPrePruningInputCount(originalInputs.asIterable(), this.externs)
+		this.tracker.recordPrePruningInputCount(originalInputs.asIterable(), this.externs.asListT())
 	}
 	this.markExterns(originalInputs)
 	var staleInputs bool = false
@@ -1703,7 +1703,7 @@ func (this *Compiler) hoistIfExtern(input *CompilerInput) bool {
 			this.hoistedExternsByChunk.put(chunk, input)
 			chunk.remove(input)
 		}
-		this.externs.add_t(input)
+		this.externs.add(input)
 		return true
 	}
 	return false
@@ -1886,7 +1886,7 @@ func (this *Compiler) toSourceJSChunk(chunk *JSChunk) string {
 
 func (this *Compiler) toSource_2(licenseTracker CodePrinter_LicenseTracker, chunk *JSChunk) string {
 	return Compiler_runInCompilerThreadT_(this, func() string {
-		var inputs []*CompilerInput = sliceOfT_(tc_p_CompilerInput, chunk.getInputs())
+		var inputs []*CompilerInput = sliceOfT_(tc_p_CompilerInput, chunk.getInputs().asListT())
 		var chunkExterns SetT[*CompilerInput]
 		if this.options_.shouldPrintExterns() {
 			chunkExterns = this.hoistedExternsByChunk.get(chunk)
@@ -2015,7 +2015,7 @@ func Compiler_getLicenseForFile(compiler *AbstractCompiler, fileName string) str
 
 func (this *Compiler) toSourceArray(licenseTracker CodePrinter_LicenseTracker, chunk *JSChunk) []string {
 	return Compiler_runInCompilerThreadT_(this, func() []string {
-		var inputs []*CompilerInput = sliceOfT_(tc_p_CompilerInput, chunk.getInputs())
+		var inputs []*CompilerInput = sliceOfT_(tc_p_CompilerInput, chunk.getInputs().asListT())
 		var numInputs int32 = int32(len(inputs))
 		if numInputs == 0 {
 			return newstrarr_(0)
@@ -2043,7 +2043,7 @@ func (this *Compiler) performTranspilationAndOptimizations(segmentOfCompilationT
 	if allOptimizationPassesToRun.isEmpty() {
 		return
 	}
-	var optimizationPassesToRunInCurrentSegment ListT[*PassFactory] = this.getOptimizationPassesToRunInCurrentSegment(segmentOfCompilationToRun, allOptimizationPassesToRun.asListT())
+	var optimizationPassesToRunInCurrentSegment *TList[*PassFactory] = this.getOptimizationPassesToRunInCurrentSegment(segmentOfCompilationToRun, allOptimizationPassesToRun)
 	this.markTranspiledFiles()
 	this.phaseOptimizer = this.createPhaseOptimizer()
 	this.phaseOptimizer.consume(optimizationPassesToRunInCurrentSegment)
@@ -2057,7 +2057,7 @@ func (this *Compiler) performFinalizations() {
 		return
 	}
 	this.phaseOptimizer = this.createPhaseOptimizer()
-	this.phaseOptimizer.consume(finalizations.asListT())
+	this.phaseOptimizer.consume(finalizations)
 	this.phaseOptimizer.process_2(this.externsRoot, this.jsRoot)
 	this.phaseOptimizer = nil
 }
@@ -2070,7 +2070,7 @@ func (this *Compiler) computeCFG() *ControlFlowGraph[Node] {
 	return cfg
 }
 
-func (this *Compiler) getOptimizationPassesToRunInCurrentSegment(segmentOfCompilationToRun CompilerOptions_SegmentOfCompilationToRun, allOptimizationPassesToRun ListT[*PassFactory]) ListT[*PassFactory] {
+func (this *Compiler) getOptimizationPassesToRunInCurrentSegment(segmentOfCompilationToRun CompilerOptions_SegmentOfCompilationToRun, allOptimizationPassesToRun *TList[*PassFactory]) *TList[*PassFactory] {
 	switch segmentOfCompilationToRun {
 	case CompilerOptions_SegmentOfCompilationToRun_OPTIMIZATIONS:
 		return allOptimizationPassesToRun
@@ -2083,29 +2083,29 @@ func (this *Compiler) getOptimizationPassesToRunInCurrentSegment(segmentOfCompil
 	}
 }
 
-func (this *Compiler) passListUntil(passes ListT[*PassFactory], passName string) ListT[*PassFactory] {
+func (this *Compiler) passListUntil(passes *TList[*PassFactory], passName string) *TList[*PassFactory] {
 	var passList *TList[*PassFactory] = newTList_(tc_p_PassFactory)
-	it_1 := jeachOf_(passes)
+	it_1 := passes.each()
 	for it_1.next() {
 		var pass *PassFactory = it_1.v
 		if pass.getName() == passName {
-			return passList.asListT()
+			return passList
 		}
 		passList.add(pass)
 	}
-	return passList.asListT()
+	return passList
 }
 
-func (this *Compiler) passListAfter(passes ListT[*PassFactory], passName string) ListT[*PassFactory] {
+func (this *Compiler) passListAfter(passes *TList[*PassFactory], passName string) *TList[*PassFactory] {
 	var passList *TList[*PassFactory] = newTList_(tc_p_PassFactory)
-	for pass := range elemsT_(passes) {
+	for pass := range passes.All() {
 		if pass.getName() == passName {
 			passList.clear()
 			continue
 		}
 		passList.add(pass)
 	}
-	return passList.asListT()
+	return passList
 }
 
 func (this *Compiler) getChangeTracker_impl() *ChangeTracker {
@@ -2449,7 +2449,7 @@ func (this *Compiler) getNodeForCodeInsertion_impl(chunk *JSChunk) Node {
 		var firstInput *CompilerInput = Iterables_getFirstT_[*CompilerInput](allInputs, nil)
 		return Compiler_checkNotModule(firstInput.getAstRoot(this.up_AbstractCompiler()), "Cannot insert code into a module", []any{}...)
 	}
-	var chunkInputs []*CompilerInput = sliceOfT_(tc_p_CompilerInput, chunk.getInputs())
+	var chunkInputs []*CompilerInput = sliceOfT_(tc_p_CompilerInput, chunk.getInputs().asListT())
 	if len(chunkInputs) != 0 {
 		return Compiler_checkNotModule(sliceAt_(chunkInputs, 0).getAstRoot(this.up_AbstractCompiler()), "Cannot insert code into a module", []any{}...)
 	}
@@ -2571,7 +2571,7 @@ func (this *Compiler) getInputsById() MapT[*InputId, *CompilerInput] {
 	return this.inputsById
 }
 
-func (this *Compiler) getExternsInOrder() ListT[*CompilerInput] {
+func (this *Compiler) getExternsInOrder() *TList[*CompilerInput] {
 	return this.externs
 }
 
@@ -2582,7 +2582,7 @@ func (this *Compiler) getInputsForTesting() *TList[*CompilerInput] {
 	return nil
 }
 
-func (this *Compiler) getExternsForTesting() ListT[*CompilerInput] {
+func (this *Compiler) getExternsForTesting() *TList[*CompilerInput] {
 	return this.externs
 }
 
@@ -2614,7 +2614,7 @@ func (this *Compiler) getSynthesizedExternsInput_impl() *CompilerInput {
 	this.putCompilerInput(input)
 	this.syntheticExternsInput = input
 	this.externsRoot.addChildToFront(root)
-	this.externs.add_int_Object(0, obj_(input))
+	this.externs.asListT().add_int_Object(0, obj_(input))
 	this.scriptNodeByFilename.put_t(input.getSourceFile().getName(), root)
 	return input
 }
@@ -2636,7 +2636,7 @@ func (this *Compiler) getSynthesizedTypeSummaryInput_impl() *CompilerInput {
 	this.putCompilerInput(input)
 	this.syntheticTypeSummaryInput = input
 	this.externsRoot.addChildToFront(root)
-	this.externs.add_int_Object(0, obj_(input))
+	this.externs.asListT().add_int_Object(0, obj_(input))
 	this.scriptNodeByFilename.put_t(input.getSourceFile().getName(), root)
 	var builder *JSDocInfo_Builder = JSDocInfo_builder()
 	builder.recordTypeSummary()
@@ -2908,7 +2908,7 @@ func (this *Compiler) getCompilerStateProtoBuilder() *JSCompilerStateProto_Build
 			}
 			chunkBuilder.addDependencies(unbox_[int32](depIdx))
 		}
-		for input := range elemsT_(chunk.getInputs()) {
+		for input := range chunk.getInputs().All() {
 			chunkBuilder.addInputIds(input.getInputId().getIdName())
 		}
 		builder.addChunks(chunkBuilder.buildT_())
@@ -2922,7 +2922,7 @@ func (this *Compiler) getCompilerStateProtoBuilder() *JSCompilerStateProto_Build
 		builder.setIdGeneratorMap(optstrGet_(this.idGeneratorMap))
 	}
 	builder.setTranspiledFiles(this.transpiledFiles).setIdGeneratorCurrentId(this.crossChunkIdGenerator.getCurrentId()).setRunJ2ClPasses(this.runJ2clPassesField)
-	for extern := range elemsT_(this.externs) {
+	for extern := range this.externs.All() {
 		builder.addExterns(extern.getInputId().getIdName())
 	}
 	builder.addAllInjectedLibraries(Iterable(this.runtimeJsLibManager.getInjectedLibraries().asList()))
@@ -3078,7 +3078,7 @@ func (this *Compiler) deserializeCompilerState(state []int8) {
 		allInputFiles.add(input.getSourceFile())
 		codeFilesBuilder.put(input.getInputId().getIdName(), input.getSourceFile())
 	}
-	for extern := range elemsT_(this.externs) {
+	for extern := range this.externs.All() {
 		allInputFiles.add(extern.getSourceFile())
 		externFilesBuilder.put(extern.getInputId().getIdName(), extern.getSourceFile())
 	}
@@ -3103,7 +3103,7 @@ func (this *Compiler) deserializeCompilerState(state []int8) {
 	this.externsRoot = this.externAndJsRoot.getFirstChild()
 	this.jsRoot = this.externAndJsRoot.getLastChild()
 	this.inputsById.clear()
-	this.externs.clear()
+	this.externs.asListT().clear()
 	this.colorRegistry = deserializedAst.getColorRegistry().orNull()
 	this.typedAstFilesystem = deserializedAst.getFilesystem()
 	var externFiles *TMap[string, *SourceFile_jscomp] = externFilesBuilder.buildOrThrow()
@@ -3125,7 +3125,7 @@ func (this *Compiler) deserializeCompilerState(state []int8) {
 		this.externsRoot.addChildToBack(script)
 		this.putCompilerInput(input)
 		this.scriptNodeByFilename.put_t(externFile.getName(), script)
-		this.externs.add_t(input)
+		this.externs.add(input)
 	}
 	for i := int32(0); i < chunks.size(); i++ {
 		var chunkProto *ChunkProto = stateProto.getChunks(i)
@@ -3216,7 +3216,7 @@ func (this *Compiler) resetAndIntitializeSourceMap() {
 		if allChunks != nil {
 			var sourceFiles *[]*SourceFile_jscomp = &[]*SourceFile_jscomp{}
 			for chunk := range elemsT_(allChunks) {
-				for input := range elemsT_(chunk.getInputs()) {
+				for input := range chunk.getInputs().All() {
 					var sourceFile *SourceFile_jscomp = input.getSourceFile()
 					if sourceFile.isStubSourceFileForAlreadyProvidedInput() {
 						continue

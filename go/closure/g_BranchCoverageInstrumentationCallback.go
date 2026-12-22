@@ -63,7 +63,7 @@ func (this *BranchCoverageInstrumentationCallback) visit_impl(traversal *NodeTra
 	if node.isIf() {
 		var cfg *ControlFlowGraph[Node] = this.getControlFlowGraph(this.compiler_)
 		var hasDefaultBlock bool = false
-		for el_1 := range elemsT_(cfg.getOutEdges_Object_rListOf_LinkedDiGraphEdge(node)) {
+		for el_1 := range cfg.getOutEdges_Object_rListOf_LinkedDiGraphEdge(node).All() {
 			var outEdge *LinkedDirectedGraph_LinkedDiGraphEdge[Node, ControlFlowGraph_Branch] = el_1
 			if outEdge.getValue() == ControlFlowGraph_Branch_ON_FALSE {
 				var destination Node = outEdge.getDestination().getValue()
@@ -88,7 +88,7 @@ func (this *BranchCoverageInstrumentationCallback) visit_impl(traversal *NodeTra
 	} else if NodeUtil_isLoopStructure(node) {
 		var blocks []Node = this.getChildrenBlocks(node)
 		var cfg *ControlFlowGraph[Node] = this.getControlFlowGraph(this.compiler_)
-		for el_3 := range elemsT_(cfg.getOutEdges_Object_rListOf_LinkedDiGraphEdge(node)) {
+		for el_3 := range cfg.getOutEdges_Object_rListOf_LinkedDiGraphEdge(node).All() {
 			var outEdge *LinkedDirectedGraph_LinkedDiGraphEdge[Node, ControlFlowGraph_Branch] = el_3
 			if outEdge.getValue() == ControlFlowGraph_Branch_ON_FALSE {
 				var destination Node = outEdge.getDestination().getValue()

@@ -160,8 +160,8 @@ func (this *JSChunk) getFirst() *CompilerInput {
 	return this.inputs.valuesT().iterator_t().next_t()
 }
 
-func (this *JSChunk) getInputs() ListT[*CompilerInput] {
-	return immutableListCopyOf_(tc_p_CompilerInput, Collection_un_(this.inputs.valuesT())).asListT()
+func (this *JSChunk) getInputs() *TList[*CompilerInput] {
+	return immutableListCopyOf_(tc_p_CompilerInput, Collection_un_(this.inputs.valuesT()))
 }
 
 func (this *JSChunk) getInputsIterable() IterableT[*CompilerInput] {
@@ -193,9 +193,9 @@ func (this *JSChunk) sortInputsByDeps(compiler *AbstractCompiler) {
 	for input := range this.inputs.Values() {
 		input.setCompiler(compiler)
 	}
-	var sortedList ListT[*CompilerInput] = new_SortedDependencies[*CompilerInput](this.getInputs()).getSortedList()
+	var sortedList *TList[*CompilerInput] = new_SortedDependencies[*CompilerInput](this.getInputs()).getSortedList()
 	this.inputs.Clear()
-	for input := range elemsT_(sortedList) {
+	for input := range sortedList.All() {
 		this.inputs.Put(input.getName(), input)
 	}
 }

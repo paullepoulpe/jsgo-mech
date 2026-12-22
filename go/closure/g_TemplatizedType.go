@@ -4,7 +4,7 @@ package closure
 
 type TemplatizedType struct {
 	ProxyObjectType
-	templateTypes                ListT[*JSType]
+	templateTypes                *TList[*JSType]
 	replacer                     *TemplateTypeReplacer
 	isSpecializedOnlyWithUnknown bool
 }
@@ -41,7 +41,7 @@ func (this *TemplatizedType) init_TemplatizedType(registry *JSTypeRegistry, obje
 			maybeIsSpecializedOnlyWithUnknown = this.getNativeType(JSTypeNative_UNKNOWN_TYPE).equals_JSType(resolvedType)
 		}
 	}
-	this.templateTypes = builder.build().asListT()
+	this.templateTypes = builder.build()
 	this.isSpecializedOnlyWithUnknown = maybeIsSpecializedOnlyWithUnknown
 	this.replacer = TemplateTypeReplacer_forPartialReplacement(registry, this.getTemplateTypeMap())
 	registry.getResolver().resolveIfClosed(this.up_JSType(), TemplatizedType_TYPE_CLASS_FIELD)
@@ -77,7 +77,7 @@ func (this *TemplatizedType) getCtorExtendedInterfaces_impl() IterableT[*ObjectT
 func (this *TemplatizedType) appendTo_impl(sb *TypeStringBuilder) {
 	this.ProxyObjectType.appendTo_impl(sb)
 	if !this.templateTypes.isEmpty() {
-		sb.append("<").appendAll(Iterable(List_un_(this.templateTypes)), ",").append(">")
+		sb.append("<").appendAll(Iterable(List_un_(this.templateTypes.asListT())), ",").append(">")
 	}
 }
 
@@ -86,7 +86,7 @@ func (this *TemplatizedType) recursionUnsafeHashCode_impl() int32 {
 	if this.isSpecializedOnlyWithUnknown {
 		return baseHash
 	}
-	return hashOf_(objhashDyn_(lgBox_(this.templateTypes)), int32(baseHash))
+	return hashOf_(objhashDyn_(lgBox_(this.templateTypes.asListT())), int32(baseHash))
 }
 
 func (this *TemplatizedType) toMaybeTemplatizedType_impl() *TemplatizedType {
@@ -94,7 +94,7 @@ func (this *TemplatizedType) toMaybeTemplatizedType_impl() *TemplatizedType {
 }
 
 func (this *TemplatizedType) getTemplateTypes_impl() *TList[*JSType] {
-	return tlistOfT_(tc_p_JSType, this.templateTypes)
+	return tlistOfT_(tc_p_JSType, this.templateTypes.asListT())
 }
 
 func (this *TemplatizedType) getPropertyTypeKey_impl(propertyName Property_Key) *JSType {
@@ -151,7 +151,7 @@ func (this *TemplatizedType) resolveInternal_impl(reporter ErrorReporter_rhino) 
 	this.ProxyObjectType.resolveInternal_impl(reporter)
 	var rebuild bool = (baseTypeBefore != this.getReferencedType().up_JSType())
 	var builder *ImmutableList_Builder[*JSType] = immutableListBuilder_(tc_p_JSType)
-	for type_ := range elemsT_(this.templateTypes) {
+	for type_ := range this.templateTypes.All() {
 		var resolved *JSType = type_.resolve(reporter)
 		rebuild = bor_(rebuild, !(resolved == type_))
 		builder.add(resolved)

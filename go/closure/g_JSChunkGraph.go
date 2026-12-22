@@ -101,7 +101,7 @@ func JSChunkGraph_makeWeakChunk(chunksInDepOrder ListT[*JSChunk]) ListT[*JSChunk
 		var misplacedStrongFiles []string = []string{}
 		for chunk := range elemsT_(chunksInDepOrder) {
 			var isWeakChunk bool = (chunk.getName() == JSChunk_WEAK_CHUNK_NAME)
-			for input := range elemsT_(chunk.getInputs()) {
+			for input := range chunk.getInputs().All() {
 				if isWeakChunk && !input.getSourceFile().isWeak() {
 					misplacedStrongFiles = append(misplacedStrongFiles, input.getSourceFile().getName())
 				} else if !isWeakChunk && input.getSourceFile().isWeak() {
@@ -157,7 +157,7 @@ func (this *JSChunkGraph) initSubtreeSize() []int32 {
 }
 
 func (this *JSChunkGraph) getAllInputs() IterableT[*CompilerInput] {
-	return iterableAs_(tc_p_CompilerInput, Iterables_concat_Iterable(Iterables_transform(Iterable(Arrays_asList(arrmap_(this.chunks, obj_[*JSChunk]))), Function_base[any, any](func(p0 any) any { return lgBox_(p0.(*JSChunk).getInputs()) }))))
+	return iterableAs_(tc_p_CompilerInput, Iterables_concat_Iterable(Iterables_transform(Iterable(Arrays_asList(arrmap_(this.chunks, obj_[*JSChunk]))), Function_base[any, any](func(p0 any) any { return lgBox_(p0.(*JSChunk).getInputs().asListT()) }))))
 }
 
 func (this *JSChunkGraph) getInputCount() int32 {
@@ -218,7 +218,7 @@ func (this *JSChunkGraph) toJson() *SimpleJsonValue {
 		}
 		var inputs *SimpleJsonValue = SimpleJsonValue_newArray()
 		node.members().Put("inputs", inputs)
-		for input := range elemsT_(chunk.getInputs()) {
+		for input := range chunk.getInputs().All() {
 			inputs.elements().add(SimpleJsonValue_ofString(input.getSourceFile().getName()))
 		}
 		chunks.elements().add(node)
@@ -320,7 +320,7 @@ func JSChunkGraph_moveMarkedWeakSources(weakChunk *JSChunk, inputs IterableT[*Co
 
 func (this *JSChunkGraph) manageDependencies(compiler *AbstractCompiler, dependencyOptions *DependencyOptions) *Outcome_base[*JSChunkGraph_DependencyManagementResult] {
 	var originalInputs *TList[*CompilerInput] = immutableListCopyOf_(tc_p_CompilerInput, Iterable_un_(this.getAllInputs()))
-	var sorter *SortedDependencies[*CompilerInput] = new_SortedDependencies[*CompilerInput](originalInputs.asListT())
+	var sorter *SortedDependencies[*CompilerInput] = new_SortedDependencies[*CompilerInput](originalInputs)
 	var entryPointInputsRes *Outcome_base[SetT[*CompilerInput]] = this.createEntryPointInputs(compiler, dependencyOptions, this.getAllInputs(), sorter)
 	if entryPointInputsRes.isErr() {
 		return Outcome_base_err[*JSChunkGraph_DependencyManagementResult](entryPointInputsRes.error())
@@ -354,7 +354,7 @@ func (this *JSChunkGraph) manageDependencies(compiler *AbstractCompiler, depende
 			}
 		}
 	}
-	var absoluteOrder *TList[*CompilerInput] = tlistOfT_(tc_p_CompilerInput, sorter.getStrongDependenciesOf(originalInputs.asListT(), dependencyOptions.shouldSort()))
+	var absoluteOrder *TList[*CompilerInput] = tlistOfT_(tc_p_CompilerInput, sorter.getStrongDependenciesOf(originalInputs.asListT(), dependencyOptions.shouldSort()).asListT())
 	var entryPointInputsPerChunk *SimpleListMultimap[*JSChunk, *CompilerInput] = SimpleListMultimap_create[*JSChunk, *CompilerInput]()
 	for input := range elemsT_(entryPointInputs) {
 		var chunk *JSChunk = input.getChunk()
@@ -382,7 +382,7 @@ func (this *JSChunkGraph) manageDependencies(compiler *AbstractCompiler, depende
 				}
 			}
 		} else {
-			transitiveClosure = tlistOfT_(tc_p_CompilerInput, sorter.getStrongDependenciesOf(entryPointInputsPerChunk.get(chunk), dependencyOptions.shouldSort()))
+			transitiveClosure = tlistOfT_(tc_p_CompilerInput, sorter.getStrongDependenciesOf(entryPointInputsPerChunk.get(chunk), dependencyOptions.shouldSort()).asListT())
 		}
 		for input := range transitiveClosure.All() {
 			if (dependencyOptions.shouldPrune() && input.getSourceFile().isWeak()) && !Set_containsE_[*CompilerInput](entryPointInputs, input) {
@@ -405,7 +405,7 @@ func (this *JSChunkGraph) manageDependencies(compiler *AbstractCompiler, depende
 		panic(new_NullPointerException_0())
 	}
 	if dependencyOptions.shouldPrune() {
-		var weakInputs []*CompilerInput = sliceOfT_(tc_p_CompilerInput, sorter.getSortedWeakDependenciesOf(orderedInputs.asListT()))
+		var weakInputs []*CompilerInput = sliceOfT_(tc_p_CompilerInput, sorter.getSortedWeakDependenciesOf(orderedInputs.asListT()).asListT())
 		for _, i := range weakInputs {
 			if i.getChunk() != nil {
 				panic(new_IllegalStateException_0())
@@ -453,7 +453,7 @@ func (this *JSChunkGraph) createEntryPointInputs(compiler *AbstractCompiler, dep
 			entryPointInputs.Add(baseJs)
 		}
 		if !dependencyOptions.shouldDropMoochers() {
-			for entryPointInput := range elemsT_(sorter.getInputsWithoutProvides()) {
+			for entryPointInput := range sorter.getInputsWithoutProvides().All() {
 				if entryPointInput.getSourceFile().isWeak() {
 					compiler.report(JSError_make_DiagnosticType_StringArr(JSChunkGraph_IMPLICIT_WEAK_ENTRY_POINT_ERROR, []string{entryPointInput.getSourceFile().getName()}))
 				} else {

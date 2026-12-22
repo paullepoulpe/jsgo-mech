@@ -497,8 +497,10 @@ func TypedAstSerializer_createJSTypeSerializer(compiler *AbstractCompiler, seria
 }
 
 func (this *TypedAstSerializer) createColorTypeSerializer(compiler *AbstractCompiler, serializationMode SerializationOptions, stringPoolBuilder *StringPool_Builder) *TypedAstSerializer_ColorTypeSerializer {
-	var usedPropertyNames SetT[string] = TypedAstSerializer_collectUsedPropertyNames(compiler).asSetT()
-	var colorSerializer *ColorSerializer = new_ColorSerializer(serializationMode, Function[string, any](func(p0 string) any { return any(int32(stringPoolBuilder.put(p0))) }), Predicate[string](func(p0 string) bool { return Collection_contains_s(Collection(Set_un_(usedPropertyNames)), p0) }))
+	var usedPropertyNames *TSet[string] = TypedAstSerializer_collectUsedPropertyNames(compiler)
+	var colorSerializer *ColorSerializer = new_ColorSerializer(serializationMode, Function[string, any](func(p0 string) any { return any(int32(stringPoolBuilder.put(p0))) }), Predicate[string](func(p0 string) bool {
+		return Collection_contains_s(Collection(Set_un_(usedPropertyNames.asSetT())), p0)
+	}))
 	return new_TypedAstSerializer_ColorTypeSerializer(colorSerializer, compiler.getColorRegistry())
 }
 

@@ -39,27 +39,27 @@ func new_RescopeGlobalSymbolsInfo_String_ImmutableSet_ImmutableSet_ImmutableSet_
 	return this
 }
 
-func (this *RescopeGlobalSymbolsInfo) init_RescopeGlobalSymbolsInfo_String_Set_Set_Set_Set_Set_Set_Set_Set(globalSymbolNamespace string, externNames SetT[string], crossChunkNames SetT[string], crossChunkNamesWithWriteFromOtherChunk SetT[string], crossChunkNamesUsedInNonDependentChunk SetT[string], globalNamesWithReadInDefiningChunk SetT[string], globalNamesWithInnerScopeWriteInDefiningChunk SetT[string], globalNamesWithUnsafeWriteForLocalAliasInDefiningChunk SetT[string], maybeReferencesThis SetT[string]) {
-	this.init_RescopeGlobalSymbolsInfo_String_ImmutableSet_ImmutableSet_ImmutableSet_ImmutableSet_ImmutableSet_ImmutableSet_ImmutableSet_ImmutableSet_ImmutableSet(globalSymbolNamespace, immutableSetCopyOf_(tc_string, Collection(Set_un_(externNames))), immutableSetCopyOf_(tc_string, Collection(Set_un_(crossChunkNames))), immutableSetCopyOf_(tc_string, Collection(Set_un_(crossChunkNamesWithWriteFromOtherChunk))), immutableSetCopyOf_(tc_string, Collection(Set_un_(crossChunkNamesUsedInNonDependentChunk))), immutableSetCopyOf_(tc_string, Collection(Set_un_(globalNamesWithReadInDefiningChunk))), immutableSetCopyOf_(tc_string, Collection(Set_un_(globalNamesWithInnerScopeWriteInDefiningChunk))), immutableSetCopyOf_(tc_string, Collection(Set_un_(globalNamesWithUnsafeWriteForLocalAliasInDefiningChunk))), immutableSetCopyOf_(tc_string, Collection(Set_un_(maybeReferencesThis))), RescopeGlobalSymbolsInfo_collectWrappedCrossChunkNames(externNames, crossChunkNames, crossChunkNamesWithWriteFromOtherChunk, crossChunkNamesUsedInNonDependentChunk, globalNamesWithInnerScopeWriteInDefiningChunk))
+func (this *RescopeGlobalSymbolsInfo) init_RescopeGlobalSymbolsInfo_String_Set_Set_Set_Set_Set_Set_Set_Set(globalSymbolNamespace string, externNames *TSet[string], crossChunkNames *TSet[string], crossChunkNamesWithWriteFromOtherChunk *TSet[string], crossChunkNamesUsedInNonDependentChunk *TSet[string], globalNamesWithReadInDefiningChunk *TSet[string], globalNamesWithInnerScopeWriteInDefiningChunk *TSet[string], globalNamesWithUnsafeWriteForLocalAliasInDefiningChunk *TSet[string], maybeReferencesThis *TSet[string]) {
+	this.init_RescopeGlobalSymbolsInfo_String_ImmutableSet_ImmutableSet_ImmutableSet_ImmutableSet_ImmutableSet_ImmutableSet_ImmutableSet_ImmutableSet_ImmutableSet(globalSymbolNamespace, immutableSetCopyOf_(tc_string, Collection(Set_un_(externNames.asSetT()))), immutableSetCopyOf_(tc_string, Collection(Set_un_(crossChunkNames.asSetT()))), immutableSetCopyOf_(tc_string, Collection(Set_un_(crossChunkNamesWithWriteFromOtherChunk.asSetT()))), immutableSetCopyOf_(tc_string, Collection(Set_un_(crossChunkNamesUsedInNonDependentChunk.asSetT()))), immutableSetCopyOf_(tc_string, Collection(Set_un_(globalNamesWithReadInDefiningChunk.asSetT()))), immutableSetCopyOf_(tc_string, Collection(Set_un_(globalNamesWithInnerScopeWriteInDefiningChunk.asSetT()))), immutableSetCopyOf_(tc_string, Collection(Set_un_(globalNamesWithUnsafeWriteForLocalAliasInDefiningChunk.asSetT()))), immutableSetCopyOf_(tc_string, Collection(Set_un_(maybeReferencesThis.asSetT()))), RescopeGlobalSymbolsInfo_collectWrappedCrossChunkNames(externNames, crossChunkNames, crossChunkNamesWithWriteFromOtherChunk, crossChunkNamesUsedInNonDependentChunk, globalNamesWithInnerScopeWriteInDefiningChunk))
 }
 
-func new_RescopeGlobalSymbolsInfo_String_Set_Set_Set_Set_Set_Set_Set_Set(globalSymbolNamespace string, externNames SetT[string], crossChunkNames SetT[string], crossChunkNamesWithWriteFromOtherChunk SetT[string], crossChunkNamesUsedInNonDependentChunk SetT[string], globalNamesWithReadInDefiningChunk SetT[string], globalNamesWithInnerScopeWriteInDefiningChunk SetT[string], globalNamesWithUnsafeWriteForLocalAliasInDefiningChunk SetT[string], maybeReferencesThis SetT[string]) *RescopeGlobalSymbolsInfo {
+func new_RescopeGlobalSymbolsInfo_String_Set_Set_Set_Set_Set_Set_Set_Set(globalSymbolNamespace string, externNames *TSet[string], crossChunkNames *TSet[string], crossChunkNamesWithWriteFromOtherChunk *TSet[string], crossChunkNamesUsedInNonDependentChunk *TSet[string], globalNamesWithReadInDefiningChunk *TSet[string], globalNamesWithInnerScopeWriteInDefiningChunk *TSet[string], globalNamesWithUnsafeWriteForLocalAliasInDefiningChunk *TSet[string], maybeReferencesThis *TSet[string]) *RescopeGlobalSymbolsInfo {
 	this := &RescopeGlobalSymbolsInfo{}
 	this.zero_RescopeGlobalSymbolsInfo()
 	this.init_RescopeGlobalSymbolsInfo_String_Set_Set_Set_Set_Set_Set_Set_Set(globalSymbolNamespace, externNames, crossChunkNames, crossChunkNamesWithWriteFromOtherChunk, crossChunkNamesUsedInNonDependentChunk, globalNamesWithReadInDefiningChunk, globalNamesWithInnerScopeWriteInDefiningChunk, globalNamesWithUnsafeWriteForLocalAliasInDefiningChunk, maybeReferencesThis)
 	return this
 }
 
-func RescopeGlobalSymbolsInfo_collectWrappedCrossChunkNames(externNames SetT[string], crossChunkNames SetT[string], crossChunkNamesWithWriteFromOtherChunk SetT[string], crossChunkNamesUsedInNonDependentChunk SetT[string], globalNamesWithInnerScopeWriteInDefiningChunk SetT[string]) *TSet[string] {
+func RescopeGlobalSymbolsInfo_collectWrappedCrossChunkNames(externNames *TSet[string], crossChunkNames *TSet[string], crossChunkNamesWithWriteFromOtherChunk *TSet[string], crossChunkNamesUsedInNonDependentChunk *TSet[string], globalNamesWithInnerScopeWriteInDefiningChunk *TSet[string]) *TSet[string] {
 	var candidates *TSet[string] = newTSet_(tc_string)
-	tsetAddAllOfT_(candidates, Collection(Set_un_(crossChunkNamesWithWriteFromOtherChunk)))
-	tsetAddAllOfT_(candidates, Collection(Set_un_(crossChunkNamesUsedInNonDependentChunk)))
-	for name := range elemsT_(globalNamesWithInnerScopeWriteInDefiningChunk) {
-		if Collection_contains_s(Collection(Set_un_(crossChunkNames)), name) {
+	tsetAddAllOfT_(candidates, Collection(Set_un_(crossChunkNamesWithWriteFromOtherChunk.asSetT())))
+	tsetAddAllOfT_(candidates, Collection(Set_un_(crossChunkNamesUsedInNonDependentChunk.asSetT())))
+	for name := range globalNamesWithInnerScopeWriteInDefiningChunk.All() {
+		if Collection_contains_s(Collection(Set_un_(crossChunkNames.asSetT())), name) {
 			candidates.Add(name)
 		}
 	}
-	candidates.asSetT().removeAll(Collection(Set_un_(externNames)))
+	candidates.asSetT().removeAll(Collection(Set_un_(externNames.asSetT())))
 	return immutableSetCopyOfT_(tc_string, candidates)
 }
 

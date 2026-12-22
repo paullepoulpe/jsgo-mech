@@ -6,11 +6,11 @@ type FeatureSet struct {
 	features_ *TSet[FeatureSet_Feature]
 }
 
-func (this *FeatureSet) init_FeatureSet(features SetT[FeatureSet_Feature]) {
-	this.features_ = immutableSetCopyOf_(tc_p_FeatureSet_Feature, Collection(Set_un_(features)))
+func (this *FeatureSet) init_FeatureSet(features *TSet[FeatureSet_Feature]) {
+	this.features_ = immutableSetCopyOf_(tc_p_FeatureSet_Feature, Collection(Set_un_(features.asSetT())))
 }
 
-func new_FeatureSet(features SetT[FeatureSet_Feature]) *FeatureSet {
+func new_FeatureSet(features *TSet[FeatureSet_Feature]) *FeatureSet {
 	this := &FeatureSet{}
 	this.init_FeatureSet(features)
 	return this
@@ -104,32 +104,32 @@ func (this *FeatureSet) contains(feature FeatureSet_Feature) bool {
 	return this.features_.asSetT().containsAll(EnumSet_as_Collection(EnumSet_of(feature.enum_())))
 }
 
-func FeatureSet_emptyEnumSet() SetT[FeatureSet_Feature] {
-	return tenumSetNoneOf_(tc_p_FeatureSet_Feature, classOf_("com.google.javascript.jscomp.parsing.parser.FeatureSet.Feature")).asSetT()
+func FeatureSet_emptyEnumSet() *TSet[FeatureSet_Feature] {
+	return tenumSetNoneOf_(tc_p_FeatureSet_Feature, classOf_("com.google.javascript.jscomp.parsing.parser.FeatureSet.Feature"))
 }
 
-func FeatureSet_enumSetOf(set *TSet[FeatureSet_Feature]) SetT[FeatureSet_Feature] {
+func FeatureSet_enumSetOf(set *TSet[FeatureSet_Feature]) *TSet[FeatureSet_Feature] {
 	if set.IsEmpty() {
 		return FeatureSet_emptyEnumSet()
 	}
-	return tenumSetCopyOf_(tc_p_FeatureSet_Feature, Collection(set.asSet())).asSetT()
+	return tenumSetCopyOf_(tc_p_FeatureSet_Feature, Collection(set.asSet()))
 }
 
-func FeatureSet_add(features *TSet[FeatureSet_Feature], feature FeatureSet_Feature) SetT[FeatureSet_Feature] {
-	var result SetT[FeatureSet_Feature] = FeatureSet_enumSetOf(features)
-	result.add_t(feature)
+func FeatureSet_add(features *TSet[FeatureSet_Feature], feature FeatureSet_Feature) *TSet[FeatureSet_Feature] {
+	var result *TSet[FeatureSet_Feature] = FeatureSet_enumSetOf(features)
+	result.Add(feature)
 	return result
 }
 
-func FeatureSet_union(features *TSet[FeatureSet_Feature], newFeatures SetT[FeatureSet_Feature]) SetT[FeatureSet_Feature] {
-	var result SetT[FeatureSet_Feature] = FeatureSet_enumSetOf(features)
-	result.addAll(Collection(Set_un_(newFeatures)))
+func FeatureSet_union(features *TSet[FeatureSet_Feature], newFeatures SetT[FeatureSet_Feature]) *TSet[FeatureSet_Feature] {
+	var result *TSet[FeatureSet_Feature] = FeatureSet_enumSetOf(features)
+	result.asSetT().addAll(Collection(Set_un_(newFeatures)))
 	return result
 }
 
-func FeatureSet_difference(features *TSet[FeatureSet_Feature], removedFeatures SetT[FeatureSet_Feature]) SetT[FeatureSet_Feature] {
-	var result SetT[FeatureSet_Feature] = FeatureSet_enumSetOf(features)
-	result.removeAll(Collection(Set_un_(removedFeatures)))
+func FeatureSet_difference(features *TSet[FeatureSet_Feature], removedFeatures SetT[FeatureSet_Feature]) *TSet[FeatureSet_Feature] {
+	var result *TSet[FeatureSet_Feature] = FeatureSet_enumSetOf(features)
+	result.asSetT().removeAll(Collection(Set_un_(removedFeatures)))
 	return result
 }
 

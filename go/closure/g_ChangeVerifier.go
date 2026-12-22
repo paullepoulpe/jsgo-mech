@@ -67,7 +67,7 @@ func (this *ChangeVerifier) verifyScopeChangesHaveBeenRecorded(passName string, 
 
 func (this *ChangeVerifier) verifyDeletedScopeNodes(passNameMsg string, deletedScopeNodes *TSet[Node]) {
 	for snapshotScopeNode := range deletedScopeNodes.All() {
-		var currentNode Node = Map_getK_[Node, Node](this.clonesByCurrent.inverse(), snapshotScopeNode)
+		var currentNode Node = Map_getK_[Node, Node](this.clonesByCurrent.inverse().asMapT(), snapshotScopeNode)
 		if currentNode.isDeleted() {
 			continue
 		}

@@ -76,7 +76,7 @@ func (this *AnalyzePrototypeProperties) process_2(externRoot Node, root Node) {
 		}
 		return nil
 	}())
-	t.computeFixedPointSet(this.symbolGraph.up_DiGraph(), immutableSetOf_[*AnalyzePrototypeProperties_NameInfo](tc_p_AnalyzePrototypeProperties_NameInfo, &this.externNode, &this.globalNode).asSetT())
+	t.computeFixedPointSet(this.symbolGraph.up_DiGraph(), immutableSetOf_[*AnalyzePrototypeProperties_NameInfo](tc_p_AnalyzePrototypeProperties_NameInfo, &this.externNode, &this.globalNode))
 }
 
 func (this *AnalyzePrototypeProperties) getAllNameInfo() CollectionT[*AnalyzePrototypeProperties_NameInfo] {

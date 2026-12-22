@@ -20,8 +20,8 @@ func (this *FormalParameterListTree) init_FormalParameterListTree(location Sourc
 	this.ParseTree.init_ParseTree(ParseTreeType_FORMAL_PARAMETER_LIST, location)
 	var numParams int32 = parameters.size()
 	var numCommas int32 = commaPositions.size()
-	if ok_, a1_, a2_ := ((numCommas <= numParams) && (numCommas >= (numParams - 1))), parameters.asListT(), commaPositions.asListT(); !ok_ {
-		panic(new_IllegalArgumentException_String(Strings_lenientFormat("Unexpected # of comma and formal params.\nparams: %s\ncomma positions: %s", a1_, a2_)))
+	if ok_, a1_, a2_ := ((numCommas <= numParams) && (numCommas >= (numParams - 1))), parameters, commaPositions; !ok_ {
+		panic(new_IllegalArgumentException_String(Strings_lenientFormat("Unexpected # of comma and formal params.\nparams: %s\ncomma positions: %s", a1_.asListT(), a2_.asListT())))
 	}
 	this.parameters = parameters
 	this.hasTrailingComma_ = hasTrailingComma

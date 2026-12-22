@@ -5,7 +5,7 @@ package closure
 type SerializeTypesToPointers struct {
 	compiler_                 *AbstractCompiler
 	jstypeReconserializer     *JSTypeReconserializer
-	propertiesReferencedInAst SetT[string]
+	propertiesReferencedInAst *TSet[string]
 	typePointersByJstype      LinkedIdentityHashMap[*JSType, any]
 	typePool                  *TypePool
 }
@@ -15,14 +15,14 @@ func (this *SerializeTypesToPointers) finit_SerializeTypesToPointers() {
 	this.typePool = nil
 }
 
-func (this *SerializeTypesToPointers) init_SerializeTypesToPointers(compiler *AbstractCompiler, jstypeReconserializer *JSTypeReconserializer, propertiesReferencedInAst SetT[string]) {
+func (this *SerializeTypesToPointers) init_SerializeTypesToPointers(compiler *AbstractCompiler, jstypeReconserializer *JSTypeReconserializer, propertiesReferencedInAst *TSet[string]) {
 	this.finit_SerializeTypesToPointers()
 	this.compiler_ = compiler
 	this.jstypeReconserializer = jstypeReconserializer
 	this.propertiesReferencedInAst = propertiesReferencedInAst
 }
 
-func new_SerializeTypesToPointers(compiler *AbstractCompiler, jstypeReconserializer *JSTypeReconserializer, propertiesReferencedInAst SetT[string]) *SerializeTypesToPointers {
+func new_SerializeTypesToPointers(compiler *AbstractCompiler, jstypeReconserializer *JSTypeReconserializer, propertiesReferencedInAst *TSet[string]) *SerializeTypesToPointers {
 	this := &SerializeTypesToPointers{}
 	this.init_SerializeTypesToPointers(compiler, jstypeReconserializer, propertiesReferencedInAst)
 	return this
@@ -30,8 +30,10 @@ func new_SerializeTypesToPointers(compiler *AbstractCompiler, jstypeReconseriali
 
 func SerializeTypesToPointers_create(compiler *AbstractCompiler, stringPoolBuilder *StringPool_Builder, serializationOptions SerializationOptions) *SerializeTypesToPointers {
 	var invalidatingTypes InvalidatingTypes = new_InvalidatingTypes_Builder(compiler.getTypeRegistry()).addAllTypeMismatches(compiler.getTypeMismatches()).build()
-	var propertiesReferencedInAst SetT[string] = newTSet_(tc_string).asSetT()
-	var jsTypeReconserializer *JSTypeReconserializer = JSTypeReconserializer_create(compiler.getTypeRegistry(), invalidatingTypes, stringPoolBuilder, Predicate[string](func(p0 string) bool { return Collection_contains_s(Collection(Set_un_(propertiesReferencedInAst)), p0) }), serializationOptions)
+	var propertiesReferencedInAst *TSet[string] = newTSet_(tc_string)
+	var jsTypeReconserializer *JSTypeReconserializer = JSTypeReconserializer_create(compiler.getTypeRegistry(), invalidatingTypes, stringPoolBuilder, Predicate[string](func(p0 string) bool {
+		return Collection_contains_s(Collection(Set_un_(propertiesReferencedInAst.asSetT())), p0)
+	}), serializationOptions)
 	return new_SerializeTypesToPointers(compiler, jsTypeReconserializer, propertiesReferencedInAst)
 }
 
@@ -115,10 +117,10 @@ func (this *SerializeTypesToPointers_PropertySearchCallback) shouldTraverse(t *N
 func (this *SerializeTypesToPointers_PropertySearchCallback) visit(t *NodeTraversal, n Node, parent Node) {
 	switch n.ns_().token {
 	case tokOrd1_GETPROP, tokOrd1_OPTCHAIN_GETPROP:
-		this.outer_.propertiesReferencedInAst.add_t(n.getString())
+		this.outer_.propertiesReferencedInAst.Add(n.getString())
 	case tokOrd1_STRING_KEY, tokOrd1_MEMBER_FUNCTION_DEF, tokOrd1_MEMBER_FIELD_DEF, tokOrd1_GETTER_DEF, tokOrd1_SETTER_DEF:
 		if !n.isQuotedStringKey() {
-			this.outer_.propertiesReferencedInAst.add_t(n.getString())
+			this.outer_.propertiesReferencedInAst.Add(n.getString())
 		}
 	default:
 	}

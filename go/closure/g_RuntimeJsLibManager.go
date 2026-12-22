@@ -283,8 +283,8 @@ func RuntimeJsLibManager_FieldsTable_loadFields() *TMap[string, string] {
 	var allFields *ImmutableMap_Builder[string, string] = immutableMapBuilder_(tc_string, tc_string)
 	for line := range elemsBy_(Splitter_on('\n').omitEmptyStrings().split_s(transpilationLibsTxt), str_) {
 		var tokens *TList[string] = splitToListST_(tc_string, Splitter_on(',').limit(2), line)
-		if ok_, a1_ := (tokens.size() == 2), tokens.asListT(); !ok_ {
-			panic(new_IllegalStateException_String(objstr_(a1_)))
+		if ok_, a1_ := (tokens.size() == 2), tokens; !ok_ {
+			panic(new_IllegalStateException_String(objstr_(a1_.asListT())))
 		}
 		var fieldName string = tokens.get(0)
 		var resourcePath string = tokens.get(1)

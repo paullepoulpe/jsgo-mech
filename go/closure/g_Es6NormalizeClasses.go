@@ -1519,8 +1519,8 @@ func (this *Es6NormalizeClasses_ClassRecord) recordConstructorScope(s *Scope) {
 	if !s.isFunctionBlockScope() {
 		panic(new_IllegalArgumentException_String(objstr_(s)))
 	}
-	if ok_, a1_ := this.constructorVars.IsEmpty(), this.constructorVars.asSetT(); !ok_ {
-		panic(new_IllegalStateException_String(objstr_(a1_)))
+	if ok_, a1_ := this.constructorVars.IsEmpty(), this.constructorVars; !ok_ {
+		panic(new_IllegalStateException_String(objstr_(a1_.asSetT())))
 	}
 	var argsScope *Scope = s.getParent_rScope()
 	this.constructorVars = immutableSetBuilder_(tch_p_Var).addAll(s.getAllSymbols_rIterableOf_Var()).addAll(argsScope.getAllSymbols_rIterableOf_Var()).build()

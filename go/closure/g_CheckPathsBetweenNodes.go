@@ -65,7 +65,7 @@ func (this *CheckPathsBetweenNodes[N, E]) tearDown() {
 
 func (this *CheckPathsBetweenNodes[N, E]) discoverBackEdges(u *LinkedDirectedGraph_LinkedDiGraphNode[N, E]) {
 	u.setAnnotation(CheckPathsBetweenNodes_GRAY)
-	for e := range elemsT_(u.getOutEdges_rListOf_LinkedDiGraphEdge()) {
+	for e := range u.getOutEdges_rListOf_LinkedDiGraphEdge().All() {
 		if this.ignoreEdge(e) {
 			continue
 		}

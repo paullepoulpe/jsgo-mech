@@ -109,10 +109,10 @@ func (this *NestedCompilerRunner) delegateDiagnosticsToOriginal() {
 }
 
 func (this *NestedCompilerRunner) checkInvariants() {
-	if ok_, a1_ := (this.baseChunk.getInputs().size() == 1), lgBox_(this.baseChunk.getInputs()); !ok_ {
+	if ok_, a1_ := (this.baseChunk.getInputs().size() == 1), lgBox_(this.baseChunk.getInputs().asListT()); !ok_ {
 		panic(new_IllegalStateException_String(Strings_lenientFormat("Expected exactly 1 base chunk input, got %s", a1_)))
 	}
-	var baseInputNode Node = this.baseChunk.getInputs().get_t(0).getAstRoot(this.shadowCompiler.up_AbstractCompiler())
+	var baseInputNode Node = this.baseChunk.getInputs().get(0).getAstRoot(this.shadowCompiler.up_AbstractCompiler())
 	if ok_, a1_ := !baseInputNode.hasChildren(), baseInputNode.toStringTree(); !ok_ {
 		panic(new_IllegalStateException_String(Strings_lenientFormat("Expected synthetic base input chunk to have zero children, but found %s", a1_)))
 	}

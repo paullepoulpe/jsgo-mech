@@ -27,22 +27,22 @@ func (this *SortedDependencies[InputT]) finit_SortedDependencies() {
 	this.importedInputByImportingInput = SimpleSetMultimap_createInsertionOrdered[InputT, InputT]()
 }
 
-func (this *SortedDependencies[InputT]) init_SortedDependencies(userOrderedInputs ListT[InputT]) {
+func (this *SortedDependencies[InputT]) init_SortedDependencies(userOrderedInputs *TList[InputT]) {
 	this.finit_SortedDependencies()
-	this.userOrderedInputs.asListT().addAll(Collection(List_un_(userOrderedInputs)))
+	this.userOrderedInputs.asListT().addAll(Collection(List_un_(userOrderedInputs.asListT())))
 	this.processInputs()
 }
 
 func new_SortedDependencies[InputT interface {
 	DependencyInfo_
 	comparable
-}](userOrderedInputs ListT[InputT]) *SortedDependencies[InputT] {
+}](userOrderedInputs *TList[InputT]) *SortedDependencies[InputT] {
 	this := &SortedDependencies[InputT]{}
 	this.init_SortedDependencies(userOrderedInputs)
 	return this
 }
 
-func (this *SortedDependencies[InputT]) getStrongDependenciesOf(rootInputs ListT[InputT], sorted bool) ListT[InputT] {
+func (this *SortedDependencies[InputT]) getStrongDependenciesOf(rootInputs ListT[InputT], sorted bool) *TList[InputT] {
 	var includedInputs *TSet[InputT] = newTSet_(tchT_[InputT]())
 	var worklist *TList[InputT] = tlistFrom_(tcT_[InputT](), Collection(List_un_(rootInputs)))
 	for !worklist.isEmpty() {
@@ -67,7 +67,7 @@ func (this *SortedDependencies[InputT]) getStrongDependenciesOf(rootInputs ListT
 			builder.add(input)
 		}
 	}
-	return builder.build().asListT()
+	return builder.build()
 }
 
 func (this *SortedDependencies[InputT]) getInputProviding(symbolName string) *Outcome_base[InputT] {
@@ -78,15 +78,15 @@ func (this *SortedDependencies[InputT]) getInputProviding(symbolName string) *Ou
 	return Outcome_base_err[InputT](new_SortedDependencies_MissingProvideException_String(symbolName).up_Throwable())
 }
 
-func (this *SortedDependencies[InputT]) getInputsWithoutProvides() ListT[InputT] {
-	return immutableListCopyOf_(tcT_[InputT](), Collection_un_(this.nonExportingInputs.valuesT())).asListT()
+func (this *SortedDependencies[InputT]) getInputsWithoutProvides() *TList[InputT] {
+	return immutableListCopyOf_(tcT_[InputT](), Collection_un_(this.nonExportingInputs.valuesT()))
 }
 
 func (this *SortedDependencies[InputT]) getSortedStrongDependenciesOf(roots ListT[InputT]) *TList[InputT] {
-	return tlistOfT_(tcT_[InputT](), this.getStrongDependenciesOf(roots, true))
+	return tlistOfT_(tcT_[InputT](), this.getStrongDependenciesOf(roots, true).asListT())
 }
 
-func (this *SortedDependencies[InputT]) getSortedWeakDependenciesOf(rootInputs ListT[InputT]) ListT[InputT] {
+func (this *SortedDependencies[InputT]) getSortedWeakDependenciesOf(rootInputs ListT[InputT]) *TList[InputT] {
 	var strongInputs *TSet[InputT] = tsetFrom_(tchT_[InputT](), Collection(this.getSortedStrongDependenciesOf(rootInputs).asList()), false)
 	var weakInputs *TSet[InputT] = newTSet_(tchT_[InputT]())
 	var worklist *TList[InputT] = tlistFrom_(tcT_[InputT](), Collection(strongInputs.asSet()))
@@ -115,11 +115,11 @@ func (this *SortedDependencies[InputT]) getSortedWeakDependenciesOf(rootInputs L
 			builder.add(input)
 		}
 	}
-	return builder.build().asListT()
+	return builder.build()
 }
 
-func (this *SortedDependencies[InputT]) getSortedList() ListT[InputT] {
-	return this.importOrderedInputs.asListT()
+func (this *SortedDependencies[InputT]) getSortedList() *TList[InputT] {
+	return &this.importOrderedInputs
 }
 
 func (this *SortedDependencies[InputT]) maybeGetInputProviding(symbol string) InputT {

@@ -7,7 +7,7 @@ type VariableMap struct {
 }
 
 func (this *VariableMap) init_VariableMap(map_ *TMap[string, string]) {
-	this.map__ = SimpleBiMap_copyOf[string, string](map_.asMapT())
+	this.map__ = SimpleBiMap_copyOf[string, string](map_)
 }
 
 func new_VariableMap(map_ *TMap[string, string]) *VariableMap {
@@ -21,7 +21,7 @@ func (this *VariableMap) lookupNewName(sourceName string) string {
 }
 
 func (this *VariableMap) lookupSourceName(newName string) string {
-	return Map_get_sT_[string](this.map__.inverse(), newName)
+	return Map_get_sT_[string](this.map__.inverse().asMapT(), newName)
 }
 
 func (this *VariableMap) getOriginalNameToNewNameMap() MapT[string, string] {
@@ -29,7 +29,7 @@ func (this *VariableMap) getOriginalNameToNewNameMap() MapT[string, string] {
 }
 
 func (this *VariableMap) getNewNameToOriginalNameMap() *TMap[string, string] {
-	return immutableMapCopyOf_(tc_string, tc_string, Map_un_(this.map__.inverse()))
+	return immutableMapCopyOf_(tc_string, tc_string, Map_un_(this.map__.inverse().asMapT()))
 }
 
 func (this *VariableMap) save(filename string) *Outcome_base[any] {

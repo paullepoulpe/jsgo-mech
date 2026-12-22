@@ -607,7 +607,7 @@ func (this *AbstractCommandLineRunner) createExternInputs(files *[]string) *Outc
 	return Outcome_base_ok_Object[ListT[*SourceFile_jscomp]](inputsRes.get())
 }
 
-func AbstractCommandLineRunner_createJsChunks(specs *[]*AbstractCommandLineRunner_JsChunkSpec, inputs ListT[*CompilerInput]) *Outcome_base[ListT[*JSChunk]] {
+func AbstractCommandLineRunner_createJsChunks(specs *[]*AbstractCommandLineRunner_JsChunkSpec, inputs *TList[*CompilerInput]) *Outcome_base[ListT[*JSChunk]] {
 	if specs == nil {
 		panic(new_IllegalStateException_0())
 	}
@@ -667,7 +667,7 @@ func AbstractCommandLineRunner_createJsChunks(specs *[]*AbstractCommandLineRunne
 		if (chunkIndex == (int32(len(chunkNames)) - 1)) && (numJsFiles == -1) {
 			numJsFiles = numJsFilesLeft
 		}
-		var chunkFiles ListT[*CompilerInput] = listAs_(tc_p_CompilerInput, inputs.subList((numJsFilesLeft-numJsFiles), numJsFilesLeft))
+		var chunkFiles ListT[*CompilerInput] = listAs_(tc_p_CompilerInput, inputs.asListT().subList((numJsFilesLeft-numJsFiles), numJsFilesLeft))
 		for input := range elemsT_(chunkFiles) {
 			chunk.addCompilerInput(input)
 		}
@@ -959,7 +959,7 @@ func (this *AbstractCommandLineRunner) doRun() *Outcome_base[any] {
 			for source := range elemsT_(sources) {
 				inputs.add(new_CompilerInput_SourceFile_boolean(source, false))
 			}
-			var chunksOutcome *Outcome_base[ListT[*JSChunk]] = AbstractCommandLineRunner_createJsChunks(jsChunkSpecs, inputs.build().asListT())
+			var chunksOutcome *Outcome_base[ListT[*JSChunk]] = AbstractCommandLineRunner_createJsChunks(jsChunkSpecs, inputs.build())
 			if chunksOutcome.isErr() {
 				return Outcome_base_err[any](chunksOutcome.error())
 			}
@@ -1974,7 +1974,7 @@ func (this *AbstractCommandLineRunner) printChunkGraphManifestOrBundleTo(graph *
 }
 
 func (this *AbstractCommandLineRunner) printManifestTo(chunk *JSChunk, out Appendable) {
-	for input := range elemsT_(chunk.getInputs()) {
+	for input := range chunk.getInputs().All() {
 		var name string = input.getName()
 		if AbstractCompiler_isFillFileName(name) {
 			continue
@@ -1987,7 +1987,7 @@ func (this *AbstractCommandLineRunner) printManifestTo(chunk *JSChunk, out Appen
 }
 
 func (this *AbstractCommandLineRunner) printBundleTo(chunk *JSChunk, out Appendable) *Outcome_base[any] {
-	var inputs *[]*CompilerInput = slicePtrOfT_(tc_p_CompilerInput, chunk.getInputs())
+	var inputs *[]*CompilerInput = slicePtrOfT_(tc_p_CompilerInput, chunk.getInputs().asListT())
 	var options *CompilerOptions = this.compiler_.getOptions()
 	if options.getNumParallelThreads() > 1 {
 		new_PrebuildAst(this.compiler_.up_AbstractCompiler(), this.compiler_.getOptions().getNumParallelThreads()).prebuild(slicePtrViewT_(tc_p_CompilerInput, inputs))

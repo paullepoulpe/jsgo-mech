@@ -974,18 +974,18 @@ func new_RegExpTree_Alternation(alternatives ListOf[*RegExpTree]) *RegExpTree_Al
 }
 
 func (this *RegExpTree_Alternation) simplify_impl(flags string) *RegExpTree {
-	var alternatives ListT[*RegExpTree] = newTList_(tc_p_RegExpTree).asListT()
+	var alternatives *TList[*RegExpTree] = newTList_(tc_p_RegExpTree)
 	for alternative := range this.alternatives.All() {
 		alternative = alternative.simplify(flags)
 		if alternation, ok := alternative.self().(*RegExpTree_Alternation); ok {
-			alternatives.addAll(Collection(alternation.alternatives.asListT()))
+			alternatives.asListT().addAll(Collection(alternation.alternatives.asListT()))
 		} else {
-			alternatives.add_t(alternative)
+			alternatives.add(alternative)
 		}
 	}
 	var last *RegExpTree = nil
 	{
-		var it IteratorT[*RegExpTree] = alternatives.iterator_t()
+		var it IteratorT[*RegExpTree] = alternatives.asListT().iterator_t()
 		for it.hasNext() {
 			var alternative *RegExpTree = it.next_t()
 			if alternative.equals(RegExpTree_NEVER_MATCHES.self()) {
@@ -1002,12 +1002,12 @@ func (this *RegExpTree_Alternation) simplify_impl(flags string) *RegExpTree {
 		var i int32 = 0
 		var n int32 = alternatives.size()
 		for ; i < n; i++ {
-			var alternative *RegExpTree = alternatives.get_t(i)
+			var alternative *RegExpTree = alternatives.get(i)
 			if text, ok2 := alternative.self().(*RegExpTree_Text); (ok2 && (text.textU16.length() == 1)) || is_[*RegExpTree_Charset](alternative.self()) {
 				var end int32 = i
 				var nCharsets int32 = 0
 				for end < n {
-					var follower *RegExpTree = alternatives.get_t(end)
+					var follower *RegExpTree = alternatives.get(end)
 					if _, ok3 := follower.self().(*RegExpTree_Charset); ok3 {
 						nCharsets++
 					} else {
@@ -1022,7 +1022,7 @@ func (this *RegExpTree_Alternation) simplify_impl(flags string) *RegExpTree {
 					var memberIdx int32 = 0
 					var chars *CharRanges = CharRanges_EMPTY
 					var ieExplicits *CharRanges = CharRanges_EMPTY
-					var charAlternatives ListT[*RegExpTree] = listAs_(tc_p_RegExpTree, alternatives.subList(i, end))
+					var charAlternatives ListT[*RegExpTree] = listAs_(tc_p_RegExpTree, alternatives.asListT().subList(i, end))
 					for charAlternative := range elemsT_(charAlternatives) {
 						if text_9, ok5 := charAlternative.self().(*RegExpTree_Text); ok5 {
 							var ch uint16 = text_9.textU16.charAt(0)
@@ -1050,18 +1050,18 @@ func (this *RegExpTree_Alternation) simplify_impl(flags string) *RegExpTree {
 	case 0:
 		return RegExpTree_Empty_INSTANCE.up_RegExpTree()
 	case 1:
-		return alternatives.get_t(0)
+		return alternatives.get(0)
 	case 2:
-		if _, ok7 := alternatives.get(1).(*RegExpTree_Empty); ok7 {
-			return new_RegExpTree_Repetition(alternatives.get_t(0), 0, 1, true).up_RegExpTree()
-		} else if _, ok8 := alternatives.get(0).(*RegExpTree_Empty); ok8 {
-			return new_RegExpTree_Repetition(alternatives.get_t(1), 0, 1, false).up_RegExpTree()
+		if _, ok7 := alternatives.asListT().get(1).(*RegExpTree_Empty); ok7 {
+			return new_RegExpTree_Repetition(alternatives.get(0), 0, 1, true).up_RegExpTree()
+		} else if _, ok8 := alternatives.asListT().get(0).(*RegExpTree_Empty); ok8 {
+			return new_RegExpTree_Repetition(alternatives.get(1), 0, 1, false).up_RegExpTree()
 		}
 	}
-	if equalsDyn_(lgBox_(alternatives), this.alternatives.asList()) {
+	if equalsDyn_(lgBox_(alternatives.asListT()), this.alternatives.asList()) {
 		return this.up_RegExpTree()
 	}
-	return new_RegExpTree_Alternation(List_un_(alternatives)).up_RegExpTree()
+	return new_RegExpTree_Alternation(List_un_(alternatives.asListT())).up_RegExpTree()
 }
 
 func (this *RegExpTree_Alternation) isCaseSensitive_impl() bool {

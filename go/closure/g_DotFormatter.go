@@ -124,10 +124,10 @@ func (this *DotFormatter) traverseNodes(parent Node) {
 		}
 	}
 	if (this.cfg != nil) && this.cfg.hasNode(parent) {
-		var outEdges ListT[*LinkedDirectedGraph_LinkedDiGraphEdge[Node, ControlFlowGraph_Branch]] = this.cfg.getOutEdges_Object_rListOf_LinkedDiGraphEdge(parent)
+		var outEdges *TList[*LinkedDirectedGraph_LinkedDiGraphEdge[Node, ControlFlowGraph_Branch]] = this.cfg.getOutEdges_Object_rListOf_LinkedDiGraphEdge(parent)
 		var edgeList []string = newstrarr_(outEdges.size())
 		for i := int32(0); i < int32(len(edgeList)); i++ {
-			var edge *LinkedDirectedGraph_LinkedDiGraphEdge[Node, ControlFlowGraph_Branch] = outEdges.get_t(i)
+			var edge *LinkedDirectedGraph_LinkedDiGraphEdge[Node, ControlFlowGraph_Branch] = outEdges.get(i)
 			var succ *LinkedDirectedGraph_LinkedDiGraphNode[Node, ControlFlowGraph_Branch] = edge.getDestination()
 			var toNode string = nullstr_
 			if succ == this.cfg.getImplicitReturn() {

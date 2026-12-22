@@ -31,7 +31,7 @@ func (this PruningAnalysis) analyze() PruningAnalysis_Result {
 func (this PruningAnalysis) calculateTotalBlame() *TMap[string, any] {
 	var reachabilityPerEntryPoint *ImmutableMap_Builder[string, any] = immutableMapBuilder_(tc_string, tc_Integer)
 	for provider := range this.entryPoints_.All() {
-		var transitiveClosure *TSet[*CompilerInput] = immutableSetBuilder_(tc_p_CompilerInput).addAll(this.sorter_.getStrongDependenciesOf(immutableListOf_[*CompilerInput](tc_p_CompilerInput, provider).asListT(), false)).addAll(this.sorter_.getSortedWeakDependenciesOf(immutableListOf_[*CompilerInput](tc_p_CompilerInput, provider).asListT())).build()
+		var transitiveClosure *TSet[*CompilerInput] = immutableSetBuilder_(tc_p_CompilerInput).addAll(this.sorter_.getStrongDependenciesOf(immutableListOf_[*CompilerInput](tc_p_CompilerInput, provider).asListT(), false).asListT()).addAll(this.sorter_.getSortedWeakDependenciesOf(immutableListOf_[*CompilerInput](tc_p_CompilerInput, provider).asListT()).asListT()).build()
 		reachabilityPerEntryPoint.put(provider.getName(), int32(transitiveClosure.Len()))
 	}
 	return reachabilityPerEntryPoint.buildOrThrow()
@@ -41,7 +41,7 @@ func (this PruningAnalysis) calculateBottlenecks() *TMap[string, any] {
 	var graph *DiGraph[string, string] = this.buildGraph()
 	var dominatorTree *DominatorTree[string] = DominatorTree_compute[string, string](graph, PruningAnalysis_VIRTUAL_ROOT)
 	var bottleneckBlame *TMap[string, any] = newTMap_(tc_string, tc_Integer)
-	for entry := range elemsT_(dominatorTree.getAllSubtreeSizes().entrySet_t()) {
+	for entry := range elemsT_(dominatorTree.getAllSubtreeSizes().asMapT().entrySet_t()) {
 		var node string = entry.getKey_t()
 		var retainedCount int32 = unbox_[int32](entry.getValue_t())
 		if !(node == PruningAnalysis_VIRTUAL_ROOT) && (retainedCount > 1) {
@@ -63,13 +63,13 @@ func (this PruningAnalysis) calculateBottlenecks() *TMap[string, any] {
 func (this PruningAnalysis) buildGraph() *DiGraph[string, string] {
 	var graph *DiGraph[string, string] = LinkedDirectedGraph_create[string, string]().up_DiGraph()
 	graph.createNode_Object_rDiGraphNode(PruningAnalysis_VIRTUAL_ROOT)
-	for input := range elemsT_(this.sorter_.getSortedList()) {
+	for input := range this.sorter_.getSortedList().All() {
 		graph.createNode_Object_rDiGraphNode(input.getName())
 	}
 	for input := range this.entryPoints_.All() {
 		graph.connect(PruningAnalysis_VIRTUAL_ROOT, nullstr_, input.getName())
 	}
-	for input := range elemsT_(this.sorter_.getSortedList()) {
+	for input := range this.sorter_.getSortedList().All() {
 		var name string = input.getName()
 		var depSymbols *TSet[string] = newTSet_(tc_string)
 		for req := range elemsT_(input.getRequires()) {
