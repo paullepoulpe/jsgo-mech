@@ -29,6 +29,7 @@ import com.google.javascript.rhino.Token;
 import com.google.protobuf.ByteString;
 import com.google.protobuf.CodedInputStream;
 import com.google.protobuf.ExtensionRegistry;
+import com.google.protobuf.WireFormat;
 import java.io.IOException;
 import java.math.BigInteger;
 import java.util.ArrayList;
@@ -71,18 +72,22 @@ final class ScriptNodeDeserializer {
     private final FeatureCollector featureCollector = new FeatureCollector();
     private int previousLine = 0;
     private int previousColumn = 0;
+    // What visit() read of the node it is at. One object serves all nodes, since visit() is done
+    // with it before it visits the first child.
+    private final AstNodeFields astNode = new AstNodeFields();
 
     Node run() {
       try {
-        CodedInputStream astStream = this.owner().scriptBytes.newCodedInput();
-        astStream.setRecursionLimit(Integer.MAX_VALUE); // The real limit is stack space.
+        byte[] bytes = this.owner().scriptBytes.toByteArray();
 
         ArrayList<FeatureContext> contextStack = new ArrayList<>();
         contextStack.addLast(FeatureContext.NONE);
 
         Node scriptNode =
             this.visit(
-                AstNode.parseFrom(astStream, ExtensionRegistry.getEmptyRegistry()),
+                bytes,
+                0,
+                bytes.length,
                 contextStack,
                 this.owner().createSourceInfoTemplate(this.owner().sourceFile));
         scriptNode.setFeatureSet(featureCollector.allFeatures());
@@ -99,12 +104,22 @@ final class ScriptNodeDeserializer {
     /**
      * Visits a single AST node and returns the corresponding Node.
      *
-     * @param astNode The AST node to visit.
+     * <p>The node is read from its bytes. No AstNode message is made for it.
+     *
+     * @param bytes The serialized script.
+     * @param start Where the serialized AstNode starts in {@code bytes}.
+     * @param end Where it ends.
      * @param contextStack The context stack to use for the node.
      * @param sourceFileTemplate A template node to use for the node.
      */
     private Node visit(
-        AstNode astNode, List<FeatureContext> contextStack, @Nullable Node sourceFileTemplate) {
+        byte[] bytes,
+        int start,
+        int end,
+        List<FeatureContext> contextStack,
+        @Nullable Node sourceFileTemplate)
+        throws IOException {
+      astNode.readFrom(CodedInputStream.newInstance(bytes, start, end - start));
       if (sourceFileTemplate == null || astNode.getSourceFile() != 0) {
         // 0 == 'not set'
         sourceFileTemplate =
@@ -119,6 +134,9 @@ final class ScriptNodeDeserializer {
       if (astNode.hasType() && this.owner().colorPoolShard.isPresent()) {
         n.setColor(this.owner().colorPoolShard.get().getColor(astNode.getType()));
       }
+      int originalNamePointer = astNode.getOriginalNamePointer();
+      int children = astNode.getChildCount();
+      int childrenStart = start + astNode.getChildrenOffset();
       long properties = astNode.getBooleanProperties();
       if (properties > 0) {
         n.deserializeProperties(
@@ -135,7 +153,10 @@ final class ScriptNodeDeserializer {
       }
 
       if (Node.hasBitSet(properties, NodeProperty.CLOSURE_UNAWARE_SHADOW.getNumber())) {
-        AstNode serializedShadowChild = astNode.getChild(0);
+        CodedInputStream shadowStream =
+            CodedInputStream.newInstance(bytes, childrenStart, end - childrenStart);
+        int shadowLength = skipToNextChild(shadowStream);
+        int shadowStart = childrenStart + shadowStream.getTotalBytesRead();
         Node closureUnawareSubtreeTemplateNode = sourceFileTemplate.cloneTree();
         closureUnawareSubtreeTemplateNode.setIsInClosureUnawareSubtree(true);
         // Note: we intentionally pass `contextStack` to visit() in order to capture any
@@ -144,8 +165,12 @@ final class ScriptNodeDeserializer {
         // in IRFactory. (In the future we could consider instead giving each shadow AST script
         // its own separate featureset, but that would be a larger change.)
         Node shadowedCode =
-            this.visit(serializedShadowChild, contextStack, closureUnawareSubtreeTemplateNode);
-        this.owner().setOriginalNameIfPresent(serializedShadowChild, shadowedCode);
+            this.visit(
+                bytes,
+                shadowStart,
+                shadowStart + shadowLength,
+                contextStack,
+                closureUnawareSubtreeTemplateNode);
         // The shadowed code is only the "source" parts of the shadow structure, and does not
         // include the synthetic code that is needed for the compiler to consider it a valid
         // standalone AST. We recreate that here.
@@ -156,20 +181,207 @@ final class ScriptNodeDeserializer {
         shadowRoot.getFirstFirstChild().clonePropsFrom(closureUnawareSubtreeTemplateNode);
 
         n.setClosureUnawareShadow(shadowRoot);
+        this.owner().setOriginalNameIfPresent(originalNamePointer, n);
         return n;
       }
-      int children = astNode.getChildCount();
 
-      for (int i = 0; i < children; i++) {
-        AstNode child = astNode.getChild(i);
-        Node deserializedChild = this.visit(child, contextStack, sourceFileTemplate);
-        n.addChildToBack(deserializedChild);
-        this.owner().setOriginalNameIfPresent(child, deserializedChild);
+      if (children > 0) {
+        CodedInputStream childStream =
+            CodedInputStream.newInstance(bytes, childrenStart, end - childrenStart);
+        for (int i = 0; i < children; i++) {
+          int childLength = skipToNextChild(childStream);
+          int childStart = childrenStart + childStream.getTotalBytesRead();
+          childStream.skipRawBytes(childLength);
+          n.addChildToBack(
+              this.visit(
+                  bytes, childStart, childStart + childLength, contextStack, sourceFileTemplate));
+        }
       }
 
       contextStack.removeLast();
 
+      this.owner().setOriginalNameIfPresent(originalNamePointer, n);
       return n;
+    }
+
+    /** Reads up to the bytes of the next child of an AstNode, and returns their number. */
+    private static int skipToNextChild(CodedInputStream in) throws IOException {
+      int tag = in.readTag();
+      while (tag != AstNodeFields.CHILD_TAG) {
+        in.skipField(tag);
+        tag = in.readTag();
+      }
+      return in.readRawVarint32();
+    }
+  }
+
+  /** The fields of a serialized AstNode, except for its children. */
+  private static final class AstNodeFields {
+    static final int CHILD_TAG =
+        tag(AstNode.CHILD_FIELD_NUMBER, WireFormat.WIRETYPE_LENGTH_DELIMITED);
+
+    private static final int KIND_TAG = tag(AstNode.KIND_FIELD_NUMBER, WireFormat.WIRETYPE_VARINT);
+    private static final int STRING_VALUE_POINTER_TAG =
+        tag(AstNode.STRING_VALUE_POINTER_FIELD_NUMBER, WireFormat.WIRETYPE_VARINT);
+    private static final int DOUBLE_VALUE_TAG =
+        tag(AstNode.DOUBLE_VALUE_FIELD_NUMBER, WireFormat.WIRETYPE_FIXED64);
+    private static final int TEMPLATE_STRING_VALUE_TAG =
+        tag(AstNode.TEMPLATE_STRING_VALUE_FIELD_NUMBER, WireFormat.WIRETYPE_LENGTH_DELIMITED);
+    private static final int RELATIVE_LINE_TAG =
+        tag(AstNode.RELATIVE_LINE_FIELD_NUMBER, WireFormat.WIRETYPE_VARINT);
+    private static final int RELATIVE_COLUMN_TAG =
+        tag(AstNode.RELATIVE_COLUMN_FIELD_NUMBER, WireFormat.WIRETYPE_VARINT);
+    private static final int JSDOC_TAG =
+        tag(AstNode.JSDOC_FIELD_NUMBER, WireFormat.WIRETYPE_LENGTH_DELIMITED);
+    private static final int ORIGINAL_NAME_POINTER_TAG =
+        tag(AstNode.ORIGINAL_NAME_POINTER_FIELD_NUMBER, WireFormat.WIRETYPE_VARINT);
+    private static final int BOOLEAN_PROPERTIES_TAG =
+        tag(AstNode.BOOLEAN_PROPERTIES_FIELD_NUMBER, WireFormat.WIRETYPE_VARINT);
+    private static final int TYPE_TAG = tag(AstNode.TYPE_FIELD_NUMBER, WireFormat.WIRETYPE_VARINT);
+    private static final int SOURCE_FILE_TAG =
+        tag(AstNode.SOURCE_FILE_FIELD_NUMBER, WireFormat.WIRETYPE_VARINT);
+
+    private NodeKind kind;
+    private int childCount;
+    private int childrenOffset;
+    private int stringValuePointer;
+    private double doubleValue;
+    private TemplateStringValue templateStringValue;
+    private int relativeLine;
+    private int relativeColumn;
+    private OptimizationJsdoc jsdoc;
+    private int originalNamePointer;
+    private long booleanProperties;
+    private boolean hasType;
+    private int type;
+    private int sourceFile;
+
+    private static int tag(int fieldNumber, int wireType) {
+      return (fieldNumber << 3) | wireType;
+    }
+
+    /** Reads an AstNode that takes up all of the stream. */
+    void readFrom(CodedInputStream in) throws IOException {
+      this.kind = NodeKind.NODE_KIND_UNSPECIFIED;
+      this.childCount = 0;
+      this.childrenOffset = 0;
+      this.stringValuePointer = 0;
+      this.doubleValue = 0;
+      this.templateStringValue = TemplateStringValue.getDefaultInstance();
+      this.relativeLine = 0;
+      this.relativeColumn = 0;
+      this.jsdoc = OptimizationJsdoc.getDefaultInstance();
+      this.originalNamePointer = 0;
+      this.booleanProperties = 0;
+      this.hasType = false;
+      this.type = 0;
+      this.sourceFile = 0;
+
+      while (true) {
+        int offset = in.getTotalBytesRead();
+        int tag = in.readTag();
+        if (tag == 0) {
+          return;
+        } else if (tag == KIND_TAG) {
+          this.kind = NodeKind.forNumber(in.readEnum());
+          if (this.kind == null) {
+            this.kind = NodeKind.UNRECOGNIZED;
+          }
+        } else if (tag == CHILD_TAG) {
+          if (this.childCount == 0) {
+            this.childrenOffset = offset;
+          }
+          this.childCount++;
+          in.skipRawBytes(in.readRawVarint32());
+        } else if (tag == STRING_VALUE_POINTER_TAG) {
+          this.stringValuePointer = in.readUInt32();
+        } else if (tag == DOUBLE_VALUE_TAG) {
+          this.doubleValue = in.readDouble();
+        } else if (tag == RELATIVE_LINE_TAG) {
+          this.relativeLine = in.readSInt32();
+        } else if (tag == RELATIVE_COLUMN_TAG) {
+          this.relativeColumn = in.readSInt32();
+        } else if (tag == JSDOC_TAG) {
+          this.jsdoc =
+              in.readMessage(OptimizationJsdoc.parser(), ExtensionRegistry.getEmptyRegistry());
+        } else if (tag == TEMPLATE_STRING_VALUE_TAG) {
+          this.templateStringValue =
+              in.readMessage(TemplateStringValue.parser(), ExtensionRegistry.getEmptyRegistry());
+        } else if (tag == ORIGINAL_NAME_POINTER_TAG) {
+          this.originalNamePointer = in.readUInt32();
+        } else if (tag == BOOLEAN_PROPERTIES_TAG) {
+          this.booleanProperties = in.readInt64();
+        } else if (tag == TYPE_TAG) {
+          this.hasType = true;
+          this.type = in.readInt32();
+        } else if (tag == SOURCE_FILE_TAG) {
+          this.sourceFile = in.readUInt32();
+        } else {
+          in.skipField(tag);
+        }
+      }
+    }
+
+    NodeKind getKind() {
+      return kind;
+    }
+
+    int getChildCount() {
+      return childCount;
+    }
+
+    /** Where the first child's tag is, counted from the start of the node. */
+    int getChildrenOffset() {
+      return childrenOffset;
+    }
+
+    int getStringValuePointer() {
+      return stringValuePointer;
+    }
+
+    double getDoubleValue() {
+      return doubleValue;
+    }
+
+    TemplateStringValue getTemplateStringValue() {
+      return templateStringValue;
+    }
+
+    int getRelativeLine() {
+      return relativeLine;
+    }
+
+    int getRelativeColumn() {
+      return relativeColumn;
+    }
+
+    OptimizationJsdoc getJsdoc() {
+      return jsdoc;
+    }
+
+    int getOriginalNamePointer() {
+      return originalNamePointer;
+    }
+
+    long getBooleanProperties() {
+      return booleanProperties;
+    }
+
+    boolean hasType() {
+      return hasType;
+    }
+
+    int getType() {
+      return type;
+    }
+
+    int getSourceFile() {
+      return sourceFile;
+    }
+
+    @Override
+    public String toString() {
+      return "kind: " + kind;
     }
   }
 
@@ -194,10 +406,9 @@ final class ScriptNodeDeserializer {
     return sourceInfoTemplate;
   }
 
-  private void setOriginalNameIfPresent(AstNode astNode, Node n) {
-    if (astNode.getOriginalNamePointer() != 0) {
-      n.setOriginalNameFromStringPool(
-          this.stringPool.getInternedStrings(), astNode.getOriginalNamePointer());
+  private void setOriginalNameIfPresent(int originalNamePointer, Node n) {
+    if (originalNamePointer != 0) {
+      n.setOriginalNameFromStringPool(this.stringPool.getInternedStrings(), originalNamePointer);
     }
   }
 
@@ -207,7 +418,7 @@ final class ScriptNodeDeserializer {
    * <p>Prefer calling this method over calling a regular Node.* or IR.* method when possible. This
    * method integrates with {@link RhinoStringPool} to cache String interning results.
    */
-  private Node stringNode(Token token, AstNode n, Node templateNode) {
+  private Node stringNode(Token token, AstNodeFields n, Node templateNode) {
     Node str =
         Node.newString(token, this.stringPool.getInternedStrings(), n.getStringValuePointer());
     str.clonePropsFrom(templateNode);
@@ -221,7 +432,7 @@ final class ScriptNodeDeserializer {
   }
 
   @SuppressWarnings("StatementSwitchToExpressionSwitch") // Mostly simple one-line cases
-  private Node deserializeSingleNode(AstNode n, Node templateNode) {
+  private Node deserializeSingleNode(AstNodeFields n, Node templateNode) {
     switch (n.getKind()) {
       case SOURCE_FILE:
         return newNodeFromTemplate(Token.SCRIPT, templateNode);
