@@ -41,14 +41,14 @@ func JSTypeIterations_allTypesMatch(predicate Predicate[*JSType], union *UnionTy
 	return JSTypeIterations_allTypesMatchImmutableList(predicate, union.getAlternates())
 }
 
-func JSTypeIterations_mapTypesImmutableList(mapper Function[*JSType, *JSType], types []*JSType) []any {
+func JSTypeIterations_mapTypesImmutableList(mapper Function[*JSType, *JSType], types []*JSType) *TList[*JSType] {
 	var builder *ImmutableList_Builder[*JSType] = immutableListBuilder_(tc_p_JSType)
 	for i := int32(0); i < int32(len(types)); i++ {
 		builder.add(mapper.apply(sliceAt_(types, i)))
 	}
-	return sliceImm_(tc_any, builder.build().asImm())
+	return builder.build()
 }
 
 func JSTypeIterations_mapTypes(mapper Function[*JSType, *JSType], union *UnionType) *JSType {
-	return UnionType_builder(union.registry).addAlternates(tlistImm_(tc_p_JSType, sliceView_(tc_any, JSTypeIterations_mapTypesImmutableList(mapper, tlistSlice_(tc_p_JSType, union.getAlternates()))))).build()
+	return UnionType_builder(union.registry).addAlternates(JSTypeIterations_mapTypesImmutableList(mapper, union.getAlternates().items)).build()
 }

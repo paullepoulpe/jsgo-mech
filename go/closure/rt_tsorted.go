@@ -47,9 +47,18 @@ func newTSortedSetC_[K comparable](kc *tconv_[K], cmp Comparator_e) *TSet[K] {
 
 // newTSortedMap_ is new TreeMap<>().
 func newTSortedMap_[K comparable, V any](kc *tconv_[K], vc *tconv_[V]) *TMap[K, V] {
-	m := newTMap_(kc, vc)
-	m.setSorted_(nil)
-	return m
+	m := &struct { // as newTMap_ and setSorted_ make it, in one object with room for two
+		TMap[K, V]
+		x tmapExt_[K, V]
+		o tsort_[K]
+		v [2]V
+		k [2]K
+	}{}
+	initTMap_(&m.TMap, kc, vc)
+	m.keys, m.vals = m.k[:0], m.v[:0]
+	m.TMap.x, m.x.sort = &m.x, &m.o
+	m.o.cmp = ttreeCmp_(kc, nil)
+	return &m.TMap
 }
 
 // findSorted is find of a sorted map.

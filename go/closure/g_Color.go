@@ -87,9 +87,9 @@ func (this *Color) hashCode() int32 {
 	h *= 1000003
 	h ^= this.id.hashCode()
 	h *= 1000003
-	h ^= hashBy_(this.prototypes.asImm(), (*ImmutableCollection).hashCode)
+	h ^= tsetHash_(this.prototypes, false)
 	h *= 1000003
-	h ^= hashBy_(this.instanceColors.asImm(), (*ImmutableCollection).hashCode)
+	h ^= tsetHash_(this.instanceColors, false)
 	h *= 1000003
 	h ^= func() int32 {
 		if this.invalidating {
@@ -112,7 +112,7 @@ func (this *Color) hashCode() int32 {
 		return 1237
 	}()
 	h *= 1000003
-	h ^= hashBy_(this.ownProperties.asImm(), (*ImmutableCollection).hashCode)
+	h ^= tsetHash_(this.ownProperties, false)
 	h *= 1000003
 	h ^= func() int32 {
 		if this.boxId == nil {
@@ -128,7 +128,7 @@ func (this *Color) hashCode() int32 {
 		return 1237
 	}()
 	h *= 1000003
-	h ^= hashBy_(this.unionElements.asImm(), (*ImmutableCollection).hashCode)
+	h ^= tsetHash_(this.unionElements, false)
 	return h
 }
 

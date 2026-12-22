@@ -33,6 +33,18 @@ func place_new_LinkedIdentityHashMap[K comparable, V comparable](this *LinkedIde
 	this.init_LinkedIdentityHashMap()
 }
 
+// reset_ makes the map new, in the room it has; nothing may have its entries (post-flip).
+func (this *LinkedIdentityHashMap[K, V]) reset_() {
+	if this.innerMap.kc == nil {
+		place_new_LinkedIdentityHashMap(this)
+		return
+	}
+	this.innerMap.Clear()
+	this.iterationOrder.clear()
+	clear(this.slab_Entry_.block)
+	this.slab_Entry_.n = 0
+}
+
 func (this *LinkedIdentityHashMap[K, V]) get(key K) V {
 	var entry *LinkedIdentityHashMap_Entry[K, V] = this.innerMap.Get(key)
 	if entry == nil {

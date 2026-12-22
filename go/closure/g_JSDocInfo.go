@@ -8,12 +8,11 @@ type JSDocInfo struct {
 	propertyValues     any
 }
 
-func (this *JSDocInfo) init_JSDocInfo(bits int64, props TreeMapOf[*JSDocInfo_Property, any]) {
+func (this *JSDocInfo) init_JSDocInfo(bits int64, props *TMap[*JSDocInfo_Property, any]) {
 	var keys int64 = 0
-	var values []any = []any{}
-	for entry := range elemsBy_(props.entrySet(), icast_Map_Entry) {
-		var prop *JSDocInfo_Property = to_JSDocInfo_Property(entry.getKey())
-		var value any = entry.getValue()
+	values := make([]any, 0, len(props.keys))
+	for i, prop := range props.keys { // a sorted map has no removed entries among them
+		var value any = props.vals[i]
 		if !prop.isDefault(value) {
 			keys |= prop.mask
 			if _, ok := value.([]any); ok || value == nil {
@@ -27,7 +26,7 @@ func (this *JSDocInfo) init_JSDocInfo(bits int64, props TreeMapOf[*JSDocInfo_Pro
 	this.propertyValues = JSDocInfo_packPropertyValues(values)
 }
 
-func new_JSDocInfo(bits int64, props TreeMapOf[*JSDocInfo_Property, any]) *JSDocInfo {
+func new_JSDocInfo(bits int64, props *TMap[*JSDocInfo_Property, any]) *JSDocInfo {
 	this := &JSDocInfo{}
 	this.init_JSDocInfo(bits, props)
 	return this
@@ -37,14 +36,14 @@ func (this *JSDocInfo) checkBit(bit JSDocInfo_Bit) bool {
 	return ((this.propertyBits & JSDocInfo_Bit_mask_[bit-1]) != 0)
 }
 
-func (this *JSDocInfo) asMap() TreeMapOf[*JSDocInfo_Property, any] {
-	var map_ TreeMapOf[*JSDocInfo_Property, any] = new_TreeMap()
+func (this *JSDocInfo) asMap() *TMap[*JSDocInfo_Property, any] {
+	var map_ *TMap[*JSDocInfo_Property, any] = newJSDocProps_()
 	var bits int64 = this.propertyKeysBitset
 	var index int32 = 0
 	for bits > 0 {
 		var low int32 = Long_numberOfTrailingZeros(bits)
 		bits &= (^(int64(1) << (uint32(low) & 63)))
-		map_.put(JSDocInfo_Property_values[low].self(), this.getPropertyValueByIndex(index))
+		map_.Put(JSDocInfo_Property_values[low], this.getPropertyValueByIndex(index))
 		index++
 	}
 	return map_
@@ -63,8 +62,8 @@ func (this *JSDocInfo) toBuilder_1(transform func(*JSTypeExpression) *JSTypeExpr
 	builder.bits = (this.propertyBits & (^JSDocInfo_Bit_mask_[JSDocInfo_Bit_INLINE_TYPE-1]))
 	builder.props = this.asMap()
 	builder.populated = true
-	for entry := range elemsBy_(builder.props.entrySet(), icast_Map_Entry) {
-		entry.setValue(to_JSDocInfo_Property(entry.getKey()).clone(entry.getValue(), transform))
+	for i, prop := range builder.props.keys {
+		builder.props.vals[i] = prop.clone(builder.props.vals[i], transform)
 	}
 	return builder
 }
@@ -677,6 +676,15 @@ func (this *JSDocInfo) getTypeTransformations() *TMap[string, Node] {
 
 func (this *JSDocInfo) getTypeExpressions() CollectionT[*JSTypeExpression] {
 	var builder *ImmutableList_Builder[*JSTypeExpression] = immutableListBuilder_(tc_p_JSTypeExpression)
+	for type_ := range this.typeExpressions_ {
+		builder.add(type_)
+	}
+	return builder.build().asCollT()
+}
+
+// typeExpressions_ goes over getTypeExpressions() without making the list, nor one of each
+// single type (post-flip).
+func (this *JSDocInfo) typeExpressions_(yield func(*JSTypeExpression) bool) {
 	var bits int64 = this.propertyKeysBitset
 	var index int32 = 0
 	for bits > 0 {
@@ -685,23 +693,30 @@ func (this *JSDocInfo) getTypeExpressions() CollectionT[*JSTypeExpression] {
 		var prop *JSDocInfo_Property = JSDocInfo_Property_values[low]
 		var propValue any = this.getPropertyValueByIndex(index)
 		index++
-		if _, ok := prop.self_.(*JSDocInfo_TypeProperty); ok { // its list of one is not made (post-flip)
-			builder.add(cast_[*JSTypeExpression](propValue))
+		if _, ok := prop.self_.(*JSDocInfo_TypeProperty); ok {
+			if !yield(cast_[*JSTypeExpression](propValue)) {
+				return
+			}
 			continue
 		}
 		for type_ := range elemsT_(prop.getTypeExpressions_Object(propValue)) {
-			if type_ != nil {
-				builder.add(type_)
+			if type_ != nil && !yield(type_) {
+				return
 			}
 		}
 	}
-	return builder.build().asCollT()
 }
 
 func (this *JSDocInfo) getTypeNodes() CollectionT[Node] {
-	var nodes *TList[Node] = newTListN_(tc_Node, 4)
-	for type_ := range elemsT_(this.getTypeExpressions()) {
+	var nodes *TList[Node]
+	for type_ := range this.typeExpressions_ {
+		if nodes == nil {
+			nodes = newTListN_(tc_Node, 4)
+		}
 		nodes.add(type_.getRoot())
+	}
+	if nodes == nil {
+		return tlistEmptyImm_(tc_Node).asCollT() // no caller changes the list
 	}
 	return nodes.asCollT()
 }
@@ -2029,7 +2044,7 @@ func JSDocInfo_Marker_areEquivalent[T comparable](p1 *JSDocInfo_ComparableSource
 }
 
 type JSDocInfo_Builder struct {
-	props         TreeMapOf[*JSDocInfo_Property, any]
+	props         *TMap[*JSDocInfo_Property, any]
 	bits          int64
 	currentMarker *JSDocInfo_Marker
 	licenseTexts  map[string]struct{}
@@ -2045,9 +2060,27 @@ func (this *JSDocInfo_Builder) init_JSDocInfo_Builder() {
 }
 
 // props_ is the map of the properties, made at its first use: most builders record none (post-flip).
-func (this *JSDocInfo_Builder) props_() TreeMapOf[*JSDocInfo_Property, any] {
+// newJSDocProps_ is new TreeMap<Property, Object>(): sorted by bit, as compareTo has it (post-flip).
+func newJSDocProps_() *TMap[*JSDocInfo_Property, any] {
+	m := &struct {
+		TMap[*JSDocInfo_Property, any]
+		x tmapExt_[*JSDocInfo_Property, any]
+		o tsort_[*JSDocInfo_Property]
+		v [4]any
+		k [4]*JSDocInfo_Property
+	}{}
+	initTMap_(&m.TMap, tconvIdT_[*JSDocInfo_Property](), tc_any)
+	m.keys, m.vals = m.k[:0], m.v[:0]
+	m.TMap.x, m.x.sort = &m.x, &m.o
+	m.o.cmp = jsdocPropCmp_
+	return &m.TMap
+}
+
+func jsdocPropCmp_(a, b *JSDocInfo_Property) int32 { return a.bit - b.bit }
+
+func (this *JSDocInfo_Builder) props_() *TMap[*JSDocInfo_Property, any] {
 	if this.props == nil {
-		this.props = new_TreeMap()
+		this.props = newJSDocProps_()
 	}
 	return this.props
 }
@@ -2119,7 +2152,7 @@ func (this *JSDocInfo_Builder) isPopulatedWithFileOverview() bool {
 }
 
 func (this *JSDocInfo_Builder) isDescriptionRecorded() bool {
-	return (this.props_().get(JSDocInfo_DESCRIPTION.self()) != nil)
+	return (this.props_().Get(to_JSDocInfo_Property(JSDocInfo_DESCRIPTION.self())) != nil)
 }
 
 func (this *JSDocInfo_Builder) isNoInline() bool {
@@ -2151,7 +2184,7 @@ func (this *JSDocInfo_Builder) buildAndReset() *JSDocInfo {
 	var info *JSDocInfo = this.build()
 	this.bits &= JSDocInfo_Bit_mask_[JSDocInfo_Bit_INCLUDE_DOCUMENTATION-1]
 	if this.props != nil {
-		this.props.clear()
+		this.props.Clear()
 	}
 	this.populated = false
 	return info
@@ -2262,7 +2295,7 @@ func (this *JSDocInfo_Builder) recordTemplateTypeName_2(name string, bound *JSTy
 		bound = JSTypeExpression_IMPLICIT_TEMPLATE_BOUND
 	}
 	var transformations MapT[string, Node] = mapAs_(tc_string, tc_Node, JSDocInfo_Builder_getPropT_(this, JSDocInfo_TYPE_TRANSFORMATIONS))
-	if ((transformations != nil) && Map_containsKey_s(Map_un_(transformations), name)) || this.props_().containsKey(obj_(JSDocInfo_TYPEDEF_TYPE)) {
+	if ((transformations != nil) && Map_containsKey_s(Map_un_(transformations), name)) || this.props_().Has(to_JSDocInfo_Property(obj_(JSDocInfo_TYPEDEF_TYPE))) {
 		return false
 	}
 	return this.populatePropEntry(JSDocInfo_TEMPLATE_TYPE_NAMES.up_JSDocInfo_Property(), RhinoStringPool_addOrGet(name), obj_(bound))
@@ -2468,7 +2501,7 @@ func (this *JSDocInfo_Builder) recordEnhance(namespace string) bool {
 }
 
 func (this *JSDocInfo_Builder) isModsRecorded() bool {
-	return (this.props_().get(JSDocInfo_MODS.self()) != nil)
+	return (this.props_().Get(to_JSDocInfo_Property(JSDocInfo_MODS.self())) != nil)
 }
 
 func (this *JSDocInfo_Builder) recordMods(namespace string) bool {
@@ -2764,7 +2797,7 @@ func (this *JSDocInfo_Builder) recordClosureUnawareCode_1(mode JSDocInfo_PerFile
 }
 
 func (this *JSDocInfo_Builder) removeClosureUnawareCode() bool {
-	var existing any = this.props_().remove(JSDocInfo_CLOSURE_UNAWARE_CONFIG_VALUE.self())
+	var existing any = this.props_().Delete(to_JSDocInfo_Property(JSDocInfo_CLOSURE_UNAWARE_CONFIG_VALUE.self()))
 	return (existing != nil)
 }
 
@@ -2773,9 +2806,9 @@ func (this *JSDocInfo_Builder) recordUsedViaDotConstructor() bool {
 }
 
 func (this *JSDocInfo_Builder) setType(type_ *JSTypeExpression) *JSDocInfo_Builder {
-	this.props_().remove(obj_(JSDocInfo_RETURN_TYPE))
-	this.props_().remove(obj_(JSDocInfo_ENUM_PARAMETER_TYPE))
-	this.props_().remove(obj_(JSDocInfo_TYPEDEF_TYPE))
+	this.props_().Delete(to_JSDocInfo_Property(obj_(JSDocInfo_RETURN_TYPE)))
+	this.props_().Delete(to_JSDocInfo_Property(obj_(JSDocInfo_ENUM_PARAMETER_TYPE)))
+	this.props_().Delete(to_JSDocInfo_Property(obj_(JSDocInfo_TYPEDEF_TYPE)))
 	this.setProp(JSDocInfo_TYPE.up_JSDocInfo_Property(), obj_(type_))
 	return this
 }
@@ -2807,11 +2840,11 @@ func (this *JSDocInfo_Builder) isConstructorOrInterface() bool {
 }
 
 func (this *JSDocInfo_Builder) setProp(prop *JSDocInfo_Property, value any) {
-	this.props_().put(prop.self(), value)
+	this.props_().Put(prop, value)
 }
 
 func (this *JSDocInfo_Builder) getProp(prop *JSDocInfo_Property) any {
-	return this.props_().get(prop.self())
+	return this.props_().Get(prop)
 }
 
 func (this *JSDocInfo_Builder) getPropWithDefault(prop *JSDocInfo_Property, supplier Supplier[any]) any {
@@ -2837,7 +2870,7 @@ func (this *JSDocInfo_Builder) populatePropEntry(prop *JSDocInfo_Property, key s
 
 func (this *JSDocInfo_Builder) populateProp(prop *JSDocInfo_Property, value any) bool {
 	this.populated = true
-	return (Map_putIfAbsent(TreeMap_as_Map(this.props_()), prop.self(), value) == nil)
+	return (this.props_().PutIfAbsent(prop, value) == nil)
 }
 
 func (this *JSDocInfo_Builder) checkBit(bit JSDocInfo_Bit) bool {

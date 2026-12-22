@@ -1248,9 +1248,9 @@ func (this *JSTypeRegistry) createTemplatizedTypeImmutableList(baseType *ObjectT
 
 func (this *JSTypeRegistry) createTemplatizedTypeMap(baseType *ObjectType, templatizedTypes *TMap[*TemplateType, *JSType]) *TemplatizedType {
 	var unknownType *JSType = this.getNativeType(JSTypeNative_UNKNOWN_TYPE)
-	return this.createTemplatizedTypeImmutableList(baseType, tlistImm_(tc_p_JSType, sliceView_(tc_any, JSTypeIterations_mapTypesImmutableList(Function[*JSType, *JSType](func(key *JSType) *JSType {
+	return this.createTemplatizedTypeImmutableList(baseType, JSTypeIterations_mapTypesImmutableList(Function[*JSType, *JSType](func(key *JSType) *JSType {
 		return Map_getOrDefaultT_[*TemplateType, *JSType](templatizedTypes.asMapT(), key.self(), unknownType)
-	}), sliceImm_(tc_p_JSType, baseType.getTypeParameters().asImm())))))
+	}), sliceImm_(tc_p_JSType, baseType.getTypeParameters().asImm())))
 }
 
 func (this *JSTypeRegistry) createTemplatizedType(baseType *ObjectType, templatizedTypes []*JSType) *TemplatizedType {

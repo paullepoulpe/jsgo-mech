@@ -240,3 +240,34 @@ func TestReuse(t *testing.T) {
 		}
 	}
 }
+
+func TestSplitSlash(t *testing.T) {
+	p := Pattern_compile("/")
+	for _, s := range []string{"", "/", "//", "a", "a/b", "/a//b/", "a/", "a//", "//a"} {
+		if g, w := splitSlash_(s), p.split(s); strings.Join(g, "|") != strings.Join(w, "|") || len(g) != len(w) {
+			t.Errorf("splitSlash_(%q) = %q, want %q", s, g, w)
+		}
+	}
+}
+
+func TestJSDocProps(t *testing.T) {
+	ps := []*JSDocInfo_Property{{bit: 7}, {bit: 2}, {bit: 5}, {bit: 1}, {bit: 9}, {bit: 3}}
+	m := newJSDocProps_()
+	for _, p := range ps {
+		m.Put(p, p.bit)
+	}
+	m.Delete(ps[2])
+	if old := m.PutIfAbsent(ps[1], int32(0)); old != any(int32(2)) {
+		t.Errorf("PutIfAbsent gave %v", old)
+	}
+	last := int32(0)
+	for i, p := range m.keys {
+		if p.bit <= last || m.vals[i] != any(p.bit) || p == ps[2] {
+			t.Errorf("entry %d: %d: %v after %d", i, p.bit, m.vals[i], last)
+		}
+		last = p.bit
+	}
+	if m.Len() != 5 || m.Has(ps[2]) || !m.Has(ps[4]) {
+		t.Errorf("%d entries", m.Len())
+	}
+}

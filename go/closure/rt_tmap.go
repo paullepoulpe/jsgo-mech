@@ -688,7 +688,12 @@ type TSet[K comparable] struct {
 var tunit_ = &tconv_[struct{}]{box: func(struct{}) any { return nil }, unbox: func(any) struct{} { return struct{}{} }}
 
 func newTSet_[K comparable](kc *tconv_[K]) *TSet[K] {
-	return &TSet[K]{TMap: TMap[K, struct{}]{kc: kc, vc: tunit_}}
+	s := &struct { // made with room for a few
+		TSet[K]
+		k [4]K
+	}{}
+	s.kc, s.vc, s.keys = kc, tunit_, s.k[:0]
+	return &s.TSet
 }
 
 // newTSetN_ is new LinkedHashSet<>(n): the capacity is not used (j2go).
@@ -704,10 +709,17 @@ func initTSetN_[K comparable](s *TSet[K], kc *tconv_[K], n int32) { initTSet_(s,
 
 // tsetCopy_ is new LinkedHashSet<>(from) of another typed set of the same element type (j2go).
 func tsetCopy_[K comparable](kc *tconv_[K], from *TSet[K]) *TSet[K] {
-	s := newTSet_(kc)
-	if from.live > 0 {
-		s.room(int(from.live))
+	if from.live <= 4 {
+		s := newTSet_(kc)
+		for i, k := range from.keys {
+			if !from.isDead(i) {
+				s.Add(k)
+			}
+		}
+		return s
 	}
+	s := &TSet[K]{TMap: TMap[K, struct{}]{kc: kc, vc: tunit_}}
+	s.room(int(from.live))
 	for i, k := range from.keys {
 		if !from.isDead(i) {
 			s.Add(k)

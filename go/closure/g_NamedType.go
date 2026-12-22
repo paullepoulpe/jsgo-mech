@@ -168,9 +168,9 @@ func (this *NamedType) recursionUnsafeHashCode_impl() int32 {
 }
 
 func (this *NamedType) resolveInternal_impl(reporter ErrorReporter_rhino) *JSType {
-	var resolvedTypeArgs *TList[*JSType] = tlistImm_(tc_p_JSType, sliceView_(tc_any, JSTypeIterations_mapTypesImmutableList(Function[*JSType, *JSType](func(t *JSType) *JSType {
+	var resolvedTypeArgs *TList[*JSType] = JSTypeIterations_mapTypesImmutableList(Function[*JSType, *JSType](func(t *JSType) *JSType {
 		return t.resolve(reporter)
-	}), tlistSlice_(tc_p_JSType, this.templateTypes))))
+	}), tlistSlice_(tc_p_JSType, this.templateTypes))
 	if eqR_(this.resolutionKind, NamedType_ResolutionKind_NONE) {
 		return this.ProxyObjectType.resolveInternal_impl(reporter)
 	}

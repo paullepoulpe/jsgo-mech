@@ -18,6 +18,7 @@ type ControlFlowAnalysis struct {
 	exceptionHandler_       []Node                                                                         // what exceptionHandler points to (post-flip)
 	worklist_               TPQueue[*LinkedDirectedGraph_LinkedDiGraphNode[Node, ControlFlowGraph_Branch]] // of prioritizeFromEntryNode, empty between calls (post-flip)
 	work_                   [8]*LinkedDirectedGraph_LinkedDiGraphNode[Node, ControlFlowGraph_Branch]
+	traversal_              NodeTraversal // of computeCfg (post-flip)
 }
 
 // astPositionOf_ is the key of priorityComparator (post-flip).
@@ -38,8 +39,10 @@ func (this *ControlFlowAnalysis) finallies_() *SimpleSetMultimap[Node, Node] {
 }
 
 func (this *ControlFlowAnalysis) finit_ControlFlowAnalysis() {
-	this.priorityComparator = func(a, b *LinkedDirectedGraph_LinkedDiGraphNode[Node, ControlFlowGraph_Branch]) int32 {
-		return Integer_compare(this.astPositionOf_(a), this.astPositionOf_(b))
+	if this.priorityComparator == nil { // else kept from the last graph
+		this.priorityComparator = func(a, b *LinkedDirectedGraph_LinkedDiGraphNode[Node, ControlFlowGraph_Branch]) int32 {
+			return Integer_compare(this.astPositionOf_(a), this.astPositionOf_(b))
+		}
 	}
 	this.exceptionHandler = &this.exceptionHandler_
 }
@@ -70,12 +73,13 @@ func (this *ControlFlowAnalysis) computeCfg(root Node) {
 		panic(new_IllegalArgumentException_String(Strings_lenientFormat("Unexpected control flow graph root %s", root.box_())))
 	}
 	this.root = root
-	this.astPosition_ = LinkedIdentityHashMap[Node, any]{}
-	place_new_LinkedIdentityHashMap(&this.astPosition_)
+	this.astPosition_.reset_()
 	this.astPosition = &this.astPosition_
 	this.astPositionCounter = 0
 	this.cfg = new_ControlFlowAnalysis_AstControlFlowGraph(ControlFlowAnalysis_computeFallThrough(root), this.edgeAnnotations).up_ControlFlowGraph()
-	NodeTraversal_traverse(this.compiler_, root, NodeTraversal_Callback(this))
+	this.traversal_ = NodeTraversal{} // as NodeTraversal_traverse, but for where the traversal is (post-flip)
+	this.traversal_.init_NodeTraversal(NodeTraversal_builder().setCompiler(this.compiler_).setCallback(NodeTraversal_Callback(this)))
+	this.traversal_.traverse(root)
 	this.astPositionCounter++
 	this.astPosition.put(0, int32(this.astPositionCounter))
 	this.priorityCounter = 0
@@ -91,7 +95,7 @@ func (this *ControlFlowAnalysis) computeCfg(root Node) {
 		}
 	}
 	this.astPosition = nil
-	this.astPosition_ = LinkedIdentityHashMap[Node, any]{}
+	this.astPosition_.reset_()
 	for el_3 := range elemsT_(this.cfg.getNodes_rCollectionOf_DiGraphNode_rCollectionOf_LinkedDiGraphNode()) {
 		var candidate *LinkedDirectedGraph_LinkedDiGraphNode[Node, ControlFlowGraph_Branch] = el_3
 		if !candidate.hasPriority() {
@@ -770,6 +774,9 @@ func (this *ControlFlowAnalysis_Builder) setIncludeEdgeAnnotations(includeEdgeAn
 	return this
 }
 
+// idleCfa_ is the analysis that made the last graph, or nil.
+var idleCfa_ *ControlFlowAnalysis
+
 func (this *ControlFlowAnalysis_Builder) computeCfg() *ControlFlowGraph[Node] {
 	if this.compiler_ == nil {
 		panic(new_NullPointerException_String("Need to call setCompiler()"))
@@ -777,9 +784,21 @@ func (this *ControlFlowAnalysis_Builder) computeCfg() *ControlFlowGraph[Node] {
 	if this.cfgRoot == 0 {
 		panic(new_NullPointerException_String("Need to call setCfgRoot()"))
 	}
-	var cfa *ControlFlowAnalysis = new_ControlFlowAnalysis(this.compiler_, this.shouldTraverseFunctions, this.edgeAnnotations)
+	// Nothing keeps an analysis once its graph is made: the last one's object serves again, with
+	// the room it has (post-flip). It is away while in use, so one within another gets its own.
+	cfa := idleCfa_
+	if idleCfa_ = nil; cfa == nil {
+		cfa = new_ControlFlowAnalysis(this.compiler_, this.shouldTraverseFunctions, this.edgeAnnotations)
+	} else {
+		cfa.init_ControlFlowAnalysis(this.compiler_, this.shouldTraverseFunctions, this.edgeAnnotations)
+	}
 	cfa.computeCfg(this.cfgRoot)
-	return cfa.cfg
+	cfg := cfa.cfg
+	cfa.compiler_, cfa.cfg, cfa.finallyMap, cfa.traversal_ = nil, nil, nil, NodeTraversal{}
+	clear(cfa.exceptionHandler_)
+	cfa.exceptionHandler_ = cfa.exceptionHandler_[:0]
+	idleCfa_ = cfa
+	return cfg
 }
 
 type ControlFlowAnalysis_AstControlFlowGraph struct {

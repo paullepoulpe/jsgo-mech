@@ -10,6 +10,16 @@ import (
 // the constructor of the same name makes: the same fields and the same capacity of the list's
 // slice; and a collection made in place behaves as one made by the constructor.
 func TestInPlaceCollections(t *testing.T) {
+	// newTSet_ and newTSetN_ make the same set, with room for a few keys: bareSet checks the room
+	// and takes it away, for the comparison of everything else.
+	bareSet := func(t *testing.T, s *TSet[string]) bool {
+		ok := len(s.keys) == 0 && cap(s.keys) == 4
+		if !ok {
+			t.Errorf("a new set has %d keys, room for %d", len(s.keys), cap(s.keys))
+		}
+		s.keys = nil
+		return ok
+	}
 	type holder struct {
 		l TList[string]
 		m TMap[string, int32]
@@ -40,14 +50,15 @@ func TestInPlaceCollections(t *testing.T) {
 			t.Errorf("newTMapN_(%d) = %+v, want %+v", n, *m, h.m)
 		}
 		initTSetN_(&h.s, tc_string, n)
-		if want := newTSetN_(tc_string, n); !reflect.DeepEqual(h.s, *want) {
+		if want := newTSetN_(tc_string, n); !bareSet(t, want) || !reflect.DeepEqual(h.s, *want) {
 			t.Errorf("initTSetN_(%d) = %+v, want %+v", n, h.s, *want)
 		}
 	}
 	initTList_(&h.l, tc_string)
 	initTMap_(&h.m, tc_string, tc_int32)
 	initTSet_(&h.s, tc_string)
-	if !reflect.DeepEqual(h.l, *newTList_(tc_string)) || !reflect.DeepEqual(h.m, *newTMap_(tc_string, tc_int32)) || !reflect.DeepEqual(h.s, *newTSet_(tc_string)) {
+	set := newTSet_(tc_string)
+	if !bareSet(t, set) || !reflect.DeepEqual(h.l, *newTList_(tc_string)) || !reflect.DeepEqual(h.m, *newTMap_(tc_string, tc_int32)) || !reflect.DeepEqual(h.s, *set) {
 		t.Errorf("in place: %+v, %+v, %+v", h.l, h.m, h.s)
 	}
 	for i := 0; i < 20; i++ {

@@ -6,7 +6,7 @@ type TemplateTypeReplacer struct {
 	registry                   *JSTypeRegistry
 	bindings                   *TemplateTypeMap
 	keyType                    *TemplateType
-	seenTypes                  SetT[*JSType]
+	seenTypes                  *TSet[*JSType]
 	visitedObjectTypes         MapT[*JSType, *JSType]
 	ownSubMapBoundary          int32
 	visitProperties            bool
@@ -67,7 +67,7 @@ func (this *TemplateTypeReplacer) hasMadeReplacement() bool {
 
 func (this *TemplateTypeReplacer) initSeenTypes() {
 	if this.seenTypes == nil {
-		this.seenTypes = setAs_(tc_p_JSType, Sets_newIdentityHashSet())
+		this.seenTypes = newTSet_(tconvIdT_[*JSType]())
 	}
 }
 
@@ -275,7 +275,7 @@ func (this *TemplateTypeReplacer) caseTemplateType(type_ *TemplateType) *JSType 
 		return type_.up_JSType()
 	}
 	this.initSeenTypes()
-	if Set_containsE_[*JSType](this.seenTypes, type_.up_JSType()) {
+	if this.seenTypes.Has(type_.up_JSType()) {
 		return type_.up_JSType()
 	} else if !this.bindings.hasTemplateType(type_) {
 		if this.useUnknownForMissingValues {
@@ -284,12 +284,12 @@ func (this *TemplateTypeReplacer) caseTemplateType(type_ *TemplateType) *JSType 
 		return type_.up_JSType()
 	}
 	var replacement *JSType = this.bindings.getUnresolvedOriginalTemplateType(type_)
-	if (replacement == this.keyType.up_JSType()) || Set_containsE_[*JSType](this.seenTypes, replacement) {
+	if (replacement == this.keyType.up_JSType()) || this.seenTypes.Has(replacement) {
 		return type_.up_JSType()
 	}
-	this.seenTypes.add_t(type_.up_JSType())
+	this.seenTypes.Add(type_.up_JSType())
 	var visitedReplacement *JSType = JSType_visit(replacement, Visitor[*JSType](this))
-	Set_removeE_[*JSType](this.seenTypes, type_.up_JSType())
+	this.seenTypes.Delete(type_.up_JSType())
 	if visitedReplacement == this.keyType.up_JSType() {
 		panic(new_IllegalStateException_String(Strings_lenientFormat("Trying to replace key %s with the same value", this.keyType)))
 	}
@@ -328,11 +328,11 @@ func (this *TemplateTypeReplacer) setKeyType(keyType *TemplateType, ownSubMapBou
 
 func (this *TemplateTypeReplacer) guardAgainstCycles(type_ *JSType, mapper Function[*JSType, *JSType]) (ret_1 *JSType) {
 	this.initSeenTypes()
-	if !this.seenTypes.add_t(type_) {
+	if !this.seenTypes.Add(type_) {
 		return type_
 	}
 	defer func() {
-		Set_removeE_[*JSType](this.seenTypes, type_)
+		this.seenTypes.Delete(type_)
 	}()
 	return mapper.apply(type_)
 }

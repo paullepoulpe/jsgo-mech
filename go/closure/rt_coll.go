@@ -1659,8 +1659,12 @@ func Collections_fill(l List, v any) {
 	}
 }
 
-func Collections_emptyList() List          { return listOf_(nil) }
-func Collections_emptyIterator() Iterator  { var e []any; return &sliceIter_{items: &e} }
+func Collections_emptyList() List         { return listOf_(nil) }
+func Collections_emptyIterator() Iterator { return emptyIter_ }
+
+// emptyIter_ is every empty iterator: it has no state that changes.
+var emptyIter_ = &sliceIter_{items: new([]any)}
+
 func Collections_singletonList(v any) List { return listOf_([]any{v}) }
 func Collections_nCopies(n int32, v any) List {
 	items := make([]any, n)

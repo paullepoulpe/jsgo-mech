@@ -370,7 +370,19 @@ func new_MustBeReachingVariableDef_MustDef_Collection(vars CollectionT[*Var]) *M
 }
 
 func MustBeReachingVariableDef_MustDef_createFromMustDef(other *MustBeReachingVariableDef_MustDef) *MustBeReachingVariableDef_MustDef {
-	var copy_ *MustBeReachingVariableDef_MustDef = new_MustBeReachingVariableDef_MustDef_0()
+	o := &struct { // with room for a few (post-flip)
+		MustBeReachingVariableDef_MustDef
+		x tmapExt_[*Var, *MustBeReachingVariableDef_Definition]
+		v [4]*MustBeReachingVariableDef_Definition
+		k [4]*Var
+		h [4]int32
+	}{}
+	copy_ := &o.MustBeReachingVariableDef_MustDef
+	copy_.init_MustBeReachingVariableDef_MustDef_0()
+	if n := other.reachingDef.live; n > 0 && n <= 4 {
+		m := &copy_.reachingDef
+		m.keys, m.vals, m.x, o.x.hs = o.k[:0], o.v[:0], &o.x, o.h[:0]
+	}
 	copy_.reachingDef.asMapT().putAll(other.reachingDef.asMapT())
 	return copy_
 }

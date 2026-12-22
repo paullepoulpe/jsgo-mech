@@ -51,8 +51,19 @@ func ModuleNames_stripJsExtension(fileName string) string {
 	return fileName
 }
 
+// splitSlash_ is path.split("/"): the parts, without empty ones at the end (post-flip).
+func splitSlash_(path string) []string {
+	parts := strings.Split(path, ModuleNames_MODULE_SLASH)
+	if len(parts) > 1 {
+		for len(parts) > 0 && parts[len(parts)-1] == "" {
+			parts = parts[:len(parts)-1]
+		}
+	}
+	return parts
+}
+
 func ModuleNames_canonicalizePath(path string) string {
-	var parts []string = ModuleNames_MODULE_SLASH_PATTERN.split(path)
+	var parts []string = splitSlash_(path)
 	var buffer []string = newstrarr_(int32(len(parts)))
 	var position int32 = 0
 	var available int32 = 0
@@ -81,7 +92,7 @@ func ModuleNames_canonicalizePath(path string) string {
 	if absolutePath && (position == 1) {
 		return ModuleNames_MODULE_SLASH
 	}
-	return ModuleNames_MODULE_JOINER.join_ObjectArr(Arrays_copyOf_ObjectArr_int(arrmap_(buffer, strobj_), position))
+	return strings.Join(buffer[:position], ModuleNames_MODULE_SLASH)
 }
 
 var ModuleNames_LEADING_DOT_SLASH_PATTERN *Pattern
