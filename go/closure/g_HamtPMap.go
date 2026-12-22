@@ -289,7 +289,7 @@ func HamtPMap_reconcile[K comparable, V comparable](t1 *HamtPMap[K, V], t2 *Hamt
 		sameChildrenAs2 = false
 	}
 	var newValue V = func() V {
-		if Objects_equals(boxT_(t1.value_), boxT_(t2.value_)) {
+		if objequalsTT_(t1.value_, t2.value_) {
 			return t1.value_
 		}
 		return joiner.merge(func() K {

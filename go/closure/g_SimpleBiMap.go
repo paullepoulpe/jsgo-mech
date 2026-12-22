@@ -43,7 +43,7 @@ func SimpleBiMap_copyOf[K comparable, V comparable](map_ MapT[K, V]) *SimpleBiMa
 func (this *SimpleBiMap[K, V]) put(key K, value V) V {
 	var hadKey bool = this.forward.Has(key)
 	var oldValue V = this.forward.Get(key)
-	if hadKey && Objects_equals(boxT_(oldValue), boxT_(value)) {
+	if hadKey && objequalsTT_(oldValue, value) {
 		return oldValue
 	}
 	if ok_, a1_ := !this.backward.Has(value), boxT_(value); !ok_ {
