@@ -1955,7 +1955,12 @@ public final class DefaultPassConfig extends PassConfig {
                   callbacks.add(new CheckUnreachableCode(compiler));
                 }
                 if (!options.disables(DiagnosticGroups.MISSING_RETURN)) {
-                  callbacks.add(new CheckMissingReturn(compiler));
+                  CheckMissingReturn checkMissingReturn = new CheckMissingReturn(compiler);
+                  if (!callbacks.isEmpty()) {
+                    checkMissingReturn.shareControlFlowGraphs(
+                        (CheckUnreachableCode) callbacks.get(0));
+                  }
+                  callbacks.add(checkMissingReturn);
                 }
                 return combineChecks(compiler, callbacks);
               })

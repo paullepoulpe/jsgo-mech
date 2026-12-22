@@ -201,6 +201,29 @@ public class NodeTraversal {
   public abstract static class AbstractCfgCallback implements ScopedCallback {
 
     private final ArrayDeque<Object> cfgs = new ArrayDeque<>();
+    private @Nullable AbstractCfgCallback cfgSource;
+
+    /**
+     * Uses the graphs that {@code source} has computed, a callback that sees every scope of the
+     * same traversal before this one does.
+     */
+    final void shareControlFlowGraphs(AbstractCfgCallback source) {
+      this.cfgSource = source;
+    }
+
+    /** The graph of the scope if it has been computed, else null. */
+    @SuppressWarnings("unchecked") // The type is always ControlFlowGraph<Node>
+    private @Nullable ControlFlowGraph<Node> getComputedControlFlowGraph(Node cfgRoot) {
+      Object o = cfgs.peek();
+      if (o == null || o instanceof Node) {
+        return null;
+      }
+      ControlFlowGraph<Node> cfg = (ControlFlowGraph<Node>) o;
+      // The source may have skipped the scope, and then its last graph is another scope's.
+      return cfg.getEntry().getValue() == ControlFlowAnalysis.computeFallThrough(cfgRoot)
+          ? cfg
+          : null;
+    }
 
     /** Gets the control flow graph for the current JS scope. */
     @SuppressWarnings("unchecked") // The type is always ControlFlowGraph<Node>
@@ -209,12 +232,15 @@ public class NodeTraversal {
       Object o = cfgs.peek();
       checkState(o != null);
       if (o instanceof Node cfgRoot) {
-        result =
-            ControlFlowAnalysis.builder()
-                .setCompiler(compiler)
-                .setCfgRoot(cfgRoot)
-                .setIncludeEdgeAnnotations(true)
-                .computeCfg();
+        result = cfgSource != null ? cfgSource.getComputedControlFlowGraph(cfgRoot) : null;
+        if (result == null) {
+          result =
+              ControlFlowAnalysis.builder()
+                  .setCompiler(compiler)
+                  .setCfgRoot(cfgRoot)
+                  .setIncludeEdgeAnnotations(true)
+                  .computeCfg();
+        }
         cfgs.pop();
         cfgs.push(result);
       } else {

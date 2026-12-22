@@ -86,6 +86,10 @@ class CheckMissingReturn extends NodeTraversal.AbstractCfgCallback {
       }
     }
 
+    if (NodeUtil.isStraightLineFunction(n) && endsWithReturn(n)) {
+      return;
+    }
+
     ControlFlowGraph<Node> cfg = getControlFlowGraph(compiler);
     if (fastAllPathsReturnCheck(cfg)) {
       return;
@@ -103,6 +107,15 @@ class CheckMissingReturn extends NodeTraversal.AbstractCfgCallback {
       compiler.report(
           JSError.make(t.getScopeRoot(), MISSING_RETURN_STATEMENT, returnType.toString()));
     }
+  }
+
+  /** Whether the last statement of the function, function declarations aside, is a return. */
+  private static boolean endsWithReturn(Node fn) {
+    Node last = fn.getLastChild().getLastChild();
+    while (last != null && last.isFunction()) {
+      last = last.getPrevious();
+    }
+    return last != null && last.isReturn();
   }
 
   /**

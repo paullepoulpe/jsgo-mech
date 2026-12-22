@@ -2331,6 +2331,47 @@ public final class NodeUtil {
   }
 
   /**
+   * Whether every statement of the function runs, one after the other, until its end or until the
+   * return or throw that is its last statement. False if that would need a control flow graph to
+   * tell.
+   */
+  static boolean isStraightLineFunction(Node fn) {
+    if (!fn.isFunction()) {
+      return false;
+    }
+    for (Node param = fn.getSecondChild().getFirstChild(); param != null; param = param.getNext()) {
+      if (!param.isName()) {
+        return false;
+      }
+    }
+    Node body = fn.getLastChild();
+    if (!body.isBlock() || body.isSyntheticBlock()) {
+      return false;
+    }
+    boolean ended = false;
+    for (Node stmt = body.getFirstChild(); stmt != null; stmt = stmt.getNext()) {
+      switch (stmt.getToken()) {
+        case FUNCTION -> {}
+        case EXPR_RESULT, VAR, LET, CONST, EMPTY -> {
+          if (ended) {
+            return false;
+          }
+        }
+        case RETURN, THROW -> {
+          if (ended) {
+            return false;
+          }
+          ended = true;
+        }
+        default -> {
+          return false;
+        }
+      }
+    }
+    return true;
+  }
+
+  /**
    * @return Whether the node is used as a statement.
    */
   public static boolean isStatement(Node n) {
