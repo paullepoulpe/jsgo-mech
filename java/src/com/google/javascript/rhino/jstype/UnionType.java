@@ -363,8 +363,8 @@ public final class UnionType extends JSType {
     return anyTypeMatches(JSType::isDict, this);
   }
 
-  @Override
-  public JSType getLeastSupertype(JSType that) {
+  /** The part of {@link JSType#getLeastSupertype} for a union and another type. */
+  JSType computeLeastSupertype(JSType that) {
     if (!that.isUnknownType() && !that.isUnionType()) {
       for (int i = 0; i < alternates.size(); i++) {
         JSType alternate = alternates.get(i);

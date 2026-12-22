@@ -157,7 +157,9 @@ class TypeInferencePass {
     TypeInference typeInference =
         new TypeInference(
             compiler, cfg, reverseInterpreter, scope, scopeCreator, assertionFunctionLookup);
+    registry.startRememberingJoins();
     typeInference.analyze();
+    registry.stopRememberingJoins();
 
     if (this.stepCountHistogram != null) {
       for (DiGraphNode<Node, ?> node : cfg.getNodes()) {

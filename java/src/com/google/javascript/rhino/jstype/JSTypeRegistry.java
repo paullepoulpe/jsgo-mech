@@ -42,6 +42,7 @@ package com.google.javascript.rhino.jstype;
 import static com.google.common.base.Preconditions.checkArgument;
 import static com.google.common.base.Preconditions.checkNotNull;
 import static com.google.common.base.Preconditions.checkState;
+import static com.google.javascript.jscomp.base.JSCompObjects.identical;
 import static com.google.javascript.rhino.jstype.JSTypeIterations.mapTypesImmutableList;
 import static com.google.javascript.rhino.jstype.JSTypeNative.ALL_TYPE;
 import static com.google.javascript.rhino.jstype.JSTypeNative.BIGINT_NUMBER;
@@ -264,6 +265,16 @@ public final class JSTypeRegistry {
   // keep nonRefTypesIndexedByProperty small.
   private final Set<String> propertiesOfSupertypesInUnions = new LinkedHashSet<>();
   private final Set<String> droppedPropertiesOfUnions = new LinkedHashSet<>();
+
+  private static final int JOIN_MEMO_BITS = 12;
+
+  // The joins remembered since startRememberingJoins(), in a table with one place for each hash:
+  // the two types, what they join to, and the epoch that it was remembered in.
+  private final JSType[] joinTypes = new JSType[2 << JOIN_MEMO_BITS];
+  private final JSType[] joinResults = new JSType[1 << JOIN_MEMO_BITS];
+  private final int[] joinEpochs = new int[1 << JOIN_MEMO_BITS];
+  private int joinEpoch = 0;
+  private boolean rememberJoins = false;
 
   // A map of properties to each reference type on which those properties have been declared.
   private final SimpleSetMultimap<String, ObjectType> eachRefTypeIndexedByProperty =
@@ -1338,6 +1349,87 @@ public final class JSTypeRegistry {
   private static boolean isObjectLiteralThatCanBeSkipped(JSType t) {
     t = t.restrictByNotNullOrUndefined();
     return t.isRecordType() || t.isLiteralObject();
+  }
+
+  /**
+   * Starts to remember what types join to ({@link JSType#getLeastSupertype}), and forgets earlier
+   * joins. The data flow analysis of a scope joins the same types again and again, wherever its
+   * branches meet.
+   */
+  public void startRememberingJoins() {
+    joinEpoch++;
+    rememberJoins = true;
+  }
+
+  public void stopRememberingJoins() {
+    rememberJoins = false;
+  }
+
+  private static int joinIndex(JSType a, JSType b) {
+    int hash = System.identityHashCode(a) * 31 + System.identityHashCode(b);
+    return (hash * 0x9E3779B9) >>> (Integer.SIZE - JOIN_MEMO_BITS);
+  }
+
+  /** Returns what the two types were found to join to in this order, or null. */
+  @Nullable JSType getRememberedJoin(JSType a, JSType b) {
+    if (!rememberJoins) {
+      return null;
+    }
+    int i = joinIndex(a, b);
+    return joinEpochs[i] == joinEpoch
+            && identical(joinTypes[2 * i], a)
+            && identical(joinTypes[2 * i + 1], b)
+        ? joinResults[i]
+        : null;
+  }
+
+  /** Remembers a join, if doing it again would give the same type or an equal union. */
+  void rememberJoin(JSType a, JSType b, JSType result) {
+    if (!rememberJoins || !a.isResolved() || !b.isResolved() || !isJoinOfParts(a, b, result)) {
+      return;
+    }
+    int i = joinIndex(a, b);
+    joinEpochs[i] = joinEpoch;
+    joinTypes[2 * i] = a;
+    joinTypes[2 * i + 1] = b;
+    joinResults[i] = result;
+  }
+
+  /**
+   * Whether the result has only parts of a and b and the unknown and all types, and no type that
+   * was made for it, such as the function type two function types are merged into.
+   */
+  private static boolean isJoinOfParts(JSType a, JSType b, JSType result) {
+    if (!(result instanceof UnionType union)) {
+      return isPartOfJoin(a, b, result);
+    }
+    ImmutableList<JSType> alternates = union.getAlternates();
+    for (int i = 0; i < alternates.size(); i++) {
+      if (!isPartOfJoin(a, b, alternates.get(i))) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  private static boolean isPartOfJoin(JSType a, JSType b, JSType part) {
+    return part instanceof UnknownType || part instanceof AllType || hasPart(a, part) || hasPart(b, part);
+  }
+
+  private static boolean hasPart(JSType type, JSType part) {
+    if (identical(type, part)) {
+      return true;
+    }
+    if (!type.isUnionType()) {
+      return false;
+    }
+    ImmutableList<JSType> alternates = type.toMaybeUnionType().getAlternates();
+    for (int i = 0; i < alternates.size(); i++) {
+      if (identical(alternates.get(i), part)) {
+        return true;
+      }
+    }
+    return false;
   }
 
   void registerDroppedPropertiesInUnion(RecordType subtype, RecordType supertype) {

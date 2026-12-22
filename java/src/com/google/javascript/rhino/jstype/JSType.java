@@ -1119,11 +1119,22 @@ public abstract class JSType {
       return this;
     }
 
-    if (that.isUnionType()) {
-      // Union types have their own implementation of getLeastSupertype.
-      return that.toMaybeUnionType().getLeastSupertype(this);
+    JSType known = registry.getRememberedJoin(this, that);
+    if (known != null) {
+      return known;
     }
-    return getLeastSupertype(this, that);
+
+    JSType result;
+    if (this instanceof UnionType thisUnion) {
+      // Union types have their own implementation of getLeastSupertype.
+      result = thisUnion.computeLeastSupertype(that);
+    } else if (that.isUnionType()) {
+      result = that.toMaybeUnionType().computeLeastSupertype(this);
+    } else {
+      result = getLeastSupertype(this, that);
+    }
+    registry.rememberJoin(this, that, result);
+    return result;
   }
 
   /**
