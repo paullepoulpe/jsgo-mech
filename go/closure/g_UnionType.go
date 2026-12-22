@@ -30,6 +30,7 @@ func (this *UnionType) init_UnionType(builder *UnionType_Builder) {
 func new_UnionType(builder *UnionType_Builder) *UnionType {
 	this := &UnionType{}
 	this.self_ = this
+	this.const_ = UnionType_const_
 	this.init_UnionType(builder)
 	return this
 }

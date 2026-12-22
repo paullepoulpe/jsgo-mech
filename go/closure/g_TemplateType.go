@@ -41,6 +41,7 @@ func (this *TemplateType) init_TemplateType_JSTypeRegistry_String(registry *JSTy
 func new_TemplateType_JSTypeRegistry_String(registry *JSTypeRegistry, name string) *TemplateType {
 	this := &TemplateType{}
 	this.self_ = this
+	this.const_ = TemplateType_const_
 	this.zero_TemplateType()
 	this.init_TemplateType_JSTypeRegistry_String(registry, name)
 	return this
@@ -53,6 +54,7 @@ func (this *TemplateType) init_TemplateType_JSTypeRegistry_String_JSType(registr
 func new_TemplateType_JSTypeRegistry_String_JSType(registry *JSTypeRegistry, name string, bound *JSType) *TemplateType {
 	this := &TemplateType{}
 	this.self_ = this
+	this.const_ = TemplateType_const_
 	this.zero_TemplateType()
 	this.init_TemplateType_JSTypeRegistry_String_JSType(registry, name, bound)
 	return this
@@ -78,6 +80,7 @@ func (this *TemplateType) init_TemplateType_JSTypeRegistry_String_JSType_Node(re
 func new_TemplateType_JSTypeRegistry_String_JSType_Node(registry *JSTypeRegistry, name string, bound *JSType, typeTransformation Node) *TemplateType {
 	this := &TemplateType{}
 	this.self_ = this
+	this.const_ = TemplateType_const_
 	this.zero_TemplateType()
 	this.init_TemplateType_JSTypeRegistry_String_JSType_Node(registry, name, bound, typeTransformation)
 	return this

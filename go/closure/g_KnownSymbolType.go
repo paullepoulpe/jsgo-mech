@@ -40,6 +40,7 @@ func (this *KnownSymbolType) init_KnownSymbolType(registry *JSTypeRegistry, name
 func new_KnownSymbolType(registry *JSTypeRegistry, name string) *KnownSymbolType {
 	this := &KnownSymbolType{}
 	this.self_ = this
+	this.const_ = KnownSymbolType_const_
 	this.zero_KnownSymbolType()
 	this.init_KnownSymbolType(registry, name)
 	return this

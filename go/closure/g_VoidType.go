@@ -27,6 +27,7 @@ func (this *VoidType) init_VoidType(registry *JSTypeRegistry) {
 func new_VoidType(registry *JSTypeRegistry) *VoidType {
 	this := &VoidType{}
 	this.self_ = this
+	this.const_ = VoidType_const_
 	this.init_VoidType(registry)
 	return this
 }

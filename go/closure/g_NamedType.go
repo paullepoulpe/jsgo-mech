@@ -76,6 +76,7 @@ func (this *NamedType) init_NamedType(builder *NamedType_Builder) {
 func new_NamedType(builder *NamedType_Builder) *NamedType {
 	this := &NamedType{}
 	this.self_ = this
+	this.const_ = NamedType_const_
 	this.zero_NamedType()
 	this.init_NamedType(builder)
 	return this

@@ -51,6 +51,7 @@ func (this *EnumType) init_EnumType(builder *EnumType_Builder) {
 func new_EnumType(builder *EnumType_Builder) *EnumType {
 	this := &EnumType{}
 	this.self_ = this
+	this.const_ = EnumType_const_
 	this.zero_EnumType()
 	this.init_EnumType(builder)
 	return this

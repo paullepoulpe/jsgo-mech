@@ -52,6 +52,7 @@ func (this *NoType) init_NoType(registry *JSTypeRegistry) {
 func new_NoType(registry *JSTypeRegistry) *NoType {
 	this := &NoType{}
 	this.self_ = this
+	this.const_ = NoType_const_
 	this.zero_NoType()
 	this.init_NoType(registry)
 	return this

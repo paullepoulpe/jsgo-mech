@@ -40,6 +40,7 @@ func (this *InstanceObjectType) init_InstanceObjectType(builder *InstanceObjectT
 func new_InstanceObjectType(builder *InstanceObjectType_Builder) *InstanceObjectType {
 	this := &InstanceObjectType{}
 	this.self_ = this
+	this.const_ = InstanceObjectType_const_
 	this.init_InstanceObjectType(builder)
 	return this
 }

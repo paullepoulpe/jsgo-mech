@@ -86,6 +86,7 @@ func (this *PrototypeObjectType) init_PrototypeObjectType(builder *PrototypeObje
 func new_PrototypeObjectType(builder *PrototypeObjectType_Builder) *PrototypeObjectType {
 	this := &PrototypeObjectType{}
 	this.self_ = this
+	this.const_ = PrototypeObjectType_const_
 	this.init_PrototypeObjectType(builder)
 	return this
 }

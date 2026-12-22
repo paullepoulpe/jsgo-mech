@@ -35,6 +35,7 @@ func (this *ArrowType) init_ArrowType(registry *JSTypeRegistry, parameters *TLis
 func new_ArrowType(registry *JSTypeRegistry, parameters *TList[*FunctionType_Parameter], returnType *JSType, returnTypeInferred bool) *ArrowType {
 	this := &ArrowType{}
 	this.self_ = this
+	this.const_ = ArrowType_const_
 	this.init_ArrowType(registry, parameters, returnType, returnTypeInferred)
 	return this
 }

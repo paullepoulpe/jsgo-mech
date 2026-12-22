@@ -1,0 +1,102 @@
+package closure
+
+type Base_I interface {
+	isUnion_impl() bool
+	toUnion_impl() *Union
+	isRare_impl() bool
+	isAsked_impl(o *Base) bool
+}
+
+type Base struct {
+	self_  Base_I
+	const_ uint64 // the methods whose answer is the constant for this class (post-flip constbits)
+}
+
+// Base_const_m: method m answers with its constant (false or null).
+const (
+	Base_const_isUnion uint64 = 1 << iota
+	Base_const_toUnion
+)
+
+// X_const_: the methods for which class X answers with the constant.
+const (
+	Leaf_const_  = Base_const_isUnion | Base_const_toUnion
+	Plain_const_ = Base_const_isUnion | Base_const_toUnion
+	Proxy_const_ = Base_const_toUnion
+	Union_const_ = 0
+)
+
+func (this *Base) isUnion() bool {
+	if this.const_&Base_const_isUnion != 0 {
+		return false
+	}
+	return this.self_.isUnion_impl()
+}
+func (this *Base) toUnion() *Union {
+	if this.const_&Base_const_toUnion != 0 {
+		return nil
+	}
+	return this.self_.toUnion_impl()
+}
+
+// Most classes answer with something else: left.
+func (this *Base) isRare() bool {
+	return this.self_.isRare_impl()
+}
+
+// No constant in the base class: left.
+func (this *Base) isAsked(o *Base) bool {
+	return this.self_.isAsked_impl(o)
+}
+
+func (this *Base) isUnion_impl() bool        { return false }
+func (this *Base) toUnion_impl() *Union      { return nil }
+func (this *Base) isRare_impl() bool         { return false }
+func (this *Base) isAsked_impl(o *Base) bool { return o == this }
+
+func (this *Union) isUnion_impl() bool   { return true }
+func (this *Union) toUnion_impl() *Union { return this }
+func (this *Union) isRare_impl() bool    { return this.n > 1 }
+
+func new_Union() *Union {
+	this := &Union{}
+	this.self_ = this
+	this.const_ = Union_const_
+	return this
+}
+
+// Proxy asks another object; Leaf inherits from it but answers itself.
+type Proxy struct {
+	Base
+	to *Base
+}
+
+func (this *Proxy) isUnion_impl() bool { return this.to.isUnion() }
+func (this *Proxy) isRare_impl() bool  { return this.to.isRare() }
+
+func new_Proxy(to *Base) *Proxy {
+	this := &Proxy{}
+	this.self_ = this
+	this.const_ = Proxy_const_
+	this.to = to
+	return this
+}
+
+type Leaf struct{ Proxy }
+
+func (this *Leaf) isUnion_impl() bool { return bool(false) }
+
+func place_new_Leaf(this *Leaf) *Leaf {
+	this.self_ = this
+	this.const_ = Leaf_const_
+	return this
+}
+
+type Plain struct{ Base }
+
+func new_Plain() *Plain {
+	this := &Plain{}
+	this.self_ = this
+	this.const_ = Plain_const_
+	return this
+}

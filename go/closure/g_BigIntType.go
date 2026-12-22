@@ -27,6 +27,7 @@ func (this *BigIntType) init_BigIntType(registry *JSTypeRegistry) {
 func new_BigIntType(registry *JSTypeRegistry) *BigIntType {
 	this := &BigIntType{}
 	this.self_ = this
+	this.const_ = BigIntType_const_
 	this.init_BigIntType(registry)
 	return this
 }

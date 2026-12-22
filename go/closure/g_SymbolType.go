@@ -36,6 +36,7 @@ func (this *SymbolType) init_SymbolType(registry *JSTypeRegistry) {
 func new_SymbolType(registry *JSTypeRegistry) *SymbolType {
 	this := &SymbolType{}
 	this.self_ = this
+	this.const_ = SymbolType_const_
 	this.init_SymbolType(registry)
 	return this
 }

@@ -63,6 +63,7 @@ func (this *ProxyObjectType) init_ProxyObjectType_JSTypeRegistry_JSType(registry
 func new_ProxyObjectType_JSTypeRegistry_JSType(registry *JSTypeRegistry, referencedType *JSType) *ProxyObjectType {
 	this := &ProxyObjectType{}
 	this.self_ = this
+	this.const_ = ProxyObjectType_const_
 	this.init_ProxyObjectType_JSTypeRegistry_JSType(registry, referencedType)
 	return this
 }
@@ -79,6 +80,7 @@ func (this *ProxyObjectType) init_ProxyObjectType_JSTypeRegistry_JSType_Template
 func new_ProxyObjectType_JSTypeRegistry_JSType_TemplateTypeMap(registry *JSTypeRegistry, referencedType *JSType, templateTypeMap *TemplateTypeMap) *ProxyObjectType {
 	this := &ProxyObjectType{}
 	this.self_ = this
+	this.const_ = ProxyObjectType_const_
 	this.init_ProxyObjectType_JSTypeRegistry_JSType_TemplateTypeMap(registry, referencedType, templateTypeMap)
 	return this
 }

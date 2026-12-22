@@ -30,6 +30,7 @@ func (this *UnknownType) init_UnknownType(registry *JSTypeRegistry, isChecked bo
 func new_UnknownType(registry *JSTypeRegistry, isChecked bool) *UnknownType {
 	this := &UnknownType{}
 	this.self_ = this
+	this.const_ = UnknownType_const_
 	this.init_UnknownType(registry, isChecked)
 	return this
 }

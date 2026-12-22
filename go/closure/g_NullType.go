@@ -27,6 +27,7 @@ func (this *NullType) init_NullType(registry *JSTypeRegistry) {
 func new_NullType(registry *JSTypeRegistry) *NullType {
 	this := &NullType{}
 	this.self_ = this
+	this.const_ = NullType_const_
 	this.init_NullType(registry)
 	return this
 }

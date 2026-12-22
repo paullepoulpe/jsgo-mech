@@ -32,6 +32,7 @@ func (this *NoResolvedType) init_NoResolvedType(registry *JSTypeRegistry, refere
 func new_NoResolvedType(registry *JSTypeRegistry, referenceName string, templateTypes *TList[*JSType]) *NoResolvedType {
 	this := &NoResolvedType{}
 	this.self_ = this
+	this.const_ = NoResolvedType_const_
 	this.init_NoResolvedType(registry, referenceName, templateTypes)
 	return this
 }

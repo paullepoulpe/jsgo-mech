@@ -56,6 +56,7 @@ func (this *RecordType) init_RecordType(registry *JSTypeRegistry, properties Map
 func new_RecordType(registry *JSTypeRegistry, properties MapT[string, *RecordTypeBuilder_RecordProperty], declared bool) *RecordType {
 	this := &RecordType{}
 	this.self_ = this
+	this.const_ = RecordType_const_
 	this.init_RecordType(registry, properties, declared)
 	return this
 }

@@ -21,6 +21,7 @@ func (this *AllType) init_AllType(registry *JSTypeRegistry) {
 func new_AllType(registry *JSTypeRegistry) *AllType {
 	this := &AllType{}
 	this.self_ = this
+	this.const_ = AllType_const_
 	this.init_AllType(registry)
 	return this
 }

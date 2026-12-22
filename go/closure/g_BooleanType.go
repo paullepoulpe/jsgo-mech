@@ -27,6 +27,7 @@ func (this *BooleanType) init_BooleanType(registry *JSTypeRegistry) {
 func new_BooleanType(registry *JSTypeRegistry) *BooleanType {
 	this := &BooleanType{}
 	this.self_ = this
+	this.const_ = BooleanType_const_
 	this.init_BooleanType(registry)
 	return this
 }

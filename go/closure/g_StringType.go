@@ -27,6 +27,7 @@ func (this *StringType) init_StringType(registry *JSTypeRegistry) {
 func new_StringType(registry *JSTypeRegistry) *StringType {
 	this := &StringType{}
 	this.self_ = this
+	this.const_ = StringType_const_
 	this.init_StringType(registry)
 	return this
 }

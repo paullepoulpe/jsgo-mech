@@ -145,6 +145,7 @@ func (this *FunctionType) init_FunctionType(builder *FunctionType_Builder) {
 func new_FunctionType(builder *FunctionType_Builder) *FunctionType {
 	this := &FunctionType{}
 	this.self_ = this
+	this.const_ = FunctionType_const_
 	this.zero_FunctionType()
 	this.init_FunctionType(builder)
 	return this

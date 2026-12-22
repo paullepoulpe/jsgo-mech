@@ -1,0 +1,2 @@
+constbits: Base: 4 classes, 2 methods: isUnion toUnion
+constbits: files changed: 1

@@ -27,6 +27,7 @@ func (this *NumberType) init_NumberType(registry *JSTypeRegistry) {
 func new_NumberType(registry *JSTypeRegistry) *NumberType {
 	this := &NumberType{}
 	this.self_ = this
+	this.const_ = NumberType_const_
 	this.init_NumberType(registry)
 	return this
 }

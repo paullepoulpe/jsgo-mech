@@ -4,6 +4,7 @@ package closure
 
 type JSType struct {
 	self_                                                  JSType_I
+	const_                                                 uint64 // the methods whose answer is the constant for this class (post-flip constbits)
 	resolveResult                                          *JSType
 	templateTypeMap                                        *TemplateTypeMap
 	templateCheckResult                                    any
@@ -13,6 +14,83 @@ type JSType struct {
 	inTemplatedCheckVisit                                  bool
 	htabId_                                                uint32 // its handle in the table of distinct values while a field holds it, 0 when none (rt_ids.go: the runtime's alone; post-flip htabself)
 }
+
+// JSType_const_m: method m answers with its constant (false or null).
+const (
+	JSType_const_isAllType uint64 = 1 << iota
+	JSType_const_isNullable
+	JSType_const_isVoidable
+	JSType_const_isBigIntValueType
+	JSType_const_autoboxesTo
+	JSType_const_isBooleanValueType
+	JSType_const_toMaybeEnumElementType
+	JSType_const_canBeCalled
+	JSType_const_isNominalType
+	JSType_const_toMaybeEnumType
+	JSType_const_isInstanceType
+	JSType_const_isConstructor
+	JSType_const_isInterface
+	JSType_const_isOrdinaryFunction
+	JSType_const_toMaybeFunctionType
+	JSType_const_isStructuralInterface
+	JSType_const_isTheObjectType
+	JSType_const_isArrayType
+	JSType_const_isReadonlyArrayType
+	JSType_const_isBigIntObjectType
+	JSType_const_isStringObjectType
+	JSType_const_isSymbolObjectType
+	JSType_const_isBooleanObjectType
+	JSType_const_isNumberObjectType
+	JSType_const_isDateType
+	JSType_const_isRegexpType
+	JSType_const_isKnownSymbolValueType
+	JSType_const_toMaybeKnownSymbolType
+	JSType_const_toMaybeNamedType
+	JSType_const_isNoObjectType
+	JSType_const_isNoResolvedType
+	JSType_const_isNoType
+	JSType_const_isNullType
+	JSType_const_isNumberValueType
+	JSType_const_isNativeObjectType
+	JSType_const_isCheckedUnknownType
+	JSType_const_toMaybeRecordType
+	JSType_const_toMaybeUnionType
+	JSType_const_toMaybeTemplatizedType
+	JSType_const_toMaybeTemplateType
+	JSType_const_isStringValueType
+	JSType_const_isSymbolValueType
+	JSType_const_isExplicitlyVoidable
+	JSType_const_isVoidType
+)
+
+// X_const_: the methods for which class X answers with the constant.
+const (
+	AllType_const_             = JSType_const_isBigIntValueType | JSType_const_autoboxesTo | JSType_const_isBooleanValueType | JSType_const_toMaybeEnumElementType | JSType_const_canBeCalled | JSType_const_isNominalType | JSType_const_toMaybeEnumType | JSType_const_isInstanceType | JSType_const_isConstructor | JSType_const_isInterface | JSType_const_isOrdinaryFunction | JSType_const_toMaybeFunctionType | JSType_const_isStructuralInterface | JSType_const_isTheObjectType | JSType_const_isArrayType | JSType_const_isReadonlyArrayType | JSType_const_isBigIntObjectType | JSType_const_isStringObjectType | JSType_const_isSymbolObjectType | JSType_const_isBooleanObjectType | JSType_const_isNumberObjectType | JSType_const_isDateType | JSType_const_isRegexpType | JSType_const_isKnownSymbolValueType | JSType_const_toMaybeKnownSymbolType | JSType_const_toMaybeNamedType | JSType_const_isNoObjectType | JSType_const_isNoResolvedType | JSType_const_isNoType | JSType_const_isNullType | JSType_const_isNumberValueType | JSType_const_isNativeObjectType | JSType_const_isCheckedUnknownType | JSType_const_toMaybeRecordType | JSType_const_toMaybeUnionType | JSType_const_toMaybeTemplatizedType | JSType_const_toMaybeTemplateType | JSType_const_isStringValueType | JSType_const_isSymbolValueType | JSType_const_isExplicitlyVoidable | JSType_const_isVoidType
+	ArrowType_const_           = JSType_const_isAllType | JSType_const_isNullable | JSType_const_isVoidable | JSType_const_isBigIntValueType | JSType_const_autoboxesTo | JSType_const_isBooleanValueType | JSType_const_toMaybeEnumElementType | JSType_const_canBeCalled | JSType_const_isNominalType | JSType_const_toMaybeEnumType | JSType_const_isInstanceType | JSType_const_isConstructor | JSType_const_isInterface | JSType_const_isOrdinaryFunction | JSType_const_toMaybeFunctionType | JSType_const_isStructuralInterface | JSType_const_isTheObjectType | JSType_const_isArrayType | JSType_const_isReadonlyArrayType | JSType_const_isBigIntObjectType | JSType_const_isStringObjectType | JSType_const_isSymbolObjectType | JSType_const_isBooleanObjectType | JSType_const_isNumberObjectType | JSType_const_isDateType | JSType_const_isRegexpType | JSType_const_isKnownSymbolValueType | JSType_const_toMaybeKnownSymbolType | JSType_const_toMaybeNamedType | JSType_const_isNoObjectType | JSType_const_isNoResolvedType | JSType_const_isNoType | JSType_const_isNullType | JSType_const_isNumberValueType | JSType_const_isNativeObjectType | JSType_const_isCheckedUnknownType | JSType_const_toMaybeRecordType | JSType_const_toMaybeUnionType | JSType_const_toMaybeTemplatizedType | JSType_const_toMaybeTemplateType | JSType_const_isStringValueType | JSType_const_isSymbolValueType | JSType_const_isExplicitlyVoidable | JSType_const_isVoidType
+	BigIntType_const_          = JSType_const_isAllType | JSType_const_isNullable | JSType_const_isVoidable | JSType_const_isBooleanValueType | JSType_const_toMaybeEnumElementType | JSType_const_canBeCalled | JSType_const_isNominalType | JSType_const_toMaybeEnumType | JSType_const_isInstanceType | JSType_const_isConstructor | JSType_const_isInterface | JSType_const_isOrdinaryFunction | JSType_const_toMaybeFunctionType | JSType_const_isStructuralInterface | JSType_const_isTheObjectType | JSType_const_isArrayType | JSType_const_isReadonlyArrayType | JSType_const_isBigIntObjectType | JSType_const_isStringObjectType | JSType_const_isSymbolObjectType | JSType_const_isBooleanObjectType | JSType_const_isNumberObjectType | JSType_const_isDateType | JSType_const_isRegexpType | JSType_const_isKnownSymbolValueType | JSType_const_toMaybeKnownSymbolType | JSType_const_toMaybeNamedType | JSType_const_isNoObjectType | JSType_const_isNoResolvedType | JSType_const_isNoType | JSType_const_isNullType | JSType_const_isNumberValueType | JSType_const_isNativeObjectType | JSType_const_isCheckedUnknownType | JSType_const_toMaybeRecordType | JSType_const_toMaybeUnionType | JSType_const_toMaybeTemplatizedType | JSType_const_toMaybeTemplateType | JSType_const_isStringValueType | JSType_const_isSymbolValueType | JSType_const_isExplicitlyVoidable | JSType_const_isVoidType
+	BooleanType_const_         = JSType_const_isAllType | JSType_const_isNullable | JSType_const_isVoidable | JSType_const_isBigIntValueType | JSType_const_toMaybeEnumElementType | JSType_const_canBeCalled | JSType_const_isNominalType | JSType_const_toMaybeEnumType | JSType_const_isInstanceType | JSType_const_isConstructor | JSType_const_isInterface | JSType_const_isOrdinaryFunction | JSType_const_toMaybeFunctionType | JSType_const_isStructuralInterface | JSType_const_isTheObjectType | JSType_const_isArrayType | JSType_const_isReadonlyArrayType | JSType_const_isBigIntObjectType | JSType_const_isStringObjectType | JSType_const_isSymbolObjectType | JSType_const_isBooleanObjectType | JSType_const_isNumberObjectType | JSType_const_isDateType | JSType_const_isRegexpType | JSType_const_isKnownSymbolValueType | JSType_const_toMaybeKnownSymbolType | JSType_const_toMaybeNamedType | JSType_const_isNoObjectType | JSType_const_isNoResolvedType | JSType_const_isNoType | JSType_const_isNullType | JSType_const_isNumberValueType | JSType_const_isNativeObjectType | JSType_const_isCheckedUnknownType | JSType_const_toMaybeRecordType | JSType_const_toMaybeUnionType | JSType_const_toMaybeTemplatizedType | JSType_const_toMaybeTemplateType | JSType_const_isStringValueType | JSType_const_isSymbolValueType | JSType_const_isExplicitlyVoidable | JSType_const_isVoidType
+	EnumElementType_const_     = JSType_const_isAllType | JSType_const_isBigIntValueType | JSType_const_isBooleanValueType | JSType_const_toMaybeEnumType | JSType_const_isInstanceType | JSType_const_isConstructor | JSType_const_isInterface | JSType_const_isOrdinaryFunction | JSType_const_toMaybeFunctionType | JSType_const_isStructuralInterface | JSType_const_isTheObjectType | JSType_const_isArrayType | JSType_const_isReadonlyArrayType | JSType_const_isBigIntObjectType | JSType_const_isStringObjectType | JSType_const_isSymbolObjectType | JSType_const_isBooleanObjectType | JSType_const_isNumberObjectType | JSType_const_isDateType | JSType_const_isRegexpType | JSType_const_isKnownSymbolValueType | JSType_const_toMaybeKnownSymbolType | JSType_const_toMaybeNamedType | JSType_const_isNoObjectType | JSType_const_isNoResolvedType | JSType_const_isNoType | JSType_const_isNullType | JSType_const_isNumberValueType | JSType_const_isNativeObjectType | JSType_const_isCheckedUnknownType | JSType_const_toMaybeRecordType | JSType_const_toMaybeUnionType | JSType_const_toMaybeTemplatizedType | JSType_const_toMaybeTemplateType | JSType_const_isStringValueType | JSType_const_isSymbolValueType | JSType_const_isExplicitlyVoidable | JSType_const_isVoidType
+	EnumType_const_            = JSType_const_isAllType | JSType_const_isNullable | JSType_const_isVoidable | JSType_const_isBigIntValueType | JSType_const_autoboxesTo | JSType_const_isBooleanValueType | JSType_const_toMaybeEnumElementType | JSType_const_canBeCalled | JSType_const_isNominalType | JSType_const_isInstanceType | JSType_const_isConstructor | JSType_const_isInterface | JSType_const_isOrdinaryFunction | JSType_const_toMaybeFunctionType | JSType_const_isStructuralInterface | JSType_const_isTheObjectType | JSType_const_isArrayType | JSType_const_isReadonlyArrayType | JSType_const_isBigIntObjectType | JSType_const_isStringObjectType | JSType_const_isSymbolObjectType | JSType_const_isBooleanObjectType | JSType_const_isNumberObjectType | JSType_const_isDateType | JSType_const_isRegexpType | JSType_const_isKnownSymbolValueType | JSType_const_toMaybeKnownSymbolType | JSType_const_toMaybeNamedType | JSType_const_isNoObjectType | JSType_const_isNoResolvedType | JSType_const_isNoType | JSType_const_isNullType | JSType_const_isNumberValueType | JSType_const_isCheckedUnknownType | JSType_const_toMaybeRecordType | JSType_const_toMaybeUnionType | JSType_const_toMaybeTemplatizedType | JSType_const_toMaybeTemplateType | JSType_const_isStringValueType | JSType_const_isSymbolValueType | JSType_const_isExplicitlyVoidable | JSType_const_isVoidType
+	FunctionType_const_        = JSType_const_isAllType | JSType_const_isNullable | JSType_const_isVoidable | JSType_const_isBigIntValueType | JSType_const_autoboxesTo | JSType_const_isBooleanValueType | JSType_const_toMaybeEnumElementType | JSType_const_isNominalType | JSType_const_toMaybeEnumType | JSType_const_isTheObjectType | JSType_const_isArrayType | JSType_const_isReadonlyArrayType | JSType_const_isBigIntObjectType | JSType_const_isStringObjectType | JSType_const_isSymbolObjectType | JSType_const_isBooleanObjectType | JSType_const_isNumberObjectType | JSType_const_isDateType | JSType_const_isRegexpType | JSType_const_isKnownSymbolValueType | JSType_const_toMaybeKnownSymbolType | JSType_const_toMaybeNamedType | JSType_const_isNoObjectType | JSType_const_isNoResolvedType | JSType_const_isNoType | JSType_const_isNullType | JSType_const_isNumberValueType | JSType_const_isCheckedUnknownType | JSType_const_toMaybeRecordType | JSType_const_toMaybeUnionType | JSType_const_toMaybeTemplatizedType | JSType_const_toMaybeTemplateType | JSType_const_isStringValueType | JSType_const_isSymbolValueType | JSType_const_isExplicitlyVoidable | JSType_const_isVoidType
+	InstanceObjectType_const_  = JSType_const_isAllType | JSType_const_isNullable | JSType_const_isVoidable | JSType_const_isBigIntValueType | JSType_const_autoboxesTo | JSType_const_isBooleanValueType | JSType_const_toMaybeEnumElementType | JSType_const_canBeCalled | JSType_const_toMaybeEnumType | JSType_const_isConstructor | JSType_const_isInterface | JSType_const_isOrdinaryFunction | JSType_const_toMaybeFunctionType | JSType_const_isStructuralInterface | JSType_const_isKnownSymbolValueType | JSType_const_toMaybeKnownSymbolType | JSType_const_toMaybeNamedType | JSType_const_isNoObjectType | JSType_const_isNoResolvedType | JSType_const_isNoType | JSType_const_isNullType | JSType_const_isNumberValueType | JSType_const_isCheckedUnknownType | JSType_const_toMaybeRecordType | JSType_const_toMaybeUnionType | JSType_const_toMaybeTemplatizedType | JSType_const_toMaybeTemplateType | JSType_const_isStringValueType | JSType_const_isSymbolValueType | JSType_const_isExplicitlyVoidable | JSType_const_isVoidType
+	KnownSymbolType_const_     = JSType_const_isAllType | JSType_const_isNullable | JSType_const_isVoidable | JSType_const_isBigIntValueType | JSType_const_isBooleanValueType | JSType_const_toMaybeEnumElementType | JSType_const_canBeCalled | JSType_const_isNominalType | JSType_const_toMaybeEnumType | JSType_const_isInstanceType | JSType_const_isConstructor | JSType_const_isInterface | JSType_const_isOrdinaryFunction | JSType_const_toMaybeFunctionType | JSType_const_isStructuralInterface | JSType_const_isTheObjectType | JSType_const_isArrayType | JSType_const_isReadonlyArrayType | JSType_const_isBigIntObjectType | JSType_const_isStringObjectType | JSType_const_isSymbolObjectType | JSType_const_isBooleanObjectType | JSType_const_isNumberObjectType | JSType_const_isDateType | JSType_const_isRegexpType | JSType_const_toMaybeNamedType | JSType_const_isNoObjectType | JSType_const_isNoResolvedType | JSType_const_isNoType | JSType_const_isNullType | JSType_const_isNumberValueType | JSType_const_isNativeObjectType | JSType_const_isCheckedUnknownType | JSType_const_toMaybeRecordType | JSType_const_toMaybeUnionType | JSType_const_toMaybeTemplatizedType | JSType_const_toMaybeTemplateType | JSType_const_isStringValueType | JSType_const_isExplicitlyVoidable | JSType_const_isVoidType
+	NamedType_const_           = JSType_const_isBigIntValueType | JSType_const_autoboxesTo | JSType_const_isBooleanValueType | JSType_const_isStructuralInterface | JSType_const_isTheObjectType | JSType_const_isArrayType | JSType_const_isReadonlyArrayType | JSType_const_isBigIntObjectType | JSType_const_isStringObjectType | JSType_const_isSymbolObjectType | JSType_const_isBooleanObjectType | JSType_const_isNumberObjectType | JSType_const_isDateType | JSType_const_isRegexpType | JSType_const_isKnownSymbolValueType | JSType_const_isNullType | JSType_const_isNumberValueType | JSType_const_isStringValueType | JSType_const_isSymbolValueType | JSType_const_isExplicitlyVoidable | JSType_const_isVoidType
+	NoObjectType_const_        = JSType_const_isAllType | JSType_const_isNullable | JSType_const_isVoidable | JSType_const_isBigIntValueType | JSType_const_autoboxesTo | JSType_const_isBooleanValueType | JSType_const_toMaybeEnumElementType | JSType_const_isNominalType | JSType_const_toMaybeEnumType | JSType_const_toMaybeFunctionType | JSType_const_isTheObjectType | JSType_const_isArrayType | JSType_const_isReadonlyArrayType | JSType_const_isBigIntObjectType | JSType_const_isStringObjectType | JSType_const_isSymbolObjectType | JSType_const_isBooleanObjectType | JSType_const_isNumberObjectType | JSType_const_isDateType | JSType_const_isRegexpType | JSType_const_isKnownSymbolValueType | JSType_const_toMaybeKnownSymbolType | JSType_const_toMaybeNamedType | JSType_const_isNoResolvedType | JSType_const_isNoType | JSType_const_isNullType | JSType_const_isNumberValueType | JSType_const_isCheckedUnknownType | JSType_const_toMaybeRecordType | JSType_const_toMaybeUnionType | JSType_const_toMaybeTemplatizedType | JSType_const_toMaybeTemplateType | JSType_const_isStringValueType | JSType_const_isSymbolValueType | JSType_const_isExplicitlyVoidable | JSType_const_isVoidType
+	NoResolvedType_const_      = JSType_const_isAllType | JSType_const_isNullable | JSType_const_isVoidable | JSType_const_isBigIntValueType | JSType_const_autoboxesTo | JSType_const_isBooleanValueType | JSType_const_toMaybeEnumElementType | JSType_const_canBeCalled | JSType_const_isNominalType | JSType_const_toMaybeEnumType | JSType_const_isInstanceType | JSType_const_isConstructor | JSType_const_isInterface | JSType_const_isOrdinaryFunction | JSType_const_toMaybeFunctionType | JSType_const_isStructuralInterface | JSType_const_isTheObjectType | JSType_const_isArrayType | JSType_const_isReadonlyArrayType | JSType_const_isBigIntObjectType | JSType_const_isStringObjectType | JSType_const_isSymbolObjectType | JSType_const_isBooleanObjectType | JSType_const_isNumberObjectType | JSType_const_isDateType | JSType_const_isRegexpType | JSType_const_isKnownSymbolValueType | JSType_const_toMaybeKnownSymbolType | JSType_const_toMaybeNamedType | JSType_const_isNoObjectType | JSType_const_isNoType | JSType_const_isNullType | JSType_const_isNumberValueType | JSType_const_isNativeObjectType | JSType_const_isCheckedUnknownType | JSType_const_toMaybeRecordType | JSType_const_toMaybeUnionType | JSType_const_toMaybeTemplatizedType | JSType_const_toMaybeTemplateType | JSType_const_isStringValueType | JSType_const_isSymbolValueType | JSType_const_isExplicitlyVoidable | JSType_const_isVoidType
+	NoType_const_              = JSType_const_isAllType | JSType_const_isBigIntValueType | JSType_const_autoboxesTo | JSType_const_isBooleanValueType | JSType_const_toMaybeEnumElementType | JSType_const_isNominalType | JSType_const_toMaybeEnumType | JSType_const_toMaybeFunctionType | JSType_const_isTheObjectType | JSType_const_isArrayType | JSType_const_isReadonlyArrayType | JSType_const_isBigIntObjectType | JSType_const_isStringObjectType | JSType_const_isSymbolObjectType | JSType_const_isBooleanObjectType | JSType_const_isNumberObjectType | JSType_const_isDateType | JSType_const_isRegexpType | JSType_const_isKnownSymbolValueType | JSType_const_toMaybeKnownSymbolType | JSType_const_toMaybeNamedType | JSType_const_isNoObjectType | JSType_const_isNoResolvedType | JSType_const_isNullType | JSType_const_isNumberValueType | JSType_const_isCheckedUnknownType | JSType_const_toMaybeRecordType | JSType_const_toMaybeUnionType | JSType_const_toMaybeTemplatizedType | JSType_const_toMaybeTemplateType | JSType_const_isStringValueType | JSType_const_isSymbolValueType | JSType_const_isExplicitlyVoidable | JSType_const_isVoidType
+	NullType_const_            = JSType_const_isAllType | JSType_const_isVoidable | JSType_const_isBigIntValueType | JSType_const_autoboxesTo | JSType_const_isBooleanValueType | JSType_const_toMaybeEnumElementType | JSType_const_canBeCalled | JSType_const_isNominalType | JSType_const_toMaybeEnumType | JSType_const_isInstanceType | JSType_const_isConstructor | JSType_const_isInterface | JSType_const_isOrdinaryFunction | JSType_const_toMaybeFunctionType | JSType_const_isStructuralInterface | JSType_const_isTheObjectType | JSType_const_isArrayType | JSType_const_isReadonlyArrayType | JSType_const_isBigIntObjectType | JSType_const_isStringObjectType | JSType_const_isSymbolObjectType | JSType_const_isBooleanObjectType | JSType_const_isNumberObjectType | JSType_const_isDateType | JSType_const_isRegexpType | JSType_const_isKnownSymbolValueType | JSType_const_toMaybeKnownSymbolType | JSType_const_toMaybeNamedType | JSType_const_isNoObjectType | JSType_const_isNoResolvedType | JSType_const_isNoType | JSType_const_isNumberValueType | JSType_const_isNativeObjectType | JSType_const_isCheckedUnknownType | JSType_const_toMaybeRecordType | JSType_const_toMaybeUnionType | JSType_const_toMaybeTemplatizedType | JSType_const_toMaybeTemplateType | JSType_const_isStringValueType | JSType_const_isSymbolValueType | JSType_const_isExplicitlyVoidable | JSType_const_isVoidType
+	NumberType_const_          = JSType_const_isAllType | JSType_const_isNullable | JSType_const_isVoidable | JSType_const_isBigIntValueType | JSType_const_isBooleanValueType | JSType_const_toMaybeEnumElementType | JSType_const_canBeCalled | JSType_const_isNominalType | JSType_const_toMaybeEnumType | JSType_const_isInstanceType | JSType_const_isConstructor | JSType_const_isInterface | JSType_const_isOrdinaryFunction | JSType_const_toMaybeFunctionType | JSType_const_isStructuralInterface | JSType_const_isTheObjectType | JSType_const_isArrayType | JSType_const_isReadonlyArrayType | JSType_const_isBigIntObjectType | JSType_const_isStringObjectType | JSType_const_isSymbolObjectType | JSType_const_isBooleanObjectType | JSType_const_isNumberObjectType | JSType_const_isDateType | JSType_const_isRegexpType | JSType_const_isKnownSymbolValueType | JSType_const_toMaybeKnownSymbolType | JSType_const_toMaybeNamedType | JSType_const_isNoObjectType | JSType_const_isNoResolvedType | JSType_const_isNoType | JSType_const_isNullType | JSType_const_isNativeObjectType | JSType_const_isCheckedUnknownType | JSType_const_toMaybeRecordType | JSType_const_toMaybeUnionType | JSType_const_toMaybeTemplatizedType | JSType_const_toMaybeTemplateType | JSType_const_isStringValueType | JSType_const_isSymbolValueType | JSType_const_isExplicitlyVoidable | JSType_const_isVoidType
+	PrototypeObjectType_const_ = JSType_const_isAllType | JSType_const_isNullable | JSType_const_isVoidable | JSType_const_isBigIntValueType | JSType_const_autoboxesTo | JSType_const_isBooleanValueType | JSType_const_toMaybeEnumElementType | JSType_const_canBeCalled | JSType_const_isNominalType | JSType_const_toMaybeEnumType | JSType_const_isInstanceType | JSType_const_isConstructor | JSType_const_isInterface | JSType_const_isOrdinaryFunction | JSType_const_toMaybeFunctionType | JSType_const_isStructuralInterface | JSType_const_isTheObjectType | JSType_const_isArrayType | JSType_const_isReadonlyArrayType | JSType_const_isBigIntObjectType | JSType_const_isStringObjectType | JSType_const_isSymbolObjectType | JSType_const_isBooleanObjectType | JSType_const_isNumberObjectType | JSType_const_isDateType | JSType_const_isRegexpType | JSType_const_isKnownSymbolValueType | JSType_const_toMaybeKnownSymbolType | JSType_const_toMaybeNamedType | JSType_const_isNoObjectType | JSType_const_isNoResolvedType | JSType_const_isNoType | JSType_const_isNullType | JSType_const_isNumberValueType | JSType_const_isCheckedUnknownType | JSType_const_toMaybeRecordType | JSType_const_toMaybeUnionType | JSType_const_toMaybeTemplatizedType | JSType_const_toMaybeTemplateType | JSType_const_isStringValueType | JSType_const_isSymbolValueType | JSType_const_isExplicitlyVoidable | JSType_const_isVoidType
+	ProxyObjectType_const_     = JSType_const_isBigIntValueType | JSType_const_autoboxesTo | JSType_const_isBooleanValueType | JSType_const_isStructuralInterface | JSType_const_isTheObjectType | JSType_const_isArrayType | JSType_const_isReadonlyArrayType | JSType_const_isBigIntObjectType | JSType_const_isStringObjectType | JSType_const_isSymbolObjectType | JSType_const_isBooleanObjectType | JSType_const_isNumberObjectType | JSType_const_isDateType | JSType_const_isRegexpType | JSType_const_isKnownSymbolValueType | JSType_const_toMaybeNamedType | JSType_const_isNullType | JSType_const_isNumberValueType | JSType_const_isStringValueType | JSType_const_isSymbolValueType | JSType_const_isExplicitlyVoidable | JSType_const_isVoidType
+	RecordType_const_          = JSType_const_isAllType | JSType_const_isNullable | JSType_const_isVoidable | JSType_const_isBigIntValueType | JSType_const_autoboxesTo | JSType_const_isBooleanValueType | JSType_const_toMaybeEnumElementType | JSType_const_canBeCalled | JSType_const_isNominalType | JSType_const_toMaybeEnumType | JSType_const_isInstanceType | JSType_const_isConstructor | JSType_const_isInterface | JSType_const_isOrdinaryFunction | JSType_const_toMaybeFunctionType | JSType_const_isStructuralInterface | JSType_const_isTheObjectType | JSType_const_isArrayType | JSType_const_isReadonlyArrayType | JSType_const_isBigIntObjectType | JSType_const_isStringObjectType | JSType_const_isSymbolObjectType | JSType_const_isBooleanObjectType | JSType_const_isNumberObjectType | JSType_const_isDateType | JSType_const_isRegexpType | JSType_const_isKnownSymbolValueType | JSType_const_toMaybeKnownSymbolType | JSType_const_toMaybeNamedType | JSType_const_isNoObjectType | JSType_const_isNoResolvedType | JSType_const_isNoType | JSType_const_isNullType | JSType_const_isNumberValueType | JSType_const_isCheckedUnknownType | JSType_const_toMaybeUnionType | JSType_const_toMaybeTemplatizedType | JSType_const_toMaybeTemplateType | JSType_const_isStringValueType | JSType_const_isSymbolValueType | JSType_const_isExplicitlyVoidable | JSType_const_isVoidType
+	StringType_const_          = JSType_const_isAllType | JSType_const_isNullable | JSType_const_isVoidable | JSType_const_isBigIntValueType | JSType_const_isBooleanValueType | JSType_const_toMaybeEnumElementType | JSType_const_canBeCalled | JSType_const_isNominalType | JSType_const_toMaybeEnumType | JSType_const_isInstanceType | JSType_const_isConstructor | JSType_const_isInterface | JSType_const_isOrdinaryFunction | JSType_const_toMaybeFunctionType | JSType_const_isStructuralInterface | JSType_const_isTheObjectType | JSType_const_isArrayType | JSType_const_isReadonlyArrayType | JSType_const_isBigIntObjectType | JSType_const_isStringObjectType | JSType_const_isSymbolObjectType | JSType_const_isBooleanObjectType | JSType_const_isNumberObjectType | JSType_const_isDateType | JSType_const_isRegexpType | JSType_const_isKnownSymbolValueType | JSType_const_toMaybeKnownSymbolType | JSType_const_toMaybeNamedType | JSType_const_isNoObjectType | JSType_const_isNoResolvedType | JSType_const_isNoType | JSType_const_isNullType | JSType_const_isNumberValueType | JSType_const_isNativeObjectType | JSType_const_isCheckedUnknownType | JSType_const_toMaybeRecordType | JSType_const_toMaybeUnionType | JSType_const_toMaybeTemplatizedType | JSType_const_toMaybeTemplateType | JSType_const_isSymbolValueType | JSType_const_isExplicitlyVoidable | JSType_const_isVoidType
+	SymbolType_const_          = JSType_const_isAllType | JSType_const_isNullable | JSType_const_isVoidable | JSType_const_isBigIntValueType | JSType_const_isBooleanValueType | JSType_const_toMaybeEnumElementType | JSType_const_canBeCalled | JSType_const_isNominalType | JSType_const_toMaybeEnumType | JSType_const_isInstanceType | JSType_const_isConstructor | JSType_const_isInterface | JSType_const_isOrdinaryFunction | JSType_const_toMaybeFunctionType | JSType_const_isStructuralInterface | JSType_const_isTheObjectType | JSType_const_isArrayType | JSType_const_isReadonlyArrayType | JSType_const_isBigIntObjectType | JSType_const_isStringObjectType | JSType_const_isSymbolObjectType | JSType_const_isBooleanObjectType | JSType_const_isNumberObjectType | JSType_const_isDateType | JSType_const_isRegexpType | JSType_const_isKnownSymbolValueType | JSType_const_toMaybeKnownSymbolType | JSType_const_toMaybeNamedType | JSType_const_isNoObjectType | JSType_const_isNoResolvedType | JSType_const_isNoType | JSType_const_isNullType | JSType_const_isNumberValueType | JSType_const_isNativeObjectType | JSType_const_isCheckedUnknownType | JSType_const_toMaybeRecordType | JSType_const_toMaybeUnionType | JSType_const_toMaybeTemplatizedType | JSType_const_toMaybeTemplateType | JSType_const_isStringValueType | JSType_const_isExplicitlyVoidable | JSType_const_isVoidType
+	TemplateType_const_        = JSType_const_isBigIntValueType | JSType_const_autoboxesTo | JSType_const_isBooleanValueType | JSType_const_isStructuralInterface | JSType_const_isTheObjectType | JSType_const_isArrayType | JSType_const_isReadonlyArrayType | JSType_const_isBigIntObjectType | JSType_const_isStringObjectType | JSType_const_isSymbolObjectType | JSType_const_isBooleanObjectType | JSType_const_isNumberObjectType | JSType_const_isDateType | JSType_const_isRegexpType | JSType_const_isKnownSymbolValueType | JSType_const_toMaybeNamedType | JSType_const_isNullType | JSType_const_isNumberValueType | JSType_const_isStringValueType | JSType_const_isSymbolValueType | JSType_const_isExplicitlyVoidable | JSType_const_isVoidType
+	TemplatizedType_const_     = JSType_const_isBigIntValueType | JSType_const_autoboxesTo | JSType_const_isBooleanValueType | JSType_const_isStructuralInterface | JSType_const_isTheObjectType | JSType_const_isArrayType | JSType_const_isReadonlyArrayType | JSType_const_isBigIntObjectType | JSType_const_isStringObjectType | JSType_const_isSymbolObjectType | JSType_const_isBooleanObjectType | JSType_const_isNumberObjectType | JSType_const_isDateType | JSType_const_isRegexpType | JSType_const_isKnownSymbolValueType | JSType_const_toMaybeNamedType | JSType_const_isNullType | JSType_const_isNumberValueType | JSType_const_isStringValueType | JSType_const_isSymbolValueType | JSType_const_isExplicitlyVoidable | JSType_const_isVoidType
+	UnionType_const_           = JSType_const_isAllType | JSType_const_isBigIntValueType | JSType_const_autoboxesTo | JSType_const_isBooleanValueType | JSType_const_toMaybeEnumElementType | JSType_const_isNominalType | JSType_const_toMaybeEnumType | JSType_const_isInstanceType | JSType_const_isConstructor | JSType_const_isInterface | JSType_const_isOrdinaryFunction | JSType_const_toMaybeFunctionType | JSType_const_isStructuralInterface | JSType_const_isTheObjectType | JSType_const_isArrayType | JSType_const_isReadonlyArrayType | JSType_const_isBigIntObjectType | JSType_const_isStringObjectType | JSType_const_isSymbolObjectType | JSType_const_isBooleanObjectType | JSType_const_isNumberObjectType | JSType_const_isDateType | JSType_const_isRegexpType | JSType_const_isKnownSymbolValueType | JSType_const_toMaybeKnownSymbolType | JSType_const_toMaybeNamedType | JSType_const_isNoObjectType | JSType_const_isNoResolvedType | JSType_const_isNoType | JSType_const_isNullType | JSType_const_isNumberValueType | JSType_const_isNativeObjectType | JSType_const_isCheckedUnknownType | JSType_const_toMaybeRecordType | JSType_const_toMaybeTemplatizedType | JSType_const_toMaybeTemplateType | JSType_const_isStringValueType | JSType_const_isSymbolValueType | JSType_const_isVoidType
+	UnknownType_const_         = JSType_const_isAllType | JSType_const_isBigIntValueType | JSType_const_autoboxesTo | JSType_const_isBooleanValueType | JSType_const_toMaybeEnumElementType | JSType_const_isNominalType | JSType_const_toMaybeEnumType | JSType_const_isInstanceType | JSType_const_isConstructor | JSType_const_isInterface | JSType_const_isOrdinaryFunction | JSType_const_toMaybeFunctionType | JSType_const_isStructuralInterface | JSType_const_isTheObjectType | JSType_const_isArrayType | JSType_const_isReadonlyArrayType | JSType_const_isBigIntObjectType | JSType_const_isStringObjectType | JSType_const_isSymbolObjectType | JSType_const_isBooleanObjectType | JSType_const_isNumberObjectType | JSType_const_isDateType | JSType_const_isRegexpType | JSType_const_isKnownSymbolValueType | JSType_const_toMaybeKnownSymbolType | JSType_const_toMaybeNamedType | JSType_const_isNoObjectType | JSType_const_isNoResolvedType | JSType_const_isNoType | JSType_const_isNullType | JSType_const_isNumberValueType | JSType_const_isNativeObjectType | JSType_const_toMaybeRecordType | JSType_const_toMaybeUnionType | JSType_const_toMaybeTemplatizedType | JSType_const_toMaybeTemplateType | JSType_const_isStringValueType | JSType_const_isSymbolValueType | JSType_const_isExplicitlyVoidable | JSType_const_isVoidType
+	VoidType_const_            = JSType_const_isAllType | JSType_const_isNullable | JSType_const_isBigIntValueType | JSType_const_autoboxesTo | JSType_const_isBooleanValueType | JSType_const_toMaybeEnumElementType | JSType_const_canBeCalled | JSType_const_isNominalType | JSType_const_toMaybeEnumType | JSType_const_isInstanceType | JSType_const_isConstructor | JSType_const_isInterface | JSType_const_isOrdinaryFunction | JSType_const_toMaybeFunctionType | JSType_const_isStructuralInterface | JSType_const_isTheObjectType | JSType_const_isArrayType | JSType_const_isReadonlyArrayType | JSType_const_isBigIntObjectType | JSType_const_isStringObjectType | JSType_const_isSymbolObjectType | JSType_const_isBooleanObjectType | JSType_const_isNumberObjectType | JSType_const_isDateType | JSType_const_isRegexpType | JSType_const_isKnownSymbolValueType | JSType_const_toMaybeKnownSymbolType | JSType_const_toMaybeNamedType | JSType_const_isNoObjectType | JSType_const_isNoResolvedType | JSType_const_isNoType | JSType_const_isNullType | JSType_const_isNumberValueType | JSType_const_isNativeObjectType | JSType_const_isCheckedUnknownType | JSType_const_toMaybeRecordType | JSType_const_toMaybeUnionType | JSType_const_toMaybeTemplatizedType | JSType_const_toMaybeTemplateType | JSType_const_isStringValueType | JSType_const_isSymbolValueType
+)
 
 // htabSlot_ is where the table of distinct values keeps this object's handle (rt_ids.go, htabHolder_).
 func (this *JSType) htabSlot_() *uint32 { return &this.htabId_ }
@@ -1234,6 +1312,9 @@ func (this *JSType) getTypeClass() JSTypeClass {
 }
 
 func (this *JSType) isAllType() bool {
+	if this.const_&JSType_const_isAllType != 0 {
+		return false
+	}
 	return this.self_.isAllType_impl()
 }
 
@@ -1274,10 +1355,16 @@ func (this *JSType) recursionUnsafeHashCode() int32 {
 }
 
 func (this *JSType) isNullable() bool {
+	if this.const_&JSType_const_isNullable != 0 {
+		return false
+	}
 	return this.self_.isNullable_impl()
 }
 
 func (this *JSType) isVoidable() bool {
+	if this.const_&JSType_const_isVoidable != 0 {
+		return false
+	}
 	return this.self_.isVoidable_impl()
 }
 
@@ -1298,6 +1385,9 @@ func (this *JSType) toString() string {
 }
 
 func (this *JSType) isBigIntValueType() bool {
+	if this.const_&JSType_const_isBigIntValueType != 0 {
+		return false
+	}
 	return this.self_.isBigIntValueType_impl()
 }
 
@@ -1306,10 +1396,16 @@ func (this *JSType) matchesNumberContext() bool {
 }
 
 func (this *JSType) autoboxesTo() *JSType {
+	if this.const_&JSType_const_autoboxesTo != 0 {
+		return nil
+	}
 	return this.self_.autoboxesTo_impl()
 }
 
 func (this *JSType) isBooleanValueType() bool {
+	if this.const_&JSType_const_isBooleanValueType != 0 {
+		return false
+	}
 	return this.self_.isBooleanValueType_impl()
 }
 
@@ -1318,6 +1414,9 @@ func (this *JSType) getPropertyKind_2(p0 Property_Key, p1 bool) JSType_HasProper
 }
 
 func (this *JSType) toMaybeEnumElementType() *EnumElementType {
+	if this.const_&JSType_const_toMaybeEnumElementType != 0 {
+		return nil
+	}
 	return this.self_.toMaybeEnumElementType_impl()
 }
 
@@ -1326,6 +1425,9 @@ func (this *JSType) matchesSymbolContext() bool {
 }
 
 func (this *JSType) canBeCalled() bool {
+	if this.const_&JSType_const_canBeCalled != 0 {
+		return false
+	}
 	return this.self_.canBeCalled_impl()
 }
 
@@ -1334,6 +1436,9 @@ func (this *JSType) isObject() bool {
 }
 
 func (this *JSType) isNominalType() bool {
+	if this.const_&JSType_const_isNominalType != 0 {
+		return false
+	}
 	return this.self_.isNominalType_impl()
 }
 
@@ -1342,82 +1447,142 @@ func (this *JSType) findPropertyTypeWithoutConsideringTemplateTypes(p0 Property_
 }
 
 func (this *JSType) toMaybeEnumType() *EnumType {
+	if this.const_&JSType_const_toMaybeEnumType != 0 {
+		return nil
+	}
 	return this.self_.toMaybeEnumType_impl()
 }
 
 func (this *JSType) isInstanceType() bool {
+	if this.const_&JSType_const_isInstanceType != 0 {
+		return false
+	}
 	return this.self_.isInstanceType_impl()
 }
 
 func (this *JSType) isConstructor() bool {
+	if this.const_&JSType_const_isConstructor != 0 {
+		return false
+	}
 	return this.self_.isConstructor_impl()
 }
 
 func (this *JSType) isInterface() bool {
+	if this.const_&JSType_const_isInterface != 0 {
+		return false
+	}
 	return this.self_.isInterface_impl()
 }
 
 func (this *JSType) isOrdinaryFunction() bool {
+	if this.const_&JSType_const_isOrdinaryFunction != 0 {
+		return false
+	}
 	return this.self_.isOrdinaryFunction_impl()
 }
 
 func (this *JSType) toMaybeFunctionType() *FunctionType {
+	if this.const_&JSType_const_toMaybeFunctionType != 0 {
+		return nil
+	}
 	return this.self_.toMaybeFunctionType_impl()
 }
 
 func (this *JSType) isStructuralInterface() bool {
+	if this.const_&JSType_const_isStructuralInterface != 0 {
+		return false
+	}
 	return this.self_.isStructuralInterface_impl()
 }
 
 func (this *JSType) isTheObjectType() bool {
+	if this.const_&JSType_const_isTheObjectType != 0 {
+		return false
+	}
 	return this.self_.isTheObjectType_impl()
 }
 
 func (this *JSType) isArrayType() bool {
+	if this.const_&JSType_const_isArrayType != 0 {
+		return false
+	}
 	return this.self_.isArrayType_impl()
 }
 
 func (this *JSType) isReadonlyArrayType() bool {
+	if this.const_&JSType_const_isReadonlyArrayType != 0 {
+		return false
+	}
 	return this.self_.isReadonlyArrayType_impl()
 }
 
 func (this *JSType) isBigIntObjectType() bool {
+	if this.const_&JSType_const_isBigIntObjectType != 0 {
+		return false
+	}
 	return this.self_.isBigIntObjectType_impl()
 }
 
 func (this *JSType) isStringObjectType() bool {
+	if this.const_&JSType_const_isStringObjectType != 0 {
+		return false
+	}
 	return this.self_.isStringObjectType_impl()
 }
 
 func (this *JSType) isSymbolObjectType() bool {
+	if this.const_&JSType_const_isSymbolObjectType != 0 {
+		return false
+	}
 	return this.self_.isSymbolObjectType_impl()
 }
 
 func (this *JSType) isBooleanObjectType() bool {
+	if this.const_&JSType_const_isBooleanObjectType != 0 {
+		return false
+	}
 	return this.self_.isBooleanObjectType_impl()
 }
 
 func (this *JSType) isNumberObjectType() bool {
+	if this.const_&JSType_const_isNumberObjectType != 0 {
+		return false
+	}
 	return this.self_.isNumberObjectType_impl()
 }
 
 func (this *JSType) isDateType() bool {
+	if this.const_&JSType_const_isDateType != 0 {
+		return false
+	}
 	return this.self_.isDateType_impl()
 }
 
 func (this *JSType) isRegexpType() bool {
+	if this.const_&JSType_const_isRegexpType != 0 {
+		return false
+	}
 	return this.self_.isRegexpType_impl()
 }
 
 func (this *JSType) isKnownSymbolValueType() bool {
+	if this.const_&JSType_const_isKnownSymbolValueType != 0 {
+		return false
+	}
 	return this.self_.isKnownSymbolValueType_impl()
 }
 
 func (this *JSType) toMaybeKnownSymbolType() *KnownSymbolType {
+	if this.const_&JSType_const_toMaybeKnownSymbolType != 0 {
+		return nil
+	}
 	return this.self_.toMaybeKnownSymbolType_impl()
 }
 
 func (this *JSType) toMaybeNamedType() *NamedType {
+	if this.const_&JSType_const_toMaybeNamedType != 0 {
+		return nil
+	}
 	return this.self_.toMaybeNamedType_impl()
 }
 
@@ -1426,18 +1591,30 @@ func (this *JSType) setValidator(p0 Predicate_base[*JSType]) bool {
 }
 
 func (this *JSType) isNoObjectType() bool {
+	if this.const_&JSType_const_isNoObjectType != 0 {
+		return false
+	}
 	return this.self_.isNoObjectType_impl()
 }
 
 func (this *JSType) isNoResolvedType() bool {
+	if this.const_&JSType_const_isNoResolvedType != 0 {
+		return false
+	}
 	return this.self_.isNoResolvedType_impl()
 }
 
 func (this *JSType) isNoType() bool {
+	if this.const_&JSType_const_isNoType != 0 {
+		return false
+	}
 	return this.self_.isNoType_impl()
 }
 
 func (this *JSType) isNullType() bool {
+	if this.const_&JSType_const_isNullType != 0 {
+		return false
+	}
 	return this.self_.isNullType_impl()
 }
 
@@ -1450,6 +1627,9 @@ func (this *JSType) restrictByNotNull() *JSType {
 }
 
 func (this *JSType) isNumberValueType() bool {
+	if this.const_&JSType_const_isNumberValueType != 0 {
+		return false
+	}
 	return this.self_.isNumberValueType_impl()
 }
 
@@ -1466,6 +1646,9 @@ func (this *JSType) isUnknownType() bool {
 }
 
 func (this *JSType) isNativeObjectType() bool {
+	if this.const_&JSType_const_isNativeObjectType != 0 {
+		return false
+	}
 	return this.self_.isNativeObjectType_impl()
 }
 
@@ -1486,6 +1669,9 @@ func (this *JSType) loosenTypecheckingDueToForwardReferencedSupertype() bool {
 }
 
 func (this *JSType) isCheckedUnknownType() bool {
+	if this.const_&JSType_const_isCheckedUnknownType != 0 {
+		return false
+	}
 	return this.self_.isCheckedUnknownType_impl()
 }
 
@@ -1498,10 +1684,16 @@ func (this *JSType) isDict() bool {
 }
 
 func (this *JSType) toMaybeRecordType() *RecordType {
+	if this.const_&JSType_const_toMaybeRecordType != 0 {
+		return nil
+	}
 	return this.self_.toMaybeRecordType_impl()
 }
 
 func (this *JSType) toMaybeUnionType() *UnionType {
+	if this.const_&JSType_const_toMaybeUnionType != 0 {
+		return nil
+	}
 	return this.self_.toMaybeUnionType_impl()
 }
 
@@ -1510,10 +1702,16 @@ func (this *JSType) collapseUnion() *JSType {
 }
 
 func (this *JSType) toMaybeTemplatizedType() *TemplatizedType {
+	if this.const_&JSType_const_toMaybeTemplatizedType != 0 {
+		return nil
+	}
 	return this.self_.toMaybeTemplatizedType_impl()
 }
 
 func (this *JSType) toMaybeTemplateType() *TemplateType {
+	if this.const_&JSType_const_toMaybeTemplateType != 0 {
+		return nil
+	}
 	return this.self_.toMaybeTemplateType_impl()
 }
 
@@ -1522,10 +1720,16 @@ func (this *JSType) getTemplateTypeMap() *TemplateTypeMap {
 }
 
 func (this *JSType) isStringValueType() bool {
+	if this.const_&JSType_const_isStringValueType != 0 {
+		return false
+	}
 	return this.self_.isStringValueType_impl()
 }
 
 func (this *JSType) isSymbolValueType() bool {
+	if this.const_&JSType_const_isSymbolValueType != 0 {
+		return false
+	}
 	return this.self_.isSymbolValueType_impl()
 }
 
@@ -1538,6 +1742,9 @@ func (this *JSType) restrictByNotUndefined() *JSType {
 }
 
 func (this *JSType) isExplicitlyVoidable() bool {
+	if this.const_&JSType_const_isExplicitlyVoidable != 0 {
+		return false
+	}
 	return this.self_.isExplicitlyVoidable_impl()
 }
 
@@ -1558,6 +1765,9 @@ func (this *JSType) getTypesUnderShallowInequality(p0 *JSType) *JSType_TypePair 
 }
 
 func (this *JSType) isVoidType() bool {
+	if this.const_&JSType_const_isVoidType != 0 {
+		return false
+	}
 	return this.self_.isVoidType_impl()
 }
 

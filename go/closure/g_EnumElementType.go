@@ -36,6 +36,7 @@ func (this *EnumElementType) init_EnumElementType(registry *JSTypeRegistry, elem
 func new_EnumElementType(registry *JSTypeRegistry, elementType *JSType, name string, enumType *EnumType) *EnumElementType {
 	this := &EnumElementType{}
 	this.self_ = this
+	this.const_ = EnumElementType_const_
 	this.init_EnumElementType(registry, elementType, name, enumType)
 	return this
 }

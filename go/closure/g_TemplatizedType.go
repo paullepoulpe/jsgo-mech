@@ -50,6 +50,7 @@ func (this *TemplatizedType) init_TemplatizedType(registry *JSTypeRegistry, obje
 func new_TemplatizedType(registry *JSTypeRegistry, objectType *ObjectType, templateTypes *TList[*JSType]) *TemplatizedType {
 	this := &TemplatizedType{}
 	this.self_ = this
+	this.const_ = TemplatizedType_const_
 	this.init_TemplatizedType(registry, objectType, templateTypes)
 	return this
 }
