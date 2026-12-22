@@ -95,13 +95,13 @@ func (this *DataFlowAnalysis[N, L]) analyze() {
 		}
 		this.joinInputs(curNode)
 		if this.flow(curNode) {
-			var nextNodes ListOf[*LinkedDirectedGraph_LinkedDiGraphNode[N, ControlFlowGraph_Branch]]
+			var nextNodes ListT[*LinkedDirectedGraph_LinkedDiGraphNode[N, ControlFlowGraph_Branch]]
 			if this.isForward() {
-				nextNodes = List_un_(this.cfg.getDirectedSuccNodesDiGraphNode_DiGraphNode_rListOf_LinkedDiGraphNode(curNode))
+				nextNodes = this.cfg.getDirectedSuccNodesDiGraphNode_DiGraphNode_rListOf_LinkedDiGraphNode(curNode)
 			} else {
-				nextNodes = List_un_(this.cfg.getDirectedPredNodesDiGraphNode_DiGraphNode_rListOf_LinkedDiGraphNode(curNode))
+				nextNodes = this.cfg.getDirectedPredNodesDiGraphNode_DiGraphNode_rListOf_LinkedDiGraphNode(curNode)
 			}
-			for nextNode := range elemsAs_[*LinkedDirectedGraph_LinkedDiGraphNode[N, ControlFlowGraph_Branch]](nextNodes) {
+			for nextNode := range elemsT_(nextNodes) {
 				if nextNode != this.cfg.getImplicitReturn() {
 					this.workQueue.add(nextNode)
 				}
@@ -111,14 +111,6 @@ func (this *DataFlowAnalysis[N, L]) analyze() {
 	if this.isForward() {
 		this.joinInputs(this.getCfg().getImplicitReturn())
 	}
-}
-
-// cfgEdge_ is an element of the edge list of a control-flow graph's node as the edge it is. The
-// graph is a LinkedDirectedGraph, whose edges are LinkedDiGraphEdges: the analysis reads them
-// as that class (post-flip manual step: in generic code the cast of each element to the
-// interface DiGraphEdge<N> is a lookup in the runtime's table).
-func cfgEdge_[N comparable](e any) *LinkedDirectedGraph_LinkedDiGraphEdge[N, ControlFlowGraph_Branch] {
-	return to_LinkedDirectedGraph_LinkedDiGraphEdge[N, ControlFlowGraph_Branch](e)
 }
 
 func (this *DataFlowAnalysis[N, L]) initialize() {
@@ -146,8 +138,7 @@ func (this *DataFlowAnalysis[N, L]) flow(node *LinkedDirectedGraph_LinkedDiGraph
 		var changed bool = !equalsTT_(outBefore, state.getOut())
 		if this.isBranched() {
 			var brancher DataFlowAnalysis_FlowBrancher[L] = this.createFlowBrancher(node.getValue(), state.getOut())
-			for _, e := range toSlice_(node.getOutEdges()) {
-				outEdge := cfgEdge_[N](e)
+			for outEdge := range elemsT_(node.getOutEdges_rListOf_LinkedDiGraphEdge()) {
 				var outBranchBefore L = junboxT_[L](outEdge.getAnnotationUntyped())
 				outEdge.setAnnotation(icast_Annotation_graph(boxT_(brancher.branchFlow(outEdge.value_))))
 				if !changed {
@@ -169,22 +160,22 @@ func (this *DataFlowAnalysis[N, L]) joinInputs(node *LinkedDirectedGraph_LinkedD
 		state.setIn(this.createEntryLattice())
 		return
 	}
-	var inEdges []any = toSlice_(func() List {
-		if this.isForward() {
-			return node.getInEdges()
-		}
-		return node.getOutEdges()
-	}())
+	var inEdges ListT[*LinkedDirectedGraph_LinkedDiGraphEdge[N, ControlFlowGraph_Branch]]
+	if this.isForward() {
+		inEdges = node.getInEdges_rListOf_LinkedDiGraphEdge()
+	} else {
+		inEdges = node.getOutEdges_rListOf_LinkedDiGraphEdge()
+	}
 	var result L
-	switch len(inEdges) {
+	switch inEdges.size() {
 	case 0:
 		return
 	case 1:
-		result = this.getInputFromEdge(cfgEdge_[N](inEdges[0]))
+		result = this.getInputFromEdge(inEdges.get_t(0))
 	default:
 		var joiner DataFlowAnalysis_FlowJoiner[L] = this.createFlowJoiner()
-		for _, inEdge := range inEdges {
-			joiner.joinFlow(this.getInputFromEdge(cfgEdge_[N](inEdge)))
+		for inEdge := range elemsT_(inEdges) {
+			joiner.joinFlow(this.getInputFromEdge(inEdge))
 		}
 		result = joiner.finish()
 	}
@@ -344,7 +335,7 @@ func (this *DataFlowAnalysis_LinearFlowState[L]) toString() string {
 
 type DataFlowAnalysis_UniqueQueue[T comparable] struct {
 	seenSet TSet[T]
-	queue   QueueT[T]
+	queue   workQueue_[T]
 }
 
 func (this *DataFlowAnalysis_UniqueQueue[T]) isa_DataFlowAnalysis_UniqueQueue_() {}
@@ -358,7 +349,7 @@ func (this *DataFlowAnalysis_UniqueQueue[T]) init_DataFlowAnalysis_UniqueQueue(p
 	if priority == nil {
 		this.queue = newTDeque_(tcT_[T]()).asQueueT()
 	} else {
-		this.queue = queueAs_(tcT_[T](), Queue(newPriorityQueueT_(priority, junboxT_[T])))
+		this.queue = newTPQueue_(priority)
 	}
 }
 

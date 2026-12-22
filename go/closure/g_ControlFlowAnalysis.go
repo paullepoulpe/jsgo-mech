@@ -85,7 +85,7 @@ func (this *ControlFlowAnalysis) computeCfg(root Node) {
 }
 
 func (this *ControlFlowAnalysis) prioritizeFromEntryNode(entry *LinkedDirectedGraph_LinkedDiGraphNode[Node, ControlFlowGraph_Branch]) {
-	var worklist QueueT[*LinkedDirectedGraph_LinkedDiGraphNode[Node, ControlFlowGraph_Branch]] = queueAs_(tc_p_LinkedDirectedGraph_LinkedDiGraphNode_N__E_[Node, ControlFlowGraph_Branch](), Queue(newPriorityQueueT_(this.priorityComparator, to_LinkedDirectedGraph_LinkedDiGraphNode[Node, ControlFlowGraph_Branch])))
+	worklist := newTPQueue_(this.priorityComparator)
 	worklist.add_t(entry)
 	for !worklist.isEmpty() {
 		var current *LinkedDirectedGraph_LinkedDiGraphNode[Node, ControlFlowGraph_Branch] = worklist.remove_0_t()
@@ -94,8 +94,9 @@ func (this *ControlFlowAnalysis) prioritizeFromEntryNode(entry *LinkedDirectedGr
 		}
 		this.priorityCounter++
 		current.setPriority(this.priorityCounter)
-		var successors ListT[*LinkedDirectedGraph_LinkedDiGraphNode[Node, ControlFlowGraph_Branch]] = this.cfg.getDirectedSuccNodesDiGraphNode_DiGraphNode_rListOf_LinkedDiGraphNode(current)
-		worklist.addAll(Collection(List_un_(successors)))
+		for successor := range elemsT_(this.cfg.getDirectedSuccNodesDiGraphNode_DiGraphNode_rListOf_LinkedDiGraphNode(current)) {
+			worklist.add_t(successor)
+		}
 	}
 }
 
