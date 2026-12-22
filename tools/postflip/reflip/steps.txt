@@ -1137,3 +1137,5 @@ cb095eafc patch 590-cb095eafc-manual.patch
 87aae1e91 patch 592-87aae1e91-manual.patch
 # 593. postflip (runtime and manual): names stay ids from the node to the scope (Var holds the id of its name); the index of interned strings holds no pointers
 51da34703 patch 593-51da34703-manual.patch
+# 594. postflip (runtime and manual): qualified names are found by the ids of their parts (a table of parts to name instead of a string built and hashed for each question); Scope.declare and Var take the id; one search per insert into a TMap
+6114aeace patch 594-6114aeace-manual.patch

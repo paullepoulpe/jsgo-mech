@@ -1,0 +1,358 @@
+diff --git a/go/closure/g_AbstractVar.go b/go/closure/g_AbstractVar.go
+index 45900a927..eaeb1b25d 100644
+--- a/go/closure/g_AbstractVar.go
++++ b/go/closure/g_AbstractVar.go
+@@ -48,12 +48,12 @@ func (this *AbstractVar) up_ScopedName() *ScopedName {
+ func (this *AbstractVar) zero_AbstractVar() {
+ }
+ 
+-func (this *AbstractVar) init_AbstractVar(name string, nameNode Node, index int32, input *CompilerInput, implicitGoogNamespaceDefinition Node) {
++func (this *AbstractVar) init_AbstractVar(name strId_, nameNode Node, index int32, input *CompilerInput, implicitGoogNamespaceDefinition Node) {
+ 	this.ScopedName.init_ScopedName()
+ 	if index < -1 {
+ 		panic(new_IllegalArgumentException_String(objstr_(int32(index))))
+ 	}
+-	this.nameId_ = strId_(strid_(name))
++	this.nameId_ = name
+ 	if implicitGoogNamespaceDefinition != 0 {
+ 		this.nameNode_ = 0
+ 		this.implicitGoogNamespaceStrength = AbstractVar_strengthOf(implicitGoogNamespaceDefinition)
+diff --git a/go/closure/g_Node.go b/go/closure/g_Node.go
+index 5125aa220..60f3c9875 100644
+--- a/go/closure/g_Node.go
++++ b/go/closure/g_Node.go
+@@ -1808,22 +1808,7 @@ func Node_payloadClass(payload any) ClassOf[any] {
+ }
+ 
+ func (this Node) getQualifiedName() string {
+-	switch Token_rhino(this.ns_().token) {
+-	case Token_rhino_NAME:
+-		var name string = this.getString()
+-		if name == "" {
+-			return ""
+-		}
+-		return name
+-	case Token_rhino_GETPROP:
+-		return this.qualifiedNameOfGetProp_()
+-	case Token_rhino_THIS:
+-		return "this"
+-	case Token_rhino_SUPER:
+-		return "super"
+-	default:
+-		return ""
+-	}
++	return strid_str_(this.getQualifiedNameId_()) // post-flip: rt_qnameid.go
+ }
+ 
+ func (this Node) getQualifiedNameObject() *QualifiedName {
+@@ -1833,31 +1818,6 @@ func (this Node) getQualifiedNameObject() *QualifiedName {
+ 	return nil
+ }
+ 
+-// qualifiedNameOfGetProp_ is getQualifiedNameForGetProp(0).toString(), or "" for its null: it
+-// measures the name and then fills that many bytes from their end (post-flip).
+-func (this Node) qualifiedNameOfGetProp_() string {
+-	n, x := 0, this
+-	for x.isGetProp() {
+-		n += 1 + len(x.getString())
+-		x = x.ns_().first
+-	}
+-	left := x.getQualifiedName()
+-	if left == "" {
+-		return ""
+-	}
+-	name := strRoomOf_(len(left) + n)
+-	n = len(name)
+-	for x = this; x.isGetProp(); x = x.ns_().first {
+-		prop := x.getString()
+-		n -= len(prop)
+-		copy(name[n:], prop)
+-		n--
+-		name[n] = '.'
+-	}
+-	copy(name, left)
+-	return sameStr_(name)
+-}
+-
+ func (this Node) getOriginalQualifiedName() string {
+ 	if this.ns_().token == tokOrd1_NAME {
+ 		var name string = this.getOriginalName()
+diff --git a/go/closure/g_Scope.go b/go/closure/g_Scope.go
+index f301412a0..39b4be709 100644
+--- a/go/closure/g_Scope.go
++++ b/go/closure/g_Scope.go
+@@ -73,10 +73,15 @@ func (this *Scope) getParent_rScope() *Scope {
+ }
+ 
+ func (this *Scope) declare(name string, nameNode Node, input *CompilerInput) *Var {
+-	if name == "" {
++	return this.declareId_(strId_(strid_(name)), nameNode, input)
++}
++
++// declareId_ is declare of the name with this id (post-flip).
++func (this *Scope) declareId_(name strId_, nameNode Node, input *CompilerInput) *Var {
++	if name == 1 { // the empty string
+ 		panic(new_IllegalArgumentException_0())
+ 	}
+-	if this.getOwnSlotId_(strId_(strid_(name))) != nil {
++	if this.getOwnSlotId_(name) != nil {
+ 		panic(new_IllegalStateException_0())
+ 	}
+ 	var var_ *Var
+@@ -96,7 +101,7 @@ func (this *Scope) declare(name string, nameNode Node, input *CompilerInput) *Va
+ 	} else {
+ 		var_ = new_Var(name, nameNode, this, this.getVarCount(), input, 0)
+ 	}
+-	this.declareInternal(name, var_)
++	this.declareInternal(var_)
+ 	return var_
+ }
+ 
+@@ -110,7 +115,7 @@ func (this *Scope) declareImplicitGoogNamespaceIfAbsent(name string, definition
+ 	var var_ *Var = this.getOwnSlot_String_rAbstractVar_rVar(name)
+ 	if var_ == nil {
+ 		var_ = Var_createImplicitGoogNamespace(name, this, definition)
+-		this.declareInternal(name, var_)
++		this.declareInternal(var_)
+ 	} else if var_.isImplicitGoogNamespace() {
+ 		var_.addImplicitGoogNamespaceDefinition(definition)
+ 	}
+@@ -118,7 +123,7 @@ func (this *Scope) declareImplicitGoogNamespaceIfAbsent(name string, definition
+ }
+ 
+ func (this *Scope) makeImplicitVar_ImplicitVar_rVar(var_ AbstractScope_ImplicitVar) *Var {
+-	return new_Var(AbstractScope_ImplicitVar_nameField_[var_-1], 0, this, -1, nil, 0)
++	return new_Var(strId_(var_)+1, 0, this, -1, nil, 0)
+ }
+ 
+ func (this *Scope) contains(other *Scope) bool {
+@@ -163,15 +168,15 @@ func (this *Scope) undeclareInteral(var_ *Var) {
+ 
+ // declareInternal is called after getOwnSlot found nothing: of its conditions the one left is that
+ // of canDeclare on the parent (post-flip).
+-func (this *Scope) declareInternal(name string, var_ *Var) {
+-	if this.isFunctionBlockScope() && this.getParent_rScope().hasOwnSlotId_(var_.nameId_) && !this.isBleedingFunctionName(name) {
++func (this *Scope) declareInternal(var_ *Var) {
++	if this.isFunctionBlockScope() && this.getParent_rScope().hasOwnSlotId_(var_.nameId_) && !this.isBleedingFunctionName(var_.getName()) {
+ 		panic(new_IllegalStateException_String(Strings_lenientFormat("Illegal shadow: %s", var_.getNode().box_())))
+ 	}
+ 	var emptySentinel *TMap[strId_, *Var] = tmapEmptyImm_(tc_strId, tc_p_Var)
+ 	if this.vars == emptySentinel {
+ 		this.vars = newTMapN_(tc_strId, tc_p_Var, 1)
+ 	}
+-	this.vars.putNew_(var_.nameId_, var_)
++	this.vars.insert_(var_.nameId_, var_)
+ }
+ 
+ func (this *Scope) clearVarsInternal_impl() {
+diff --git a/go/closure/g_SyntacticScopeCreator.go b/go/closure/g_SyntacticScopeCreator.go
+index 51d6308b8..3decfc1f9 100644
+--- a/go/closure/g_SyntacticScopeCreator.go
++++ b/go/closure/g_SyntacticScopeCreator.go
+@@ -323,7 +323,7 @@ func (this *SyntacticScopeCreator_ScopeScanner) declareVar(s *Scope, n Node) {
+ 	if ((v != nil) || !SyntacticScopeCreator_ScopeScanner_isShadowingAllowed(id, s)) || ((s.isFunctionScope() || s.isFunctionBlockScope()) && (name == SyntacticScopeCreator_ARGUMENTS)) {
+ 		this.redeclarationHandler.onRedeclaration(s, name, n, input)
+ 	} else {
+-		s.declare(name, n, input)
++		s.declareId_(id, n, input)
+ 	}
+ }
+ 
+diff --git a/go/closure/g_TypedVar.go b/go/closure/g_TypedVar.go
+index 816c25324..8a283d7f3 100644
+--- a/go/closure/g_TypedVar.go
++++ b/go/closure/g_TypedVar.go
+@@ -35,7 +35,7 @@ func (this *TypedVar) finit_TypedVar() {
+ }
+ 
+ func (this *TypedVar) init_TypedVar(inferred bool, name string, nameNode Node, type_ *JSType, scope *TypedScope, index int32, input *CompilerInput) {
+-	this.AbstractVar.init_AbstractVar(name, nameNode, index, input, 0)
++	this.AbstractVar.init_AbstractVar(strId_(strid_(name)), nameNode, index, input, 0)
+ 	this.finit_TypedVar()
+ 	this.scope_ = scope
+ 	if nameNode != 0 {
+diff --git a/go/closure/g_Var.go b/go/closure/g_Var.go
+index 6597f82fd..ebc404dbf 100644
+--- a/go/closure/g_Var.go
++++ b/go/closure/g_Var.go
+@@ -25,7 +25,7 @@ func (this *Var) zero_Var() {
+ 	this.AbstractVar.zero_AbstractVar()
+ }
+ 
+-func (this *Var) init_Var(name string, nameNode Node, scope *Scope, index int32, input *CompilerInput, implicitGoogNamespaceDefinition Node) {
++func (this *Var) init_Var(name strId_, nameNode Node, scope *Scope, index int32, input *CompilerInput, implicitGoogNamespaceDefinition Node) {
+ 	this.AbstractVar.init_AbstractVar(name, nameNode, index, input, implicitGoogNamespaceDefinition)
+ 	this.scope_ = scope
+ 	if nameNode != 0 {
+@@ -37,7 +37,7 @@ func (this *Var) init_Var(name string, nameNode Node, scope *Scope, index int32,
+ 	}
+ }
+ 
+-func new_Var(name string, nameNode Node, scope *Scope, index int32, input *CompilerInput, implicitGoogNamespaceDefinition Node) *Var {
++func new_Var(name strId_, nameNode Node, scope *Scope, index int32, input *CompilerInput, implicitGoogNamespaceDefinition Node) *Var {
+ 	this := &Var{}
+ 	this.self_ = this
+ 	this.zero_Var()
+@@ -46,7 +46,7 @@ func new_Var(name string, nameNode Node, scope *Scope, index int32, input *Compi
+ }
+ 
+ func Var_createImplicitGoogNamespace(name string, scope *Scope, definition Node) *Var {
+-	return new_Var(name, 0, scope, -1, nil, definition)
++	return new_Var(strId_(strid_(name)), 0, scope, -1, nil, definition)
+ }
+ 
+ func (this *Var) toString() string {
+diff --git a/go/closure/rt_qnameid.go b/go/closure/rt_qnameid.go
+new file mode 100644
+index 000000000..813e88a21
+--- /dev/null
++++ b/go/closure/rt_qnameid.go
+@@ -0,0 +1,68 @@
++package closure
++
++// Qualified names (post-flip runtime): a.b.c is the name a.b and the property c, so its string is
++// found by the ids of the two, and made only the first time anyone asks for it.
++
++// qnames_ is an open-addressed table of the qualified names with a dot; id 0 for a free place.
++var (
++	qnames_  = make([]qnameEnt_, 1<<12)
++	qnamesN_ int
++)
++
++type qnameEnt_ struct {
++	left, prop uint32 // the ids of the parts
++	id         uint32 // the id of left + "." + prop
++}
++
++func qnameSlot_(left, prop uint32, n int) uint32 {
++	return uint32((uint64(left)<<32|uint64(prop))*0x9E3779B97F4A7C15>>32) & uint32(n-1)
++}
++
++// getQualifiedNameId_ is the id of getQualifiedName(): that of "" for a node that is not a
++// qualified name.
++func (this Node) getQualifiedNameId_() uint32 {
++	switch this.ns_().token {
++	case tokOrd1_NAME:
++		return this.getStringId_()
++	case tokOrd1_GETPROP:
++		left := this.ns_().first.getQualifiedNameId_()
++		if left == 1 {
++			return 1
++		}
++		return qnameOf_(left, this.getStringId_())
++	case tokOrd1_THIS:
++		return uint32(AbstractScope_ImplicitVar_THIS) + 1
++	case tokOrd1_SUPER:
++		return uint32(AbstractScope_ImplicitVar_SUPER) + 1
++	}
++	return 1
++}
++
++func qnameOf_(left, prop uint32) uint32 {
++	j := qnameSlot_(left, prop, len(qnames_))
++	for ; ; j = (j + 1) & uint32(len(qnames_)-1) {
++		e := &qnames_[j]
++		if e.left == left && e.prop == prop && e.id != 0 {
++			return e.id
++		}
++		if e.id == 0 {
++			break
++		}
++	}
++	id := strid_(strid_str_(left) + "." + strid_str_(prop))
++	qnames_[j] = qnameEnt_{left, prop, id}
++	if qnamesN_++; 2*qnamesN_ > len(qnames_) {
++		old := qnames_
++		qnames_ = make([]qnameEnt_, 2*len(old))
++		for _, e := range old {
++			if e.id != 0 {
++				j := qnameSlot_(e.left, e.prop, len(qnames_))
++				for qnames_[j].id != 0 {
++					j = (j + 1) & uint32(len(qnames_)-1)
++				}
++				qnames_[j] = e
++			}
++		}
++	}
++	return id
++}
+diff --git a/go/closure/rt_tmap.go b/go/closure/rt_tmap.go
+index b25055062..dd79f4836 100644
+--- a/go/closure/rt_tmap.go
++++ b/go/closure/rt_tmap.go
+@@ -347,6 +347,14 @@ func (m *TMap[K, V]) Put(k K, v V) V {
+ 		m.vals[i] = v
+ 		return old
+ 	}
++	return m.insert_(k, v)
++}
++
++// insert_ is Put of a key that find did not find.
++func (m *TMap[K, V]) insert_(k K, v V) V {
++	if m.x != nil && m.x.sort != nil {
++		return m.putSorted(k, v)
++	}
+ 	if m.keys == nil {
+ 		m.room(4) // as the runtime's tables: most stay this small
+ 	}
+@@ -380,17 +388,6 @@ func (m *TMap[K, V]) Put(k K, v V) V {
+ 	return m.vc.null
+ }
+ 
+-// putNew_ is Put of a key the map does not have (keys compared by ==).
+-func (m *TMap[K, V]) putNew_(k K, v V) {
+-	if m.imm || m.x != nil || m.keys == nil || len(m.keys) >= tsmall_ {
+-		m.Put(k, v)
+-		return
+-	}
+-	m.keys = append(m.keys, k)
+-	m.vals = append(m.vals, v)
+-	m.live++
+-}
+-
+ // reindex builds the index of the live keys (keys compared by ==).
+ func (m *TMap[K, V]) reindex() {
+ 	x := m.ext()
+@@ -417,8 +414,9 @@ func (m *TMap[K, V]) PutIfAbsent(k K, v V) V {
+ 		if old := m.vals[i]; !m.vc.isNull(old) {
+ 			return old
+ 		}
++		return m.Put(k, v)
+ 	}
+-	return m.Put(k, v)
++	return m.insert_(k, v)
+ }
+ 
+ // remove deletes the mapping of k and returns its value (null if there was none).
+@@ -544,14 +542,20 @@ func (m *TMap[K, V]) ComputeIfAbsent(k K, f func(K) V) V {
+ 	if m.imm {
+ 		throwUOE_()
+ 	}
+-	if i := m.find(k); i >= 0 && !m.vc.isNull(m.vals[i]) {
++	i := m.find(k)
++	if i >= 0 && !m.vc.isNull(m.vals[i]) {
+ 		return m.vals[i]
+ 	}
++	n, live := len(m.keys), m.live
+ 	v := f(k)
+ 	if m.vc.isNull(v) {
+ 		return m.vc.null
+ 	}
+-	m.Put(k, v)
++	if i < 0 && n == len(m.keys) && live == m.live { // f did not change the map
++		m.insert_(k, v)
++	} else {
++		m.Put(k, v)
++	}
+ 	return v
+ }
+ 
+@@ -789,7 +793,7 @@ func (s *TSet[K]) Add(k K) bool {
+ 	if s.find(k) >= 0 {
+ 		return false
+ 	}
+-	s.Put(k, struct{}{})
++	s.insert_(k, struct{}{})
+ 	return true
+ }
+ 
