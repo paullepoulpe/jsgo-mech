@@ -137,7 +137,6 @@ type class struct {
 	boxes  []flow // values boxed for printing
 	nstar  int
 	nfield int // fields of structs that become values
-	nres   int // results of functions other than its constructors that become values
 	nref   int
 	words  int64
 	sized  bool
@@ -1074,7 +1073,7 @@ var elemTypes = map[string]bool{"TList": true, "ImmutableList": true, "Immutable
 // throws out of bounds; no comparison: not contains, indexOf, remove, equals; add's null check
 // asks the conversion, which boxes a value as a non-null pointer).
 var elemFuncs = map[string]bool{"tlistEmptyImm_": true, "immutableListBuilder_": true, "immutableListBuilderN_": true}
-var elemMethods = map[string]bool{"get": true, "size": true, "isEmpty": true, "add": true, "build": true, "asList": true, "asListT": true}
+var elemMethods = map[string]bool{"get": true, "size": true, "isEmpty": true, "add": true, "build": true, "asList": true}
 
 // Generic functions that keep their instantiation with *C whatever E is (their argument is
 // given as a pointer: source's printers and obj_).
@@ -1274,7 +1273,7 @@ func elems() {
 					switch {
 					case !elemMethods[n.Sel.Name] || !isCall:
 						c.fail(n, "a container of it used through a method not known to leave elements alone: "+n.Sel.Name)
-					case (n.Sel.Name == "asList" || n.Sel.Name == "asListT") && !printOnly(call):
+					case n.Sel.Name == "asList" && !printOnly(call):
 						c.fail(n, "a container of it seen as an erased collection")
 					}
 				}
@@ -1312,25 +1311,6 @@ func elems() {
 			return true
 		})
 	}
-}
-
-// resultOfOther: the type n is written in the results of a function that is not a constructor
-// of c.
-func resultOfOther(n *ast.StarExpr, c *class) bool {
-	for p := ast.Node(n); p != nil; p = rw.Parent[p] {
-		fd, ok := p.(*ast.FuncDecl)
-		if !ok {
-			continue
-		}
-		for _, d := range c.news {
-			if d == fd {
-				return false
-			}
-		}
-		r := fd.Type.Results
-		return r != nil && r.Pos() <= n.Pos() && n.End() <= r.End()
-	}
-	return false
 }
 
 func typeOfLhs(l ast.Expr) types.Type {
@@ -2356,9 +2336,6 @@ func rewrite(isVal func(any) bool, null map[any]bool) []*class {
 				if v, ok := key.(*types.Var); ok && v.IsField() {
 					c.nfield++
 				}
-				if resultOfOther(n, c) {
-					c.nres++
-				}
 				stars = append(stars, n)
 				return false
 			case *ast.UnaryExpr:
@@ -2394,11 +2371,9 @@ func rewrite(isVal func(any) bool, null map[any]bool) []*class {
 		if isVal(c) && len(convVars(c)) > 0 {
 			c.nref++
 		}
-		// pays: an object stored in a field is laid out inside its holder, and one a function
-		// other than the constructor returns comes back in registers (the allocation goes: Go
-		// keeps an object on the stack only while the pointer to it stays below its maker)
-		if c.nfield == 0 && c.nres == 0 {
-			c.fail(nil, "does not pay: no field of a struct would hold it by value and no function but its constructor returns it (only locals and parameters)")
+		// pays: an object stored in a field is laid out inside its holder (the allocation goes)
+		if c.nfield == 0 {
+			c.fail(nil, "does not pay: no field of a struct would hold it by value (only locals, parameters and results)")
 			continue
 		}
 		// pays: the copies are few beside the places that hold a value
