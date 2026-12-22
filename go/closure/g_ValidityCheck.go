@@ -135,7 +135,7 @@ func (this *ValidityCheck_VerifyConstants) visit_impl(t *NodeTraversal, n Node, 
 			} else {
 				expectedConst = false
 				var info *JSDocInfo = nil
-				var var_ *Var = t.getScope().getVar_String_rVar(n.getString())
+				var var_ *Var = t.getVar(n.getString())
 				if var_ != nil {
 					info = var_.getJSDocInfo()
 				}

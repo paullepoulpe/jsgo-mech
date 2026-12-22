@@ -216,6 +216,12 @@ func new_VariableReferenceCheck_ReferenceCheckingBehavior(outer_ *VariableRefere
 }
 
 func (this *VariableReferenceCheck_ReferenceCheckingBehavior) afterExitScope(t *NodeTraversal, referenceMap ReferenceMap) {
+	if t.isScopeEmpty() && !t.getScopeRoot().isModuleBody() {
+		if NodeUtil_isFunctionBlock(t.getScopeRoot()) {
+			clear(this.varsInFunctionBody)
+		}
+		return
+	}
 	var scope *Scope = t.getScope()
 	if scope.isFunctionBlockScope() {
 		clear(this.varsInFunctionBody)

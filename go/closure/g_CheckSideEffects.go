@@ -88,9 +88,9 @@ func (this *CheckSideEffects) visit_impl(t *NodeTraversal, n Node, parent Node) 
 			if qname != "" {
 				if n.getFirstChild().isGetProp() {
 					var rootNameNode Node = NodeUtil_getRootOfQualifiedName(n.getFirstChild())
-					isDefinedInSrc = (((rootNameNode != 0) && rootNameNode.isName()) && (t.getScope().getVar_String_rVar(rootNameNode.getString()) != nil))
+					isDefinedInSrc = (((rootNameNode != 0) && rootNameNode.isName()) && (t.getVar(rootNameNode.getString()) != nil))
 				} else {
-					isDefinedInSrc = (t.getScope().getVar_String_rVar(qname) != nil)
+					isDefinedInSrc = (t.getVar(qname) != nil)
 				}
 			}
 			if (qname != "" && has_(this.noSideEffectExterns, qname)) && !isDefinedInSrc {

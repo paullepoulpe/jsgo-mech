@@ -38,7 +38,7 @@ func (this *FlowSensitiveInlineVariables) enterScope(t *NodeTraversal) {
 	if t.inGlobalScope() {
 		return
 	}
-	if !t.getScope().isFunctionBlockScope() {
+	if !NodeUtil_isFunctionBlock(t.getScopeRoot()) {
 		return
 	}
 	var functionScopeRoot Node = t.getScopeRoot().getParent()
@@ -75,7 +75,7 @@ func (this *FlowSensitiveInlineVariables) enterScope(t *NodeTraversal) {
 					var it IteratorT[*FlowSensitiveInlineVariables_Candidate] = this.candidates.iterator_t()
 					for it.hasNext() {
 						var other *FlowSensitiveInlineVariables_Candidate = it.next_t()
-						if other.defMetadata.depends.Has(t.getScope().getVar_String_rVar(c.varName_)) && !other.defMetadata.depends.asSetT().containsAll(Collection(c.defMetadata.depends.asSetT())) {
+						if other.defMetadata.depends.Has(t.getVar(c.varName_)) && !other.defMetadata.depends.asSetT().containsAll(Collection(c.defMetadata.depends.asSetT())) {
 							Iterator_remove(Iterator_un_(it))
 						}
 					}

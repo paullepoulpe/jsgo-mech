@@ -172,7 +172,7 @@ func (this *UnionType) isDict_impl() bool {
 	return JSTypeIterations_anyTypeMatches(Predicate[*JSType]((*JSType).isDict), this)
 }
 
-func (this *UnionType) getLeastSupertype_impl(that *JSType) *JSType {
+func (this *UnionType) computeLeastSupertype(that *JSType) *JSType {
 	if !that.isUnknownType() && !that.isUnionType() {
 		for i := int32(0); i < this.alternates.size(); i++ {
 			var alternate *JSType = this.alternates.get(i)
@@ -774,14 +774,6 @@ func (this *UnionType) isDict() bool {
 		return this.isDict_impl()
 	}
 	return this.self_.isDict_impl()
-}
-
-// getLeastSupertype: an object that is exactly a UnionType calls its getLeastSupertype_impl directly (post-flip); others dispatch.
-func (this *UnionType) getLeastSupertype(p0 *JSType) *JSType {
-	if p, _ := this.self_.(*UnionType); p == this {
-		return this.getLeastSupertype_impl(p0)
-	}
-	return this.self_.getLeastSupertype_impl(p0)
 }
 
 // getPropertyKind_2: an object that is exactly a UnionType calls its getPropertyKind_2_impl directly (post-flip); others dispatch.

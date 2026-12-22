@@ -247,7 +247,7 @@ func (this *AnalyzePrototypeProperties_ProcessProperties) visit(t *NodeTraversal
 		}
 	case Token_rhino_NAME:
 		var name string = n.getString()
-		var var_ *Var = t.getScope().getVar_String_rVar(name)
+		var var_ *Var = t.getVar(name)
 		if var_ != nil {
 			if var_.isGlobal() {
 				if (var_.getInitialValue() != 0) && var_.getInitialValue().isFunction() {
@@ -384,7 +384,7 @@ func (this *AnalyzePrototypeProperties_ProcessProperties) processMemberDef(t *No
 	var classNameNode Node = NodeUtil_getNameNode(n.getGrandparent())
 	var var_ *Var
 	if (classNameNode != 0) && classNameNode.isName() {
-		var_ = t.getScope().getVar_String_rVar(classNameNode.getString())
+		var_ = t.getVar(classNameNode.getString())
 	} else {
 		var_ = nil
 	}
@@ -393,7 +393,7 @@ func (this *AnalyzePrototypeProperties_ProcessProperties) processMemberDef(t *No
 
 func (this *AnalyzePrototypeProperties_ProcessProperties) maybeGetVar(t *NodeTraversal, maybeName Node) *Var {
 	if maybeName.isName() {
-		return t.getScope().getVar_String_rVar(maybeName.getString())
+		return t.getVar(maybeName.getString())
 	}
 	return nil
 }

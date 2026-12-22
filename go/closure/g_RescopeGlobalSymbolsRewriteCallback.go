@@ -44,7 +44,7 @@ func (this *RescopeGlobalSymbolsRewriteCallback) isExternVar(varname string, t *
 	if varname == "" {
 		return false
 	}
-	var v *Var = t.getScope().getVar_String_rVar(varname)
+	var v *Var = t.getVar(varname)
 	return (((v == nil) || v.isExtern()) || (v.getScope_rAbstractScope_rScope().isGlobal() && this.symbolInfo.externNames().Has(varname)))
 }
 
@@ -68,7 +68,7 @@ func (this *RescopeGlobalSymbolsRewriteCallback) visitNameDeclaration(t *NodeTra
 		return
 	}
 	var hasImportantName bool = false
-	var isGlobalDeclaration bool = t.getScope().getVar_String_rVar(allLhsNodes.get(0).getString()).isGlobal()
+	var isGlobalDeclaration bool = t.getVar(allLhsNodes.get(0).getString()).isGlobal()
 	for lhs := range allLhsNodes.All() {
 		if !lhs.isName() {
 			panic(new_IllegalStateException_String(Strings_lenientFormat("Unexpected lhs node %s, expected NAME", lhs.box_())))
@@ -84,7 +84,7 @@ func (this *RescopeGlobalSymbolsRewriteCallback) visitNameDeclaration(t *NodeTra
 }
 
 func (this *RescopeGlobalSymbolsRewriteCallback) globalVarStaysLocalInDefiningChunk(name string, t *NodeTraversal) bool {
-	if !t.getScope().getVar_String_rVar(name).isGlobal() {
+	if !t.getVar(name).isGlobal() {
 		panic(new_IllegalStateException_String(Strings_lenientFormat("Expected global variable: %s", name)))
 	}
 	if this.isExternVar(name, t) {
@@ -205,7 +205,7 @@ func (this *RescopeGlobalSymbolsRewriteCallback) visitName(t *NodeTraversal, n N
 	if this.isExternVar(name, t) {
 		return
 	}
-	var var_ *Var = t.getScope().getVar_String_rVar(name)
+	var var_ *Var = t.getVar(name)
 	this.renameHelper.maybeDisambiguateLocalVar(n, var_)
 	if !(var_.isGlobal() && this.isCrossChunkName(name)) {
 		return

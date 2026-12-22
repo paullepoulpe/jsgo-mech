@@ -423,7 +423,7 @@ func (this *DataFlowAnalysis_1) visit_impl(t *NodeTraversal, n Node, parent Node
 		return
 	}
 	var name string = n.getString()
-	var var_ *Var = t.getScope().getVar_String_rVar(name)
+	var var_ *Var = t.getVar(name)
 	if var_ == nil {
 		return
 	}

@@ -82,7 +82,9 @@ func (this *TypeInferencePass) inferAllScopes(inferenceRoot Node) *TypedScope {
 func (this *TypeInferencePass) inferScope(n Node, scope *TypedScope) {
 	var cfg *ControlFlowGraph[Node] = this.computeCfg(n)
 	var typeInference *TypeInference = new_TypeInference(this.compiler_, cfg, this.reverseInterpreter, scope, this.scopeCreator, this.assertionFunctionLookup)
+	this.registry.startRememberingJoins()
 	typeInference.analyze()
+	this.registry.stopRememberingJoins()
 	if this.stepCountHistogram != nil {
 		for el_1 := range elemsT_(cfg.getNodes_rCollectionOf_DiGraphNode_rCollectionOf_LinkedDiGraphNode()) {
 			var node *LinkedDirectedGraph_LinkedDiGraphNode[Node, ControlFlowGraph_Branch] = el_1

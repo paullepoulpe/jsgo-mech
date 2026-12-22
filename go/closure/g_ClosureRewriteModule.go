@@ -262,7 +262,7 @@ func (this *ClosureRewriteModule) recordGoogModuleGet(t *NodeTraversal, call Nod
 		return
 	}
 	var aliasName string = call.getParent().getFirstChild().getString()
-	var aliasVar *Var = t.getScope().getVar_String_rVar(aliasName)
+	var aliasVar *Var = t.getVar(aliasName)
 	if aliasVar == nil {
 		return
 	}
@@ -647,7 +647,7 @@ func (this *ClosureRewriteModule) maybeUpdateTopLevelName(t *NodeTraversal, name
 	if !this.currentScript.isModule_ || !has_(this.currentScript.topLevelNames, name) {
 		return
 	}
-	var var_ *Var = t.getScope().getVar_String_rVar(name)
+	var var_ *Var = t.getVar(name)
 	if (var_ == nil) || (var_.getScope_rAbstractScope_rScope().getRootNode() != this.currentScript.rootNode_) {
 		return
 	}
@@ -669,7 +669,7 @@ func (this *ClosureRewriteModule) maybeUpdateTopLevelName(t *NodeTraversal, name
 		this.safeSetMaybeQualifiedString(nameNode, namespaceToInline, isModuleNamespace)
 		if strings.Contains(namespaceToInline, ".") {
 			var firstQualifiedName string = namespaceToInline[:strings.IndexByte(namespaceToInline, '.')]
-			var shadowedVar *Var = t.getScope().getVar_String_rVar(firstQualifiedName)
+			var shadowedVar *Var = t.getVar(firstQualifiedName)
 			if ((shadowedVar == nil) || shadowedVar.isGlobal()) || shadowedVar.getScope_rAbstractScope_rScope().isModuleScope() {
 				return
 			}
@@ -707,7 +707,7 @@ func (this *ClosureRewriteModule) maybeUpdateExportDeclToNode(t *NodeTraversal, 
 	}
 	if value.isName() {
 		var currentScope *Scope = t.getScope()
-		var v *Var = t.getScope().getVar_String_rVar(value.getString())
+		var v *Var = t.getVar(value.getString())
 		if v != nil {
 			var varScope *AbstractScope = v.getScope_rAbstractScope_rScope().up_AbstractScope()
 			if varScope.getDepth() == currentScope.getDepth() {
@@ -1053,7 +1053,7 @@ func ClosureRewriteModule_isGoogModuleExportsRef(t *NodeTraversal, target Node) 
 	if !target.isName() || !target.matchesName("exports") {
 		return false
 	}
-	var exportsVar *Var = t.getScope().getVar_String_rVar("exports")
+	var exportsVar *Var = t.getVar("exports")
 	return ((exportsVar != nil) && exportsVar.isGoogModuleExports())
 }
 
@@ -1366,7 +1366,7 @@ func ClosureRewriteModule_ExportDefinition_newNamedExport(t *NodeTraversal, name
 	newExport.exportName_ = name
 	newExport.rhs = rhs
 	if (rhs != 0) && (rhs.isName() || rhs.isStringKey()) {
-		newExport.nameDecl = t.getScope().getVar_String_rVar(rhs.getString())
+		newExport.nameDecl = t.getVar(rhs.getString())
 	}
 	return newExport
 }

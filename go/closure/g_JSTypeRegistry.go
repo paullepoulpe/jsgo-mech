@@ -2,7 +2,10 @@
 
 package closure
 
-import "strings"
+import (
+	"strings"
+	"unsafe"
+)
 
 type JSTypeRegistry struct {
 	iObjectIndexTemplateKey         *TemplateType
@@ -44,6 +47,11 @@ type JSTypeRegistry struct {
 	emptyTemplateTypeMap            *TemplateTypeMap
 	resolver                        *JSTypeResolver
 	nameTableGlobalRoot             Node
+	joinTypes                       []*JSType
+	joinResults                     []*JSType
+	joinEpochs                      []int32
+	joinEpoch                       int32
+	rememberJoins                   bool
 }
 
 func (this *JSTypeRegistry) finit_JSTypeRegistry() {
@@ -54,6 +62,9 @@ func (this *JSTypeRegistry) finit_JSTypeRegistry() {
 	this.nonRefTypesIndexedByProperty = SimpleSetMultimap_create[string, *JSType]()
 	this.propertiesOfSupertypesInUnions = map[string]struct{}{}
 	this.droppedPropertiesOfUnions = map[string]struct{}{}
+	this.joinTypes = make([]*JSType, (2 << JSTypeRegistry_JOIN_MEMO_BITS))
+	this.joinResults = make([]*JSType, (1 << JSTypeRegistry_JOIN_MEMO_BITS))
+	this.joinEpochs = make([]int32, (1 << JSTypeRegistry_JOIN_MEMO_BITS))
 	this.eachRefTypeIndexedByProperty = SimpleSetMultimap_create[string, *ObjectType]()
 }
 
@@ -748,6 +759,82 @@ func (this *JSTypeRegistry) registerNativeType(typeId JSTypeNative, type_ *JSTyp
 func JSTypeRegistry_isObjectLiteralThatCanBeSkipped(t *JSType) bool {
 	t = t.restrictByNotNullOrUndefined()
 	return (t.isRecordType() || t.isLiteralObject())
+}
+
+const JSTypeRegistry_JOIN_MEMO_BITS int32 = 12
+
+func (this *JSTypeRegistry) startRememberingJoins() {
+	this.joinEpoch++
+	this.rememberJoins = true
+}
+
+func (this *JSTypeRegistry) stopRememberingJoins() {
+	this.rememberJoins = false
+}
+
+func JSTypeRegistry_joinIndex(a *JSType, b *JSType) int32 {
+	var hash uint32 = ((ptrHash_(unsafe.Pointer(a)) * 31) + ptrHash_(unsafe.Pointer(b)))
+	return int32(((hash * 0x9E3779B9) >> (32 - JSTypeRegistry_JOIN_MEMO_BITS)))
+}
+
+func (this *JSTypeRegistry) getRememberedJoin(a *JSType, b *JSType) *JSType {
+	if !this.rememberJoins {
+		return nil
+	}
+	var i int32 = JSTypeRegistry_joinIndex(a, b)
+	if ((this.joinEpochs[i] == this.joinEpoch) && (this.joinTypes[(2*i)] == a)) && (this.joinTypes[((2*i)+1)] == b) {
+		return this.joinResults[i]
+	}
+	return nil
+}
+
+func (this *JSTypeRegistry) rememberJoin(a *JSType, b *JSType, result *JSType) {
+	if ((!this.rememberJoins || !a.isResolved()) || !b.isResolved()) || !JSTypeRegistry_isJoinOfParts(a, b, result) {
+		return
+	}
+	var i int32 = JSTypeRegistry_joinIndex(a, b)
+	this.joinEpochs[i] = this.joinEpoch
+	this.joinTypes[(2 * i)] = a
+	this.joinTypes[((2 * i) + 1)] = b
+	this.joinResults[i] = result
+}
+
+func JSTypeRegistry_isJoinOfParts(a *JSType, b *JSType, result *JSType) bool {
+	union, ok := result.self_.(*UnionType)
+	if !ok {
+		return JSTypeRegistry_isPartOfJoin(a, b, result)
+	}
+	var alternates *TList[*JSType] = union.getAlternates()
+	for i := int32(0); i < alternates.size(); i++ {
+		if !JSTypeRegistry_isPartOfJoin(a, b, alternates.get(i)) {
+			return false
+		}
+	}
+	return true
+}
+
+func JSTypeRegistry_isPartOfJoin(a *JSType, b *JSType, part *JSType) bool {
+	switch part.self_.(type) {
+	case *UnknownType, *AllType:
+		return true
+	}
+	return (JSTypeRegistry_hasPart(a, part) || JSTypeRegistry_hasPart(b, part))
+}
+
+func JSTypeRegistry_hasPart(type_ *JSType, part *JSType) bool {
+	if type_ == part {
+		return true
+	}
+	if !type_.isUnionType() {
+		return false
+	}
+	var alternates *TList[*JSType] = type_.toMaybeUnionType().getAlternates()
+	for i := int32(0); i < alternates.size(); i++ {
+		if alternates.get(i) == part {
+			return true
+		}
+	}
+	return false
 }
 
 func (this *JSTypeRegistry) registerDroppedPropertiesInUnion(subtype *RecordType, supertype *RecordType) {

@@ -103,7 +103,7 @@ func (this ConcretizeStaticInheritanceForInlining) isReferenceToClass(t *NodeTra
 	if !n.isName() {
 		return true
 	}
-	var var_ *Var = t.getScope().getVar_String_rVar(className)
+	var var_ *Var = t.getVar(className)
 	return ((var_ == nil) || !var_.isLocal())
 }
 

@@ -8,6 +8,7 @@ type NodeTraversal struct {
 	scopeCallback                                  NodeTraversal_ScopedCallback
 	scopeCreator                                   ScopeCreator
 	scopes                                         *[]NodeTraversal_scope_
+	emptyScopes                                    int64
 	inputId                                        *InputId
 	compilerInput                                  *CompilerInput
 	sourceName_                                    string
@@ -613,7 +614,11 @@ func (this *NodeTraversal) popScope_1(quietly bool) {
 	if !quietly && (this.scopeCallback != nil) {
 		this.scopeCallback.exitScope(this)
 	}
-	sliceRemoveAt_(this.scopes, (int32(len(*this.scopes)) - 1))
+	var depth int32 = (int32(len(*this.scopes)) - 1)
+	sliceRemoveAt_(this.scopes, depth)
+	if depth < 64 {
+		this.emptyScopes &= (^(int64(1) << (uint32(depth) & 63)))
+	}
 }
 
 // NodeTraversal_scope_ is an element of scopes: the root of a scope not made yet, or the scope (post-flip).
@@ -667,12 +672,54 @@ func (this *NodeTraversal) getAbstractScope_1(rootDepth int32) *AbstractScope {
 		} else {
 			parentScope = nil
 		}
-		var scope *AbstractScope = this.scopeCreator.createScopeAbstractScope_Node_AbstractScope(node, parentScope)
+		var scope *AbstractScope
+		if this.isKnownEmpty(rootDepth) {
+			scope = Scope_createChildScope(parentScope.untyped(), node).up_AbstractScope()
+		} else {
+			scope = this.scopeCreator.createScopeAbstractScope_Node_AbstractScope(node, parentScope)
+		}
 		(*this.scopes)[rootDepth] = NodeTraversal_scope_{scope: scope}
 		return scope
 	} else {
 		return o.scope
 	}
+}
+
+func (this *NodeTraversal) isKnownEmpty(depth int32) bool {
+	return ((depth < 64) && ((this.emptyScopes & (int64(1) << (uint32(depth) & 63))) != 0))
+}
+
+func (this *NodeTraversal) getInnermostNonEmptyDepth() int32 {
+	var depth int32 = (int32(len(*this.scopes)) - 1)
+	if _, ok := this.scopeCreator.(*SyntacticScopeCreator); ok {
+		for (depth > 0) && (depth < 64) {
+			var root Node = sliceAt_(*this.scopes, depth).node
+			if root == 0 {
+				break
+			}
+			if !this.isKnownEmpty(depth) {
+				if !SyntacticScopeCreator_declaresNothing(root) {
+					break
+				}
+				this.emptyScopes |= (int64(1) << (uint32(depth) & 63))
+			}
+			depth--
+		}
+	}
+	return depth
+}
+
+func (this *NodeTraversal) getVar(name string) *Var {
+	if AbstractScope_ImplicitVar_of(name) == 0 {
+		return this.getAbstractScope_1(this.getInnermostNonEmptyDepth()).untyped().getVar_String_rVar(name)
+	}
+	return this.getScope().getVar_String_rVar(name)
+}
+
+func (this *NodeTraversal) isScopeEmpty() bool {
+	var depth int32 = this.getInnermostNonEmptyDepth()
+	var scope *AbstractScope = this.getAbstractScope_1(depth)
+	return ((depth < (int32(len(*this.scopes)) - 1)) || (scope.getVarCount() == 0))
 }
 
 func (this *NodeTraversal) isHoistScope() bool {
@@ -687,6 +734,19 @@ func (this *NodeTraversal) getClosestHoistScopeRoot() Node {
 		}
 	}
 	return 0
+}
+
+func (this *NodeTraversal) getContainerScopeRoot() Node {
+	for i := int32((int32(len(*this.scopes)) - 1)); i > 0; i-- {
+		var rootNode Node = this.getNodeRootFromScopeObj(sliceAt_(*this.scopes, i))
+		if NodeUtil_isFunctionBlock(rootNode) {
+			return rootNode.getParent()
+		}
+		if NodeTraversal_isHoistScopeRootNode(rootNode) || NodeUtil_isClassStaticBlock(rootNode) {
+			return rootNode
+		}
+	}
+	return this.getNodeRootFromScopeObj(sliceAt_(*this.scopes, 0))
 }
 
 func (this *NodeTraversal) getClosestContainerScope() *AbstractScope {

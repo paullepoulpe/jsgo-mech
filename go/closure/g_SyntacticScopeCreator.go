@@ -158,6 +158,54 @@ func (this *SyntacticScopeCreator_ScopeScanner) declareLHS(s *Scope, n Node) {
 	}
 }
 
+func SyntacticScopeCreator_declaresNothing(root Node) bool {
+	switch root.ns_().token {
+	case tokOrd1_FUNCTION:
+		var fnNameNode Node = root.getFirstChild()
+		return (!fnNameNode.getNext().hasChildren() && ((fnNameNode.getString() == "") || !NodeUtil_isFunctionExpression(root)))
+	case tokOrd1_CLASS:
+		return (root.getFirstChild().isEmpty() || !NodeUtil_isClassExpression(root))
+	case tokOrd1_FOR, tokOrd1_FOR_OF, tokOrd1_FOR_AWAIT_OF, tokOrd1_FOR_IN, tokOrd1_SWITCH_BODY:
+		return !SyntacticScopeCreator_mayDeclare(root, root, false, true)
+	case tokOrd1_BLOCK:
+		return !SyntacticScopeCreator_mayDeclare(root, root, (NodeUtil_isFunctionBlock(root) || NodeUtil_isClassStaticBlock(root)), true)
+	case tokOrd1_COMPUTED_FIELD_DEF, tokOrd1_MEMBER_FIELD_DEF:
+		return true
+	default:
+		return false
+	}
+}
+
+func SyntacticScopeCreator_mayDeclare(n Node, root Node, hoisted bool, blockLevel bool) bool {
+	switch n.ns_().token {
+	case tokOrd1_VAR:
+		return hoisted
+	case tokOrd1_LET, tokOrd1_CONST:
+		return blockLevel
+	case tokOrd1_FUNCTION:
+		return (blockLevel && !NodeUtil_isFunctionExpression(n))
+	case tokOrd1_CLASS:
+		return (blockLevel && !NodeUtil_isClassExpression(n))
+	case tokOrd1_CATCH:
+		return (blockLevel || SyntacticScopeCreator_mayDeclare(n.getSecondChild(), root, hoisted, false))
+	case tokOrd1_IMPORT, tokOrd1_EXPORT, tokOrd1_SCRIPT, tokOrd1_MODULE_BODY:
+		return true
+	default:
+	}
+	var enteringNewBlock bool = (!(blockLevel && (n == root)) && NodeUtil_createsBlockScope(n))
+	if enteringNewBlock && !hoisted {
+		return false
+	}
+	if NodeUtil_isShallowStatementTree(n) {
+		for child := n.getFirstChild(); child != 0; child = child.getNext() {
+			if SyntacticScopeCreator_mayDeclare(child, root, hoisted, (blockLevel && !enteringNewBlock)) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 func (this *SyntacticScopeCreator_ScopeScanner) scanVars(n Node, hoistScope *Scope, blockScope *Scope) {
 	switch n.ns_().token {
 	case tokOrd1_VAR:

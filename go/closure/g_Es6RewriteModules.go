@@ -321,7 +321,7 @@ func (this *Es6RewriteModules) rewriteRequires(script Node) {
 			}
 		}
 		if n.isName() && has_(this.namesToInlineByAlias, n.getString()) {
-			var v *Var = t.getScope().getVar_String_rVar(n.getString())
+			var v *Var = t.getVar(n.getString())
 			if (v == nil) || (v.getNameNode() != n) {
 				var replacementName *ModuleRenaming_GlobalizedModuleName = mapAt_(this.namesToInlineByAlias, n.getString())
 				var replacement Node = replacementName.toQname(this.astFactory_).srcrefTree(n)
@@ -335,7 +335,7 @@ func (this *Es6RewriteModules) inlineAliasedTypes(t *NodeTraversal, typeNode Nod
 	if typeNode.isStringLit() {
 		var name string = typeNode.getString()
 		var split *TList[string] = splitToListST_(tc_string, Es6RewriteModules_DOT_SPLITTER.limit(2), name)
-		if t.getScope().getVar_String_rVar(split.get(0)) == nil {
+		if t.getVar(split.get(0)) == nil {
 			var replacement *ModuleRenaming_GlobalizedModuleName = mapAt_(this.namesToInlineByAlias, split.get(0))
 			if replacement != nil {
 				var rest string = ""
@@ -704,7 +704,7 @@ func (this *Es6RewriteModules_RenameGlobalVars) visit_impl(t *NodeTraversal, n N
 	}
 	if n.isName() {
 		var name string = n.getString()
-		var var_ *Var = t.getScope().getVar_String_rVar(name)
+		var var_ *Var = t.getVar(name)
 		if (var_ != nil) && var_.isGlobal() {
 			var newName string = ModuleRenaming_getGlobalNameOfEsModuleLocalVariable(this.thisModule.metadata(), optstrOf_(name)).join()
 			n.setString(optstrGet_(newName))
@@ -771,7 +771,7 @@ func (this *Es6RewriteModules_RenameGlobalVars) fixTypeNode(t *NodeTraversal, ty
 		if splitted.size() > 1 {
 			rest = String_substring_int(name, baseNameU16.length())
 		}
-		var var_ *Var = t.getScope().getVar_String_rVar(baseName)
+		var var_ *Var = t.getVar(baseName)
 		if (var_ != nil) && var_.isGlobal() {
 			this.maybeSetNewName(t, typeNode, name, (sstr_(optstrOr_(ModuleRenaming_getGlobalNameOfEsModuleLocalVariable(thisModule.metadata(), optstrOf_(baseName)).join(), "null")) + sstr_(rest)))
 		} else if (var_ == nil) && thisModule.boundNames().Has(baseName) {

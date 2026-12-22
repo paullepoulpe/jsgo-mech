@@ -343,7 +343,7 @@ func (this *Es6RewriteModulesToCommonJsModules_Rewriter) visitExportSpecs(t *Nod
 		var exportSpec Node = export.getFirstFirstChild()
 		for ; exportSpec != 0; exportSpec = exportSpec.getNext() {
 			var localName string = optstrOf_(exportSpec.getFirstChild().getString())
-			var var_ *Var = t.getScope().getVar_String_rVar(optstrGet_(localName))
+			var var_ *Var = t.getVar(optstrGet_(localName))
 			if (var_ != nil) && NodeUtil_isImportedName(var_.getNameNode()) {
 				localName = this.maybeGetNameOfImportedValue(t.getScope(), exportSpec.getFirstChild())
 				if localName == nullstr_ {

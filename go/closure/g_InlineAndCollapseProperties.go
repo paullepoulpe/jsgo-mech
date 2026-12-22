@@ -1745,7 +1745,7 @@ func (this *InlineAndCollapseProperties_InlineAliases_AliasesInliner) isLeftmost
 		panic(new_IllegalStateException_0())
 	}
 	var leftmostName string = NodeUtil_getRootOfQualifiedName(n).getString()
-	var v *Var = t.getScope().getVar_String_rVar(leftmostName)
+	var v *Var = t.getVar(leftmostName)
 	return ((v != nil) && v.isLocal())
 }
 

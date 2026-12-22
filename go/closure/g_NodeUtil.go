@@ -4807,6 +4807,9 @@ func new_NodeUtil_2(cap_nameVarMap *TMap[string, *Var], cap_orderedVars *[]*Var,
 }
 
 func (this *NodeUtil_2) enterScope(t *NodeTraversal) {
+	if t.isScopeEmpty() {
+		return
+	}
 	var currentScope *Scope = t.getScope()
 	for v := range elemsT_(currentScope.getVarIterable_rIterableOf_Var()) {
 		this.cap_nameVarMap.Put(v.getName(), v)

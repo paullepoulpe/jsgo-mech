@@ -162,12 +162,12 @@ func (this *ProcessCommonJSModules) getImportedModuleName_3(t *NodeTraversal, n 
 
 func ProcessCommonJSModules_isCommonJsExport(t *NodeTraversal, export Node, resolutionMode ModuleLoader_ResolutionMode) bool {
 	if export.matchesQualifiedName((sstr_(ProcessCommonJSModules_MODULE) + "." + sstr_(ProcessCommonJSModules_EXPORTS))) || (((export.isGetElem() && export.getFirstChild().matchesQualifiedName(ProcessCommonJSModules_MODULE)) && export.getSecondChild().isStringLit()) && (export.getSecondChild().getStringIs_(sid_exports))) {
-		var v *Var = t.getScope().getVar_String_rVar(ProcessCommonJSModules_MODULE)
+		var v *Var = t.getVar(ProcessCommonJSModules_MODULE)
 		if (v == nil) || v.isExtern() {
 			return true
 		}
 	} else if export.isName() && (export.getStringIs_(sid_exports)) {
-		var v *Var = t.getScope().getVar_String_rVar(export.getString())
+		var v *Var = t.getVar(export.getString())
 		if (v == nil) || v.isGlobal() {
 			return true
 		}
@@ -521,7 +521,7 @@ func (this *ProcessCommonJSModules_FindImportsAndExports) visit(t *NodeTraversal
 		}
 	}
 	if n.isName() && (n.getStringIs_(sid_exports)) {
-		var v *Var = t.getScope().getVar_String_rVar(ProcessCommonJSModules_EXPORTS)
+		var v *Var = t.getVar(ProcessCommonJSModules_EXPORTS)
 		if (v == nil) || v.isGlobal() {
 			var qNameRoot Node = this.outer_.getBaseQualifiedNameNode(n)
 			if ((qNameRoot != 0) && qNameRoot.matchesQualifiedName(ProcessCommonJSModules_EXPORTS)) && NodeUtil_isLValue(qNameRoot) {
@@ -963,7 +963,7 @@ func (this *ProcessCommonJSModules_RewriteModule) visit_impl(t *NodeTraversal, n
 		if qName == "" {
 			break
 		}
-		var nameDeclaration *Var = t.getScope().getVar_String_rVar(qName)
+		var nameDeclaration *Var = t.getVar(qName)
 		if nameDeclaration != nil {
 			if NodeUtil_isLhsByDestructuring(n) {
 				this.maybeUpdateName(t, n, nameDeclaration)
@@ -982,19 +982,19 @@ func (this *ProcessCommonJSModules_RewriteModule) visit_impl(t *NodeTraversal, n
 		}
 	case tokOrd1_GETPROP:
 		if n.matchesQualifiedName((sstr_(ProcessCommonJSModules_MODULE) + ".id")) || n.matchesQualifiedName((sstr_(ProcessCommonJSModules_MODULE) + ".filename")) {
-			var v *Var = t.getScope().getVar_String_rVar(ProcessCommonJSModules_MODULE)
+			var v *Var = t.getVar(ProcessCommonJSModules_MODULE)
 			if (v == nil) || v.isExtern() {
 				n.replaceWith(IR_string(t.getInput().getPath().toString()).srcref(n))
 			}
 		} else if ((this.allowFullRewrite && n.getFirstChild().isName()) && (n.getFirstChild().getStringIs_(sid_module))) && !n.matchesQualifiedName((sstr_(ProcessCommonJSModules_MODULE) + "." + sstr_(ProcessCommonJSModules_EXPORTS))) {
-			var v *Var = t.getScope().getVar_String_rVar(ProcessCommonJSModules_MODULE)
+			var v *Var = t.getVar(ProcessCommonJSModules_MODULE)
 			if (v == nil) || v.isExtern() {
 				n.getFirstChild().replaceWith(IR_objectlit([]Node{}).srcref(n.getFirstChild()))
 			}
 		}
 	case tokOrd1_TYPEOF:
 		if (this.allowFullRewrite && n.getFirstChild().isName()) && ((n.getFirstChild().getStringIs_(sid_module)) || (n.getFirstChild().getStringIs_(sid_exports))) {
-			var v *Var = t.getScope().getVar_String_rVar(n.getFirstChild().getString())
+			var v *Var = t.getVar(n.getFirstChild().getString())
 			if (v == nil) || v.isExtern() {
 				n.replaceWith(IR_string("object"))
 			}
@@ -1031,7 +1031,7 @@ func (this *ProcessCommonJSModules_RewriteModule) visitExport(t *NodeTraversal, 
 		}
 	}
 	var moduleName string = ProcessCommonJSModules_getModuleName(t.getInput())
-	var moduleInitialization *Var = t.getScope().getVar_String_rVar(optstrGet_(moduleName))
+	var moduleInitialization *Var = t.getVar(optstrGet_(moduleName))
 	var rValueVar *Var = nil
 	if (rValue != 0) && rValue.isQualifiedName() {
 		rValueVar = export.scope_.getVar_String_rVar(rValue.getQualifiedName())
@@ -1183,7 +1183,7 @@ func (this *ProcessCommonJSModules_RewriteModule) updateNameReference(t *NodeTra
 	}
 	var newNameIsQualified bool = (strings.Contains(newName, "."))
 	var newNameIsModuleExport bool = optstrOf_(newName) == this.outer_.getBasePropertyImport(ProcessCommonJSModules_getModuleName(t.getInput()))
-	var newNameDeclaration *Var = t.getScope().getVar_String_rVar(newName)
+	var newNameDeclaration *Var = t.getVar(newName)
 	switch parent.ns_().token {
 	case tokOrd1_CLASS:
 		if (parent.getIndexOfChild(nameRef) == 0) && (newNameIsQualified || requireFunctionExpressions) {
@@ -1259,7 +1259,7 @@ func (this *ProcessCommonJSModules_RewriteModule) updateNameReference(t *NodeTra
 		if parent.hasMoreThanOneChild() && !NodeUtil_isAnyFor(parent.getParent()) {
 			this.splitMultipleDeclarations(parent)
 			parent = nameRef.getParent()
-			newNameDeclaration = t.getScope().getVar_String_rVar(newName)
+			newNameDeclaration = t.getVar(newName)
 		}
 		if newNameIsQualified {
 			if !nameRef.hasChildren() && (parent.getJSDocInfo() == nil) {
@@ -1368,7 +1368,7 @@ func (this *ProcessCommonJSModules_RewriteModule) getExportedName(t *NodeTravers
 						if key.getFirstChild() == n {
 							return nullstr_
 						}
-						var valVar *Var = t.getScope().getVar_String_rVar(key.getFirstChild().getQualifiedName())
+						var valVar *Var = t.getVar(key.getFirstChild().getQualifiedName())
 						if (valVar != nil) && (valVar.getNameNode() == var_.getNameNode()) {
 							keyIsExport = true
 							break
@@ -1497,7 +1497,7 @@ func (this *ProcessCommonJSModules_RewriteModule) fixTypeNode(t *NodeTraversal, 
 				} else {
 					suffix = ""
 				}
-				var typeDeclaration *Var = t.getScope().getVar_String_rVar(baseName)
+				var typeDeclaration *Var = t.getVar(baseName)
 				if ((typeDeclaration != nil) && (typeDeclaration.getNode() != 0)) && (objequalsBy_(typeDeclaration.getNode().getInputId(), obj_(typeNode.getInputId()), (*InputId).equals)) {
 					var importedModuleName string = this.getModuleImportName(t, typeDeclaration.getNode())
 					if importedModuleName != nullstr_ {
@@ -1522,7 +1522,7 @@ func (this *ProcessCommonJSModules_RewriteModule) fixTypeNode(t *NodeTraversal, 
 					endIndex = int32(len(name))
 				}
 				var baseName string = name[:endIndex]
-				var typeDeclaration *Var = t.getScope().getVar_String_rVar(baseName)
+				var typeDeclaration *Var = t.getVar(baseName)
 				if (typeDeclaration != nil) && typeDeclaration.isGlobal() {
 					var moduleName string = ProcessCommonJSModules_getModuleName(t.getInput())
 					var newName string = (sstr_(baseName) + "$$" + sstr_(optstrOr_(moduleName, "null")))

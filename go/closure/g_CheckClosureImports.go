@@ -269,7 +269,7 @@ func (this *CheckClosureImports_Checker) kindOfCall(callNode Node) CheckClosureI
 }
 
 func (this *CheckClosureImports_Checker) checkValidImportCodeReference(t *NodeTraversal, nameNode Node) {
-	var var_ *Var = t.getScope().getVar_String_rVar(nameNode.getString())
+	var var_ *Var = t.getVar(nameNode.getString())
 	if (var_ == nil) || (var_.getNameNode() == nameNode) {
 		return
 	}
@@ -333,7 +333,7 @@ func (this *CheckClosureImports_Checker) checkGoogModuleGet(t *NodeTraversal, ca
 	var isModule bool = (currentModule.isGoogModule() || currentModule.isEs6Module())
 	if isFillingAnAlias && isModule {
 		var aliasName string = call.getParent().getFirstChild().getString()
-		var aliasVar *Var = t.getScope().getVar_String_rVar(aliasName)
+		var aliasVar *Var = t.getVar(aliasName)
 		if aliasVar == nil {
 			t.report(call, ClosureRewriteModule_INVALID_GET_ALIAS, []string{})
 			return

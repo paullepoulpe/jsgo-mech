@@ -955,10 +955,20 @@ func (this *JSType) getLeastSupertype_impl(that *JSType) *JSType {
 	if this == that {
 		return this
 	}
-	if that.isUnionType() {
-		return that.toMaybeUnionType().getLeastSupertype(this)
+	var known *JSType = this.registry.getRememberedJoin(this, that)
+	if known != nil {
+		return known
 	}
-	return JSType_getLeastSupertype(this, that)
+	var result *JSType
+	if thisUnion, ok := this.self_.(*UnionType); ok {
+		result = thisUnion.computeLeastSupertype(that)
+	} else if that.isUnionType() {
+		result = that.toMaybeUnionType().computeLeastSupertype(this)
+	} else {
+		result = JSType_getLeastSupertype(this, that)
+	}
+	this.registry.rememberJoin(this, that, result)
+	return result
 }
 
 func JSType_getLeastSupertype(thisType *JSType, thatType *JSType) *JSType {

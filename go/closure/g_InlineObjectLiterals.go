@@ -47,6 +47,9 @@ func new_InlineObjectLiterals_InliningBehavior(outer_ *InlineObjectLiterals) *In
 }
 
 func (this *InlineObjectLiterals_InliningBehavior) afterExitScope(t *NodeTraversal, referenceMap ReferenceMap) {
+	if t.isScopeEmpty() {
+		return
+	}
 	for v := range elemsT_(t.getScope().getVarIterable_rIterableOf_Var()) {
 		if this.isVarInlineForbidden(v) {
 			continue

@@ -628,7 +628,7 @@ func (this *PureFunctionIdentifier_FunctionBodyAnalyzer) recordThrowsBasedOnCont
 }
 
 func (this *PureFunctionIdentifier_FunctionBodyAnalyzer) enterScope(t *NodeTraversal) {
-	if !t.getScope().isFunctionScope() {
+	if !t.getScopeRoot().isFunction() {
 		return
 	}
 	var function Node = t.getScopeRoot()
@@ -645,16 +645,19 @@ func (this *PureFunctionIdentifier_FunctionBodyAnalyzer) enterScope(t *NodeTrave
 }
 
 func (this *PureFunctionIdentifier_FunctionBodyAnalyzer) exitScope(t *NodeTraversal) {
-	var functionScope *Scope = t.getScope().getClosestContainerScope_rScope()
-	if !functionScope.isFunctionScope() {
+	var container Node = t.getContainerScopeRoot()
+	if !container.isFunction() {
 		return
 	}
 	var functionEntry *PureFunctionIdentifier_FunctionBodyAnalyzer_FunctionStackEntry = sliceTop_(tc_p_PureFunctionIdentifier_FunctionBodyAnalyzer_FunctionStackEntry, *this.functionScopeStack)
-	if ok_, a1_ := equalsId_(functionScope.getRootNode(), functionEntry.root), functionScope.getRootNode(); !ok_ {
+	if ok_, a1_ := equalsId_(container, functionEntry.root), container; !ok_ {
 		panic(new_IllegalStateException_String(tostr_(a1_)))
 	}
 	if equalsId_(t.getScopeRoot(), functionEntry.root) {
 		slicePop_(tc_p_PureFunctionIdentifier_FunctionBodyAnalyzer_FunctionStackEntry, this.functionScopeStack)
+	}
+	if t.isScopeEmpty() {
+		return
 	}
 	for sideEffectInfo := range elemsT_(this.outer_.summariesForAllNamesOfFunctionByNode.get(functionEntry.root)) {
 		if v_, a1_ := sideEffectInfo, functionEntry.root; v_ == nil {

@@ -86,7 +86,10 @@ func (this *GlobalNamespace) getRootNode() Node {
 
 func (this *GlobalNamespace) getRootNode_2(name string, s *Scope) Node {
 	name = GlobalNamespace_getTopVarName(name)
-	var v *Var = s.getVar_String_rVar(name)
+	return this.getRootNode_String_Var(name, s.getVar_String_rVar(name))
+}
+
+func (this *GlobalNamespace) getRootNode_String_Var(name string, v *Var) Node {
 	if v == nil {
 		var providedName *GlobalNamespace_Name = this.nameMap.Get(name)
 		if (providedName != nil) && providedName.getBooleanProperty(GlobalNamespace_NameProp_IS_PROVIDED) {
@@ -168,7 +171,7 @@ func (this *GlobalNamespace) scanFromNode(builder *GlobalNamespace_BuildGlobalNa
 			}
 		}
 	}
-	builder.collect(scope, chunk, n)
+	builder.collect(nil, scope, chunk, n)
 }
 
 func (this *GlobalNamespace) process() {
@@ -503,7 +506,7 @@ func (this *GlobalNamespace_BuildGlobalNamespace) shouldTraverse_impl(t *NodeTra
 		this.curModuleRoot = 0
 		this.curMetadata = nil
 	}
-	this.collect(t.getScope(), t.getChunk(), n)
+	this.collect(t, nil, t.getChunk(), n)
 	return true
 }
 
@@ -523,7 +526,7 @@ func (this *GlobalNamespace_BuildGlobalNamespace) setupModuleMetadata(moduleRoot
 	}
 }
 
-func (this *GlobalNamespace_BuildGlobalNamespace) collect(scope *Scope, chunk *JSChunk, n Node) {
+func (this *GlobalNamespace_BuildGlobalNamespace) collect(t *NodeTraversal, scope *Scope, chunk *JSChunk, n Node) {
 	var parent Node = n.getParent()
 	var name string
 	var isSet bool = false
@@ -626,9 +629,19 @@ func (this *GlobalNamespace_BuildGlobalNamespace) collect(scope *Scope, chunk *J
 	if name == nullstr_ {
 		return
 	}
-	var root Node = this.outer_.getRootNode_2(optstrGet_(name), scope)
+	var topName string = GlobalNamespace_getTopVarName(optstrGet_(name))
+	var topVar *Var
+	if t != nil {
+		topVar = t.getVar(topName)
+	} else {
+		topVar = scope.getVar_String_rVar(topName)
+	}
+	var root Node = this.outer_.getRootNode_String_Var(topName, topVar)
 	if !this.isTopLevelScopeRoot(root) {
 		return
+	}
+	if t != nil {
+		scope = t.getScope()
 	}
 	var nameMetadata *ModuleMetadataMap_ModuleMetadata
 	if root == this.outer_.globalRoot {

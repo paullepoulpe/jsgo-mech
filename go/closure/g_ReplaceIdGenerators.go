@@ -593,7 +593,7 @@ func (this *ReplaceIdGenerators_ReplaceGenerators) maybeReplaceCall(t *NodeTrave
 
 func (this *ReplaceIdGenerators_ReplaceGenerators) findTtlVar(t *NodeTraversal, arg Node) Node {
 	var name string = arg.getString()
-	var ttlVarName Node = t.getScope().getVar_String_rVar(name).getNode()
+	var ttlVarName Node = t.getVar(name).getNode()
 	var parent Node = ttlVarName.getParent()
 	if !parent.isVar() || !parent.getParent().isScript() {
 		return 0

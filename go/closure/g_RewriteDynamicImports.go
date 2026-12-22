@@ -93,7 +93,7 @@ func (this *RewriteDynamicImports) visit_impl(t *NodeTraversal, n Node, parent N
 		if targetModuleVarName == nullstr_ {
 			targetModuleNS = nil
 		} else {
-			targetModuleNS = t.getScope().getVar_String_rVar(optstrGet_(targetModuleVarName))
+			targetModuleNS = t.getVar(optstrGet_(targetModuleVarName))
 		}
 		if targetModuleNS != nil {
 			var targetChunk *JSChunk = targetModuleNS.getInput().getChunk()
@@ -265,7 +265,7 @@ func (this *RewriteDynamicImports_AliasInjectingTraversal) shouldTraverse_impl(t
 	if !this.outer_.aliasIsValid() {
 		panic(new_IllegalStateException_0())
 	}
-	if NodeUtil_isValidSimpleName(optstrGet_(this.outer_.alias_)) && (t.getScope().getVar_String_rVar(optstrGet_(this.outer_.alias_)) != nil) {
+	if NodeUtil_isValidSimpleName(optstrGet_(this.outer_.alias_)) && (t.getVar(optstrGet_(this.outer_.alias_)) != nil) {
 		return false
 	}
 	var registry *JSTypeRegistry = this.outer_.compiler_.getTypeRegistry()
@@ -280,7 +280,7 @@ func (this *RewriteDynamicImports_AliasInjectingTraversal) shouldTraverse_impl(t
 		externsRoot.addChildToBack(aliasNode)
 	} else {
 		var aliasRootName string = NodeUtil_getRootOfQualifiedNameString(optstrGet_(this.outer_.alias_))
-		var aliasVar *Var = t.getScope().getVar_String_rVar(aliasRootName)
+		var aliasVar *Var = t.getVar(aliasRootName)
 		if aliasVar != nil {
 			return false
 		}

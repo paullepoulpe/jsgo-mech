@@ -175,7 +175,7 @@ func (this *ClosureCheckModule) checkImproperReferenceToImport(t *NodeTraversal,
 	if importLhs == 0 {
 		return true
 	}
-	if !JString_contains_s(optstrGet_(qname), ".") && ClosureCheckModule_isLocalVar(t.getScope().getVar_String_rVar(optstrGet_(qname))) {
+	if !JString_contains_s(optstrGet_(qname), ".") && ClosureCheckModule_isLocalVar(t.getVar(optstrGet_(qname))) {
 		return true
 	}
 	if importLhs.isName() {

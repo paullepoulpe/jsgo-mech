@@ -122,6 +122,9 @@ func (this *MakeDeclaredNamesUnique) findDeclaredNames(t *NodeTraversal, n Node)
 	if !NodeUtil_createsScope(n) && !n.isScript() {
 		panic(new_IllegalStateException_String(tostr_(n)))
 	}
+	if t.isScopeEmpty() {
+		return
+	}
 	for v := range elemsT_(t.getScope().getVarIterable_rIterableOf_Var()) {
 		slicePeekTop_(tc_MakeDeclaredNamesUnique_Renamer, *this.renamerStack).addDeclaredName(v.getName(), false)
 	}

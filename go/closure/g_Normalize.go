@@ -101,7 +101,7 @@ func new_Normalize_PropagateConstantPropertyOverVars(compiler *AbstractCompiler,
 }
 
 func (this *Normalize_PropagateConstantPropertyOverVars) enterScope(t *NodeTraversal) {
-	t.getScope()
+	t.isScopeEmpty()
 }
 
 func (this *Normalize_PropagateConstantPropertyOverVars) exitScope(t *NodeTraversal) {
@@ -116,7 +116,7 @@ func (this *Normalize_PropagateConstantPropertyOverVars) visit(t *NodeTraversal,
 	if !n.isName() || n.getStringIs_(sidx_) {
 		return
 	}
-	var var_ *Var = t.getScope().getVar_String_rVar(n.getString())
+	var var_ *Var = t.getVar(n.getString())
 	var info *JSDocInfo
 	if var_ != nil {
 		info = var_.getJSDocInfo()

@@ -174,7 +174,7 @@ func (this *CheckMissingRequires) visitMaybeDeclaration(t *NodeTraversal, n Node
 		panic(new_IllegalStateException_0())
 	}
 	var rootName string = n.getString()
-	var var_ *Var = t.getScope().getVar_String_rVar(rootName)
+	var var_ *Var = t.getVar(rootName)
 	if var_ == nil {
 		return
 	}
@@ -224,7 +224,7 @@ func (this *CheckMissingRequires) visitQualifiedName(t *NodeTraversal, n Node, c
 	if NodeUtil_isDeclarationLValue(n) {
 		return
 	}
-	var var_ *Var = t.getScope().getVar_String_rVar(rootName)
+	var var_ *Var = t.getVar(rootName)
 	if (var_ != nil) && var_.getScope_rAbstractScope_rScope().isLocal() {
 		this.checkMissingRequireThroughShortName(t, n, var_, currentFile, qualifiedName, referenceStrength)
 	} else {

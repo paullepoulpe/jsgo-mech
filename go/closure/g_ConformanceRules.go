@@ -922,7 +922,7 @@ func (this *ConformanceRules_BannedName) checkConformance_impl(t *NodeTraversal,
 
 func ConformanceRules_BannedName_isRootOfQualifiedNameGlobal(t *NodeTraversal, n Node) bool {
 	var rootName string = NodeUtil_getRootOfQualifiedName(n).getQualifiedName()
-	var v *Var = t.getScope().getVar_String_rVar(rootName)
+	var v *Var = t.getVar(rootName)
 	return ((v != nil) && v.isGlobal())
 }
 

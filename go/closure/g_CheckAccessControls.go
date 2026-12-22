@@ -193,7 +193,7 @@ func (this *CheckAccessControls) checkNameDeprecation(t *NodeTraversal, n Node) 
 	if !this.shouldEmitDeprecationWarning(t, n) {
 		return
 	}
-	var var_ *Var = t.getScope().getVar_String_rVar(n.getString())
+	var var_ *Var = t.getVar(n.getString())
 	var docInfo *JSDocInfo
 	if var_ == nil {
 		docInfo = nil

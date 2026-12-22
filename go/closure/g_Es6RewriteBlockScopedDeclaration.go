@@ -243,14 +243,14 @@ func (this *Es6RewriteBlockScopedDeclaration_LoopClosureTransformer) shouldTrave
 		return true
 	}
 	var name string = n.getString()
-	var referencedIn *Scope = t.getScope()
-	var var_ *Var = referencedIn.getVar_String_rVar(name)
+	var var_ *Var = t.getVar(name)
 	if var_ == nil {
 		return true
 	}
 	if !var_.isLet() && !var_.isConst() {
 		return true
 	}
+	var referencedIn *Scope = t.getScope()
 	var declaredIn *Scope = var_.getScope_rAbstractScope_rScope()
 	var loopNode Node = 0
 	{

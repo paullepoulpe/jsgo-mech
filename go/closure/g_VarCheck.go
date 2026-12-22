@@ -78,8 +78,7 @@ func (this *VarCheck) checkName(t *NodeTraversal, n Node, parent Node) {
 		}
 		return
 	}
-	var scope *Scope = t.getScope()
-	var var_ *Var = scope.getVar_String_rVar(varName)
+	var var_ *Var = t.getVar(varName)
 	if var_ == nil {
 		if (NodeUtil_isFunctionExpression(parent) || NodeUtil_isClassExpression(parent)) && n.isFirstChildOf(parent) {
 			return
@@ -88,7 +87,7 @@ func (this *VarCheck) checkName(t *NodeTraversal, n Node, parent Node) {
 			return
 		}
 		this.handleUndeclaredVariableRef(t, n)
-		scope.getGlobalScope_rScope().declare(varName, n, this.compiler_.getSynthesizedExternsInput())
+		t.getScope().getGlobalScope_rScope().declare(varName, n, this.compiler_.getSynthesizedExternsInput())
 		return
 	}
 	if (var_.isImplicitGoogNamespace() && eqR_(var_.getImplicitGoogNamespaceStrength(), StaticSourceFile_SourceKind_WEAK)) && eqR_(VarCheck_strengthOf(n), StaticSourceFile_SourceKind_STRONG) {
@@ -109,7 +108,7 @@ func (this *VarCheck) checkName(t *NodeTraversal, n Node, parent Node) {
 		}
 		if chunkGraph.dependsOn(currChunk, varChunk) {
 		} else {
-			if scope.isGlobal() {
+			if t.inGlobalScope() {
 				if chunkGraph.dependsOn(varChunk, currChunk) {
 					t.report(n, VarCheck_VIOLATED_CHUNK_DEP_ERROR, []string{currChunk.getName(), varChunk.getName(), varName})
 				} else {

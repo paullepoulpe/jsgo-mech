@@ -348,7 +348,7 @@ func (this *RenameVars_ProcessVars) visit_impl(t *NodeTraversal, n Node, parent 
 	if (parent.isImportSpec() && parent.hasTwoChildren()) && (parent.getFirstChild() == n) {
 		return
 	}
-	var var_ *Var = t.getScope().getVar_String_rVar(name)
+	var var_ *Var = t.getVar(name)
 	var local bool = (((var_ != nil) && var_.isLocal()) && (var_.getScope_rAbstractScope_rScope().getParent_rScope().isLocal() || !var_.isBleedingFunction()))
 	if (var_ != nil) && var_.isArguments() {
 		this.outer_.reservedNames.Add(name)

@@ -314,7 +314,7 @@ func (this *RewriteGoogJsImports_ReferenceReplacer) maybeRewriteBadGoogJsImportR
 	if !parent.isGetProp() || !(nameNode.getStringIs_(sid_goog)) {
 		return
 	}
-	var var_ *Var = t.getScope().getVar_String_rVar(nameNode.getString())
+	var var_ *Var = t.getVar(nameNode.getString())
 	if ((var_ == nil) || (var_.getNameNode() == 0)) || (var_.getNameNode().getParent() != this.googImportNode) {
 		return
 	}

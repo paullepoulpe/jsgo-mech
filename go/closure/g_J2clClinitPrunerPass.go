@@ -258,7 +258,7 @@ func (this *J2clClinitPrunerPass_LookAheadRedundantClinitPruner) visit_impl(t *N
 	if (enclosingFunction == 0) || optstrOf_(callOrNewNode.getFirstChild().getString()) == NodeUtil_getNearestFunctionName(enclosingFunction) {
 		return
 	}
-	var var_ *Var = t.getScope().getVar_String_rVar(callOrNewNode.getFirstChild().getString())
+	var var_ *Var = t.getVar(callOrNewNode.getFirstChild().getString())
 	if ((var_ == nil) || (var_.getInitialValue() == 0)) || !var_.getInitialValue().isFunction() {
 		return
 	}
@@ -284,7 +284,7 @@ func (this *J2clClinitPrunerPass_LookAheadRedundantClinitPruner) isParameter(t *
 	if !n.isName() {
 		return false
 	}
-	var var_ *Var = t.getScope().getVar_String_rVar(n.getString())
+	var var_ *Var = t.getVar(n.getString())
 	return var_.getParentNode().isParamList()
 }
 

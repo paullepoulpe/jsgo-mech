@@ -91,7 +91,7 @@ func (this *PolyfillUsageFinder) maybeCreateStaticPolyfillUsageForGetPropChain(t
 }
 
 func (this *PolyfillUsageFinder) isPolyfillVisibleInScope(t *NodeTraversal, globalName string) bool {
-	return ((this.compiler_.getLifeCycleStage() == AbstractCompiler_LifeCycleStage_NORMALIZED) || (t.getScope().getVar_String_rVar(globalName) == nil))
+	return ((this.compiler_.getLifeCycleStage() == AbstractCompiler_LifeCycleStage_NORMALIZED) || (t.getVar(globalName) == nil))
 }
 
 func PolyfillUsageFinder_findGlobalPrefix(qualifiedName string) string {

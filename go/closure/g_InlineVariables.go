@@ -270,6 +270,9 @@ func (this *InlineVariables_InliningBehavior) afterExitScope(t *NodeTraversal, r
 
 func (this *InlineVariables_InliningBehavior) doInlinesForScope(t *NodeTraversal, referenceMap ReferenceMap) {
 	clear(this.currentScopeHandledVarAnalysesMap)
+	if t.isScopeEmpty() {
+		return
+	}
 	var mayBeAParameterModifiedViaArguments bool = this.varsInThisScopeMayBeModifiedUsingArguments(t.getScope(), referenceMap)
 	for v := range elemsT_(t.getScope().getVarIterable_rIterableOf_Var()) {
 		var referenceInfo *ReferenceCollection = referenceMap.getReferences_Var(v)
