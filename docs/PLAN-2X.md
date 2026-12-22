@@ -325,6 +325,14 @@ Stock release v20261104, 3 more rounds: 60.8 against 36.8 s (medians). Stock / t
 2x is **not reached**: it needs 27.9 s here, 24% less than now. FINALIZATIONS is past 2x, OPTIMIZATIONS needs
 19% less, CHECKS 37% less: CHECKS decides.
 
+Milestone after step 611, 5 rounds, wall s (medians): stock release 74.6, pre-flip Java with preps 1 to 36 69.8,
+this tree 40.4. Per round, stock / this tree: 1.98, 2.12, 1.76, 1.72, 1.91: **median 1.91**; pre-flip Java /
+this tree: 1.85, 1.57, 1.64, 1.71, 1.67: **median 1.67**, as after step 604. By stage, medians of the per-round
+ratios, stock then pre-flip Java: CHECKS 1.67 and 1.43, OPTIMIZATIONS 1.98 and 1.84, FINALIZATIONS 3.15 and 2.66.
+Peak memory, medians, MB (stock, pre-flip Java, this tree): CHECKS 2900, 2300, 1262; OPTIMIZATIONS 3847, 3611,
+1071; FINALIZATIONS 839, 973, 359. The host drifted (this tree 37.7 to 47.4 s), so only ratios within a round
+compare. 2x is not reached; CHECKS is the stage furthest from it.
+
 Milestone after step 604, 5 rounds, wall s (medians): stock release 69.7, pre-flip Java with preps 1 to 36 64.6,
 this tree 39.9. Per round, stock / this tree: 2.03, 1.71, 1.75, 1.81, 1.80: **median 1.80**; pre-flip Java /
 this tree: 1.55, 1.55, 1.79, 1.67, 1.67: **median 1.67** (CHECKS 1.49, OPTIMIZATIONS 1.65, FINALIZATIONS 2.53,
