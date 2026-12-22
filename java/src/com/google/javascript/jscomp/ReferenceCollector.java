@@ -92,6 +92,13 @@ public final class ReferenceCollector
     this.onlyNames = names;
   }
 
+  /** Statements that the traversal leaves out, with everything in them. */
+  private @Nullable Set<Node> skippedStatements;
+
+  void skipStatements(Set<Node> statements) {
+    this.skippedStatements = statements;
+  }
+
   /** Constructor initializes block stack. */
   public ReferenceCollector(AbstractCompiler compiler, Behavior behavior, ScopeCreator creator) {
     this(compiler, behavior, creator, Predicates.alwaysTrue());
@@ -245,6 +252,11 @@ public final class ReferenceCollector
     /** Updates block stack. */
     @Override
     public boolean shouldTraverse(NodeTraversal nodeTraversal, Node n, Node parent) {
+      if (skippedStatements != null && parent != null && parent.isScript()
+          && skippedStatements.contains(n)) {
+        return false;
+      }
+
       // When collectHoistedFunctionsInReferenceOrder is true, we automatically traverse a hoisted
       // function body when that function is first referenced, so that the reference lists are in
       // reference order.

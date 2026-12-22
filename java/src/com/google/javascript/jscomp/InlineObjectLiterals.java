@@ -63,9 +63,54 @@ class InlineObjectLiterals implements CompilerPass {
     ReferenceCollector callback =
         new ReferenceCollector(
             compiler, new InliningBehavior(), new SyntacticScopeCreator(compiler));
-    collectHoistedFunctionNames(root, names);
+    Set<String> hoistedFunctionNames = new LinkedHashSet<>();
+    collectHoistedFunctionNames(root, hoistedFunctionNames);
+    Set<Node> skippableStatements = new LinkedHashSet<>();
+    collectSkippableStatements(externs, hoistedFunctionNames, skippableStatements);
+    collectSkippableStatements(root, hoistedFunctionNames, skippableStatements);
+    names.addAll(hoistedFunctionNames);
     callback.collectOnlyNames(names);
+    callback.skipStatements(skippableStatements);
     callback.process(externs, root);
+  }
+
+  /**
+   * Collects the children of scripts that hold nothing for this pass. Global variables and those of
+   * externs are never inlined, and all references to a local variable are in the same child of a
+   * script as its declaration, so a child without candidates needs no traversal, unless it refers to
+   * a hoisted function: the traversal continues in that function at its first reference, and the
+   * order of the traversal is the order of the new names.
+   */
+  private static void collectSkippableStatements(
+      Node n, Set<String> hoistedFunctionNames, Set<Node> skippable) {
+    for (Node c = n.getFirstChild(); c != null; c = c.getNext()) {
+      if (!n.isScript()) {
+        collectSkippableStatements(c, hoistedFunctionNames, skippable);
+      } else if (!hasCandidateOrName(c, hoistedFunctionNames)) {
+        skippable.add(c);
+      }
+    }
+  }
+
+  private static boolean hasCandidateOrName(Node n, Set<String> names) {
+    for (Node c = n.getFirstChild(); c != null; c = c.getNext()) {
+      if (c.isObjectLit() && isLocalObjectLiteralName(n)) {
+        return true;
+      }
+      if (c.isName() && names.contains(c.getString())) {
+        return true;
+      }
+      if (c.hasChildren() && hasCandidateOrName(c, names)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /** Whether n, the parent of an object literal, gives it to a name outside the global scope. */
+  private static boolean isLocalObjectLiteralName(Node n) {
+    Node name = n.isAssign() ? n.getFirstChild() : n;
+    return name.isName() && !n.getParent().getParent().isScript();
   }
 
   /**
@@ -76,15 +121,10 @@ class InlineObjectLiterals implements CompilerPass {
   private static boolean collectObjectLiteralNames(Node n, Set<String> names) {
     boolean found = false;
     for (Node c = n.getFirstChild(); c != null; c = c.getNext()) {
-      if (c.isObjectLit()) {
+      if (c.isObjectLit() && isLocalObjectLiteralName(n)) {
         Node name = n.isAssign() ? n.getFirstChild() : n;
-        if (name.isName()) {
-          Node statement = n.getParent();
-          if (!statement.getParent().isScript()) {
-            names.add(name.getString());
-            found = true;
-          }
-        }
+        names.add(name.getString());
+        found = true;
       }
       if (c.hasChildren()) {
         found |= collectObjectLiteralNames(c, names);
