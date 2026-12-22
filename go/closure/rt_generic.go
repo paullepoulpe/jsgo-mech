@@ -30,6 +30,14 @@ func jisnull_[T any](v T) bool {
 		return *p == nullstr_
 	case *Node:
 		return *p == 0
+	case *strId_: // no string
+		return *p == 0
+	case **LinkedFlowScope_OverlaySlot:
+		return *p == nil
+	case **LinkedFlowScope_OverlayScope:
+		return *p == nil
+	case **TypedScope:
+		return *p == nil
 	}
 	x := any(v)
 	if x == nil {
@@ -162,6 +170,12 @@ func hashCodeT_[T any](v T) int32 {
 		return String_hashCode(*p)
 	case *Node:
 		return Object_hashCode(p.box_())
+	case *strId_:
+		return strHashId_(*p)
+	case **TypedScope: // identityHash_ of a pointer
+		if *p != nil {
+			return int32((uint64(uintptr(unsafe.Pointer(*p)))>>3*0x9E3779B97F4A7C15)>>33) & 0x7fffffff
+		}
 	}
 	return Object_hashCode(boxT_(v))
 }
@@ -185,6 +199,16 @@ func equalsTT_[T any](a, b T) bool {
 			panic(new_NullPointerException_0().self())
 		}
 		return *p == *any(&b).(*string)
+	}
+	switch p := any(&a).(type) { // classes without an equals of their own
+	case *strId_:
+		return *p == *any(&b).(*strId_)
+	case **TypedScope:
+		return *p == *any(&b).(**TypedScope)
+	case **LinkedFlowScope_OverlayScope:
+		return *p == *any(&b).(**LinkedFlowScope_OverlayScope)
+	case **LinkedFlowScope_OverlaySlot:
+		return *p == *any(&b).(**LinkedFlowScope_OverlaySlot)
 	}
 	if sameObj_(a, b) {
 		return true

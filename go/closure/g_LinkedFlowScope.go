@@ -60,7 +60,8 @@ func LinkedFlowScope_createEntryLattice(inputProvider CompilerInputProvider, sco
 	}(), scope, scope)
 }
 
-func (this *LinkedFlowScope) inferSlotType_String_JSType_rLinkedFlowScope(symbol string, type_ *JSType) *LinkedFlowScope {
+func (this *LinkedFlowScope) inferSlotType_String_JSType_rLinkedFlowScope(name string, type_ *JSType) *LinkedFlowScope {
+	symbol := strId_(strid_(name))
 	var scope *LinkedFlowScope_OverlayScope = this.getOverlayScopeForName(symbol, true)
 	var newScope *LinkedFlowScope_OverlayScope = scope.infer(symbol, type_)
 	var newScopes *HamtPMap[*TypedScope, *LinkedFlowScope_OverlayScope] = func() *HamtPMap[*TypedScope, *LinkedFlowScope_OverlayScope] {
@@ -121,7 +122,12 @@ func (this *LinkedFlowScope) getParentScope_rStaticTypedScope() StaticTypedScope
 }
 
 func (this *LinkedFlowScope) getSlot_String_rStaticTypedSlot(name string) StaticTypedSlot {
-	var var_ *TypedVar = this.syntacticScope.getVar_String_rTypedVar(name)
+	id := strId_(strid_(name))
+	return this.getSlotId_(id, this.syntacticScope.getTypedVarId_(id))
+}
+
+// getSlotId_ is getSlot of the name with this id, whose variable in the syntactic scope is var_.
+func (this *LinkedFlowScope) getSlotId_(name strId_, var_ *TypedVar) StaticTypedSlot {
 	var scope *LinkedFlowScope_OverlayScope = func() *LinkedFlowScope_OverlayScope {
 		if var_ == nil {
 			return this.getOverlayScopeForName(name, false)
@@ -142,8 +148,8 @@ func LinkedFlowScope_getRootOfQualifiedName(name string) string {
 	return name[:index]
 }
 
-func (this *LinkedFlowScope) getOverlayScopeForName(name string, create bool) *LinkedFlowScope_OverlayScope {
-	var rootVar *TypedVar = this.syntacticScope.getVar_String_rTypedVar(LinkedFlowScope_getRootOfQualifiedName(name))
+func (this *LinkedFlowScope) getOverlayScopeForName(name strId_, create bool) *LinkedFlowScope_OverlayScope {
+	var rootVar *TypedVar = this.syntacticScope.getTypedVarId_(strRootId_(name))
 	var scope *TypedScope = func() *TypedScope {
 		if rootVar != nil {
 			return rootVar.getScope_rAbstractScope_rTypedScope()
@@ -220,13 +226,13 @@ func (this *LinkedFlowScope) hashCode() int32 {
 
 func LinkedFlowScope_join(linkedA *LinkedFlowScope, linkedB *LinkedFlowScope, commonParent *TypedScope) *HamtPMap[*TypedScope, *LinkedFlowScope_OverlayScope] {
 	return linkedA.trimScopes(commonParent).reconcile_PMap_Reconciler(linkedB.trimScopes(commonParent), PMap_Reconciler[*TypedScope, *LinkedFlowScope_OverlayScope](func(scopeKey *TypedScope, scopeA *LinkedFlowScope_OverlayScope, scopeB *LinkedFlowScope_OverlayScope) *LinkedFlowScope_OverlayScope {
-		var slotsA *HamtPMap[string, *LinkedFlowScope_OverlaySlot]
+		var slotsA *HamtPMap[strId_, *LinkedFlowScope_OverlaySlot]
 		if scopeA != nil {
 			slotsA = scopeA.slots
 		} else {
 			slotsA = LinkedFlowScope_EMPTY_SLOTS
 		}
-		var slotsB *HamtPMap[string, *LinkedFlowScope_OverlaySlot]
+		var slotsB *HamtPMap[strId_, *LinkedFlowScope_OverlaySlot]
 		if scopeB != nil {
 			slotsB = scopeB.slots
 		} else {
@@ -267,17 +273,12 @@ func LinkedFlowScope_join(linkedA *LinkedFlowScope, linkedB *LinkedFlowScope, co
 				}
 			}
 		}
-		return new_LinkedFlowScope_OverlayScope_TypedScope_PMap(bestScope, slotsA.reconcile_PMap_Reconciler(slotsB, PMap_Reconciler[string, *LinkedFlowScope_OverlaySlot](func(slotKey string, slotA *LinkedFlowScope_OverlaySlot, slotB *LinkedFlowScope_OverlaySlot) *LinkedFlowScope_OverlaySlot {
-			var name string = func() string {
-				if slotA != nil {
-					return slotA.getName()
-				}
-				return slotB.getName()
-			}()
+		return new_LinkedFlowScope_OverlayScope_TypedScope_PMap(bestScope, slotsA.reconcile_PMap_Reconciler(slotsB, PMap_Reconciler[strId_, *LinkedFlowScope_OverlaySlot](func(slotKey strId_, slotA *LinkedFlowScope_OverlaySlot, slotB *LinkedFlowScope_OverlaySlot) *LinkedFlowScope_OverlaySlot {
+			var name strId_ = slotKey // the slot is kept under its name
 			if (slotB == nil) || (slotB.getType() == nil) {
 				var fnSlot *TypedVar = func() *TypedVar {
 					if typedScopeB != nil {
-						return typedScopeB.getSlot_String_rAbstractVar_rTypedVar(name)
+						return typedScopeB.getTypedVarId_(name)
 					}
 					return nil
 				}()
@@ -299,7 +300,7 @@ func LinkedFlowScope_join(linkedA *LinkedFlowScope, linkedB *LinkedFlowScope, co
 			} else if (slotA == nil) || (slotA.getType() == nil) {
 				var fnSlot *TypedVar = func() *TypedVar {
 					if typedScopeA != nil {
-						return typedScopeA.getSlot_String_rAbstractVar_rTypedVar(name)
+						return typedScopeA.getTypedVarId_(name)
 					}
 					return nil
 				}()
@@ -363,7 +364,7 @@ func (this *LinkedFlowScope) getOwnSlot_String(p0 string) StaticSlot {
 	return StaticSlot(this.getOwnSlot_String_rStaticTypedSlot(p0))
 }
 
-var LinkedFlowScope_EMPTY_SLOTS *HamtPMap[string, *LinkedFlowScope_OverlaySlot]
+var LinkedFlowScope_EMPTY_SLOTS *HamtPMap[strId_, *LinkedFlowScope_OverlaySlot]
 
 var LinkedFlowScope_clinit_done bool
 
@@ -372,8 +373,8 @@ func LinkedFlowScope_clinit() {
 		return
 	}
 	LinkedFlowScope_clinit_done = true
-	LinkedFlowScope_EMPTY_SLOTS = func() *HamtPMap[string, *LinkedFlowScope_OverlaySlot] {
-		if v := HamtPMap_empty[string, *LinkedFlowScope_OverlaySlot](); v != nil {
+	LinkedFlowScope_EMPTY_SLOTS = func() *HamtPMap[strId_, *LinkedFlowScope_OverlaySlot] {
+		if v := HamtPMap_empty[strId_, *LinkedFlowScope_OverlaySlot](); v != nil {
 			return v
 		}
 		return nil
@@ -424,7 +425,7 @@ func (this *LinkedFlowScope_FlowScopeJoinOp) finish() FlowScope {
 
 type LinkedFlowScope_OverlayScope struct {
 	scope_ *TypedScope
-	slots  *HamtPMap[string, *LinkedFlowScope_OverlaySlot]
+	slots  *HamtPMap[strId_, *LinkedFlowScope_OverlaySlot]
 }
 
 func (this *LinkedFlowScope_OverlayScope) init_LinkedFlowScope_OverlayScope_TypedScope(scope *TypedScope) {
@@ -441,7 +442,7 @@ func new_LinkedFlowScope_OverlayScope_TypedScope(scope *TypedScope) *LinkedFlowS
 	return this
 }
 
-func (this *LinkedFlowScope_OverlayScope) init_LinkedFlowScope_OverlayScope_TypedScope_PMap(scope *TypedScope, slots *HamtPMap[string, *LinkedFlowScope_OverlaySlot]) {
+func (this *LinkedFlowScope_OverlayScope) init_LinkedFlowScope_OverlayScope_TypedScope_PMap(scope *TypedScope, slots *HamtPMap[strId_, *LinkedFlowScope_OverlaySlot]) {
 	if scope == nil {
 		panic(new_NullPointerException_0())
 	}
@@ -449,13 +450,13 @@ func (this *LinkedFlowScope_OverlayScope) init_LinkedFlowScope_OverlayScope_Type
 	this.slots = slots
 }
 
-func new_LinkedFlowScope_OverlayScope_TypedScope_PMap(scope *TypedScope, slots *HamtPMap[string, *LinkedFlowScope_OverlaySlot]) *LinkedFlowScope_OverlayScope {
+func new_LinkedFlowScope_OverlayScope_TypedScope_PMap(scope *TypedScope, slots *HamtPMap[strId_, *LinkedFlowScope_OverlaySlot]) *LinkedFlowScope_OverlayScope {
 	this := &LinkedFlowScope_OverlayScope{}
 	this.init_LinkedFlowScope_OverlayScope_TypedScope_PMap(scope, slots)
 	return this
 }
 
-func (this *LinkedFlowScope_OverlayScope) infer(name string, type_ *JSType) *LinkedFlowScope_OverlayScope {
+func (this *LinkedFlowScope_OverlayScope) infer(name strId_, type_ *JSType) *LinkedFlowScope_OverlayScope {
 	var slot *LinkedFlowScope_OverlaySlot = this.slots.get(name)
 	if (slot != nil) && (type_ == slot.type__) {
 		return this
@@ -463,37 +464,32 @@ func (this *LinkedFlowScope_OverlayScope) infer(name string, type_ *JSType) *Lin
 	return new_LinkedFlowScope_OverlayScope_TypedScope_PMap(this.scope_, this.slots.plus_Object_Object(name, new_LinkedFlowScope_OverlaySlot(name, type_)))
 }
 
-func (this *LinkedFlowScope_OverlayScope) getSlot(name string) StaticTypedSlot {
+func (this *LinkedFlowScope_OverlayScope) getSlot(name strId_) StaticTypedSlot {
 	var slot *LinkedFlowScope_OverlaySlot = this.slots.get(name)
 	if slot != nil {
 		return LinkedFlowScope_OverlaySlot_as_StaticTypedSlot(slot)
 	}
-	return iup_StaticTypedSlot(this.scope_.getSlot_String_rAbstractVar_rTypedVar(name))
+	return iup_StaticTypedSlot(this.scope_.getTypedVarId_(name))
 }
 
 type LinkedFlowScope_OverlaySlot struct {
-	name_  string
+	name_  strId_
 	type__ *JSType
 }
 
-func (this *LinkedFlowScope_OverlaySlot) zero_LinkedFlowScope_OverlaySlot() {
-	this.name_ = nullstr_
-}
-
-func (this *LinkedFlowScope_OverlaySlot) init_LinkedFlowScope_OverlaySlot(name string, type_ *JSType) {
+func (this *LinkedFlowScope_OverlaySlot) init_LinkedFlowScope_OverlaySlot(name strId_, type_ *JSType) {
 	this.name_ = name
 	this.type__ = type_
 }
 
-func new_LinkedFlowScope_OverlaySlot(name string, type_ *JSType) *LinkedFlowScope_OverlaySlot {
+func new_LinkedFlowScope_OverlaySlot(name strId_, type_ *JSType) *LinkedFlowScope_OverlaySlot {
 	this := &LinkedFlowScope_OverlaySlot{}
-	this.zero_LinkedFlowScope_OverlaySlot()
 	this.init_LinkedFlowScope_OverlaySlot(name, type_)
 	return this
 }
 
 func (this *LinkedFlowScope_OverlaySlot) getName() string {
-	return this.name_
+	return strid_str_(uint32(this.name_))
 }
 
 func (this *LinkedFlowScope_OverlaySlot) getType() *JSType {

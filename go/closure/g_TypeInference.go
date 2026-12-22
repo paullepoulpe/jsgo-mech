@@ -873,7 +873,6 @@ func (this *TypeInference) traverseDestructuringPatternHelper(pattern Node, scop
 }
 
 func (this *TypeInference) traverseName(n Node, scope FlowScope) FlowScope {
-	var varName string = n.getString()
 	var value Node = n.getFirstChild()
 	var type_ *JSType = n.getJSType()
 	if value != 0 {
@@ -893,13 +892,14 @@ func (this *TypeInference) traverseName(n Node, scope FlowScope) FlowScope {
 		scope = this.updateScopeForAssignment(scope, n, resultType, TypeInference_AssignmentType_DECLARATION)
 		type_ = resultType
 	} else {
-		var var_ StaticTypedSlot = scope.getSlot_String_rStaticTypedSlot(varName)
+		nameId := strId_(n.getStringId_())
+		var_, declaredVar := TypeInference_getSlots_(scope, nameId)
 		if var_ != nil {
 			var isInferred bool = var_.isTypeInferred()
-			var unflowable bool = (isInferred && this.isUnflowable(TypeInference_getDeclaredVar(scope, varName)))
+			var unflowable bool = (isInferred && this.isUnflowable(declaredVar))
 			var maybeOuterVar *TypedVar
 			if isInferred && this.containerScope.isLocal() {
-				maybeOuterVar = this.containerScope.getParent_rTypedScope().getVar_String_rTypedVar(varName)
+				maybeOuterVar = this.containerScope.getParent_rTypedScope().getTypedVarId_(nameId)
 			} else {
 				maybeOuterVar = nil
 			}
@@ -1735,10 +1735,12 @@ func (this *TypeInference) tightenTypeAfterDereference(n Node, scope FlowScope) 
 func (this *TypeInference) getPropertyType(objType *JSType, propName string, n Node, scope FlowScope) *JSType {
 	var propertyType *JSType = nil
 	var isLocallyInferred bool = false
-	var qualifiedName string = n.getQualifiedName()
+	nameId := strId_(n.getQualifiedNameId_())
+	var qualifiedName string = strid_str_(uint32(nameId))
 	var var_ StaticTypedSlot
+	var declaredVar *TypedVar
 	if qualifiedName != "" {
-		var_ = scope.getSlot_String_rStaticTypedSlot(qualifiedName)
+		var_, declaredVar = TypeInference_getSlots_(scope, nameId)
 	} else {
 		var_ = nil
 	}
@@ -1746,7 +1748,7 @@ func (this *TypeInference) getPropertyType(objType *JSType, propName string, n N
 		var varType *JSType = var_.getType()
 		if varType != nil {
 			var isDeclared bool = !var_.isTypeInferred()
-			isLocallyInferred = (var_ != obj_(TypeInference_getDeclaredVar(scope, qualifiedName)))
+			isLocallyInferred = (var_ != obj_(declaredVar))
 			if isDeclared || isLocallyInferred {
 				propertyType = varType
 			}
@@ -1931,6 +1933,17 @@ func (this *TypeInference) getJSType(n Node) *JSType {
 
 func (this *TypeInference) getNativeType(typeId JSTypeNative) *JSType {
 	return this.registry.getNativeType(typeId)
+}
+
+// TypeInference_getSlots_ is scope.getSlot(name) and getDeclaredVar(scope, name) of the name with this
+// id (post-flip): the second is what the first looks up to begin with.
+func TypeInference_getSlots_(scope FlowScope, id strId_) (StaticTypedSlot, *TypedVar) {
+	if s, ok := scope.(*LinkedFlowScope); ok {
+		declared := s.syntacticScope.getTypedVarId_(id)
+		return s.getSlotId_(id, declared), declared
+	}
+	name := strid_str_(uint32(id))
+	return scope.getSlot_String_rStaticTypedSlot(name), TypeInference_getDeclaredVar(scope, name)
 }
 
 func TypeInference_getDeclaredVar(scope FlowScope, name string) *TypedVar {

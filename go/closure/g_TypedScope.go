@@ -205,16 +205,15 @@ func (this *TypedScope) getTypedVarId_(id strId_) *TypedVar {
 	} else if this.getParent_rTypedScope() == nil {
 		return nil
 	}
-	var name string = strid_str_(uint32(id))
-	var dot int32 = int32(strings.IndexByte(name, '.'))
-	if dot < 0 {
+	root := strRootId_(id)
+	if root == id {
 		return this.getParent_rTypedScope().getVarSuperId_(id)
 	}
-	var rootVar *TypedVar = this.getVarSuper(name[:dot])
+	var rootVar *TypedVar = this.getVarSuperId_(root)
 	if rootVar == nil {
-		return this.getParent_rTypedScope().getGlobalScope_rTypedScope().getOwnSlot_String_rAbstractVar_rTypedVar(name)
+		return this.getParent_rTypedScope().getGlobalScope_rTypedScope().getOwnSlotId_(id)
 	} else {
-		return rootVar.getScope_rAbstractScope_rTypedScope().getOwnSlot_String_rAbstractVar_rTypedVar(name)
+		return rootVar.getScope_rAbstractScope_rTypedScope().getOwnSlotId_(id)
 	}
 }
 

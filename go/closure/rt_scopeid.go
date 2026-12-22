@@ -1,5 +1,7 @@
 package closure
 
+import "strings"
+
 // Scopes find their variables by the id of the name (post-flip): a name is a string of a node, whose
 // id the node holds, so a lookup compares numbers and neither hashes nor reads the name. The name is
 // turned into its id once, not for each scope up to the variable's.
@@ -11,6 +13,34 @@ var tc_strId = &tconv_[strId_]{
 	box:   func(v strId_) any { return strobj_(strid_str_(uint32(v))) },
 	unbox: func(v any) strId_ { return strId_(strid_(str_(v))) },
 }
+
+// strMeta_ holds what the scopes ask of a name again and again, by its id: the id of its root (the
+// part before the first dot, or all of it) and its Java hash code. An entry is made on first use.
+var strMeta_ []strMetaEnt_
+
+type strMetaEnt_ struct {
+	root strId_ // 0: no entry yet
+	hash int32
+}
+
+func strMetaOf_(id strId_) *strMetaEnt_ {
+	if int(id) >= len(strMeta_) {
+		strMeta_ = append(strMeta_, make([]strMetaEnt_, max(int(strTab_.n), 2*len(strMeta_))-len(strMeta_))...)
+	}
+	e := &strMeta_[id]
+	if e.root == 0 {
+		s := strid_str_(uint32(id))
+		root := id
+		if dot := strings.IndexByte(s, '.'); dot >= 0 {
+			root = strId_(strid_(s[:dot]))
+		}
+		*e = strMetaEnt_{root, String_hashCode(s)}
+	}
+	return e
+}
+
+func strRootId_(id strId_) strId_ { return strMetaOf_(id).root }
+func strHashId_(id strId_) int32  { return strMetaOf_(id).hash }
 
 // implicitVarNames_ are the names of the implicit variables in the order of AbstractScope_ImplicitVar:
 // their ids are the first ones after the empty string's.
