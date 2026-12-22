@@ -1161,3 +1161,5 @@ f42355fd6 patch 603-f42355fd6-manual.patch
 13c8df3ac patch 604-13c8df3ac-manual.patch
 # 605. postflip (runtime and manual): Flow scopes, type expressions, removables, measured conditions and property lists in blocks; union builders used again; name components, references of names and functions of references read in place
 cd64020e4 patch 605-cd64020e4-manual.patch
+# 606. postflip (runtime and manual): measuring: the allocation profile holds what was allocated after the last collection too
+2f86dc840 patch 606-2f86dc840-manual.patch
