@@ -29,18 +29,24 @@ func new_J2clChecksPass(compiler *AbstractCompiler) *J2clChecksPass {
 }
 
 func (this *J2clChecksPass) visit_impl(unused *NodeTraversal, n Node, parent Node) {
-	for typeName := range J2clChecksPass_REFERENCE_EQUALITY_TYPE_PATTERNS.Keys() {
-		this.checkReferenceEquality(n, typeName, J2clChecksPass_REFERENCE_EQUALITY_TYPE_PATTERNS.Get(typeName))
+	if ((n.isSHEQ() || n.isEQ()) || n.isSHNE()) || n.isNE() {
+		this.checkReferenceEquality(n)
 	}
 }
 
-func (this *J2clChecksPass) checkReferenceEquality(n Node, typeName string, fileName string) {
-	if ((n.isSHEQ() || n.isEQ()) || n.isSHNE()) || n.isNE() {
-		var firstJsType *JSType = n.getFirstChild().getJSType()
-		var lastJsType *JSType = n.getLastChild().getJSType()
-		var hasType bool = (this.isType(firstJsType, fileName) || this.isType(lastJsType, fileName))
-		var hasNullType bool = (this.isNullType(firstJsType) || this.isNullType(lastJsType))
-		if hasType && !hasNullType {
+func (this *J2clChecksPass) checkReferenceEquality(n Node) {
+	var firstJsType *JSType = n.getFirstChild().getJSType()
+	var lastJsType *JSType = n.getLastChild().getJSType()
+	if this.isNullType(firstJsType) || this.isNullType(lastJsType) {
+		return
+	}
+	var firstSourceName string = J2clChecksPass_getTypeSourceName(firstJsType)
+	var lastSourceName string = J2clChecksPass_getTypeSourceName(lastJsType)
+	if firstSourceName == "" && lastSourceName == "" {
+		return
+	}
+	for typeName, fileName := range J2clChecksPass_REFERENCE_EQUALITY_TYPE_PATTERNS.All() {
+		if strings.HasSuffix(firstSourceName, fileName) || strings.HasSuffix(lastSourceName, fileName) {
 			this.compiler_.report(JSError_make_Node_DiagnosticType_StringArr(n, J2clChecksPass_J2CL_REFERENCE_EQUALITY, []string{typeName}))
 		}
 	}
@@ -53,26 +59,19 @@ func (this *J2clChecksPass) isNullType(jsType *JSType) bool {
 	return (jsType.isNullType() || jsType.isVoidType())
 }
 
-func (this *J2clChecksPass) isType(jsType *JSType, fileName string) bool {
+func J2clChecksPass_getTypeSourceName(jsType *JSType) string {
 	if jsType == nil {
-		return false
+		return ""
 	}
-	jsType = jsType.restrictByNotNullOrUndefined()
-	if jsType.toMaybeObjectType() == nil {
-		return false
+	var objectType *ObjectType = jsType.restrictByNotNullOrUndefined().toMaybeObjectType()
+	if objectType == nil {
+		return ""
 	}
-	var sourceName string = this.getSourceName(jsType)
-	return (sourceName != nullstr_ && strings.HasSuffix(optstrGet_(sourceName), fileName))
-}
-
-func (this *J2clChecksPass) getSourceName(jsType *JSType) string {
-	var constructor *FunctionType = jsType.toMaybeObjectType().getConstructor()
+	var constructor *FunctionType = objectType.getConstructor()
 	if constructor == nil {
 		return ""
 	}
-	return optstrFilter_(optstrOf_(NodeUtil_getSourceName(constructor.getSource())), func(s string) bool {
-		return s != ""
-	})
+	return NodeUtil_getSourceName(constructor.getSource())
 }
 
 func (this *J2clChecksPass) process_2(externs Node, root Node) {

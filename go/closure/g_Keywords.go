@@ -115,8 +115,14 @@ func Keywords_getTokenType(value string) TokenType {
 }
 
 func Keywords_getString(value string) Keywords {
+	if len(value) > Keywords_MAX_LENGTH {
+		return 0
+	}
 	return Keywords_KEYWORDS_BY_NAME.Get(value)
 }
+
+// Keywords_MAX_LENGTH is the length of the longest keywords.
+const Keywords_MAX_LENGTH = 10
 
 func Keywords_get(token TokenType) Keywords {
 	return Keywords_KEYWORDS_BY_TYPE.Get(token)

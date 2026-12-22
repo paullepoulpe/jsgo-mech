@@ -35,20 +35,12 @@ func GatherGetterAndSetterProperties_update(compiler *AbstractCompiler, externs 
 
 func GatherGetterAndSetterProperties_gather(compiler *AbstractCompiler, root Node) *TMap[string, AccessorSummary_PropertyAccessKind] {
 	var gatherCallback *GatherGetterAndSetterProperties_GatherCallback = new_GatherGetterAndSetterProperties_GatherCallback()
-	NodeTraversal_traverse(compiler, root, GatherGetterAndSetterProperties_GatherCallback_as_NodeTraversal_Callback(gatherCallback))
+	NodeUtil_visitPostOrder_Node_Visitor(root, gatherCallback.visit)
 	return immutableMapCopyOfT_(tc_string, tc_p_AccessorSummary_PropertyAccessKind, &gatherCallback.properties)
 }
 
 type GatherGetterAndSetterProperties_GatherCallback struct {
-	NodeTraversal_AbstractPostOrderCallback
 	properties TMap[string, AccessorSummary_PropertyAccessKind]
-}
-
-func (this *GatherGetterAndSetterProperties_GatherCallback) up_NodeTraversal_AbstractPostOrderCallback() *NodeTraversal_AbstractPostOrderCallback {
-	if this == nil {
-		return nil
-	}
-	return &this.NodeTraversal_AbstractPostOrderCallback
 }
 
 func (this *GatherGetterAndSetterProperties_GatherCallback) finit_GatherGetterAndSetterProperties_GatherCallback() {
@@ -56,13 +48,11 @@ func (this *GatherGetterAndSetterProperties_GatherCallback) finit_GatherGetterAn
 }
 
 func (this *GatherGetterAndSetterProperties_GatherCallback) init_GatherGetterAndSetterProperties_GatherCallback() {
-	this.NodeTraversal_AbstractPostOrderCallback.init_NodeTraversal_AbstractPostOrderCallback()
 	this.finit_GatherGetterAndSetterProperties_GatherCallback()
 }
 
 func new_GatherGetterAndSetterProperties_GatherCallback() *GatherGetterAndSetterProperties_GatherCallback {
 	this := &GatherGetterAndSetterProperties_GatherCallback{}
-	this.self_ = this
 	this.init_GatherGetterAndSetterProperties_GatherCallback()
 	return this
 }
@@ -73,7 +63,7 @@ func (this *GatherGetterAndSetterProperties_GatherCallback) record(property stri
 	}))
 }
 
-func (this *GatherGetterAndSetterProperties_GatherCallback) visit_impl(t *NodeTraversal, n Node, parent Node) {
+func (this *GatherGetterAndSetterProperties_GatherCallback) visit(n Node) {
 	switch n.ns_().token {
 	case tokOrd1_GETTER_DEF:
 		this.recordGetterDef(n)
@@ -145,13 +135,4 @@ func (this *GatherGetterAndSetterProperties_GatherCallback) visitDefinePropertie
 			}
 		}
 	}
-}
-
-// visit: an object that is exactly a GatherGetterAndSetterProperties_GatherCallback calls its visit_impl directly (post-flip); others dispatch.
-func (this *GatherGetterAndSetterProperties_GatherCallback) visit(p0 *NodeTraversal, p1 Node, p2 Node) {
-	if p, _ := this.self_.(*GatherGetterAndSetterProperties_GatherCallback); p == this {
-		this.visit_impl(p0, p1, p2)
-		return
-	}
-	this.self_.visit_impl(p0, p1, p2)
 }

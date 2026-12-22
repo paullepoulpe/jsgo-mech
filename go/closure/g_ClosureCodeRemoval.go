@@ -31,14 +31,12 @@ func new_ClosureCodeRemoval(compiler *AbstractCompiler, removeAbstractMethods bo
 }
 
 func (this *ClosureCodeRemoval) process_2(externs Node, root Node) {
-	var passes *TList[NodeTraversal_Callback] = newTList_(tc_NodeTraversal_Callback)
 	if this.removeAbstractMethods {
-		passes.add(NodeTraversal_Callback(new_ClosureCodeRemoval_FindAbstractMethods(this)))
+		NodeUtil_visitPostOrder_Node_Visitor(root, new_ClosureCodeRemoval_FindAbstractMethods(this).visit)
 	}
 	if this.removeAssertionCalls {
-		passes.add(NodeTraversal_Callback(new_ClosureCodeRemoval_FindAssertionCalls(this)))
+		NodeUtil_visitPostOrder_Node_Visitor(root, new_ClosureCodeRemoval_FindAssertionCalls(this).visit)
 	}
-	CombinedCompilerPass_traverse(this.compiler_, root, passes)
 	for assignment := range sliceAll_(this.abstractMethodAssignmentNodes) {
 		assignment.remove()
 	}
@@ -118,30 +116,20 @@ func (this *ClosureCodeRemoval_RemovableAssignment) remove() {
 }
 
 type ClosureCodeRemoval_FindAbstractMethods struct {
-	NodeTraversal_AbstractPostOrderCallback
 	outer_ *ClosureCodeRemoval
 }
 
-func (this *ClosureCodeRemoval_FindAbstractMethods) up_NodeTraversal_AbstractPostOrderCallback() *NodeTraversal_AbstractPostOrderCallback {
-	if this == nil {
-		return nil
-	}
-	return &this.NodeTraversal_AbstractPostOrderCallback
-}
-
 func (this *ClosureCodeRemoval_FindAbstractMethods) init_ClosureCodeRemoval_FindAbstractMethods() {
-	this.NodeTraversal_AbstractPostOrderCallback.init_NodeTraversal_AbstractPostOrderCallback()
 }
 
 func new_ClosureCodeRemoval_FindAbstractMethods(outer_ *ClosureCodeRemoval) *ClosureCodeRemoval_FindAbstractMethods {
 	this := &ClosureCodeRemoval_FindAbstractMethods{}
-	this.self_ = this
 	this.outer_ = outer_
 	this.init_ClosureCodeRemoval_FindAbstractMethods()
 	return this
 }
 
-func (this *ClosureCodeRemoval_FindAbstractMethods) visit_impl(t *NodeTraversal, n Node, parent Node) {
+func (this *ClosureCodeRemoval_FindAbstractMethods) visit(n Node) {
 	if n.isAssign() {
 		var nameNode Node = n.getFirstChild()
 		var valueNode Node = n.getLastChild()
@@ -150,7 +138,7 @@ func (this *ClosureCodeRemoval_FindAbstractMethods) visit_impl(t *NodeTraversal,
 		} else if (((n.getJSDocInfo() != nil) && n.getJSDocInfo().isAbstract()) && NodeUtil_isEmptyFunctionExpression(valueNode)) && !n.getJSDocInfo().isConstructor() {
 			*this.outer_.abstractMethodAssignmentNodes = append(*this.outer_.abstractMethodAssignmentNodes, new_ClosureCodeRemoval_RemovableAssignment(this.outer_, n.getFirstChild(), n))
 		}
-	} else if n.isMemberFunctionDef() && parent.isClassMembers() {
+	} else if n.isMemberFunctionDef() && n.getParent().isClassMembers() {
 		if (n.getJSDocInfo() != nil) && n.getJSDocInfo().isAbstract() {
 			*this.outer_.abstractMemberFunctionNodes = append(*this.outer_.abstractMemberFunctionNodes, n)
 		}
@@ -158,32 +146,22 @@ func (this *ClosureCodeRemoval_FindAbstractMethods) visit_impl(t *NodeTraversal,
 }
 
 type ClosureCodeRemoval_FindAssertionCalls struct {
-	NodeTraversal_AbstractPostOrderCallback
 	outer_         *ClosureCodeRemoval
 	assertionNames *CodingConvention_AssertionFunctionLookup
 }
 
-func (this *ClosureCodeRemoval_FindAssertionCalls) up_NodeTraversal_AbstractPostOrderCallback() *NodeTraversal_AbstractPostOrderCallback {
-	if this == nil {
-		return nil
-	}
-	return &this.NodeTraversal_AbstractPostOrderCallback
-}
-
 func (this *ClosureCodeRemoval_FindAssertionCalls) init_ClosureCodeRemoval_FindAssertionCalls() {
-	this.NodeTraversal_AbstractPostOrderCallback.init_NodeTraversal_AbstractPostOrderCallback()
 	this.assertionNames = CodingConvention_AssertionFunctionLookup_of(this.outer_.compiler_.getCodingConvention().getAssertionFunctions())
 }
 
 func new_ClosureCodeRemoval_FindAssertionCalls(outer_ *ClosureCodeRemoval) *ClosureCodeRemoval_FindAssertionCalls {
 	this := &ClosureCodeRemoval_FindAssertionCalls{}
-	this.self_ = this
 	this.outer_ = outer_
 	this.init_ClosureCodeRemoval_FindAssertionCalls()
 	return this
 }
 
-func (this *ClosureCodeRemoval_FindAssertionCalls) visit_impl(t *NodeTraversal, n Node, parent Node) {
+func (this *ClosureCodeRemoval_FindAssertionCalls) visit(n Node) {
 	if !n.isCall() {
 		return
 	}
@@ -191,22 +169,4 @@ func (this *ClosureCodeRemoval_FindAssertionCalls) visit_impl(t *NodeTraversal, 
 	if (this.assertionNames.lookupByCallee(callee) != nil) || ((callee.getColor() != nil) && callee.getColor().isClosureAssert()) {
 		*this.outer_.assertionCalls = append(*this.outer_.assertionCalls, n)
 	}
-}
-
-// visit: an object that is exactly a ClosureCodeRemoval_FindAbstractMethods calls its visit_impl directly (post-flip); others dispatch.
-func (this *ClosureCodeRemoval_FindAbstractMethods) visit(p0 *NodeTraversal, p1 Node, p2 Node) {
-	if p, _ := this.self_.(*ClosureCodeRemoval_FindAbstractMethods); p == this {
-		this.visit_impl(p0, p1, p2)
-		return
-	}
-	this.self_.visit_impl(p0, p1, p2)
-}
-
-// visit: an object that is exactly a ClosureCodeRemoval_FindAssertionCalls calls its visit_impl directly (post-flip); others dispatch.
-func (this *ClosureCodeRemoval_FindAssertionCalls) visit(p0 *NodeTraversal, p1 Node, p2 Node) {
-	if p, _ := this.self_.(*ClosureCodeRemoval_FindAssertionCalls); p == this {
-		this.visit_impl(p0, p1, p2)
-		return
-	}
-	this.self_.visit_impl(p0, p1, p2)
 }

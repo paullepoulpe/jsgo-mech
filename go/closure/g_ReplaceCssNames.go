@@ -46,7 +46,9 @@ func (this *ReplaceCssNames) process_2(externs Node, root Node) {
 		}
 		getCssNameInstance.replaceWithExpression()
 	}
-	NodeTraversal_traverse(this.compiler_, root, NodeTraversal_Callback(new_ReplaceCssNames_CountCssNamesBySymbol(this)))
+	if len(this.classesObjectsQualifiedNames) != 0 {
+		NodeTraversal_traverse(this.compiler_, root, NodeTraversal_Callback(new_ReplaceCssNames_CountCssNamesBySymbol(this)))
+	}
 }
 
 func (this *ReplaceCssNames) gatherGetCssNameInstances(root Node) *[]*ReplaceCssNames_GetCssNameInstance {

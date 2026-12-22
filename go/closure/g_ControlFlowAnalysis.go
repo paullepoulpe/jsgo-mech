@@ -587,9 +587,8 @@ func ControlFlowAnalysis_computeFallThrough(n Node) Node {
 }
 
 func (this *ControlFlowAnalysis) createEdge(fromNode Node, branch ControlFlowGraph_Branch, toNode Node) {
-	this.cfg.createNode_Object_rDiGraphNode_rLinkedDiGraphNode(fromNode)
-	this.cfg.createNode_Object_rDiGraphNode_rLinkedDiGraphNode(toNode)
-	this.cfg.connectIfNotFound(fromNode, branch, toNode)
+	src := this.cfg.createNode_Object_rDiGraphNode_rLinkedDiGraphNode(fromNode)
+	this.cfg.connectIfNotFoundLinkedDiGraphNode(src, branch, this.cfg.createNode_Object_rDiGraphNode_rLinkedDiGraphNode(toNode))
 }
 
 func (this *ControlFlowAnalysis) connectToPossibleExceptionHandler(cfgNode Node, target Node) {

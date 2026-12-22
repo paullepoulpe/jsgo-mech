@@ -3142,7 +3142,12 @@ func NodeUtil_visitPreOrder_Node_Visitor_Predicate(node Node, visitor NodeUtil_V
 }
 
 func NodeUtil_visitPostOrder_Node_Visitor(node Node, visitor func(Node)) {
-	NodeUtil_visitPostOrder_Node_Visitor_Predicate(node, visitor, Predicates_alwaysTrue[Node]())
+	for c := node.getFirstChild(); c != 0; {
+		var next Node = c.getNext()
+		NodeUtil_visitPostOrder_Node_Visitor(c, visitor)
+		c = next
+	}
+	visitor(node)
 }
 
 func NodeUtil_visitPostOrder_Node_Visitor_Predicate(node Node, visitor func(Node), traverseChildrenPred Predicate_base[Node]) {

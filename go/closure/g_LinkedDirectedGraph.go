@@ -122,6 +122,32 @@ func (this *LinkedDirectedGraph[N, E]) connectIfNotConnectedInDirection(srcValue
 	}
 }
 
+func (this *LinkedDirectedGraph[N, E]) connectIfNotFoundLinkedDiGraphNode(src *LinkedDirectedGraph_LinkedDiGraphNode[N, E], edgeValue E, dest *LinkedDirectedGraph_LinkedDiGraphNode[N, E]) {
+	if !this.hasEdge_(src, edgeValue, dest) && !this.hasEdge_(dest, edgeValue, src) {
+		this.connectDiGraphNode(src, edgeValue, dest)
+	}
+}
+
+// hasEdge_ is isConnectedInDirection of two nodes for the edges equal to edgeValue (post-flip:
+// without a Predicate object).
+func (this *LinkedDirectedGraph[N, E]) hasEdge_(source *LinkedDirectedGraph_LinkedDiGraphNode[N, E], edgeValue E, dest *LinkedDirectedGraph_LinkedDiGraphNode[N, E]) bool {
+	out, in := source.getOutEdges_rListOf_LinkedDiGraphEdge(), dest.getInEdges_rListOf_LinkedDiGraphEdge()
+	if out.size() < in.size() {
+		for _, e := range out.items {
+			if e.getDestination() == dest && e.getValue() == edgeValue {
+				return true
+			}
+		}
+	} else {
+		for _, e := range in.items {
+			if e.getSource() == source && e.getValue() == edgeValue {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 func (this *LinkedDirectedGraph[N, E]) disconnect_impl(n1 N, n2 N) {
 	this.disconnectInDirection(n1, n2)
 	this.disconnectInDirection(n2, n1)

@@ -684,6 +684,13 @@ func (this *Scanner_parser) scanIdentifierOrKeyword(beginToken int32, ch uint16)
 	} else {
 		unicodeEscapeLen = 0
 	}
+	if !containsUnicodeEscape {
+		end := this.index_
+		for end < this.contentsU16.length() && this.contentsU16.charAt(end) <= 127 && Identifiers_isIdentifierPart(this.contentsU16.charAt(end)) {
+			end++
+		}
+		this.index_ = end
+	}
 	ch = this.peekChar()
 	for ((Identifiers_isIdentifierPart(ch) || (ch == '\\')) || ((ch == '{') && (unicodeEscapeLen == 2))) || ((ch == '}') && bracedUnicodeEscape) {
 		if ch == '\\' {

@@ -3,7 +3,9 @@
 package closure
 
 type JsDocTokenStream struct {
-	string_         string
+	string_         string // not made yet while stringDue_ (post-flip: Java has null)
+	stringDue_      bool
+	stringLength    int32
 	stringBuffer    []uint16
 	ungetBuffer     []int32
 	sourceString    string
@@ -26,7 +28,6 @@ type JsDocTokenStream struct {
 func (this *JsDocTokenStream) zero_JsDocTokenStream() {
 	this.string_ = nullstr_
 	this.sourceString = nullstr_
-	this.sourceStringU16 = utf16Kept_(this.sourceString)
 }
 
 func (this *JsDocTokenStream) finit_JsDocTokenStream() {
@@ -102,8 +103,7 @@ func (this *JsDocTokenStream) getJsDocToken() JsDocToken {
 					this.addToString(c)
 				} else {
 					this.ungetChar(c)
-					this.string_ = this.getStringFromBuffer()
-					this.stringBufferTop = 0
+					this.endString()
 					return JsDocToken_ANNOTATION
 				}
 			}
@@ -167,18 +167,28 @@ func (this *JsDocTokenStream) getJsDocToken() JsDocToken {
 				var c2 int32 = this.getChar()
 				if !JsDocTokenStream_isJSDocString(c2) {
 					this.ungetChar(c2)
-					this.string_ = this.getStringFromBuffer()
-					this.stringBufferTop = 0
+					this.endString()
 					return JsDocToken_STRING
 				} else {
 					for do_7 := true; do_7; do_7 = true {
+						if this.ungetCursor == 0 && this.lineEndChar < 0 {
+							for c2 != 46 && this.sourceCursor < this.sourceEnd {
+								next := this.sourceStringU16.charAt(this.sourceCursor)
+								if next >= 128 || !jsDocWordChar_[next] {
+									break
+								}
+								this.addToString(c2)
+								c2 = int32(next)
+								this.cursor++
+								this.sourceCursor++
+							}
+						}
 						c1 = c2
 						c2 = this.getChar()
 						if (c1 == 46) && (c2 == 60) {
 							this.ungetChar(c2)
 							this.ungetChar(c1)
-							this.string_ = this.getStringFromBuffer()
-							this.stringBufferTop = 0
+							this.endString()
 							return JsDocToken_STRING
 						} else {
 							if JsDocTokenStream_isJSDocString(c2) {
@@ -186,8 +196,7 @@ func (this *JsDocTokenStream) getJsDocToken() JsDocToken {
 							} else {
 								this.ungetChar(c2)
 								this.addToString(c1)
-								this.string_ = this.getStringFromBuffer()
-								this.stringBufferTop = 0
+								this.endString()
 								return JsDocToken_STRING
 							}
 						}
@@ -211,9 +220,8 @@ func (this *JsDocTokenStream) getRemainingJSDocLine() string {
 			fallthrough
 		case JsDocTokenStream_EOF_CHAR, 10:
 			this.ungetChar(c)
-			this.string_ = this.getStringFromBuffer()
-			this.stringBufferTop = 0
-			return this.string_
+			this.endString()
+			return this.getString()
 		default:
 			this.addToString(c)
 		}
@@ -232,12 +240,26 @@ func (this *JsDocTokenStream) getCharno() int32 {
 }
 
 func (this *JsDocTokenStream) getString() string {
+	if this.stringDue_ {
+		this.stringDue_ = false
+		this.string_ = new_String_charArr_int_int(this.stringBuffer, 0, this.stringLength)
+	}
 	return this.string_
 }
 
-func (this *JsDocTokenStream) getStringFromBuffer() string {
-	return new_String_charArr_int_int(this.stringBuffer, 0, this.stringBufferTop)
+func (this *JsDocTokenStream) endString() {
+	this.stringDue_ = true
+	this.stringLength = this.stringBufferTop
+	this.stringBufferTop = 0
 }
+
+// jsDocWordChar_ holds the ASCII characters for which isJSDocString is true.
+var jsDocWordChar_ = func() (t [128]bool) {
+	for c := range t {
+		t[c] = JsDocTokenStream_isJSDocString(int32(c))
+	}
+	return
+}()
 
 func (this *JsDocTokenStream) addToString(c int32) {
 	var n int32 = this.stringBufferTop

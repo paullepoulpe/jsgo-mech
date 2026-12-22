@@ -870,13 +870,6 @@ func FunctionTypeBuilder_UnknownFunctionContents_as_FunctionTypeBuilder_Function
 	return v
 }
 
-func GatherGetterAndSetterProperties_GatherCallback_as_NodeTraversal_Callback(v *GatherGetterAndSetterProperties_GatherCallback) NodeTraversal_Callback {
-	if v == nil {
-		return nil
-	}
-	return v
-}
-
 func GlobalNamespace_Name_as_StaticSlot(v *GlobalNamespace_Name) StaticSlot {
 	if v == nil {
 		return nil

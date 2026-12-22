@@ -11,7 +11,8 @@ type ReferenceCollector struct {
 	varFilter                               Predicate_base[*Var]
 	callback                                ReferenceCollector_CollectorCallback
 	collectedHoistedFunctions               map[Node]struct{}
-	onlyNames                               *TSet[string]
+	onlyNames                               *TSet[strId_]
+	skippedStatements                       map[Node]struct{}
 	narrowScope_                            *Scope
 	collectHoistedFunctionsInReferenceOrder bool
 	slab_Reference_                         slab_[Reference] // what one collector finds is dropped together (post-flip)
@@ -201,7 +202,14 @@ func place_new_ReferenceCollector_CollectorCallback(this *ReferenceCollector_Col
 	this.init_ReferenceCollector_CollectorCallback()
 }
 
+func (this *ReferenceCollector) skipStatements(statements map[Node]struct{}) {
+	this.skippedStatements = statements
+}
+
 func (this *ReferenceCollector_CollectorCallback) shouldTraverse(nodeTraversal *NodeTraversal, n Node, parent Node) bool {
+	if this.outer_.skippedStatements != nil && parent != 0 && parent.isScript() && has_(this.outer_.skippedStatements, n) {
+		return false
+	}
 	if this.outer_.collectHoistedFunctionsInReferenceOrder && NodeUtil_isHoistedFunctionDeclaration(n) {
 		if !setAdd_(this.outer_.collectedHoistedFunctions, n) {
 			return false
@@ -227,13 +235,13 @@ func (this *ReferenceCollector_CollectorCallback) exitScope(t *NodeTraversal) {
 	this.outer_.behavior.afterExitScope(t, ReferenceCollector_as_ReferenceMap(this.outer_))
 }
 
-func (this *ReferenceCollector) collectOnlyNames(names *TSet[string]) {
+func (this *ReferenceCollector) collectOnlyNames(names *TSet[strId_]) {
 	this.onlyNames = names
 }
 
 func (this *ReferenceCollector_CollectorCallback) visit(t *NodeTraversal, n Node, parent Node) {
 	var addedReference *Reference = nil
-	if (n.isName() || n.isImportStar()) && !ReferenceCollector_isNonLocalModuleSpecifierName(n, parent) && ((this.outer_.onlyNames == nil) || this.outer_.onlyNames.Has(n.getString())) {
+	if (n.isName() || n.isImportStar()) && !ReferenceCollector_isNonLocalModuleSpecifierName(n, parent) && ((this.outer_.onlyNames == nil) || this.outer_.onlyNames.Has(strId_(n.getStringId_()))) {
 		var v *Var = t.getVarId_(strId_(n.getStringId_()))
 		if v != nil {
 			addedReference = this.outer_.addReference(v, n, t)

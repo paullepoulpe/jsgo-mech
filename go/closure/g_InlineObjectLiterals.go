@@ -19,31 +19,67 @@ func new_InlineObjectLiterals(compiler *AbstractCompiler, safeNameIdSupplier Sup
 }
 
 func (this *InlineObjectLiterals) process_2(externs Node, root Node) {
-	var names *TSet[string] = newTSet_(tc_string)
+	var names *TSet[strId_] = newTSet_(tc_strId)
 	if !InlineObjectLiterals_collectObjectLiteralNames(root, names) {
 		return
 	}
 	var callback *ReferenceCollector = new_ReferenceCollector_AbstractCompiler_Behavior_ScopeCreator(this.compiler_, ReferenceCollector_Behavior(new_InlineObjectLiterals_InliningBehavior(this)), ScopeCreator(new_SyntacticScopeCreator_AbstractCompiler(this.compiler_)))
-	InlineObjectLiterals_collectHoistedFunctionNames(root, names)
+	var hoistedFunctionNames *TSet[strId_] = newTSet_(tc_strId)
+	InlineObjectLiterals_collectHoistedFunctionNames(root, hoistedFunctionNames)
+	var skippableStatements map[Node]struct{} = map[Node]struct{}{}
+	InlineObjectLiterals_collectSkippableStatements(externs, hoistedFunctionNames, skippableStatements)
+	InlineObjectLiterals_collectSkippableStatements(root, hoistedFunctionNames, skippableStatements)
+	for name := range hoistedFunctionNames.All() {
+		names.Add(name)
+	}
 	callback.collectOnlyNames(names)
+	callback.skipStatements(skippableStatements)
 	callback.process_2(externs, root)
 }
 
-func InlineObjectLiterals_collectObjectLiteralNames(n Node, names *TSet[string]) bool {
+func InlineObjectLiterals_collectSkippableStatements(n Node, hoistedFunctionNames *TSet[strId_], skippable map[Node]struct{}) {
+	for c := n.getFirstChild(); c != 0; c = c.getNext() {
+		if !n.isScript() {
+			InlineObjectLiterals_collectSkippableStatements(c, hoistedFunctionNames, skippable)
+		} else if !InlineObjectLiterals_hasCandidateOrName(c, hoistedFunctionNames) {
+			skippable[c] = struct{}{}
+		}
+	}
+}
+
+func InlineObjectLiterals_hasCandidateOrName(n Node, names *TSet[strId_]) bool {
+	for c := n.getFirstChild(); c != 0; c = c.getNext() {
+		if c.isObjectLit() && InlineObjectLiterals_isLocalObjectLiteralName(n) {
+			return true
+		}
+		if c.isName() && names.Has(strId_(c.getStringId_())) {
+			return true
+		}
+		if c.hasChildren() && InlineObjectLiterals_hasCandidateOrName(c, names) {
+			return true
+		}
+	}
+	return false
+}
+
+func InlineObjectLiterals_isLocalObjectLiteralName(n Node) bool {
+	var name Node = n
+	if n.isAssign() {
+		name = n.getFirstChild()
+	}
+	return name.isName() && !n.getParent().getParent().isScript()
+}
+
+func InlineObjectLiterals_collectObjectLiteralNames(n Node, names *TSet[strId_]) bool {
 	var found bool = false
 	for c := n.getFirstChild(); c != 0; c = c.getNext() {
-		if c.isObjectLit() {
+		if c.isObjectLit() && InlineObjectLiterals_isLocalObjectLiteralName(n) {
 			var name Node = n
 			if n.isAssign() {
 				name = n.getFirstChild()
 			}
-			if name.isName() {
-				var statement Node = n.getParent()
-				if !statement.getParent().isScript() {
-					names.Add(name.getString())
-					found = true
-				}
-			}
+			names.Add(strId_(name.getStringId_()))
+			found = true
 		}
 		if c.hasChildren() && InlineObjectLiterals_collectObjectLiteralNames(c, names) {
 			found = true
@@ -52,10 +88,10 @@ func InlineObjectLiterals_collectObjectLiteralNames(n Node, names *TSet[string])
 	return found
 }
 
-func InlineObjectLiterals_collectHoistedFunctionNames(n Node, names *TSet[string]) {
+func InlineObjectLiterals_collectHoistedFunctionNames(n Node, names *TSet[strId_]) {
 	for c := n.getFirstChild(); c != 0; c = c.getNext() {
 		if NodeUtil_isHoistedFunctionDeclaration(c) {
-			names.Add(c.getFirstChild().getString())
+			names.Add(strId_(c.getFirstChild().getStringId_()))
 		}
 		if c.hasChildren() {
 			InlineObjectLiterals_collectHoistedFunctionNames(c, names)
