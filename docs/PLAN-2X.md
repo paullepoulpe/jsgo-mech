@@ -150,6 +150,9 @@ section 5 passed; replay identical.
     581       qualified names and decompressed input at their exact        -4.4%    -5.6%   6 (median of per-round ratios; wall
               size; property lookup without a pair object; interned                         faster in 4 of 6, CPU in 5 of 6,
               strings unboxed                                                               on a noisy host)
+    582-586   fewer objects: maps, sets, lattices and flow graphs in      none      about    8 (586 against 581; per-round wall
+              one object or with their first room; records in blocks;     (ratio    -1%      ratios 0.79 to 1.12, a noisy host)
+              repeated strings, scratch sets and analyses kept             1.00)
 
 Objects allocated, all three stages, 1,800 files (exact counts, from the Go runtime):
 
@@ -157,15 +160,25 @@ Objects allocated, all three stages, 1,800 files (exact counts, from the Go runt
     after step 577        92.7 M    90.0 M          28.5 M          211.2 M    14.5 GB
     after step 580        63.9 M    53.6 M          17.6 M          135.2 M    13.2 GB
     after step 581        60.5 M    48.8 M          16.2 M          125.5 M    12.5 GB
-    change since 577      -35%      -46%            -43%            -41%       -13%
+    after step 582        54.4 M    43.6 M          14.9 M          112.9 M    12.2 GB
+    after step 584        47.3 M    34.6 M          13.9 M          95.8 M     11.9 GB
+    after step 585        39.9 M    30.8 M          13.5 M          84.2 M     11.7 GB
+    after step 586        35.9 M    29.8 M          12.8 M          78.5 M     11.4 GB
+    change since 577      -61%      -67%            -55%            -63%       -21%
 
 The objects removed were small ones, so bytes fell much less than the count, and so did the number of
-collections (72 to 62).
+collections (72 to 59). Steps 582-586 took away 37% of the objects left after 581 and no measurable time:
+small objects that die at once are cheap to make. Counts are a goal of their own from here on, not a
+way to 2x.
 
-What is left is spread out. After step 581, CHECKS allocates at 1,104 places in generated code and
-OPTIMIZATIONS at 933; the first 50 have 51% and 58% of the objects, the first 200 have 88% and 89%. At the
-top are the compiler's own data: scopes, variables, qualified names, persistent maps. Removing those means
-not creating them (skipping scopes without variables, remembering names), which changes algorithms: phase D.
+What is left after step 586 is the compiler's own data (scopes, variables, persistent maps, flow scopes) and
+a long tail: the largest single place has 5% of CHECKS and 12% of OPTIMIZATIONS (making a child scope), and
+all but a few of the others have under 2%. Going on means not creating the objects, which changes
+algorithms: phase D. The owner agreed to that on 2026-12-22, one gated Java prep patch at a time, each
+measured before the next.
+
+Milestone after step 586, 3 rounds with Java: 98.93 against 74.93 s wall (medians), CPU 243.2 against
+82.1 s. Java/Go per round 1.11, 1.27, 1.32: **median 1.27** (after step 581: 1.26).
 
 Milestone after step 581, 3 rounds with Java: 71.93 against 56.18 s wall (medians), CPU 177.8 against
 62.8 s. Java/Go per round 1.20, 1.35, 1.26: **median 1.26** (after step 578: 1.16).
