@@ -401,55 +401,74 @@ func (this *NodeTraversal) createsBlockScope(n Node) bool {
 }
 
 func (this *NodeTraversal) traverseBranch(n Node, parent Node) {
-	switch n.ns_().token {
-	case tokOrd1_SCRIPT:
-		this.handleScript(n, parent)
-		return
-	case tokOrd1_FUNCTION:
-		this.handleFunction(n, parent)
-		return
-	case tokOrd1_MODULE_BODY:
-		this.handleModule(n, parent)
-		return
-	case tokOrd1_CLASS:
-		this.handleClass(n, parent)
-		return
-	case tokOrd1_CLASS_MEMBERS:
-		this.handleClassMembers(n, parent)
-		return
-	case tokOrd1_DEFAULT_VALUE, tokOrd1_DESTRUCTURING_LHS:
-		if this.obeyDestructuringAndDefaultValueExecutionOrder {
-			this.handleDestructuringOrDefaultValue(n, parent)
+	c := n.ns_()                       // the record stays where it is (post-flip)
+	if traverseKind_[c.token]&1 != 0 { // most nodes are none of these: one look at a table instead of a switch
+		if this.traverseSpecial_(n, parent) {
 			return
 		}
-	default:
 	}
 	this.currentNode = n
 	if !this.callback.shouldTraverse(this, n, parent) {
 		return
 	}
-	var createsBlockScope bool = this.createsBlockScope(n)
-	var previousHoistScopeRoot Node = this.currentHoistScopeRoot
-	if createsBlockScope {
-		this.pushScope(n)
-		if NodeUtil_isClassStaticBlock(n) {
-			this.currentHoistScopeRoot = n
-		}
-	}
-	{
-		var child Node = n.getFirstChild()
+	if (traverseKind_[c.token]&2 != 0) && this.createsBlockScope(n) {
+		this.traverseBlockScope_(n)
+	} else {
+		var child Node = c.first
 		for child != 0 {
 			var next Node = child.getNext()
 			this.traverseBranch(child, n)
 			child = next
 		}
 	}
-	if createsBlockScope {
-		this.popScope()
-		this.currentHoistScopeRoot = previousHoistScopeRoot
-	}
 	this.currentNode = n
 	this.callback.visit(this, n, parent)
+}
+
+// traverseKind_ has bit 0 set for the tokens with a method of their own, bit 1 for those that may
+// create a block scope (post-flip).
+var traverseKind_ = [256]uint8{
+	tokOrd1_SCRIPT: 1, tokOrd1_FUNCTION: 1, tokOrd1_MODULE_BODY: 1, tokOrd1_CLASS: 1 | 2, tokOrd1_CLASS_MEMBERS: 1,
+	tokOrd1_DEFAULT_VALUE: 1, tokOrd1_DESTRUCTURING_LHS: 1,
+	tokOrd1_BLOCK: 2, tokOrd1_FOR: 2, tokOrd1_FOR_IN: 2, tokOrd1_FOR_OF: 2, tokOrd1_FOR_AWAIT_OF: 2, tokOrd1_SWITCH_BODY: 2,
+}
+
+func (this *NodeTraversal) traverseSpecial_(n Node, parent Node) bool {
+	switch n.ns_().token {
+	case tokOrd1_SCRIPT:
+		this.handleScript(n, parent)
+		return true
+	case tokOrd1_FUNCTION:
+		this.handleFunction(n, parent)
+		return true
+	case tokOrd1_MODULE_BODY:
+		this.handleModule(n, parent)
+		return true
+	case tokOrd1_CLASS:
+		this.handleClass(n, parent)
+		return true
+	case tokOrd1_CLASS_MEMBERS:
+		this.handleClassMembers(n, parent)
+		return true
+	case tokOrd1_DEFAULT_VALUE, tokOrd1_DESTRUCTURING_LHS:
+		if this.obeyDestructuringAndDefaultValueExecutionOrder {
+			this.handleDestructuringOrDefaultValue(n, parent)
+			return true
+		}
+	default:
+	}
+	return false
+}
+
+func (this *NodeTraversal) traverseBlockScope_(n Node) {
+	var previousHoistScopeRoot Node = this.currentHoistScopeRoot
+	this.pushScope(n)
+	if NodeUtil_isClassStaticBlock(n) {
+		this.currentHoistScopeRoot = n
+	}
+	this.traverseChildren(n)
+	this.popScope()
+	this.currentHoistScopeRoot = previousHoistScopeRoot
 }
 
 func (this *NodeTraversal) traverseFunction(n Node, parent Node) {
@@ -615,7 +634,8 @@ func (this *NodeTraversal) popScope_1(quietly bool) {
 		this.scopeCallback.exitScope(this)
 	}
 	var depth int32 = (int32(len(*this.scopes)) - 1)
-	sliceRemoveAt_(this.scopes, depth)
+	(*this.scopes)[depth] = NodeTraversal_scope_{}
+	*this.scopes = (*this.scopes)[:depth]
 	if depth < 64 {
 		this.emptyScopes &= (^(int64(1) << (uint32(depth) & 63)))
 	}

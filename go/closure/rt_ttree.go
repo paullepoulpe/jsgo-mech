@@ -11,7 +11,6 @@ package closure
 
 import (
 	"iter"
-	"sort"
 )
 
 // ttreeCmp_ is the comparison of a sorted collection of K: the comparator given, on the boxed
@@ -43,8 +42,19 @@ func ttreeStrCmp_(a, b string) int32 {
 
 // ttreeSearch_ is the position of k in sorted keys and whether it is there (TreeSet.search).
 func ttreeSearch_[K any](keys []K, cmp func(a, b K) int32, k K) (int, bool) {
-	i := sort.Search(len(keys), func(i int) bool { return cmp(keys[i], k) >= 0 })
-	return i, i < len(keys) && cmp(keys[i], k) == 0
+	lo, hi := 0, len(keys)
+	for lo < hi {
+		m := int(uint(lo+hi) >> 1)
+		switch c := cmp(keys[m], k); {
+		case c == 0: // the only key equal to k
+			return m, true
+		case c < 0:
+			lo = m + 1
+		default:
+			hi = m
+		}
+	}
+	return lo, false
 }
 
 // ---- TTreeSet

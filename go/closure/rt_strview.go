@@ -189,3 +189,31 @@ func (v utf16_) regionMatches(ignoreCase bool, off int32, o string, ooff int32, 
 func (v utf16_) regionMatches_int_String_int_int(off int32, o string, ooff int32, n int32) bool {
 	return v.regionMatches(false, off, o, ooff, n)
 }
+
+// lineEnd_ is the first place from i on where a line terminator may be, or the length: it steps
+// over the rest of a line of ASCII text with the search for a byte of the standard library.
+func (v utf16_) lineEnd_(i int32) int32 {
+	if v.u != nil {
+		return i
+	}
+	r := v.s[i:]
+	if n := strings.IndexByte(r, '\n'); n >= 0 {
+		r = r[:n]
+	}
+	if n := strings.IndexByte(r, '\r'); n >= 0 {
+		return i + int32(n)
+	}
+	return i + int32(len(r))
+}
+
+// lineTerminators_ is the number of line terminators of JavaScript in s, where "\r\n" is one.
+func lineTerminators_(s string) int32 {
+	n := strings.Count(s, "\n")
+	if strings.IndexByte(s, '\r') >= 0 {
+		n += strings.Count(s, "\r") - strings.Count(s, "\r\n")
+	}
+	if strings.IndexByte(s, 0xE2) >= 0 { // U+2028 and U+2029 begin with this byte
+		n += strings.Count(s, "\u2028") + strings.Count(s, "\u2029")
+	}
+	return int32(n)
+}

@@ -1067,18 +1067,11 @@ func (this Node) hasStringPayload() bool {
 }
 
 func (this Node) getString() string {
-	var str string
-	_ = str
-	if !(func() bool {
-		if !this.payload_iss_() {
-			return false
-		}
-		str = this.payload_s_()
-		return true
-	}()) {
+	c := *this.payload_c_() // post-flip: inlined
+	if c&1 == 0 {
 		panic(this.payloadKindMismatch("string"))
 	}
-	return str
+	return strid_str_(c >> 1)
 }
 
 func (this Node) setString(str string) {
@@ -1340,6 +1333,9 @@ func (this Node) setInputId(inputId *InputId) {
 }
 
 func (this Node) getInputId() *InputId {
+	if this.propListHead_p_().aux&1 == 0 {
+		return nil
+	}
 	return cast_[*InputId](this.getProp(Node_Prop_INPUT_ID))
 }
 
@@ -2139,6 +2135,9 @@ func (this Node) copyTypeFrom(other Node) Node {
 }
 
 func (this Node) getJSDocInfo() *JSDocInfo {
+	if this.propListHead_p_().aux&1 == 0 { // a node without a list has none (post-flip)
+		return nil
+	}
 	return cast_[*JSDocInfo](this.getProp(Node_Prop_JSDOC_INFO))
 }
 

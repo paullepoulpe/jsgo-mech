@@ -52,17 +52,19 @@ func (this *EqualityChecker) checkParameters(left *ArrowType, right *ArrowType) 
 }
 
 func (this *EqualityChecker) areEqualCaching(left *JSType, right *JSType) bool {
+	if left == right {
+		return true
+	}
 	if this.recursionDepth > EqualityChecker_POTENTIALLY_CYCLIC_RECURSION_DEPTH {
 		if this.eqCache == nil {
 			this.eqCache = newTMap_(tch_p_EqualityChecker_CacheKey, tc_p_JSType_MatchStatus)
 		}
 	}
 	if this.eqCache == nil {
-		defer func() {
-			this.recursionDepth--
-		}()
 		this.recursionDepth++
-		return this.areEqualInternal(left, right)
+		var result bool = this.areEqualInternal(left, right)
+		this.recursionDepth-- // no one uses a checker that threw (post-flip)
+		return result
 	}
 	var key *EqualityChecker_CacheKey = new_EqualityChecker_CacheKey(left, right)
 	var cached JSType_MatchStatus = this.eqCache.PutIfAbsent(key, JSType_MatchStatus_PROCESSING)
@@ -176,6 +178,15 @@ func (this *EqualityChecker) areEqualInternal(left *JSType, right *JSType) bool 
 	return false
 }
 
+func EqualityChecker_containsIdentical(types *TList[*JSType], type_ *JSType) bool {
+	for k := int32(0); k < types.size(); k++ {
+		if types.get(k) == type_ {
+			return true
+		}
+	}
+	return false
+}
+
 func (this *EqualityChecker) areUnionEqual(left *UnionType, right *UnionType) bool {
 	var leftAlternates *TList[*JSType] = left.getAlternates()
 	var rightAlternates *TList[*JSType] = right.getAlternates()
@@ -185,6 +196,9 @@ func (this *EqualityChecker) areUnionEqual(left *UnionType, right *UnionType) bo
 outer_:
 	for i := int32(0); i < rightAlternates.size(); i++ {
 		var rightAlt *JSType = rightAlternates.get(i)
+		if EqualityChecker_containsIdentical(leftAlternates, rightAlt) {
+			continue
+		}
 		for k := int32(0); k < leftAlternates.size(); k++ {
 			var leftAlt *JSType = leftAlternates.get(k)
 			if this.areEqualCaching(leftAlt, rightAlt) {

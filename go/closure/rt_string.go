@@ -11,6 +11,7 @@ package closure
 import (
 	"encoding/binary"
 	"iter"
+	"math/bits"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -554,23 +555,37 @@ func String_compareTo(a string, b string) int32 { return utf16Compare_(a, b) }
 // differ, else of the lengths in units. Its sign is UTF-16 order, which differs from the byte
 // order of strings.Compare where a supplementary character meets one in U+E000-U+FFFF.
 func utf16Compare_(a string, b string) int32 {
-	n := len(a)
-	if len(b) < n {
-		n = len(b)
-	}
+	n := min(len(a), len(b))
 	i := 0
-	for i < n && a[i] == b[i] && a[i] < 0x80 {
-		i++
+	pa, pb := unsafe.Pointer(unsafe.StringData(a)), unsafe.Pointer(unsafe.StringData(b))
+	if pa == pb {
+		i = n
 	}
-	if i == n && (i == len(a) || a[i] < 0x80) && (i == len(b) || b[i] < 0x80) {
-		if allASCII_(a[i:]) && allASCII_(b[i:]) {
-			return int32(len(a) - len(b))
+	for ; i+8 <= n; i += 8 { // the words they begin with
+		if x := *(*uint64)(unsafe.Add(pa, i)) ^ *(*uint64)(unsafe.Add(pb, i)); x != 0 {
+			i += bits.TrailingZeros64(x) >> 3
+			break
 		}
 	}
-	if i < n && a[i] < 0x80 && b[i] < 0x80 {
-		return int32(a[i]) - int32(b[i])
+	for i < n && a[i] == b[i] {
+		i++
 	}
-	// Non-ASCII from here on: compare UTF-16 units.
+	if i < n {
+		if a[i] < 0x80 && b[i] < 0x80 {
+			return int32(a[i]) - int32(b[i])
+		}
+	} else if isASCII_(a[i:]) && isASCII_(b[i:]) {
+		return int32(len(a) - len(b))
+	}
+	return utf16CompareUnits_(a, b)
+}
+
+// utf16CompareUnits_ compares UTF-16 units: the strings differ in what is not ASCII.
+func utf16CompareUnits_(a string, b string) int32 {
+	i := 0
+	for i < len(a) && i < len(b) && a[i] == b[i] && a[i] < 0x80 {
+		i++
+	}
 	ua, ub := String_toCharArray(a[i:]), String_toCharArray(b[i:])
 	for k := 0; k < len(ua) && k < len(ub); k++ {
 		if ua[k] != ub[k] {

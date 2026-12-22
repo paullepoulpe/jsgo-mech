@@ -203,6 +203,13 @@ func (this *Scanner_parser) peekToken() *Token_parser {
 }
 
 func (this *Scanner_parser) peekToken_1(index int32) *Token_parser {
+	if ts := *this.currentTokens; uint32(index) < uint32(len(ts)) { // inlined (post-flip)
+		return ts[index]
+	}
+	return this.peekTokenScan_(index)
+}
+
+func (this *Scanner_parser) peekTokenScan_(index int32) *Token_parser {
 	for int32(len(*this.currentTokens)) <= index {
 		*this.currentTokens = append(*this.currentTokens, this.scanToken())
 	}

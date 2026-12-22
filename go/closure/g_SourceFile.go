@@ -115,6 +115,10 @@ func (this *SourceFile_jscomp) findLineOffsets() {
 	var index int32 = 1
 	var localCodeU16 utf16_
 	for i := int32(0); i < localCodeU16.of(optstrGet_(localCode)).length(); i++ {
+		i = localCodeU16.lineEnd_(i)
+		if i == localCodeU16.length() {
+			break
+		}
 		var ch uint16 = localCodeU16.of(optstrGet_(localCode)).charAt(i)
 		if SourceFile_jscomp_isLineTerminator(ch) {
 			if ((ch == '\r') && ((i + 1) < localCodeU16.of(optstrGet_(localCode)).length())) && (localCodeU16.of(optstrGet_(localCode)).charAt((i + 1)) == '\n') {
@@ -170,18 +174,8 @@ func (this *SourceFile_jscomp) setCodeAndDoBookkeeping(sourceCode string) {
 		if strings.HasPrefix(optstrGet_(sourceCode), SourceFile_jscomp_UTF8_BOM) {
 			sourceCode = optstrOf_(optstrGet_(sourceCode)[len(SourceFile_jscomp_UTF8_BOM):])
 		}
-		var sourceCodeU16 utf16_
-		this.numBytes = sourceCodeU16.of(optstrGet_(sourceCode)).length()
-		var numLines int32 = 1
-		for i := int32(0); i < sourceCodeU16.of(optstrGet_(sourceCode)).length(); i++ {
-			var ch uint16 = sourceCodeU16.of(optstrGet_(sourceCode)).charAt(i)
-			if SourceFile_jscomp_isLineTerminator(ch) {
-				if ((ch == '\r') && ((i + 1) < sourceCodeU16.of(optstrGet_(sourceCode)).length())) && (sourceCodeU16.of(optstrGet_(sourceCode)).charAt((i + 1)) == '\n') {
-					i++
-				}
-				numLines++
-			}
-		}
+		this.numBytes = utf16Of_(optstrGet_(sourceCode)).length()
+		var numLines int32 = (1 + lineTerminators_(optstrGet_(sourceCode)))
 		this.numLines = numLines
 		this.code_ = sourceCode
 	}
