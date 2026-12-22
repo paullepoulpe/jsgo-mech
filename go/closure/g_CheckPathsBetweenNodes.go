@@ -4,16 +4,16 @@ package closure
 
 type CheckPathsBetweenNodes[N comparable, E comparable] struct {
 	nodePredicate Predicate_base[N]
-	edgePredicate Predicate_base[DiGraph_DiGraphEdge[N, E]]
+	edgePredicate Predicate_base[*LinkedDirectedGraph_LinkedDiGraphEdge[N, E]]
 	graph         *DiGraph[N, E]
-	start_        DiGraph_DiGraphNode[N, E]
-	end_          DiGraph_DiGraphNode[N, E]
+	start_        *LinkedDirectedGraph_LinkedDiGraphNode[N, E]
+	end_          *LinkedDirectedGraph_LinkedDiGraphNode[N, E]
 	inclusive     bool
 }
 
 func (this *CheckPathsBetweenNodes[N, E]) isa_CheckPathsBetweenNodes_() {}
 
-func (this *CheckPathsBetweenNodes[N, E]) init_CheckPathsBetweenNodes_DiGraph_DiGraphNode_DiGraphNode_Predicate_Predicate_boolean(graph *DiGraph[N, E], a DiGraph_DiGraphNode[N, E], b DiGraph_DiGraphNode[N, E], nodePredicate Predicate_base[N], edgePredicate Predicate_base[DiGraph_DiGraphEdge[N, E]], inclusive bool) {
+func (this *CheckPathsBetweenNodes[N, E]) init_CheckPathsBetweenNodes_DiGraph_DiGraphNode_DiGraphNode_Predicate_Predicate_boolean(graph *DiGraph[N, E], a *LinkedDirectedGraph_LinkedDiGraphNode[N, E], b *LinkedDirectedGraph_LinkedDiGraphNode[N, E], nodePredicate Predicate_base[N], edgePredicate Predicate_base[*LinkedDirectedGraph_LinkedDiGraphEdge[N, E]], inclusive bool) {
 	this.graph = graph
 	this.start_ = a
 	this.end_ = b
@@ -22,17 +22,17 @@ func (this *CheckPathsBetweenNodes[N, E]) init_CheckPathsBetweenNodes_DiGraph_Di
 	this.inclusive = inclusive
 }
 
-func new_CheckPathsBetweenNodes_DiGraph_DiGraphNode_DiGraphNode_Predicate_Predicate_boolean[N comparable, E comparable](graph *DiGraph[N, E], a DiGraph_DiGraphNode[N, E], b DiGraph_DiGraphNode[N, E], nodePredicate Predicate_base[N], edgePredicate Predicate_base[DiGraph_DiGraphEdge[N, E]], inclusive bool) *CheckPathsBetweenNodes[N, E] {
+func new_CheckPathsBetweenNodes_DiGraph_DiGraphNode_DiGraphNode_Predicate_Predicate_boolean[N comparable, E comparable](graph *DiGraph[N, E], a *LinkedDirectedGraph_LinkedDiGraphNode[N, E], b *LinkedDirectedGraph_LinkedDiGraphNode[N, E], nodePredicate Predicate_base[N], edgePredicate Predicate_base[*LinkedDirectedGraph_LinkedDiGraphEdge[N, E]], inclusive bool) *CheckPathsBetweenNodes[N, E] {
 	this := &CheckPathsBetweenNodes[N, E]{}
 	this.init_CheckPathsBetweenNodes_DiGraph_DiGraphNode_DiGraphNode_Predicate_Predicate_boolean(graph, a, b, nodePredicate, edgePredicate, inclusive)
 	return this
 }
 
-func (this *CheckPathsBetweenNodes[N, E]) init_CheckPathsBetweenNodes_DiGraph_DiGraphNode_DiGraphNode_Predicate_Predicate(graph *DiGraph[N, E], a DiGraph_DiGraphNode[N, E], b DiGraph_DiGraphNode[N, E], nodePredicate Predicate_base[N], edgePredicate Predicate_base[DiGraph_DiGraphEdge[N, E]]) {
+func (this *CheckPathsBetweenNodes[N, E]) init_CheckPathsBetweenNodes_DiGraph_DiGraphNode_DiGraphNode_Predicate_Predicate(graph *DiGraph[N, E], a *LinkedDirectedGraph_LinkedDiGraphNode[N, E], b *LinkedDirectedGraph_LinkedDiGraphNode[N, E], nodePredicate Predicate_base[N], edgePredicate Predicate_base[*LinkedDirectedGraph_LinkedDiGraphEdge[N, E]]) {
 	this.init_CheckPathsBetweenNodes_DiGraph_DiGraphNode_DiGraphNode_Predicate_Predicate_boolean(graph, a, b, nodePredicate, edgePredicate, true)
 }
 
-func new_CheckPathsBetweenNodes_DiGraph_DiGraphNode_DiGraphNode_Predicate_Predicate[N comparable, E comparable](graph *DiGraph[N, E], a DiGraph_DiGraphNode[N, E], b DiGraph_DiGraphNode[N, E], nodePredicate Predicate_base[N], edgePredicate Predicate_base[DiGraph_DiGraphEdge[N, E]]) *CheckPathsBetweenNodes[N, E] {
+func new_CheckPathsBetweenNodes_DiGraph_DiGraphNode_DiGraphNode_Predicate_Predicate[N comparable, E comparable](graph *DiGraph[N, E], a *LinkedDirectedGraph_LinkedDiGraphNode[N, E], b *LinkedDirectedGraph_LinkedDiGraphNode[N, E], nodePredicate Predicate_base[N], edgePredicate Predicate_base[*LinkedDirectedGraph_LinkedDiGraphEdge[N, E]]) *CheckPathsBetweenNodes[N, E] {
 	this := &CheckPathsBetweenNodes[N, E]{}
 	this.init_CheckPathsBetweenNodes_DiGraph_DiGraphNode_DiGraphNode_Predicate_Predicate(graph, a, b, nodePredicate, edgePredicate)
 	return this
@@ -63,27 +63,27 @@ func (this *CheckPathsBetweenNodes[N, E]) tearDown() {
 	this.graph.popEdgeAnnotations()
 }
 
-func (this *CheckPathsBetweenNodes[N, E]) discoverBackEdges(u DiGraph_DiGraphNode[N, E]) {
+func (this *CheckPathsBetweenNodes[N, E]) discoverBackEdges(u *LinkedDirectedGraph_LinkedDiGraphNode[N, E]) {
 	u.setAnnotation(CheckPathsBetweenNodes_GRAY)
-	for e := range elemsBy_(u.getOutEdges(), gcast_DiGraph_DiGraphEdge_N_E[N, E]) {
+	for e := range elemsT_(u.getOutEdges_rListOf_LinkedDiGraphEdge()) {
 		if this.ignoreEdge(e) {
 			continue
 		}
-		var v DiGraph_DiGraphNode[N, E] = e.getDestination()
-		if Annotatable_getAnnotation(Annotatable(v)) == CheckPathsBetweenNodes_WHITE {
+		var v *LinkedDirectedGraph_LinkedDiGraphNode[N, E] = e.getDestination()
+		if v.getAnnotationUntyped() == CheckPathsBetweenNodes_WHITE {
 			this.discoverBackEdges(v)
-		} else if Annotatable_getAnnotation(Annotatable(v)) == CheckPathsBetweenNodes_GRAY {
+		} else if v.getAnnotationUntyped() == CheckPathsBetweenNodes_GRAY {
 			e.setAnnotation(CheckPathsBetweenNodes_BACK_EDGE)
 		}
 	}
 	u.setAnnotation(CheckPathsBetweenNodes_BLACK)
 }
 
-func (this *CheckPathsBetweenNodes[N, E]) ignoreEdge(e DiGraph_DiGraphEdge[N, E]) bool {
+func (this *CheckPathsBetweenNodes[N, E]) ignoreEdge(e *LinkedDirectedGraph_LinkedDiGraphEdge[N, E]) bool {
 	return !this.edgePredicate.apply(e)
 }
 
-func (this *CheckPathsBetweenNodes[N, E]) checkAllPathsWithoutBackEdges(a DiGraph_DiGraphNode[N, E], b DiGraph_DiGraphNode[N, E]) bool {
+func (this *CheckPathsBetweenNodes[N, E]) checkAllPathsWithoutBackEdges(a *LinkedDirectedGraph_LinkedDiGraphNode[N, E], b *LinkedDirectedGraph_LinkedDiGraphNode[N, E]) bool {
 	if this.nodePredicate.apply(a.getValue()) && (this.inclusive || ((a != this.start_) && (a != this.end_))) {
 		return true
 	}
@@ -92,18 +92,18 @@ func (this *CheckPathsBetweenNodes[N, E]) checkAllPathsWithoutBackEdges(a DiGrap
 	}
 	it_1 := foreach_(a.getOutEdges())
 	for it_1.next() {
-		var e DiGraph_DiGraphEdge[N, E] = gcast_DiGraph_DiGraphEdge_N_E[N, E](it_1.v)
-		if Annotatable_getAnnotation(Annotatable(e)) == CheckPathsBetweenNodes_VISITED_EDGE {
+		var e *LinkedDirectedGraph_LinkedDiGraphEdge[N, E] = to_LinkedDirectedGraph_LinkedDiGraphEdge[N, E](it_1.v)
+		if e.getAnnotationUntyped() == CheckPathsBetweenNodes_VISITED_EDGE {
 			continue
 		}
 		if this.ignoreEdge(e) {
 			continue
 		}
-		if Annotatable_getAnnotation(Annotatable(e)) == CheckPathsBetweenNodes_BACK_EDGE {
+		if e.getAnnotationUntyped() == CheckPathsBetweenNodes_BACK_EDGE {
 			continue
 		}
 		e.setAnnotation(CheckPathsBetweenNodes_VISITED_EDGE)
-		var next DiGraph_DiGraphNode[N, E] = e.getDestination()
+		var next *LinkedDirectedGraph_LinkedDiGraphNode[N, E] = e.getDestination()
 		if !this.checkAllPathsWithoutBackEdges(next, b) {
 			return false
 		}
@@ -111,7 +111,7 @@ func (this *CheckPathsBetweenNodes[N, E]) checkAllPathsWithoutBackEdges(a DiGrap
 	return true
 }
 
-func (this *CheckPathsBetweenNodes[N, E]) checkSomePathsWithoutBackEdges(a DiGraph_DiGraphNode[N, E], b DiGraph_DiGraphNode[N, E]) bool {
+func (this *CheckPathsBetweenNodes[N, E]) checkSomePathsWithoutBackEdges(a *LinkedDirectedGraph_LinkedDiGraphNode[N, E], b *LinkedDirectedGraph_LinkedDiGraphNode[N, E]) bool {
 	if this.nodePredicate.apply(a.getValue()) && (this.inclusive || ((a != this.start_) && (a != this.end_))) {
 		return true
 	}
@@ -120,18 +120,18 @@ func (this *CheckPathsBetweenNodes[N, E]) checkSomePathsWithoutBackEdges(a DiGra
 	}
 	it_1 := foreach_(a.getOutEdges())
 	for it_1.next() {
-		var e DiGraph_DiGraphEdge[N, E] = gcast_DiGraph_DiGraphEdge_N_E[N, E](it_1.v)
-		if Annotatable_getAnnotation(Annotatable(e)) == CheckPathsBetweenNodes_VISITED_EDGE {
+		var e *LinkedDirectedGraph_LinkedDiGraphEdge[N, E] = to_LinkedDirectedGraph_LinkedDiGraphEdge[N, E](it_1.v)
+		if e.getAnnotationUntyped() == CheckPathsBetweenNodes_VISITED_EDGE {
 			continue
 		}
 		if this.ignoreEdge(e) {
 			continue
 		}
-		if Annotatable_getAnnotation(Annotatable(e)) == CheckPathsBetweenNodes_BACK_EDGE {
+		if e.getAnnotationUntyped() == CheckPathsBetweenNodes_BACK_EDGE {
 			continue
 		}
 		e.setAnnotation(CheckPathsBetweenNodes_VISITED_EDGE)
-		var next DiGraph_DiGraphNode[N, E] = e.getDestination()
+		var next *LinkedDirectedGraph_LinkedDiGraphNode[N, E] = e.getDestination()
 		if this.checkSomePathsWithoutBackEdges(next, b) {
 			return true
 		}

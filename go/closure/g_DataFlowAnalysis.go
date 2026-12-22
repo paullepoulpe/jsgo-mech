@@ -8,7 +8,7 @@ type DataFlowAnalysis[N comparable, L interface {
 }] struct {
 	self_     DataFlowAnalysis_vt_[N, L]
 	cfg       *ControlFlowGraph[N]
-	workQueue *DataFlowAnalysis_UniqueQueue[DiGraph_DiGraphNode[N, ControlFlowGraph_Branch]]
+	workQueue *DataFlowAnalysis_UniqueQueue[*LinkedDirectedGraph_LinkedDiGraphNode[N, ControlFlowGraph_Branch]]
 }
 
 type DataFlowAnalysis_vt_[N comparable, L interface {
@@ -56,7 +56,7 @@ func (this *DataFlowAnalysis[N, L]) self() any {
 
 func (this *DataFlowAnalysis[N, L]) init_DataFlowAnalysis(cfg *ControlFlowGraph[N]) {
 	this.cfg = cfg
-	this.workQueue = new_DataFlowAnalysis_UniqueQueue[DiGraph_DiGraphNode[N, ControlFlowGraph_Branch]](cfg.getOptionalNodeComparator(this.isForward()))
+	this.workQueue = new_DataFlowAnalysis_UniqueQueue[*LinkedDirectedGraph_LinkedDiGraphNode[N, ControlFlowGraph_Branch]](cfg.getOptionalNodeComparator(this.isForward()))
 	if this.isBranched() {
 		if !this.isForward() {
 			panic(new_IllegalStateException_0())
@@ -86,8 +86,8 @@ func (this *DataFlowAnalysis[N, L]) createFlowBrancher_impl(node N, output L) Da
 func (this *DataFlowAnalysis[N, L]) analyze() {
 	this.initialize()
 	for !this.workQueue.isEmpty() {
-		var curNode DiGraph_DiGraphNode[N, ControlFlowGraph_Branch] = this.workQueue.removeFirst()
-		var curState *DataFlowAnalysis_LinearFlowState[L] = cast_[*DataFlowAnalysis_LinearFlowState[L]](Annotatable_getAnnotation(Annotatable(curNode)))
+		var curNode *LinkedDirectedGraph_LinkedDiGraphNode[N, ControlFlowGraph_Branch] = this.workQueue.removeFirst()
+		var curState *DataFlowAnalysis_LinearFlowState[L] = cast_[*DataFlowAnalysis_LinearFlowState[L]](curNode.getAnnotationUntyped())
 		var stepCount int32 = curState.stepCount
 		curState.stepCount++
 		if stepCount > DataFlowAnalysis_MAX_STEPS_PER_NODE {
@@ -95,13 +95,13 @@ func (this *DataFlowAnalysis[N, L]) analyze() {
 		}
 		this.joinInputs(curNode)
 		if this.flow(curNode) {
-			var nextNodes ListOf[DiGraph_DiGraphNode[N, ControlFlowGraph_Branch]]
+			var nextNodes ListOf[*LinkedDirectedGraph_LinkedDiGraphNode[N, ControlFlowGraph_Branch]]
 			if this.isForward() {
 				nextNodes = List_un_(this.cfg.getDirectedSuccNodesDiGraphNode_DiGraphNode_rListOf_LinkedDiGraphNode(curNode))
 			} else {
 				nextNodes = List_un_(this.cfg.getDirectedPredNodesDiGraphNode_DiGraphNode_rListOf_LinkedDiGraphNode(curNode))
 			}
-			for nextNode := range elemsAs_[DiGraph_DiGraphNode[N, ControlFlowGraph_Branch]](nextNodes) {
+			for nextNode := range elemsAs_[*LinkedDirectedGraph_LinkedDiGraphNode[N, ControlFlowGraph_Branch]](nextNodes) {
 				if nextNode != this.cfg.getImplicitReturn() {
 					this.workQueue.add(nextNode)
 				}
@@ -124,7 +124,7 @@ func cfgEdge_[N comparable](e any) *LinkedDirectedGraph_LinkedDiGraphEdge[N, Con
 func (this *DataFlowAnalysis[N, L]) initialize() {
 	this.workQueue.clear()
 	for el_1 := range elemsT_(this.cfg.getNodes_rCollectionOf_DiGraphNode_rCollectionOf_LinkedDiGraphNode()) {
-		var node DiGraph_DiGraphNode[N, ControlFlowGraph_Branch] = cast_[DiGraph_DiGraphNode[N, ControlFlowGraph_Branch]](el_1.self())
+		var node *LinkedDirectedGraph_LinkedDiGraphNode[N, ControlFlowGraph_Branch] = el_1
 		node.setAnnotation(Annotation_graph(new_DataFlowAnalysis_LinearFlowState(this.createInitialEstimateLattice(), this.createInitialEstimateLattice())))
 		if node != this.cfg.getImplicitReturn() {
 			this.workQueue.add(node)
@@ -132,14 +132,14 @@ func (this *DataFlowAnalysis[N, L]) initialize() {
 	}
 	if this.isBranched() {
 		for el_3 := range elemsT_(this.cfg.getEdges_rListOf_DiGraphEdge_rListOf_LinkedDiGraphEdge()) {
-			var edge DiGraph_DiGraphEdge[N, ControlFlowGraph_Branch] = cast_[DiGraph_DiGraphEdge[N, ControlFlowGraph_Branch]](el_3.self())
+			var edge *LinkedDirectedGraph_LinkedDiGraphEdge[N, ControlFlowGraph_Branch] = el_3
 			edge.setAnnotation(icast_Annotation_graph(boxT_(this.createInitialEstimateLattice())))
 		}
 	}
 }
 
-func (this *DataFlowAnalysis[N, L]) flow(node DiGraph_DiGraphNode[N, ControlFlowGraph_Branch]) bool {
-	var state *DataFlowAnalysis_LinearFlowState[L] = cast_[*DataFlowAnalysis_LinearFlowState[L]](Annotatable_getAnnotation(Annotatable(node)))
+func (this *DataFlowAnalysis[N, L]) flow(node *LinkedDirectedGraph_LinkedDiGraphNode[N, ControlFlowGraph_Branch]) bool {
+	var state *DataFlowAnalysis_LinearFlowState[L] = cast_[*DataFlowAnalysis_LinearFlowState[L]](node.getAnnotationUntyped())
 	if this.isForward() {
 		var outBefore L = state.getOut()
 		state.setOut(this.flowThrough(node.getValue(), state.getIn()))
@@ -163,8 +163,8 @@ func (this *DataFlowAnalysis[N, L]) flow(node DiGraph_DiGraphNode[N, ControlFlow
 	}
 }
 
-func (this *DataFlowAnalysis[N, L]) joinInputs(node DiGraph_DiGraphNode[N, ControlFlowGraph_Branch]) {
-	var state *DataFlowAnalysis_LinearFlowState[L] = cast_[*DataFlowAnalysis_LinearFlowState[L]](Annotatable_getAnnotation(Annotatable(node)))
+func (this *DataFlowAnalysis[N, L]) joinInputs(node *LinkedDirectedGraph_LinkedDiGraphNode[N, ControlFlowGraph_Branch]) {
+	var state *DataFlowAnalysis_LinearFlowState[L] = cast_[*DataFlowAnalysis_LinearFlowState[L]](node.getAnnotationUntyped())
 	if this.isForward() && (this.cfg.getEntry() == node) {
 		state.setIn(this.createEntryLattice())
 		return
@@ -199,14 +199,14 @@ func (this *DataFlowAnalysis[N, L]) getInputFromEdge(edge *LinkedDirectedGraph_L
 	if this.isBranched() {
 		return junboxT_[L](edge.getAnnotationUntyped())
 	} else if this.isForward() {
-		var state *DataFlowAnalysis_LinearFlowState[L] = cast_[*DataFlowAnalysis_LinearFlowState[L]](Annotatable_getAnnotation(Annotatable(edge.getSource())))
+		var state *DataFlowAnalysis_LinearFlowState[L] = cast_[*DataFlowAnalysis_LinearFlowState[L]](edge.getSource().getAnnotationUntyped())
 		return state.getOut()
 	} else {
-		var node DiGraph_DiGraphNode[N, ControlFlowGraph_Branch] = edge.getDestination()
+		var node *LinkedDirectedGraph_LinkedDiGraphNode[N, ControlFlowGraph_Branch] = edge.getDestination()
 		if node == this.cfg.getImplicitReturn() {
 			return this.createEntryLattice()
 		}
-		var state *DataFlowAnalysis_LinearFlowState[L] = cast_[*DataFlowAnalysis_LinearFlowState[L]](Annotatable_getAnnotation(Annotatable(node)))
+		var state *DataFlowAnalysis_LinearFlowState[L] = cast_[*DataFlowAnalysis_LinearFlowState[L]](node.getAnnotationUntyped())
 		return state.getIn()
 	}
 }

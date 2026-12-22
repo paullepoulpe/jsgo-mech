@@ -4,15 +4,15 @@ package closure
 
 type LowestCommonAncestorFinder[N comparable, E comparable] struct {
 	graph          *DiGraph[N, E]
-	searchColoring TMap[DiGraph_DiGraphNode[N, E], *LowestCommonAncestorFinder_Color]
-	searchQueue    TList[DiGraph_DiGraphNode[N, E]]
+	searchColoring TMap[*LinkedDirectedGraph_LinkedDiGraphNode[N, E], *LowestCommonAncestorFinder_Color]
+	searchQueue    TList[*LinkedDirectedGraph_LinkedDiGraphNode[N, E]]
 }
 
 func (this *LowestCommonAncestorFinder[N, E]) isa_LowestCommonAncestorFinder_() {}
 
 func (this *LowestCommonAncestorFinder[N, E]) finit_LowestCommonAncestorFinder() {
-	initTMap_(&this.searchColoring, tch_DiGraph_DiGraphNode_N__E_[N, E](), tc_p_LowestCommonAncestorFinder_Color)
-	initTList_(&this.searchQueue, tc_DiGraph_DiGraphNode_N__E_[N, E]())
+	initTMap_(&this.searchColoring, tc_p_LinkedDirectedGraph_LinkedDiGraphNode_N__E_[N, E](), tc_p_LowestCommonAncestorFinder_Color)
+	initTList_(&this.searchQueue, tc_p_LinkedDirectedGraph_LinkedDiGraphNode_N__E_[N, E]())
 }
 
 func (this *LowestCommonAncestorFinder[N, E]) init_LowestCommonAncestorFinder(graph *DiGraph[N, E]) {
@@ -36,24 +36,24 @@ func (this *LowestCommonAncestorFinder[N, E]) findAll(roots SetT[N]) SetT[N] {
 	var allColor *LowestCommonAncestorFinder_Color = LowestCommonAncestorFinder_Color_create(((int32(1) << (uint32(roots.size()) & 31)) - 1))
 	var bitForRoot int32 = 1
 	for root := range elemsT_(roots) {
-		var rootNode DiGraph_DiGraphNode[N, E] = this.graph.getNode_Object_rDiGraphNode(root)
+		var rootNode *LinkedDirectedGraph_LinkedDiGraphNode[N, E] = this.graph.getNode_Object_rDiGraphNode(root)
 		if v_, a1_ := rootNode, boxT_(root); v_ == nil {
 			panic(new_NullPointerException_String(Strings_lenientFormat("Root not present in graph: %s", a1_)))
 		}
 		var color *LowestCommonAncestorFinder_Color = LowestCommonAncestorFinder_Color_create(bitForRoot)
-		Map_mergeT_[DiGraph_DiGraphNode[N, E], *LowestCommonAncestorFinder_Color](this.searchColoring.asMapT(), rootNode, color, BiFunction[*LowestCommonAncestorFinder_Color, *LowestCommonAncestorFinder_Color, *LowestCommonAncestorFinder_Color](func(p0 *LowestCommonAncestorFinder_Color, p1 *LowestCommonAncestorFinder_Color) *LowestCommonAncestorFinder_Color {
+		Map_mergeT_[*LinkedDirectedGraph_LinkedDiGraphNode[N, E], *LowestCommonAncestorFinder_Color](this.searchColoring.asMapT(), rootNode, color, BiFunction[*LowestCommonAncestorFinder_Color, *LowestCommonAncestorFinder_Color, *LowestCommonAncestorFinder_Color](func(p0 *LowestCommonAncestorFinder_Color, p1 *LowestCommonAncestorFinder_Color) *LowestCommonAncestorFinder_Color {
 			return p0.mix(p1)
 		}))
 		this.paintAncestors(rootNode, color)
 		bitForRoot = (bitForRoot << 1)
 	}
-	Map_forEachT_[DiGraph_DiGraphNode[N, E], *LowestCommonAncestorFinder_Color](this.searchColoring.asMapT(), BiConsumer[DiGraph_DiGraphNode[N, E], *LowestCommonAncestorFinder_Color](func(node DiGraph_DiGraphNode[N, E], color *LowestCommonAncestorFinder_Color) {
+	Map_forEachT_[*LinkedDirectedGraph_LinkedDiGraphNode[N, E], *LowestCommonAncestorFinder_Color](this.searchColoring.asMapT(), BiConsumer[*LinkedDirectedGraph_LinkedDiGraphNode[N, E], *LowestCommonAncestorFinder_Color](func(node *LinkedDirectedGraph_LinkedDiGraphNode[N, E], color *LowestCommonAncestorFinder_Color) {
 		if color.equals_LowestCommonAncestorFinder_Color(allColor) {
 			this.paintAncestors(node, LowestCommonAncestorFinder_Color_NOT_LOWEST)
 		}
 	}))
 	var results *ImmutableSet_Builder[N] = immutableSetBuilder_(tchT_[N]())
-	Map_forEachT_[DiGraph_DiGraphNode[N, E], *LowestCommonAncestorFinder_Color](this.searchColoring.asMapT(), BiConsumer[DiGraph_DiGraphNode[N, E], *LowestCommonAncestorFinder_Color](func(node DiGraph_DiGraphNode[N, E], color *LowestCommonAncestorFinder_Color) {
+	Map_forEachT_[*LinkedDirectedGraph_LinkedDiGraphNode[N, E], *LowestCommonAncestorFinder_Color](this.searchColoring.asMapT(), BiConsumer[*LinkedDirectedGraph_LinkedDiGraphNode[N, E], *LowestCommonAncestorFinder_Color](func(node *LinkedDirectedGraph_LinkedDiGraphNode[N, E], color *LowestCommonAncestorFinder_Color) {
 		if color.equals_LowestCommonAncestorFinder_Color(allColor) {
 			results.add(node.getValue())
 		}
@@ -63,16 +63,16 @@ func (this *LowestCommonAncestorFinder[N, E]) findAll(roots SetT[N]) SetT[N] {
 	return results.build().asSetT()
 }
 
-func (this *LowestCommonAncestorFinder[N, E]) paintAncestors(root DiGraph_DiGraphNode[N, E], color *LowestCommonAncestorFinder_Color) {
+func (this *LowestCommonAncestorFinder[N, E]) paintAncestors(root *LinkedDirectedGraph_LinkedDiGraphNode[N, E], color *LowestCommonAncestorFinder_Color) {
 	if !this.searchQueue.isEmpty() {
 		panic(new_IllegalStateException_0())
 	}
 	this.searchQueue.add(root)
 	for !this.searchQueue.isEmpty() {
-		var curr DiGraph_DiGraphNode[N, E] = this.searchQueue.popFirst_()
-		var parentEdges ListOf[DiGraph_DiGraphEdge[N, E]] = curr.getInEdges()
-		for parentEdge := range elemsBy_(parentEdges, gcast_DiGraph_DiGraphEdge_N_E[N, E]) {
-			var parent DiGraph_DiGraphNode[N, E] = parentEdge.getSource()
+		var curr *LinkedDirectedGraph_LinkedDiGraphNode[N, E] = this.searchQueue.popFirst_()
+		var parentEdges ListOf[*LinkedDirectedGraph_LinkedDiGraphEdge[N, E]] = curr.getInEdges()
+		for parentEdge := range elemsBy_(parentEdges, to_LinkedDirectedGraph_LinkedDiGraphEdge[N, E]) {
+			var parent *LinkedDirectedGraph_LinkedDiGraphNode[N, E] = parentEdge.getSource()
 			if equalsId_(parent, root) {
 				continue
 			}

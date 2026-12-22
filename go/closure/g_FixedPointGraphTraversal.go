@@ -46,24 +46,24 @@ func (this *FixedPointGraphTraversal[N, E]) computeFixedPointSet(graph *DiGraph[
 	var cycleCount int64 = 0
 	var nodeCount int64 = Math_min_long_long(int64(graph.getNodeCount()), FixedPointGraphTraversal_MAX_NODE_COUNT_FOR_ITERATION_LIMIT)
 	var maxIterations int64 = Math_max_long_long(((nodeCount * nodeCount) * nodeCount), 100)
-	var workSet SetT[DiGraph_DiGraphNode[N, E]] = newTSet_(tch_DiGraph_DiGraphNode_N__E_[N, E]()).asSetT()
+	var workSet SetT[*LinkedDirectedGraph_LinkedDiGraphNode[N, E]] = newTSet_(tc_p_LinkedDirectedGraph_LinkedDiGraphNode_N__E_[N, E]()).asSetT()
 	for n := range elemsT_(entrySet) {
 		workSet.add_t(graph.getNode_Object_rDiGraphNode(n))
 	}
 	for ; !workSet.isEmpty() && (cycleCount < maxIterations); cycleCount++ {
-		this.visitNode(SequencedCollection_getFirstT_[DiGraph_DiGraphNode[N, E]](workSet), workSet)
+		this.visitNode(SequencedCollection_getFirstT_[*LinkedDirectedGraph_LinkedDiGraphNode[N, E]](workSet), workSet)
 	}
 	if cycleCount == maxIterations {
 		panic(new_IllegalStateException_String(objstr_(FixedPointGraphTraversal_NON_HALTING_ERROR_MSG)))
 	}
 }
 
-func (this *FixedPointGraphTraversal[N, E]) visitNode(node DiGraph_DiGraphNode[N, E], workSet SetT[DiGraph_DiGraphNode[N, E]]) {
-	Set_removeE_[DiGraph_DiGraphNode[N, E]](workSet, node)
+func (this *FixedPointGraphTraversal[N, E]) visitNode(node *LinkedDirectedGraph_LinkedDiGraphNode[N, E], workSet SetT[*LinkedDirectedGraph_LinkedDiGraphNode[N, E]]) {
+	Set_removeE_[*LinkedDirectedGraph_LinkedDiGraphNode[N, E]](workSet, node)
 	switch this.traversalDirection {
 	case FixedPointGraphTraversal_TraversalDirection_OUTWARDS:
 		var sourceValue N = node.getValue()
-		for edge := range elemsBy_(node.getOutEdges(), gcast_DiGraph_DiGraphEdge_N_E[N, E]) {
+		for edge := range elemsT_(node.getOutEdges_rListOf_LinkedDiGraphEdge()) {
 			var destValue N = edge.getDestination().getValue()
 			if this.callback.traverseEdge(sourceValue, edge.getValue(), destValue) {
 				workSet.add_t(edge.getDestination())
@@ -72,7 +72,7 @@ func (this *FixedPointGraphTraversal[N, E]) visitNode(node DiGraph_DiGraphNode[N
 		return
 	case FixedPointGraphTraversal_TraversalDirection_INWARDS:
 		var revSourceValue N = node.getValue()
-		for edge := range elemsBy_(node.getInEdges(), gcast_DiGraph_DiGraphEdge_N_E[N, E]) {
+		for edge := range elemsT_(node.getInEdges_rListOf_LinkedDiGraphEdge()) {
 			var revDestValue N = edge.getSource().getValue()
 			if this.callback.traverseEdge(revSourceValue, edge.getValue(), revDestValue) {
 				workSet.add_t(edge.getSource())

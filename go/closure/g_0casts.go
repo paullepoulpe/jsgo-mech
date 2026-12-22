@@ -1655,24 +1655,6 @@ var tc_DequeT_MakeDeclaredNamesUnique_ContextualRenameInverter_VariableInfo_ = &
 	},
 }
 
-var tc_DiGraph_DiGraphNode_N__E__single_ singles_
-
-func tc_DiGraph_DiGraphNode_N__E_[N comparable, E comparable]() *tconv_[DiGraph_DiGraphNode[N, E]] {
-	return single_(&tc_DiGraph_DiGraphNode_N__E__single_, func() *tconv_[DiGraph_DiGraphNode[N, E]] {
-		return &tconv_[DiGraph_DiGraphNode[N, E]]{
-			box: func(v DiGraph_DiGraphNode[N, E]) any {
-				return v
-			},
-			unbox: func(v any) DiGraph_DiGraphNode[N, E] { return gcast_DiGraph_DiGraphNode_N_E[N, E](v) },
-		}
-	})
-}
-
-var tc_DiGraph_DiGraphNode_Node__p_ControlFlowGraph_Branch_ = &tconv_[DiGraph_DiGraphNode[Node, ControlFlowGraph_Branch]]{
-	box:   func(v DiGraph_DiGraphNode[Node, ControlFlowGraph_Branch]) any { return v },
-	unbox: icast_DiGraph_DiGraphNode_Node_ControlFlowGraph_Branch,
-}
-
 var tc_Double = &tconv_[any]{
 	box:   func(v any) any { return v },
 	unbox: func(v any) any { return v },
@@ -3471,21 +3453,6 @@ var tch_CheckConformance_Rule = &tconv_[CheckConformance_Rule]{
 	eq:    func(a, b CheckConformance_Rule) bool { return objequals_(a, b) },
 }
 
-var tch_DiGraph_DiGraphNode_N__E__single_ singles_
-
-func tch_DiGraph_DiGraphNode_N__E_[N comparable, E comparable]() *tconv_[DiGraph_DiGraphNode[N, E]] {
-	return single_(&tch_DiGraph_DiGraphNode_N__E__single_, func() *tconv_[DiGraph_DiGraphNode[N, E]] {
-		return &tconv_[DiGraph_DiGraphNode[N, E]]{
-			box: func(v DiGraph_DiGraphNode[N, E]) any {
-				return v
-			},
-			unbox: func(v any) DiGraph_DiGraphNode[N, E] { return gcast_DiGraph_DiGraphNode_N_E[N, E](v) },
-			hash:  func(v DiGraph_DiGraphNode[N, E]) int32 { return objhashId_(v) },
-			eq:    func(a, b DiGraph_DiGraphNode[N, E]) bool { return objequals_(a, b) },
-		}
-	})
-}
-
 var tch_GlobalNamespace_AstChange = &tconv_[GlobalNamespace_AstChange]{
 	box:   func(v GlobalNamespace_AstChange) any { return v },
 	unbox: icast_GlobalNamespace_AstChange,
@@ -3774,6 +3741,11 @@ var tch_p_Var = &tconv_[*Var]{
 // instantiation that is one of them with == (tceT_).
 func init() {
 	regGoEquals_(
+		(*LinkedDirectedGraph_LinkedDiGraphEdge[*ColorGraphNode, any])(nil),
+		(*LinkedDirectedGraph_LinkedDiGraphEdge[Node, ControlFlowGraph_Branch])(nil),
+		(*LinkedDirectedGraph_LinkedDiGraphNode[*ColorGraphNode, any])(nil),
+		(*LinkedDirectedGraph_LinkedDiGraphNode[*PureFunctionIdentifier_AmbiguatedFunctionSummary, *PureFunctionIdentifier_SideEffectPropagation])(nil),
+		(*LinkedDirectedGraph_LinkedDiGraphNode[Node, ControlFlowGraph_Branch])(nil),
 		(*AbstractCommandLineRunner)(nil),
 		(*AbstractCommandLineRunner_CommandLineConfig)(nil),
 		(AbstractCommandLineRunner_CommandLineConfig_ErrorFormatOption)(0),
@@ -5382,34 +5354,6 @@ func icast_AdjacencyGraph_Var_any(v any) AdjacencyGraph[*Var, any] {
 	return v.(AdjacencyGraph[*Var, any])
 }
 
-func icast_DiGraph_DiGraphEdge_ColorGraphNode_any(v any) DiGraph_DiGraphEdge[*ColorGraphNode, any] {
-	if v == nil {
-		return nil
-	}
-	return v.(DiGraph_DiGraphEdge[*ColorGraphNode, any])
-}
-
-func icast_DiGraph_DiGraphEdge_Node_ControlFlowGraph_Branch(v any) DiGraph_DiGraphEdge[Node, ControlFlowGraph_Branch] {
-	if v == nil {
-		return nil
-	}
-	return v.(DiGraph_DiGraphEdge[Node, ControlFlowGraph_Branch])
-}
-
-func icast_DiGraph_DiGraphNode_ColorGraphNode_any(v any) DiGraph_DiGraphNode[*ColorGraphNode, any] {
-	if v == nil {
-		return nil
-	}
-	return v.(DiGraph_DiGraphNode[*ColorGraphNode, any])
-}
-
-func icast_DiGraph_DiGraphNode_Node_ControlFlowGraph_Branch(v any) DiGraph_DiGraphNode[Node, ControlFlowGraph_Branch] {
-	if v == nil {
-		return nil
-	}
-	return v.(DiGraph_DiGraphNode[Node, ControlFlowGraph_Branch])
-}
-
 func icast_GraphNode_AmbiguateProperties_Property_any(v any) GraphNode[*AmbiguateProperties_Property, any] {
 	if v == nil {
 		return nil
@@ -5422,30 +5366,6 @@ func icast_GraphNode_Node_ControlFlowGraph_Branch(v any) GraphNode[Node, Control
 		return nil
 	}
 	return v.(GraphNode[Node, ControlFlowGraph_Branch])
-}
-
-// gcast_DiGraph_DiGraphEdge_N_E is cast_[DiGraph_DiGraphEdge[N, E]],
-// trying first the classes of its type parameters that implement it (post-flip step gcasts).
-func gcast_DiGraph_DiGraphEdge_N_E[N comparable, E comparable](v any) DiGraph_DiGraphEdge[N, E] {
-	switch p := v.(type) {
-	case *LinkedDirectedGraph_AnnotatedLinkedDiGraphEdge[N, E]:
-		return p
-	case *LinkedDirectedGraph_LinkedDiGraphEdge[N, E]:
-		return p
-	}
-	return cast_[DiGraph_DiGraphEdge[N, E]](v)
-}
-
-// gcast_DiGraph_DiGraphNode_N_E is cast_[DiGraph_DiGraphNode[N, E]],
-// trying first the classes of its type parameters that implement it (post-flip step gcasts).
-func gcast_DiGraph_DiGraphNode_N_E[N comparable, E comparable](v any) DiGraph_DiGraphNode[N, E] {
-	switch p := v.(type) {
-	case *LinkedDirectedGraph_AnnotatedLinkedDiGraphNode[N, E]:
-		return p
-	case *LinkedDirectedGraph_LinkedDiGraphNode[N, E]:
-		return p
-	}
-	return cast_[DiGraph_DiGraphNode[N, E]](v)
 }
 
 // gcast_GraphNode_N_E is cast_[GraphNode[N, E]],

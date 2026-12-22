@@ -1,0 +1,2 @@
+soleimpl: map[cast values:2 casts:3 class casts:1 compared:1 converted:5 descriptors:1 typed loops:2 types:5]
+soleimpl: files changed: 2

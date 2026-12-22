@@ -6,7 +6,7 @@ type ControlFlowAnalysis struct {
 	compiler_               *AbstractCompiler
 	cfg                     *ControlFlowGraph[Node]
 	astPosition             *LinkedIdentityHashMap[Node, any]
-	priorityComparator      Comparator[DiGraph_DiGraphNode[Node, ControlFlowGraph_Branch]]
+	priorityComparator      Comparator[*LinkedDirectedGraph_LinkedDiGraphNode[Node, ControlFlowGraph_Branch]]
 	exceptionHandler        *[]Node
 	finallyMap              *SimpleSetMultimap[Node, Node]
 	astPositionCounter      int32
@@ -17,7 +17,7 @@ type ControlFlowAnalysis struct {
 }
 
 func (this *ControlFlowAnalysis) finit_ControlFlowAnalysis() {
-	this.priorityComparator = Comparator_comparingInt[DiGraph_DiGraphNode[Node, ControlFlowGraph_Branch]](ToIntFunction[DiGraph_DiGraphNode[Node, ControlFlowGraph_Branch]](func(digraphNode DiGraph_DiGraphNode[Node, ControlFlowGraph_Branch]) int32 {
+	this.priorityComparator = Comparator_comparingInt[*LinkedDirectedGraph_LinkedDiGraphNode[Node, ControlFlowGraph_Branch]](ToIntFunction[*LinkedDirectedGraph_LinkedDiGraphNode[Node, ControlFlowGraph_Branch]](func(digraphNode *LinkedDirectedGraph_LinkedDiGraphNode[Node, ControlFlowGraph_Branch]) int32 {
 		nn_, nn1_ := this.astPosition.get(digraphNode.getValue()), digraphNode.getValue()
 		if nn_ == nil {
 			panic(new_NullPointerException_String(tostr_(nn1_)))
@@ -61,11 +61,11 @@ func (this *ControlFlowAnalysis) computeCfg(root Node) {
 	this.astPositionCounter++
 	this.astPosition.put(0, int32(this.astPositionCounter))
 	this.priorityCounter = 0
-	var entry DiGraph_DiGraphNode[Node, ControlFlowGraph_Branch] = this.cfg.getEntry()
+	var entry *LinkedDirectedGraph_LinkedDiGraphNode[Node, ControlFlowGraph_Branch] = this.cfg.getEntry()
 	this.prioritizeFromEntryNode(entry)
 	if this.shouldTraverseFunctions {
 		for el_1 := range elemsT_(this.cfg.getNodes_rCollectionOf_DiGraphNode_rCollectionOf_LinkedDiGraphNode()) {
-			var candidate DiGraph_DiGraphNode[Node, ControlFlowGraph_Branch] = icast_DiGraph_DiGraphNode_Node_ControlFlowGraph_Branch(el_1.self())
+			var candidate *LinkedDirectedGraph_LinkedDiGraphNode[Node, ControlFlowGraph_Branch] = el_1
 			var value Node = candidate.getValue()
 			if (value != 0) && value.isFunction() {
 				this.prioritizeFromEntryNode(candidate)
@@ -74,7 +74,7 @@ func (this *ControlFlowAnalysis) computeCfg(root Node) {
 	}
 	this.astPosition = nil
 	for el_3 := range elemsT_(this.cfg.getNodes_rCollectionOf_DiGraphNode_rCollectionOf_LinkedDiGraphNode()) {
-		var candidate DiGraph_DiGraphNode[Node, ControlFlowGraph_Branch] = icast_DiGraph_DiGraphNode_Node_ControlFlowGraph_Branch(el_3.self())
+		var candidate *LinkedDirectedGraph_LinkedDiGraphNode[Node, ControlFlowGraph_Branch] = el_3
 		if !candidate.hasPriority() {
 			this.priorityCounter++
 			candidate.setPriority(this.priorityCounter)
@@ -84,11 +84,11 @@ func (this *ControlFlowAnalysis) computeCfg(root Node) {
 	this.cfg.getImplicitReturn().setPriority(this.priorityCounter)
 }
 
-func (this *ControlFlowAnalysis) prioritizeFromEntryNode(entry DiGraph_DiGraphNode[Node, ControlFlowGraph_Branch]) {
-	var worklist QueueT[DiGraph_DiGraphNode[Node, ControlFlowGraph_Branch]] = queueAs_(tc_DiGraph_DiGraphNode_Node__p_ControlFlowGraph_Branch_, Queue(newPriorityQueueT_(this.priorityComparator, icast_DiGraph_DiGraphNode_Node_ControlFlowGraph_Branch)))
+func (this *ControlFlowAnalysis) prioritizeFromEntryNode(entry *LinkedDirectedGraph_LinkedDiGraphNode[Node, ControlFlowGraph_Branch]) {
+	var worklist QueueT[*LinkedDirectedGraph_LinkedDiGraphNode[Node, ControlFlowGraph_Branch]] = queueAs_(tc_p_LinkedDirectedGraph_LinkedDiGraphNode_N__E_[Node, ControlFlowGraph_Branch](), Queue(newPriorityQueueT_(this.priorityComparator, to_LinkedDirectedGraph_LinkedDiGraphNode[Node, ControlFlowGraph_Branch])))
 	worklist.add_t(entry)
 	for !worklist.isEmpty() {
-		var current DiGraph_DiGraphNode[Node, ControlFlowGraph_Branch] = worklist.remove_0_t()
+		var current *LinkedDirectedGraph_LinkedDiGraphNode[Node, ControlFlowGraph_Branch] = worklist.remove_0_t()
 		if current.hasPriority() {
 			continue
 		}
@@ -804,9 +804,9 @@ func new_ControlFlowAnalysis_AstControlFlowGraph(entry Node, edgeAnnotations boo
 	return this
 }
 
-func (this *ControlFlowAnalysis_AstControlFlowGraph) getOptionalNodeComparator_impl(isForward bool) Comparator[DiGraph_DiGraphNode[Node, ControlFlowGraph_Branch]] {
+func (this *ControlFlowAnalysis_AstControlFlowGraph) getOptionalNodeComparator_impl(isForward bool) Comparator[*LinkedDirectedGraph_LinkedDiGraphNode[Node, ControlFlowGraph_Branch]] {
 	if isForward {
-		return Comparator_comparingInt[DiGraph_DiGraphNode[Node, ControlFlowGraph_Branch]](ToIntFunction[DiGraph_DiGraphNode[Node, ControlFlowGraph_Branch]]((DiGraph_DiGraphNode[Node, ControlFlowGraph_Branch]).getPriority))
+		return Comparator_comparingInt[*LinkedDirectedGraph_LinkedDiGraphNode[Node, ControlFlowGraph_Branch]](ToIntFunction[*LinkedDirectedGraph_LinkedDiGraphNode[Node, ControlFlowGraph_Branch]]((*LinkedDirectedGraph_LinkedDiGraphNode[Node, ControlFlowGraph_Branch]).getPriority))
 	}
-	return Comparator_comparingInt[DiGraph_DiGraphNode[Node, ControlFlowGraph_Branch]](ToIntFunction[DiGraph_DiGraphNode[Node, ControlFlowGraph_Branch]]((DiGraph_DiGraphNode[Node, ControlFlowGraph_Branch]).getPriority)).reversed()
+	return Comparator_comparingInt[*LinkedDirectedGraph_LinkedDiGraphNode[Node, ControlFlowGraph_Branch]](ToIntFunction[*LinkedDirectedGraph_LinkedDiGraphNode[Node, ControlFlowGraph_Branch]]((*LinkedDirectedGraph_LinkedDiGraphNode[Node, ControlFlowGraph_Branch]).getPriority)).reversed()
 }

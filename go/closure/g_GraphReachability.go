@@ -42,7 +42,7 @@ func (this *GraphReachability[N, E]) compute(entry N) {
 }
 
 func (this *GraphReachability[N, E]) recompute(reachableNode N) {
-	var newReachable GraphNode[N, E] = GraphNode[N, E](this.graph.getNode_Object_rDiGraphNode(reachableNode))
+	var newReachable GraphNode[N, E] = cast_[GraphNode[N, E]](this.graph.getNode_Object_rDiGraphNode(reachableNode).self())
 	if Annotatable_getAnnotation(Annotatable(newReachable)) == GraphReachability_REACHABLE {
 		panic(new_IllegalStateException_0())
 	}
@@ -56,8 +56,8 @@ func (this *GraphReachability[N, E]) recompute(reachableNode N) {
 }
 
 func (this *GraphReachability[N, E]) traverseEdge(source N, e E, destination N) bool {
-	if (Annotatable_getAnnotation(Annotatable(this.graph.getNode_Object_rDiGraphNode(source))) == GraphReachability_REACHABLE) && ((this.edgePredicate == nil) || this.edgePredicate.apply(new_GraphReachability_EdgeTuple[N, E](source, e, destination))) {
-		var destNode GraphNode[N, E] = GraphNode[N, E](this.graph.getNode_Object_rDiGraphNode(destination))
+	if (this.graph.getNode_Object_rDiGraphNode(source).getAnnotationUntyped() == GraphReachability_REACHABLE) && ((this.edgePredicate == nil) || this.edgePredicate.apply(new_GraphReachability_EdgeTuple[N, E](source, e, destination))) {
+		var destNode GraphNode[N, E] = cast_[GraphNode[N, E]](this.graph.getNode_Object_rDiGraphNode(destination).self())
 		if Annotatable_getAnnotation(Annotatable(destNode)) != GraphReachability_REACHABLE {
 			destNode.setAnnotation(GraphReachability_REACHABLE)
 			return true

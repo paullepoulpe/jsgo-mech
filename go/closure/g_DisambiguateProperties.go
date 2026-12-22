@@ -366,13 +366,13 @@ func (this *DisambiguateProperties_TypeNodeJson) zero_DisambiguateProperties_Typ
 	this.colorId = nullstr_
 }
 
-func (this *DisambiguateProperties_TypeNodeJson) init_DisambiguateProperties_TypeNodeJson(n DiGraph_DiGraphNode[*ColorGraphNode, any]) {
+func (this *DisambiguateProperties_TypeNodeJson) init_DisambiguateProperties_TypeNodeJson(n *LinkedDirectedGraph_LinkedDiGraphNode[*ColorGraphNode, any]) {
 	var t *ColorGraphNode = n.getValue()
 	this.index_ = t.getIndex()
 	this.colorId = t.getColor().getId().toString()
 	this.invalidating = t.getColor().isInvalidating()
 	var edgesBuilder ImmutableSortedSet_BuilderOf[*DisambiguateProperties_TypeEdgeJson] = ImmutableSortedSet_naturalOrder()
-	for e := range elemsBy_(n.getOutEdges(), icast_DiGraph_DiGraphEdge_ColorGraphNode_any) {
+	for e := range elemsT_(n.getOutEdges_rListOf_LinkedDiGraphEdge()) {
 		edgesBuilder.add(new_DisambiguateProperties_TypeEdgeJson(e))
 	}
 	this.edges = setAs_(tc_p_DisambiguateProperties_TypeEdgeJson, ImmutableCollection_as_Set(edgesBuilder.build()))
@@ -385,7 +385,7 @@ func (this *DisambiguateProperties_TypeNodeJson) init_DisambiguateProperties_Typ
 	this.props = mapAs_(tc_string, tc_p_ColorGraphNode_PropAssociation, ImmutableMap_as_Map(propsBuilder.buildOrThrow()))
 }
 
-func new_DisambiguateProperties_TypeNodeJson(n DiGraph_DiGraphNode[*ColorGraphNode, any]) *DisambiguateProperties_TypeNodeJson {
+func new_DisambiguateProperties_TypeNodeJson(n *LinkedDirectedGraph_LinkedDiGraphNode[*ColorGraphNode, any]) *DisambiguateProperties_TypeNodeJson {
 	this := &DisambiguateProperties_TypeNodeJson{}
 	this.zero_DisambiguateProperties_TypeNodeJson()
 	this.init_DisambiguateProperties_TypeNodeJson(n)
@@ -407,12 +407,12 @@ type DisambiguateProperties_TypeEdgeJson struct {
 	dest   int32
 }
 
-func (this *DisambiguateProperties_TypeEdgeJson) init_DisambiguateProperties_TypeEdgeJson(e DiGraph_DiGraphEdge[*ColorGraphNode, any]) {
+func (this *DisambiguateProperties_TypeEdgeJson) init_DisambiguateProperties_TypeEdgeJson(e *LinkedDirectedGraph_LinkedDiGraphEdge[*ColorGraphNode, any]) {
 	this.dest = e.getDestination().getValue().getIndex()
 	this.value_ = e.getValue()
 }
 
-func new_DisambiguateProperties_TypeEdgeJson(e DiGraph_DiGraphEdge[*ColorGraphNode, any]) *DisambiguateProperties_TypeEdgeJson {
+func new_DisambiguateProperties_TypeEdgeJson(e *LinkedDirectedGraph_LinkedDiGraphEdge[*ColorGraphNode, any]) *DisambiguateProperties_TypeEdgeJson {
 	this := &DisambiguateProperties_TypeEdgeJson{}
 	this.init_DisambiguateProperties_TypeEdgeJson(e)
 	return this

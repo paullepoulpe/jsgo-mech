@@ -28,7 +28,7 @@ func new_CheckMissingReturn(compiler *AbstractCompiler) *CheckMissingReturn {
 	return this
 }
 
-func CheckMissingReturn_goesThroughTrueCondition(input DiGraph_DiGraphEdge[Node, ControlFlowGraph_Branch]) bool {
+func CheckMissingReturn_goesThroughTrueCondition(input *LinkedDirectedGraph_LinkedDiGraphEdge[Node, ControlFlowGraph_Branch]) bool {
 	var branch ControlFlowGraph_Branch = input.getValue()
 	if branch == ControlFlowGraph_Branch_ON_EX {
 		return false
@@ -62,7 +62,7 @@ func (this *CheckMissingReturn) enterScopeWithCfg_impl(t *NodeTraversal) {
 	}
 	var test *CheckPathsBetweenNodes[Node, ControlFlowGraph_Branch] = new_CheckPathsBetweenNodes_DiGraph_DiGraphNode_DiGraphNode_Predicate_Predicate[Node, ControlFlowGraph_Branch](cfg.up_DiGraph(), cfg.getEntry(), cfg.getImplicitReturn(), Predicate_base[Node](func(input Node) bool {
 		return ((input != 0) && input.isReturn())
-	}), Predicate_base[DiGraph_DiGraphEdge[Node, ControlFlowGraph_Branch]](CheckMissingReturn_goesThroughTrueCondition))
+	}), Predicate_base[*LinkedDirectedGraph_LinkedDiGraphEdge[Node, ControlFlowGraph_Branch]](CheckMissingReturn_goesThroughTrueCondition))
 	if !test.allPathsSatisfyPredicate() {
 		this.compiler_.report(JSError_make_Node_DiagnosticType_StringArr(t.getScopeRoot(), CheckMissingReturn_MISSING_RETURN_STATEMENT, []string{returnType.toString()}))
 	}
@@ -71,7 +71,7 @@ func (this *CheckMissingReturn) enterScopeWithCfg_impl(t *NodeTraversal) {
 func (this *CheckMissingReturn) fastAllPathsReturnCheck(cfg *ControlFlowGraph[Node]) bool {
 	it_1 := foreach_(cfg.getImplicitReturn().getInEdges())
 	for it_1.next() {
-		var s DiGraph_DiGraphEdge[Node, ControlFlowGraph_Branch] = icast_DiGraph_DiGraphEdge_Node_ControlFlowGraph_Branch(it_1.v)
+		var s *LinkedDirectedGraph_LinkedDiGraphEdge[Node, ControlFlowGraph_Branch] = to_LinkedDirectedGraph_LinkedDiGraphEdge[Node, ControlFlowGraph_Branch](it_1.v)
 		var n Node = s.getSource().getValue()
 		if !n.isReturn() && !this.convention.isFunctionCallThatAlwaysThrows(n) {
 			return false

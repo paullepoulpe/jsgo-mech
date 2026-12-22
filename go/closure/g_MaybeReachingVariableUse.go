@@ -58,7 +58,7 @@ func (this *MaybeReachingVariableUse) hasExceptionHandler(cfgNode Node) bool {
 	var branchEdges ListT[*LinkedDirectedGraph_LinkedDiGraphEdge[Node, ControlFlowGraph_Branch]] = this.getCfg().getOutEdges_Object_rListOf_LinkedDiGraphEdge(cfgNode)
 	it_1 := jeachOf_(branchEdges)
 	for it_1.next() {
-		var edge DiGraph_DiGraphEdge[Node, ControlFlowGraph_Branch] = icast_DiGraph_DiGraphEdge_Node_ControlFlowGraph_Branch(it_1.v.self())
+		var edge *LinkedDirectedGraph_LinkedDiGraphEdge[Node, ControlFlowGraph_Branch] = it_1.v
 		if edge.getValue() == ControlFlowGraph_Branch_ON_EX {
 			return true
 		}

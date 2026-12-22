@@ -5,12 +5,12 @@ package closure
 type ControlFlowGraph[N comparable] struct {
 	LinkedDirectedGraph[N, ControlFlowGraph_Branch]
 	vt_ControlFlowGraph_ ControlFlowGraph_vt_[N]
-	implicitReturn       DiGraph_DiGraphNode[N, ControlFlowGraph_Branch]
-	entry                DiGraph_DiGraphNode[N, ControlFlowGraph_Branch]
+	implicitReturn       *LinkedDirectedGraph_LinkedDiGraphNode[N, ControlFlowGraph_Branch]
+	entry                *LinkedDirectedGraph_LinkedDiGraphNode[N, ControlFlowGraph_Branch]
 }
 
 type ControlFlowGraph_vt_[N comparable] interface {
-	getOptionalNodeComparator_impl(bool) Comparator[DiGraph_DiGraphNode[N, ControlFlowGraph_Branch]]
+	getOptionalNodeComparator_impl(bool) Comparator[*LinkedDirectedGraph_LinkedDiGraphNode[N, ControlFlowGraph_Branch]]
 }
 
 func (this *ControlFlowGraph[N]) isa_ControlFlowGraph_() {}
@@ -60,8 +60,8 @@ func (this *ControlFlowGraph[N]) up_Graph() *Graph[N, ControlFlowGraph_Branch] {
 
 func (this *ControlFlowGraph[N]) init_ControlFlowGraph(entry N, nodeAnnotations bool, edgeAnnotations bool) {
 	this.LinkedDirectedGraph.init_LinkedDirectedGraph(nodeAnnotations, edgeAnnotations)
-	this.implicitReturn = cast_[DiGraph_DiGraphNode[N, ControlFlowGraph_Branch]](this.createNode_Object_rDiGraphNode_rLinkedDiGraphNode(jnull_[N]()).self())
-	this.entry = cast_[DiGraph_DiGraphNode[N, ControlFlowGraph_Branch]](this.createNode_Object_rDiGraphNode_rLinkedDiGraphNode(entry).self())
+	this.implicitReturn = this.createNode_Object_rDiGraphNode_rLinkedDiGraphNode(jnull_[N]())
+	this.entry = this.createNode_Object_rDiGraphNode_rLinkedDiGraphNode(entry)
 }
 
 func new_ControlFlowGraph[N comparable](entry N, nodeAnnotations bool, edgeAnnotations bool) *ControlFlowGraph[N] {
@@ -73,19 +73,19 @@ func new_ControlFlowGraph[N comparable](entry N, nodeAnnotations bool, edgeAnnot
 	return this
 }
 
-func (this *ControlFlowGraph[N]) getImplicitReturn() DiGraph_DiGraphNode[N, ControlFlowGraph_Branch] {
+func (this *ControlFlowGraph[N]) getImplicitReturn() *LinkedDirectedGraph_LinkedDiGraphNode[N, ControlFlowGraph_Branch] {
 	return this.implicitReturn
 }
 
-func (this *ControlFlowGraph[N]) getEntry() DiGraph_DiGraphNode[N, ControlFlowGraph_Branch] {
+func (this *ControlFlowGraph[N]) getEntry() *LinkedDirectedGraph_LinkedDiGraphNode[N, ControlFlowGraph_Branch] {
 	return this.entry
 }
 
-func (this *ControlFlowGraph[N]) isImplicitReturn(node DiGraph_DiGraphNode[N, ControlFlowGraph_Branch]) bool {
+func (this *ControlFlowGraph[N]) isImplicitReturn(node *LinkedDirectedGraph_LinkedDiGraphNode[N, ControlFlowGraph_Branch]) bool {
 	return (node == this.implicitReturn)
 }
 
-func (this *ControlFlowGraph[N]) getOptionalNodeComparator_impl(isForward bool) Comparator[DiGraph_DiGraphNode[N, ControlFlowGraph_Branch]] {
+func (this *ControlFlowGraph[N]) getOptionalNodeComparator_impl(isForward bool) Comparator[*LinkedDirectedGraph_LinkedDiGraphNode[N, ControlFlowGraph_Branch]] {
 	return nil
 }
 
@@ -117,7 +117,7 @@ func (this *ControlFlowGraph[N]) toString() string {
 	return s
 }
 
-func (this *ControlFlowGraph[N]) getOptionalNodeComparator(p0 bool) Comparator[DiGraph_DiGraphNode[N, ControlFlowGraph_Branch]] {
+func (this *ControlFlowGraph[N]) getOptionalNodeComparator(p0 bool) Comparator[*LinkedDirectedGraph_LinkedDiGraphNode[N, ControlFlowGraph_Branch]] {
 	return this.vt_ControlFlowGraph_.getOptionalNodeComparator_impl(p0)
 }
 

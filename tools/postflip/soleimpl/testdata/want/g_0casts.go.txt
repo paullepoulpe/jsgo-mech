@@ -1,0 +1,10 @@
+package closure
+
+func init() {
+	regGoEquals_(
+		(*C[string])(nil),
+		(*User)(nil),
+	)
+}
+
+func tc_p_C_N__E_[A comparable]() *tconv_[*C[A]] { return &tconv_[*C[A]]{to_C[A]} }

@@ -107,7 +107,7 @@ func (this *ColorGraphBuilder) connectSourceToDest(source *LinkedDirectedGraph_L
 	}), dest) {
 		return
 	}
-	this.colorHoldsInstanceGraph.connectDiGraphNode(icast_DiGraph_DiGraphNode_ColorGraphNode_any(source.self()), obj_(reason), icast_DiGraph_DiGraphNode_ColorGraphNode_any(dest.self()))
+	this.colorHoldsInstanceGraph.connectDiGraphNode(source, obj_(reason), dest)
 }
 
 type ColorGraphBuilder_EdgeReason uint8

@@ -911,7 +911,7 @@ func (this *PureFunctionIdentifier_SideEffectPropagation) propagate(callee *Pure
 
 type PureFunctionIdentifier_AmbiguatedFunctionSummary struct {
 	name_                             string
-	graphNode                         DiGraph_DiGraphNode[*PureFunctionIdentifier_AmbiguatedFunctionSummary, *PureFunctionIdentifier_SideEffectPropagation]
+	graphNode                         *LinkedDirectedGraph_LinkedDiGraphNode[*PureFunctionIdentifier_AmbiguatedFunctionSummary, *PureFunctionIdentifier_SideEffectPropagation]
 	mutatedParamMask                  int64
 	impureFunctionReasonsForDebugging *TSet[Node]
 	bitmask                           int32

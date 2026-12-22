@@ -1,0 +1,3 @@
+# interface = the one class (with its subclasses) that implements it
+DiGraph_DiGraphNode = LinkedDirectedGraph_LinkedDiGraphNode
+DiGraph_DiGraphEdge = LinkedDirectedGraph_LinkedDiGraphEdge

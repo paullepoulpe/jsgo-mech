@@ -11,18 +11,18 @@ type DiGraph_vt_[N comparable, E comparable] interface {
 	disconnectInDirection_impl(N, N)
 	isConnectedInDirection_impl(N, N) bool
 	isConnectedInDirection_3_impl(N, E, N) bool
-	getNodes_rCollectionOf_DiGraphNode_impl() CollectionT[DiGraph_DiGraphNode[N, E]]
-	getNode_Object_rDiGraphNode_impl(N) DiGraph_DiGraphNode[N, E]
+	getNodes_rCollectionOf_DiGraphNode_impl() CollectionT[*LinkedDirectedGraph_LinkedDiGraphNode[N, E]]
+	getNode_Object_rDiGraphNode_impl(N) *LinkedDirectedGraph_LinkedDiGraphNode[N, E]
 	getInEdges_Object_impl(N) List
 	getOutEdges_Object_impl(N) List
-	createNode_Object_rDiGraphNode_impl(N) DiGraph_DiGraphNode[N, E]
+	createNode_Object_rDiGraphNode_impl(N) *LinkedDirectedGraph_LinkedDiGraphNode[N, E]
 	getEdges_Object_Object_rListOf_DiGraphEdge_impl(N, N) List
 	getEdges_rListOf_DiGraphEdge_impl() List
 	getEdgesInDirection_Object_Object_impl(N, N) List
 	getDirectedPredNodes_Object_impl(N) List
-	getDirectedPredNodesDiGraphNode_DiGraphNode_impl(DiGraph_DiGraphNode[N, E]) List
+	getDirectedPredNodesDiGraphNode_DiGraphNode_impl(*LinkedDirectedGraph_LinkedDiGraphNode[N, E]) List
 	getDirectedSuccNodes_Object_impl(N) List
-	getDirectedSuccNodesDiGraphNode_DiGraphNode_impl(DiGraph_DiGraphNode[N, E]) List
+	getDirectedSuccNodesDiGraphNode_DiGraphNode_impl(*LinkedDirectedGraph_LinkedDiGraphNode[N, E]) List
 }
 
 func (this *DiGraph[N, E]) isa_DiGraph_() {}
@@ -80,11 +80,11 @@ func (this *DiGraph[N, E]) isConnectedInDirection_3(p0 N, p1 E, p2 N) bool {
 	return this.vt_DiGraph_.isConnectedInDirection_3_impl(p0, p1, p2)
 }
 
-func (this *DiGraph[N, E]) getNodes_rCollectionOf_DiGraphNode() CollectionT[DiGraph_DiGraphNode[N, E]] {
+func (this *DiGraph[N, E]) getNodes_rCollectionOf_DiGraphNode() CollectionT[*LinkedDirectedGraph_LinkedDiGraphNode[N, E]] {
 	return this.vt_DiGraph_.getNodes_rCollectionOf_DiGraphNode_impl()
 }
 
-func (this *DiGraph[N, E]) getNode_Object_rDiGraphNode(p0 N) DiGraph_DiGraphNode[N, E] {
+func (this *DiGraph[N, E]) getNode_Object_rDiGraphNode(p0 N) *LinkedDirectedGraph_LinkedDiGraphNode[N, E] {
 	return this.vt_DiGraph_.getNode_Object_rDiGraphNode_impl(p0)
 }
 
@@ -96,7 +96,7 @@ func (this *DiGraph[N, E]) getOutEdges_Object(p0 N) List {
 	return this.vt_DiGraph_.getOutEdges_Object_impl(p0)
 }
 
-func (this *DiGraph[N, E]) createNode_Object_rDiGraphNode(p0 N) DiGraph_DiGraphNode[N, E] {
+func (this *DiGraph[N, E]) createNode_Object_rDiGraphNode(p0 N) *LinkedDirectedGraph_LinkedDiGraphNode[N, E] {
 	return this.vt_DiGraph_.createNode_Object_rDiGraphNode_impl(p0)
 }
 
@@ -116,7 +116,7 @@ func (this *DiGraph[N, E]) getDirectedPredNodes_Object(p0 N) List {
 	return this.vt_DiGraph_.getDirectedPredNodes_Object_impl(p0)
 }
 
-func (this *DiGraph[N, E]) getDirectedPredNodesDiGraphNode_DiGraphNode(p0 DiGraph_DiGraphNode[N, E]) List {
+func (this *DiGraph[N, E]) getDirectedPredNodesDiGraphNode_DiGraphNode(p0 *LinkedDirectedGraph_LinkedDiGraphNode[N, E]) List {
 	return this.vt_DiGraph_.getDirectedPredNodesDiGraphNode_DiGraphNode_impl(p0)
 }
 
@@ -124,12 +124,12 @@ func (this *DiGraph[N, E]) getDirectedSuccNodes_Object(p0 N) List {
 	return this.vt_DiGraph_.getDirectedSuccNodes_Object_impl(p0)
 }
 
-func (this *DiGraph[N, E]) getDirectedSuccNodesDiGraphNode_DiGraphNode(p0 DiGraph_DiGraphNode[N, E]) List {
+func (this *DiGraph[N, E]) getDirectedSuccNodesDiGraphNode_DiGraphNode(p0 *LinkedDirectedGraph_LinkedDiGraphNode[N, E]) List {
 	return this.vt_DiGraph_.getDirectedSuccNodesDiGraphNode_DiGraphNode_impl(p0)
 }
 
 func (this *DiGraph[N, E]) createNode_Object_impl(p0 N) GraphNode[N, E] {
-	return GraphNode[N, E](this.createNode_Object_rDiGraphNode(p0))
+	return cast_[GraphNode[N, E]](this.createNode_Object_rDiGraphNode(p0).self())
 }
 
 func (this *DiGraph[N, E]) getNodes_impl() CollectionT[GraphNode[N, E]] {
@@ -137,7 +137,7 @@ func (this *DiGraph[N, E]) getNodes_impl() CollectionT[GraphNode[N, E]] {
 }
 
 func (this *DiGraph[N, E]) getNode_Object_impl(p0 N) GraphNode[N, E] {
-	return GraphNode[N, E](this.getNode_Object_rDiGraphNode(p0))
+	return cast_[GraphNode[N, E]](this.getNode_Object_rDiGraphNode(p0).self())
 }
 
 func (this *DiGraph[N, E]) getEdges_impl() List {
@@ -146,19 +146,4 @@ func (this *DiGraph[N, E]) getEdges_impl() List {
 
 func (this *DiGraph[N, E]) getEdges_Object_Object_impl(p0 N, p1 N) List {
 	return this.getEdges_Object_Object_rListOf_DiGraphEdge(p0, p1)
-}
-
-type DiGraph_DiGraphNode[N comparable, E comparable] interface {
-	GraphNode[N, E]
-	getOutEdges() List
-	getInEdges() List
-	hasPriority() bool
-	getPriority() int32
-	setPriority(int32)
-}
-
-type DiGraph_DiGraphEdge[N comparable, E comparable] interface {
-	Graph_GraphEdge[N, E]
-	getSource() DiGraph_DiGraphNode[N, E]
-	getDestination() DiGraph_DiGraphNode[N, E]
 }
