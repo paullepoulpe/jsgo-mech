@@ -222,7 +222,7 @@ needs a change to what a step may do (phase D, or passes restructured by hand), 
 Still open in Phase S: S2, S4 (the rest), S5, S6. The stop condition of section 6 (compiled code in CHECKS
 under 13 s) is not reached; it has to be measured again on one host, both trees in the same rounds.
 
-## 4b. Progress, steps 587 to 603: not creating the objects (2026-12-22)
+## 4b. Progress, steps 587 to 604: not creating the objects (2026-12-22)
 
 Phase D as agreed: a Java prep patch that passes gate 0 (all JUnit suites, four byte comparisons), then its
 port to Go, method for method, as a recorded step; the next flip translates the patch itself.
@@ -252,6 +252,10 @@ port to Go, method for method, as a recorded step; the next flip translates the 
     603       not made: pairs of types, lists of comment zones, sets of names (to list, hash or check
               them), a list per call and per summary, items to set a node's property, the set of a
               work queue, a feature set equal to the old one, names of references not replaced
+    604       smaller: parser trees and tokens without the pointer to themselves. Not made: tokens
+              that are only checked (one is reused), a traversal per walk, traversal contexts,
+              lists of type nodes, sets of few names, template maps that change nothing;
+              lattices and union-find nodes in blocks; property maps inside their type
 
 Allocated in all three stages, 1,800 files:
 
@@ -263,6 +267,7 @@ Allocated in all three stages, 1,800 files:
     after step 601        54.1 M             8.08 GB
     after step 602        53.6 M             7.65 GB
     after step 603        49.4 M             7.35 GB
+    after step 604        44.6 M             6.83 GB
 
 Time against the binary before it, 1,800 files, interleaved, median of the per-round ratios:
 
@@ -276,6 +281,7 @@ Time against the binary before it, 1,800 files, interleaved, median of the per-r
     step 602 against 601     wall 0.94   CPU 0.93    5 rounds: 0.90 to 0.96 in four, 1.17 in the last one, for
                                                      which there is no explanation; OPTIMIZATIONS 0.87
     step 603 against 602     wall 0.95   CPU 0.95    5 rounds, 0.92 to 1.11 (slower in two)
+    step 604 against 603     wall 0.94   CPU 0.95    5 rounds, 0.92 to 1.05 (slower in one)
 
 Milestone after step 599, 5 rounds with Java on a quiet host, wall s (medians):
 
