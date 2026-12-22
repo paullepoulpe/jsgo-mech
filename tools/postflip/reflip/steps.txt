@@ -1153,3 +1153,5 @@ d15216882 patch 599-d15216882-manual.patch
 399fab726 patch 600-399fab726-manual.patch
 # 601. postflip (runtime and manual): port of prep 36 (joins return an input that is the result); scopes and variables in blocks of their root scope; HamtPMap nodes of 32 bytes; no list of edges, no object per getInput
 9d7237b89 patch 601-9d7237b89-manual.patch
+# 602. postflip (runtime and manual): a scope chains its variables, scopes and variables of 64 bytes, known Booleans as bools
+ef7487f1a patch 602-ef7487f1a-manual.patch

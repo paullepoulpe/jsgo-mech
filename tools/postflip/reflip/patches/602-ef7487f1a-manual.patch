@@ -1,0 +1,696 @@
+diff --git a/go/closure/g_AbstractVar.go b/go/closure/g_AbstractVar.go
+index eaeb1b25d..f87d2ceaa 100644
+--- a/go/closure/g_AbstractVar.go
++++ b/go/closure/g_AbstractVar.go
+@@ -4,11 +4,15 @@ package closure
+ 
+ type AbstractVar struct {
+ 	ScopedName
+-	implicitGoogNamespaceStrength StaticSourceFile_SourceKind
+ 	input                         *CompilerInput
+ 	nameId_                       strId_ // the name (post-flip)
+ 	nameNode_                     Node
+ 	index_                        int32
++	implicitGoogNamespaceStrength StaticSourceFile_SourceKind
++	// of a TypedVar, in what is left of the word (post-flip)
++	markedEscaped             bool
++	markedAssignedExactlyOnce bool
++	typeInferred              bool
+ }
+ 
+ // AbstractVar_as is implemented by AbstractVar and the classes that extend it: a cast to AbstractVar asserts to it
+diff --git a/go/closure/g_IdentifierToken.go b/go/closure/g_IdentifierToken.go
+index 0df9fd0a4..bc9e15b4a 100644
+--- a/go/closure/g_IdentifierToken.go
++++ b/go/closure/g_IdentifierToken.go
+@@ -6,8 +6,7 @@ import "strings"
+ 
+ type IdentifierToken struct {
+ 	Token_parser
+-	value_            string
+-	privateIdentifier bool
++	value_ string
+ }
+ 
+ var IdentifierToken_slab_ slab_[IdentifierToken]
+diff --git a/go/closure/g_InlineVariables.go b/go/closure/g_InlineVariables.go
+index e35400faf..ade52335a 100644
+--- a/go/closure/g_InlineVariables.go
++++ b/go/closure/g_InlineVariables.go
+@@ -582,13 +582,13 @@ type InlineVariables_InliningBehavior_StandardVarExpert struct {
+ 	v                                   *Var
+ 	referenceInfo                       *ReferenceCollection
+ 	declaration_                        *Reference
+-	isNeverAssignedField                InlineVariables_InitiallyUnknown[any]
+-	isWellDefinedField                  InlineVariables_InitiallyUnknown[any]
+-	isAssignedOnceInLifetimeField       InlineVariables_InitiallyUnknown[any]
+-	isReferencedWeaklyField             InlineVariables_InitiallyUnknown[any]
+-	isWellDefinedAssignedOnceField      InlineVariables_InitiallyUnknown[any]
++	isNeverAssignedField                InlineVariables_InitiallyUnknown[bool]
++	isWellDefinedField                  InlineVariables_InitiallyUnknown[bool]
++	isAssignedOnceInLifetimeField       InlineVariables_InitiallyUnknown[bool]
++	isReferencedWeaklyField             InlineVariables_InitiallyUnknown[bool]
++	isWellDefinedAssignedOnceField      InlineVariables_InitiallyUnknown[bool]
+ 	initializationReference             InlineVariables_InitiallyUnknown[*Reference]
+-	allReferencesAreValidField          InlineVariables_InitiallyUnknown[any]
++	allReferencesAreValidField          InlineVariables_InitiallyUnknown[bool]
+ 	isDeclaredOrInferredConstant        bool
+ 	mayBeAParameterModifiedViaArguments bool
+ 	negative_                           InlineVariables_InliningBehavior_StandardVarExpert_1 // what getNegativeInlineVarAnalysis gives: it only knows this (post-flip)
+@@ -602,13 +602,13 @@ func (this *InlineVariables_InliningBehavior_StandardVarExpert) up_InlineVariabl
+ }
+ 
+ func (this *InlineVariables_InliningBehavior_StandardVarExpert) finit_InlineVariables_InliningBehavior_StandardVarExpert() {
+-	place_new_InlineVariables_InitiallyUnknown[any](&this.isNeverAssignedField)
+-	place_new_InlineVariables_InitiallyUnknown[any](&this.isWellDefinedField)
+-	place_new_InlineVariables_InitiallyUnknown[any](&this.isAssignedOnceInLifetimeField)
+-	place_new_InlineVariables_InitiallyUnknown[any](&this.isReferencedWeaklyField)
+-	place_new_InlineVariables_InitiallyUnknown[any](&this.isWellDefinedAssignedOnceField)
++	place_new_InlineVariables_InitiallyUnknown[bool](&this.isNeverAssignedField)
++	place_new_InlineVariables_InitiallyUnknown[bool](&this.isWellDefinedField)
++	place_new_InlineVariables_InitiallyUnknown[bool](&this.isAssignedOnceInLifetimeField)
++	place_new_InlineVariables_InitiallyUnknown[bool](&this.isReferencedWeaklyField)
++	place_new_InlineVariables_InitiallyUnknown[bool](&this.isWellDefinedAssignedOnceField)
+ 	place_new_InlineVariables_InitiallyUnknown[*Reference](&this.initializationReference)
+-	place_new_InlineVariables_InitiallyUnknown[any](&this.allReferencesAreValidField)
++	place_new_InlineVariables_InitiallyUnknown[bool](&this.allReferencesAreValidField)
+ }
+ 
+ func (this *InlineVariables_InliningBehavior_StandardVarExpert) init_InlineVariables_InliningBehavior_StandardVarExpert(initData *InlineVariables_InliningBehavior_VarExpertInitData) {
+@@ -639,43 +639,43 @@ func place_new_InlineVariables_InliningBehavior_StandardVarExpert(this *InlineVa
+ 
+ func (this *InlineVariables_InliningBehavior_StandardVarExpert) isNeverAssigned() bool {
+ 	if this.isNeverAssignedField.isKnown() {
+-		return unbox_[bool](this.isNeverAssignedField.getKnownValue())
++		return this.isNeverAssignedField.getKnownValue()
+ 	} else if this.initializationReference.isKnownNotNull() || this.isAssignedOnceInLifetimeField.isKnownToBe(bool(true)) {
+-		return unbox_[bool](this.isNeverAssignedField.setKnownValueOnce(bool(false)))
++		return this.isNeverAssignedField.setKnownValueOnce(bool(false))
+ 	} else {
+-		return unbox_[bool](this.isNeverAssignedField.setKnownValueOnce(bool(this.referenceInfo.isNeverAssigned())))
++		return this.isNeverAssignedField.setKnownValueOnce(bool(this.referenceInfo.isNeverAssigned()))
+ 	}
+ }
+ 
+ func (this *InlineVariables_InliningBehavior_StandardVarExpert) isWellDefined() bool {
+ 	if this.isWellDefinedField.isKnown() {
+-		return unbox_[bool](this.isWellDefinedField.getKnownValue())
++		return this.isWellDefinedField.getKnownValue()
+ 	} else {
+-		return unbox_[bool](this.isWellDefinedField.setKnownValueOnce(bool(this.referenceInfo.isWellDefined())))
++		return this.isWellDefinedField.setKnownValueOnce(bool(this.referenceInfo.isWellDefined()))
+ 	}
+ }
+ 
+ func (this *InlineVariables_InliningBehavior_StandardVarExpert) isAssignedOnceInLifetime() bool {
+ 	if this.isAssignedOnceInLifetimeField.isKnown() {
+-		return unbox_[bool](this.isAssignedOnceInLifetimeField.getKnownValue())
++		return this.isAssignedOnceInLifetimeField.getKnownValue()
+ 	} else {
+-		return unbox_[bool](this.isAssignedOnceInLifetimeField.setKnownValueOnce(bool(this.referenceInfo.isAssignedOnceInLifetime())))
++		return this.isAssignedOnceInLifetimeField.setKnownValueOnce(bool(this.referenceInfo.isAssignedOnceInLifetime()))
+ 	}
+ }
+ 
+ func (this *InlineVariables_InliningBehavior_StandardVarExpert) isReferencedWeakly() bool {
+ 	if this.isReferencedWeaklyField.isKnown() {
+-		return unbox_[bool](this.isReferencedWeaklyField.getKnownValue())
++		return this.isReferencedWeaklyField.getKnownValue()
+ 	} else {
+-		return unbox_[bool](this.isReferencedWeaklyField.setKnownValueOnce(bool(this.referenceInfo.isReferencedWeakly())))
++		return this.isReferencedWeaklyField.setKnownValueOnce(bool(this.referenceInfo.isReferencedWeakly()))
+ 	}
+ }
+ 
+ func (this *InlineVariables_InliningBehavior_StandardVarExpert) isWellDefinedAssignedOnce() bool {
+ 	if this.isWellDefinedAssignedOnceField.isKnown() {
+-		return unbox_[bool](this.isWellDefinedAssignedOnceField.getKnownValue())
++		return this.isWellDefinedAssignedOnceField.getKnownValue()
+ 	} else {
+-		return unbox_[bool](this.isWellDefinedAssignedOnceField.setKnownValueOnce(bool((((!this.isWellDefinedField.isKnownToBe(bool(false)) && !this.isAssignedOnceInLifetimeField.isKnownToBe(bool(false))) && this.isWellDefined()) && this.isAssignedOnceInLifetime()))))
++		return this.isWellDefinedAssignedOnceField.setKnownValueOnce(bool((((!this.isWellDefinedField.isKnownToBe(bool(false)) && !this.isAssignedOnceInLifetimeField.isKnownToBe(bool(false))) && this.isWellDefined()) && this.isAssignedOnceInLifetime())))
+ 	}
+ }
+ 
+@@ -703,7 +703,7 @@ func (this *InlineVariables_InliningBehavior_StandardVarExpert) hasValidInitiali
+ 
+ func (this *InlineVariables_InliningBehavior_StandardVarExpert) allReferencesAreValid() bool {
+ 	if this.allReferencesAreValidField.isKnown() {
+-		return unbox_[bool](this.allReferencesAreValidField.getKnownValue())
++		return this.allReferencesAreValidField.getKnownValue()
+ 	} else {
+ 		var hasValidDeclaration bool = this.hasValidDeclaration()
+ 		var hasValidInitialization bool = this.hasValidInitialization()
+@@ -714,12 +714,12 @@ func (this *InlineVariables_InliningBehavior_StandardVarExpert) allReferencesAre
+ 			for i_1 := 0; i_1 < len(l_1.items); i_1++ {
+ 				var ref *Reference = l_1.items[i_1]
+ 				if ((ref != this.declaration_) && (ref != initialization)) && !this.outer_.isValidReference(ref) {
+-					return unbox_[bool](this.allReferencesAreValidField.setKnownValueOnce(bool(false)))
++					return this.allReferencesAreValidField.setKnownValueOnce(bool(false))
+ 				}
+ 			}
+-			return unbox_[bool](this.allReferencesAreValidField.setKnownValueOnce(bool(true)))
++			return this.allReferencesAreValidField.setKnownValueOnce(bool(true))
+ 		}
+-		return unbox_[bool](this.allReferencesAreValidField.setKnownValueOnce(bool(false)))
++		return this.allReferencesAreValidField.setKnownValueOnce(bool(false))
+ 	}
+ }
+ 
+@@ -823,13 +823,13 @@ func (this *InlineVariables_InliningBehavior_StandardVarExpert) reanalyzeAfterAl
+ 
+ type InlineVariables_InliningBehavior_StandardVarExpert_InitialValueAnalysis struct {
+ 	outer_                *InlineVariables_InliningBehavior_StandardVarExpert
+-	isImmutableValueField InlineVariables_InitiallyUnknown[any]
++	isImmutableValueField InlineVariables_InitiallyUnknown[bool]
+ 	aliasedVar            InlineVariables_InitiallyUnknown[*Var]
+ 	value_                Node
+ }
+ 
+ func (this *InlineVariables_InliningBehavior_StandardVarExpert_InitialValueAnalysis) finit_InlineVariables_InliningBehavior_StandardVarExpert_InitialValueAnalysis() {
+-	place_new_InlineVariables_InitiallyUnknown[any](&this.isImmutableValueField)
++	place_new_InlineVariables_InitiallyUnknown[bool](&this.isImmutableValueField)
+ 	place_new_InlineVariables_InitiallyUnknown[*Var](&this.aliasedVar)
+ }
+ 
+@@ -847,9 +847,9 @@ func new_InlineVariables_InliningBehavior_StandardVarExpert_InitialValueAnalysis
+ 
+ func (this *InlineVariables_InliningBehavior_StandardVarExpert_InitialValueAnalysis) isImmutableValue() bool {
+ 	if this.isImmutableValueField.isKnown() {
+-		return unbox_[bool](this.isImmutableValueField.getKnownValue())
++		return this.isImmutableValueField.getKnownValue()
+ 	} else {
+-		return unbox_[bool](this.isImmutableValueField.setKnownValueOnce(bool(((this.value_ != 0) && NodeUtil_isImmutableValue(this.value_)))))
++		return this.isImmutableValueField.setKnownValueOnce(bool(((this.value_ != 0) && NodeUtil_isImmutableValue(this.value_))))
+ 	}
+ }
+ 
+diff --git a/go/closure/g_Scope.go b/go/closure/g_Scope.go
+index 740fb3c95..5accfe21f 100644
+--- a/go/closure/g_Scope.go
++++ b/go/closure/g_Scope.go
+@@ -4,11 +4,11 @@ package closure
+ 
+ type Scope struct {
+ 	AbstractScope
+-	parent        *Scope
+-	vars          *TMap[strId_, *Var]
+-	names_        scopeNames_ // of the ids in vars (post-flip)
+-	implicitVars_ *[5]*Var    // by AbstractScope_ImplicitVar; nil until one is asked for (post-flip)
+-	pool_         *scopePool_ // of the root scope
++	parent *Scope
++	last_  *Var        // the variable declared last; its next_ is the first one (post-flip)
++	names_ scopeNames_ // of the ids of the variables
++	x_     *scopeExt_  // what most scopes never need; nil until then
++	pool_  *scopePool_ // of the root scope
+ }
+ 
+ func (this *Scope) up_AbstractScope() *AbstractScope {
+@@ -19,7 +19,6 @@ func (this *Scope) up_AbstractScope() *AbstractScope {
+ }
+ 
+ func (this *Scope) finit_Scope() {
+-	this.vars = tmapEmptyImm_(tc_strId, tc_p_Var)
+ }
+ 
+ func (this *Scope) init_Scope_Scope_Node(parent *Scope, rootNode Node) {
+@@ -90,18 +89,7 @@ func (this *Scope) declareId_(name strId_, nameNode Node, input *CompilerInput)
+ 	if this.getOwnSlotId_(name) != nil {
+ 		panic(new_IllegalStateException_0())
+ 	}
+-	var var_ *Var
+-	if this.vars == tmapEmptyImm_(tc_strId, tc_p_Var) { // the first one is made together with the map (post-flip)
+-		o := this.pool_.vars.next()
+-		o.kc, o.vc, o.keys, o.vals = tc_strId, tc_p_Var, o.k[:0], o.v[:0]
+-		var_ = &o.first
+-		var_.self_ = var_
+-		var_.zero_Var()
+-		var_.init_Var(name, nameNode, this, this.getVarCount(), input, 0)
+-		this.vars = &o.TMap
+-	} else {
+-		var_ = new_Var(name, nameNode, this, this.getVarCount(), input, 0)
+-	}
++	var var_ *Var = new_Var(name, nameNode, this, this.getVarCount(), input, 0)
+ 	this.declareInternal(var_)
+ 	return var_
+ }
+@@ -157,14 +145,14 @@ func (this *Scope) undeclare(var_ *Var) {
+ 	if var_.getScope_rAbstractScope_rScope() != this {
+ 		panic(new_IllegalStateException_0())
+ 	}
+-	if !this.vars.Get(strId_(strid_(var_.getName()))).equals_ScopedName(var_.up_ScopedName()) {
++	if !this.ownVarId_(var_.nameId_).equals_ScopedName(var_.up_ScopedName()) {
+ 		panic(new_IllegalStateException_0())
+ 	}
+ 	this.undeclareInteral(var_)
+ }
+ 
+ func (this *Scope) undeclareInteral(var_ *Var) {
+-	this.vars.Delete(var_.nameId_)
++	this.unlink_(var_)
+ }
+ 
+ // declareInternal is called after getOwnSlot found nothing: of its conditions the one left is that
+@@ -173,17 +161,14 @@ func (this *Scope) declareInternal(var_ *Var) {
+ 	if this.isFunctionBlockScope() && this.getParent_rScope().hasOwnSlotId_(var_.nameId_) && !this.isBleedingFunctionName(var_.getName()) {
+ 		panic(new_IllegalStateException_String(Strings_lenientFormat("Illegal shadow: %s", var_.getNode().box_())))
+ 	}
+-	var emptySentinel *TMap[strId_, *Var] = tmapEmptyImm_(tc_strId, tc_p_Var)
+-	if this.vars == emptySentinel {
+-		this.vars = newTMapN_(tc_strId, tc_p_Var, 1)
+-	}
+-	this.names_.add(var_.nameId_)
+-	this.vars.insert_(var_.nameId_, var_)
++	this.link_(var_)
+ }
+ 
+ func (this *Scope) clearVarsInternal_impl() {
+-	if !this.vars.IsEmpty() {
+-		this.vars.Clear()
++	if this.last_ != nil {
++		if this.last_ = nil; this.x_ != nil {
++			this.x_.table = nil
++		}
+ 	}
+ }
+ 
+@@ -192,7 +177,7 @@ func (this *Scope) hasOwnSlot_impl(name string) bool {
+ }
+ 
+ func (this *Scope) hasOwnSlotId_(id strId_) bool {
+-	return ((this.names_.mayHave(id) && this.vars.Has(id)) || this.hasOwnImplicitSlot(implicitVarOf_(id)))
++	return ((this.ownVarId_(id) != nil) || this.hasOwnImplicitSlot(implicitVarOf_(id)))
+ }
+ 
+ func (this *Scope) hasSlot_impl(name string) bool {
+@@ -211,13 +196,11 @@ func (this *Scope) getOwnImplicitSlot(name AbstractScope_ImplicitVar) *Var {
+ 	if !this.hasOwnImplicitSlot(name) {
+ 		return nil
+ 	}
+-	if this.implicitVars_ == nil {
+-		this.implicitVars_ = new([5]*Var)
+-	}
+-	v := this.implicitVars_[name]
++	x := this.ext_()
++	v := x.implicit[name]
+ 	if v == nil {
+ 		v = this.makeImplicitVar_ImplicitVar_rVar(name)
+-		this.implicitVars_[name] = v
++		x.implicit[name] = v
+ 	}
+ 	return v
+ }
+@@ -227,10 +210,8 @@ func (this *Scope) getOwnSlot_String_rAbstractVar_rVar(name string) *Var {
+ }
+ 
+ func (this *Scope) getOwnSlotId_(id strId_) *Var {
+-	if this.names_.mayHave(id) {
+-		if var_ := this.vars.Get(id); var_ != nil {
+-			return var_
+-		}
++	if var_ := this.ownVarId_(id); var_ != nil {
++		return var_
+ 	}
+ 	if implicit := implicitVarOf_(id); implicit != 0 {
+ 		return this.getOwnImplicitSlot(implicit)
+@@ -269,7 +250,7 @@ func (this *Scope) isBleedingFunctionName(name string) bool {
+ }
+ 
+ func (this *Scope) getVarIterable_rIterableOf_Var() IterableT[*Var] {
+-	return this.vars.valuesT()
++	return (*scopeVarsView_)(this)
+ }
+ 
+ func (this *Scope) getAllAccessibleVariables_rIterableOf_Var() IterableT[*Var] {
+@@ -285,11 +266,11 @@ func (this *Scope) getAllAccessibleVariables_rIterableOf_Var() IterableT[*Var] {
+ }
+ 
+ func (this *Scope) getAllSymbols_rIterableOf_Var() IterableT[*Var] {
+-	return this.vars.valuesT()
++	return (*scopeVarsView_)(this)
+ }
+ 
+ func (this *Scope) getVarCount_impl() int32 {
+-	return this.vars.Len()
++	return this.varCount_()
+ }
+ 
+ func (this *Scope) getClosestHoistScope_rScope() *Scope {
+diff --git a/go/closure/g_ScopedName.go b/go/closure/g_ScopedName.go
+index 3501dc64f..961caa1a5 100644
+--- a/go/closure/g_ScopedName.go
++++ b/go/closure/g_ScopedName.go
+@@ -5,6 +5,7 @@ package closure
+ type ScopedName struct {
+ 	self_     ScopedName_I
+ 	hashMemo_ int32 // hashCode, once computed, when it is not 0 (post-flip step hashmemo)
++	place_    int32 // of a Var: see tconv_.place (post-flip)
+ }
+ 
+ // ScopedName_I holds the methods the dispatchers of ScopedName's hierarchy call on the most derived
+diff --git a/go/closure/g_Token.go b/go/closure/g_Token.go
+index e076ec3bf..1bfd40028 100644
+--- a/go/closure/g_Token.go
++++ b/go/closure/g_Token.go
+@@ -3,9 +3,10 @@
+ package closure
+ 
+ type Token_parser struct {
+-	self_     Token_parser_I
+-	location_ SourceRange
+-	type__    TokenType
++	self_             Token_parser_I
++	location_         SourceRange
++	type__            TokenType
++	privateIdentifier bool // of an IdentifierToken (post-flip)
+ }
+ 
+ var Token_parser_slab_ slab_[Token_parser]
+diff --git a/go/closure/g_TypedScopeCreator.go b/go/closure/g_TypedScopeCreator.go
+index 43ce7839b..314f42cd1 100644
+--- a/go/closure/g_TypedScopeCreator.go
++++ b/go/closure/g_TypedScopeCreator.go
+@@ -635,7 +635,6 @@ func (this *TypedScopeCreator_AbstractScopeBuilder) self() any {
+ 
+ func (this *TypedScopeCreator_AbstractScopeBuilder) finit_TypedScopeCreator_AbstractScopeBuilder() {
+ 	this.sourceName_ = nullstr_
+-	this.deferredActions = SimpleSetMultimap_createInsertionOrdered[Node, Runnable]()
+ }
+ 
+ func (this *TypedScopeCreator_AbstractScopeBuilder) init_TypedScopeCreator_AbstractScopeBuilder(scope *TypedScope) {
+@@ -765,7 +764,9 @@ func (this *TypedScopeCreator_AbstractScopeBuilder) visit(t *NodeTraversal, n No
+ 		this.attachLiteralTypes(n)
+ 		this.visitPostorder(t, n, parent)
+ 	}
+-	if !isScopeRoot && this.deferredActions.containsKey(n) {
++	if this.deferredActions == nil {
++		// nothing was deferred (post-flip)
++	} else if !isScopeRoot && this.deferredActions.containsKey(n) {
+ 		Iterable_forEachT_[Runnable](this.deferredActions.removeAll(n), Consumer[Runnable](func(p0 Runnable) { p0.run() }))
+ 	} else if isScopeRoot && !this.deferredActions.isEmpty() {
+ 		Iterable_forEachT_[Runnable](this.deferredActions.values(), Consumer[Runnable](func(p0 Runnable) { p0.run() }))
+@@ -799,7 +800,7 @@ func (this *TypedScopeCreator_AbstractScopeBuilder) attachLiteralTypes(n Node) {
+ 	case tokOrd1_OBJECTLIT:
+ 		var info *JSDocInfo = n.getJSDocInfo()
+ 		if (info != nil) && info.hasLendsName() {
+-			this.deferredActions.put(NodeUtil_getEnclosingStatement(n), &Runnable_fn{func() {
++			this.deferred_().put(NodeUtil_getEnclosingStatement(n), &Runnable_fn{func() {
+ 				this.defineObjectLiteral(n)
+ 			}})
+ 		} else {
+@@ -1842,7 +1843,7 @@ func (this *TypedScopeCreator_AbstractScopeBuilder) maybeDeclareQualifiedName(t
+ 	if valueType == nil {
+ 		if parent.isExprResult() {
+ 			var isExtern bool = ((t.getInput() != nil) && t.getInput().isExtern())
+-			this.deferredActions.put(this.currentScope.getRootNode(), &Runnable_fn{func() {
++			this.deferred_().put(this.currentScope.getRootNode(), &Runnable_fn{func() {
+ 				this.resolveStubDeclaration(n, isExtern, ownerName)
+ 			}})
+ 		}
+@@ -2726,3 +2727,10 @@ func (this *TypedScopeCreator_FirstOrderFunctionAnalyzer) visit(p0 *NodeTraversa
+ 	}
+ 	this.self_.visit_impl(p0, p1, p2)
+ }
++
++func (this *TypedScopeCreator_AbstractScopeBuilder) deferred_() *SimpleSetMultimap[Node, Runnable] {
++	if this.deferredActions == nil {
++		this.deferredActions = SimpleSetMultimap_createInsertionOrdered[Node, Runnable]()
++	}
++	return this.deferredActions
++}
+diff --git a/go/closure/g_TypedVar.go b/go/closure/g_TypedVar.go
+index 8a283d7f3..9ef418774 100644
+--- a/go/closure/g_TypedVar.go
++++ b/go/closure/g_TypedVar.go
+@@ -4,11 +4,8 @@ package closure
+ 
+ type TypedVar struct {
+ 	AbstractVar
+-	type__                    *JSType
+-	scope_                    *TypedScope
+-	markedEscaped             bool
+-	markedAssignedExactlyOnce bool
+-	typeInferred              bool
++	type__ *JSType
++	scope_ *TypedScope
+ }
+ 
+ func (this *TypedVar) up_AbstractVar() *AbstractVar {
+diff --git a/go/closure/g_Var.go b/go/closure/g_Var.go
+index 854490c66..19071ac90 100644
+--- a/go/closure/g_Var.go
++++ b/go/closure/g_Var.go
+@@ -4,8 +4,8 @@ package closure
+ 
+ type Var struct {
+ 	AbstractVar
+-	place_ int32 // see tconv_.place (post-flip)
+ 	scope_ *Scope
++	next_  *Var // the variable of the scope declared after this one; the first one, for the last (post-flip)
+ }
+ 
+ func (this *Var) up_AbstractVar() *AbstractVar {
+@@ -39,7 +39,7 @@ func (this *Var) init_Var(name strId_, nameNode Node, scope *Scope, index int32,
+ }
+ 
+ func new_Var(name strId_, nameNode Node, scope *Scope, index int32, input *CompilerInput, implicitGoogNamespaceDefinition Node) *Var {
+-	this := scope.pool_.more.next()
++	this := scope.pool_.vars.next()
+ 	this.self_ = this
+ 	this.zero_Var()
+ 	this.init_Var(name, nameNode, scope, index, input, implicitGoogNamespaceDefinition)
+diff --git a/go/closure/rt_scopeid.go b/go/closure/rt_scopeid.go
+index 4a1993aad..e44332d54 100644
+--- a/go/closure/rt_scopeid.go
++++ b/go/closure/rt_scopeid.go
+@@ -58,16 +58,8 @@ func implicitVarOf_(id strId_) AbstractScope_ImplicitVar {
+ func (this *Scope) getVarId_(id strId_) *Var {
+ 	implicit := implicitVarOf_(id)
+ 	for scope := this; scope != nil; scope = scope.parent {
+-		if vars := scope.vars; !scope.names_.mayHave(id) {
+-			// not in this one, and only the scope itself was read to know it
+-		} else if vars.x == nil { // a small table is searched in place
+-			for i, k := range vars.keys {
+-				if k == id {
+-					return vars.vals[i]
+-				}
+-			}
+-		} else if i := vars.find(id); i >= 0 {
+-			return vars.vals[i]
++		if v := scope.ownVarId_(id); v != nil {
++			return v
+ 		}
+ 		if implicit != 0 {
+ 			if v := scope.getOwnImplicitSlot(implicit); v != nil {
+diff --git a/go/closure/rt_scopepool.go b/go/closure/rt_scopepool.go
+index 267590e3a..81c44c672 100644
+--- a/go/closure/rt_scopepool.go
++++ b/go/closure/rt_scopepool.go
+@@ -5,14 +5,138 @@ package closure
+ // scopes are, and no block holds on to those of another traversal.
+ type scopePool_ struct {
+ 	scopes slab_[Scope]
+-	vars   slab_[scopeVars_]
+-	more   slab_[Var]
++	vars   slab_[Var]
++	exts   slab_[scopeExt_]
+ }
+ 
+-// scopeVars_ is the table of a scope's variables, with room for four, and the first of them.
+-type scopeVars_ struct {
+-	TMap[strId_, *Var]
+-	v     [4]*Var
+-	k     [4]strId_
+-	first Var
++// scopeExt_ holds the parts of a scope that most scopes never need.
++type scopeExt_ struct {
++	implicit [5]*Var             // by AbstractScope_ImplicitVar
++	table    *TMap[strId_, *Var] // of all the variables, once there are more than scopeSmall_
+ }
++
++// scopeSmall_ is how many variables a scope has without a table: they are a ring, the last one's
++// next_ being the first, in the order they were declared in.
++const scopeSmall_ = 8
++
++func (this *Scope) ext_() *scopeExt_ {
++	if this.x_ == nil {
++		this.x_ = this.pool_.exts.next()
++	}
++	return this.x_
++}
++
++// ownVarId_ is the variable of the scope with this name, if it was declared.
++func (this *Scope) ownVarId_(id strId_) *Var {
++	if !this.names_.mayHave(id) || this.last_ == nil {
++		return nil
++	}
++	if x := this.x_; x != nil && x.table != nil {
++		return x.table.Get(id)
++	}
++	for v := this.last_.next_; ; v = v.next_ {
++		if v.nameId_ == id {
++			return v
++		}
++		if v == this.last_ {
++			return nil
++		}
++	}
++}
++
++func (this *Scope) varCount_() int32 {
++	if this.last_ == nil {
++		return 0
++	}
++	if x := this.x_; x != nil && x.table != nil {
++		return x.table.Len()
++	}
++	n := int32(1)
++	for v := this.last_.next_; v != this.last_; v = v.next_ {
++		n++
++	}
++	return n
++}
++
++func (this *Scope) link_(v *Var) {
++	this.names_.add(v.nameId_)
++	if last := this.last_; last == nil {
++		v.next_ = v
++	} else {
++		v.next_, last.next_ = last.next_, v
++	}
++	this.last_ = v
++	if x := this.x_; x != nil && x.table != nil {
++		x.table.insert_(v.nameId_, v)
++	} else if this.varCount_() > scopeSmall_ {
++		t := newTMapN_(tc_strId, tc_p_Var, 2*scopeSmall_)
++		for w := v.next_; ; w = w.next_ {
++			if t.insert_(w.nameId_, w); w == v {
++				break
++			}
++		}
++		this.ext_().table = t
++	}
++}
++
++func (this *Scope) unlink_(v *Var) {
++	before := this.last_
++	for before.next_ != v {
++		before = before.next_
++	}
++	if before == v {
++		this.last_ = nil
++	} else if before.next_ = v.next_; v == this.last_ {
++		this.last_ = before
++	}
++	if x := this.x_; x != nil && x.table != nil {
++		if x.table.Delete(v.nameId_); this.last_ == nil {
++			x.table = nil
++		}
++	}
++}
++
++// scopeVarsView_ is a scope as the Iterable of its variables.
++type scopeVarsView_ Scope
++
++func (s *scopeVarsView_) iterator() Iterator          { return s.iterator_t() }
++func (s *scopeVarsView_) iterator_t() IteratorT[*Var] { return &scopeVarsIter_{s: s} }
++
++// step_t gives the i-th variable: a scope with a table takes it from there, any other one is short.
++func (s *scopeVarsView_) step_t(i int) (*Var, int, bool) {
++	if x := s.x_; x != nil && x.table != nil {
++		return (*tvalsView_[strId_, *Var])(x.table).step_t(i)
++	}
++	if s.last_ == nil {
++		return nil, i, false
++	}
++	v := s.last_.next_
++	for n := i; n > 0; n-- {
++		if v == s.last_ {
++			return nil, i, false
++		}
++		v = v.next_
++	}
++	return v, i + 1, true
++}
++
++type scopeVarsIter_ struct {
++	s *scopeVarsView_
++	i int
++}
++
++func (it *scopeVarsIter_) hasNext() bool {
++	_, _, ok := it.s.step_t(it.i)
++	return ok
++}
++
++func (it *scopeVarsIter_) next_t() *Var {
++	v, i, ok := it.s.step_t(it.i)
++	if !ok {
++		panic(new_NoSuchElementException_0().self())
++	}
++	it.i = i
++	return v
++}
++
++func (it *scopeVarsIter_) next() any { return it.next_t() }
+diff --git a/go/closure/rt_scopepool_test.go b/go/closure/rt_scopepool_test.go
+new file mode 100644
+index 000000000..81c480ab3
+--- /dev/null
++++ b/go/closure/rt_scopepool_test.go
+@@ -0,0 +1,55 @@
++package closure
++
++import (
++	"math/rand"
++	"slices"
++	"testing"
++	"unsafe"
++)
++
++func TestScopeSize(t *testing.T) {
++	if s, v, w := unsafe.Sizeof(Scope{}), unsafe.Sizeof(Var{}), unsafe.Sizeof(TypedVar{}); s != 64 || v != 64 || w != 64 {
++		t.Errorf("a Scope has %d bytes, a Var %d, a TypedVar %d, want 64", s, v, w)
++	}
++}
++
++// TestScopeVars declares and undeclares variables and compares the scope with a list of the names.
++func TestScopeVars(t *testing.T) {
++	random := rand.New(rand.NewSource(1))
++	for round := 0; round < 300; round++ {
++		s := Scope_createGlobalScope(new_Node_Token(Token_rhino_ROOT))
++		var want []string
++		for i := 0; i < 60; i++ {
++			name := "n" + istr_(int64(random.Intn(1+round%80)))
++			if at := slices.Index(want, name); at < 0 {
++				if s.hasOwnSlot(name) {
++					t.Fatalf("%s is declared", name)
++				}
++				v := s.declare(name, IR_name(name), nil)
++				if v.getIndex() != int32(len(want)) {
++					t.Fatalf("%s has index %d, want %d", name, v.getIndex(), len(want))
++				}
++				want = append(want, name)
++			} else if random.Intn(3) == 0 {
++				s.undeclare(s.getOwnSlot_String_rAbstractVar_rVar(name))
++				want = slices.Delete(want, at, at+1)
++			}
++			var got, erased []string
++			for v := range elemsT_(s.getVarIterable_rIterableOf_Var()) {
++				got = append(got, v.getName())
++				if s.getVar_String_rVar(v.getName()) != v {
++					t.Fatalf("%s is not found", v.getName())
++				}
++			}
++			for it := s.getAllSymbols_rIterableOf_Var().iterator(); it.hasNext(); {
++				erased = append(erased, it.next().(*Var).getName())
++			}
++			if !slices.Equal(got, want) || !slices.Equal(erased, want) || s.getVarCount() != int32(len(want)) {
++				t.Fatalf("round %d: %v and %v, want %v", round, got, erased, want)
++			}
++		}
++		if s.clearVarsInternal(); s.getVarCount() != 0 || s.hasOwnSlot("n0") {
++			t.Fatal("the scope was not cleared")
++		}
++	}
++}
