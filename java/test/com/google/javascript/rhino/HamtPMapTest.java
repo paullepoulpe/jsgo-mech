@@ -45,9 +45,13 @@ import static org.junit.Assert.assertThrows;
 import com.google.common.collect.Iterables;
 import com.google.common.collect.ListMultimap;
 import com.google.common.collect.MultimapBuilder;
+import com.google.common.collect.Sets;
 import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import com.google.javascript.rhino.PMap.Reconciler;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Random;
 import java.util.TreeSet;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -193,6 +197,71 @@ public class HamtPMapTest {
     PMap<Integer, Integer> joined =
         left.reconcile(right, (k, a, b) -> a == null ? b : b == null ? a : a + b);
     assertThat(joined.equivalent(expected, Objects::equals)).isTrue();
+  }
+
+  @Test
+  public void testReconcile_returnsAnInputThatIsTheResult() {
+    PMap<Integer, Integer> empty = HamtPMap.<Integer, Integer>empty();
+    PMap<Integer, Integer> large = build(1, 6, 2, 19, 4, 23, 5, 8, 42, 12, 18, 33);
+    PMap<Integer, Integer> small = build(2, 19, 5, 8, 33);
+
+    assertThat(large.reconcile(empty, (k, a, b) -> a)).isSameInstanceAs(large);
+    assertThat(empty.reconcile(large, (k, a, b) -> b)).isSameInstanceAs(large);
+    PMap<Integer, Integer> joined = large.reconcile(small, (k, a, b) -> a != null ? a : b);
+    assertThat(joined.equivalent(large, Objects::equals)).isTrue();
+    joined = small.reconcile(large, (k, a, b) -> a != null ? a : b);
+    assertThat(joined.equivalent(large, Objects::equals)).isTrue();
+  }
+
+  @Test
+  public void testReconcile_likeHashMaps() {
+    Random random = new Random(42);
+    for (int round = 0; round < 2000; round++) {
+      int range = 1 + random.nextInt(200);
+      Map<Integer, Integer> a = new HashMap<>();
+      Map<Integer, Integer> b = new HashMap<>();
+      PMap<Integer, Integer> left = HamtPMap.<Integer, Integer>empty();
+      for (int i = random.nextInt(30); i > 0; i--) {
+        int key = random.nextInt(range) * 0x01000193;
+        a.put(key, i);
+        left = left.plus(key, i);
+      }
+      // The right map often shares most of the left one, as flow scopes do.
+      PMap<Integer, Integer> right = HamtPMap.<Integer, Integer>empty();
+      if (random.nextBoolean()) {
+        b.putAll(a);
+        right = left;
+      }
+      for (int i = random.nextInt(8); i > 0; i--) {
+        int key = random.nextInt(range) * 0x01000193;
+        b.put(key, i);
+        right = right.plus(key, i);
+      }
+      int kind = random.nextInt(3);
+      Reconciler<Integer, Integer> joiner =
+          (k, x, y) ->
+              x == null ? (kind == 0 ? y + 1 : y) : y == null ? x : kind == 1 ? x : Math.max(x, y);
+      Map<Integer, Integer> expected = new HashMap<>();
+      for (Integer key : Sets.union(a.keySet(), b.keySet())) {
+        Integer x = a.get(key);
+        Integer y = b.get(key);
+        expected.put(key, Objects.equals(x, y) ? x : joiner.merge(key, x, y));
+      }
+      PMap<Integer, Integer> joined = left.reconcile(right, joiner);
+      Map<Integer, Integer> actual = new HashMap<>();
+      for (Integer key : joined.keys()) {
+        actual.put(key, joined.get(key));
+      }
+      assertThat(actual).isEqualTo(expected);
+      ((HamtPMap<Integer, Integer>) joined).assertCorrectStructure();
+      // Neither input has changed.
+      for (Map.Entry<Integer, Integer> e : a.entrySet()) {
+        assertThat(left.get(e.getKey())).isEqualTo(e.getValue());
+      }
+      for (Map.Entry<Integer, Integer> e : b.entrySet()) {
+        assertThat(right.get(e.getKey())).isEqualTo(e.getValue());
+      }
+    }
   }
 
   @Test

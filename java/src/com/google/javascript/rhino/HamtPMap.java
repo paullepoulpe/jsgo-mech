@@ -319,23 +319,9 @@ public final class HamtPMap<K, V> implements PMap<K, V>, Serializable {
     if (t1 == t2) {
       return t1;
     } else if (t1 == null) {
-      V newValue = joiner.merge(t2.key, null, t2.value);
-      HamtPMap<K, V>[] newChildren = Arrays.copyOf(t2.children, t2.children.length);
-      for (int i = 0; i < newChildren.length; i++) {
-        newChildren[i] = reconcile(null, newChildren[i], joiner);
-      }
-      return newValue != null
-          ? new HamtPMap<>(t2.key, t2.hashField, newValue, t2.mask, newChildren)
-          : deleteRoot(t2.mask, newChildren);
+      return reconcileOneSided(t2, joiner, /* isFirst= */ false);
     } else if (t2 == null) {
-      V newValue = joiner.merge(t1.key, t1.value, null);
-      HamtPMap<K, V>[] newChildren = Arrays.copyOf(t1.children, t1.children.length);
-      for (int i = 0; i < newChildren.length; i++) {
-        newChildren[i] = reconcile(newChildren[i], null, joiner);
-      }
-      return newValue != null
-          ? new HamtPMap<>(t1.key, t1.hashField, newValue, t1.mask, newChildren)
-          : deleteRoot(t1.mask, newChildren);
+      return reconcileOneSided(t1, joiner, /* isFirst= */ true);
     }
 
     // Try as hard as possible to return input trees exactly.
@@ -371,11 +357,8 @@ public final class HamtPMap<K, V> implements PMap<K, V>, Serializable {
     sameChildrenAs1 &= (newMask == t1.mask);
     sameChildrenAs2 &= (newMask == t2.mask);
 
-    @SuppressWarnings("unchecked") // only used internally.
-    HamtPMap<K, V>[] newChildren =
-        newMask != 0
-            ? (HamtPMap<K, V>[]) new HamtPMap<?, ?>[Integer.bitCount(newMask)]
-            : emptyChildren();
+    // Made only once the children differ from those of both trees.
+    HamtPMap<K, V>[] newChildren = null;
     int mask = newMask;
     int index = 0;
     while (mask != 0) {
@@ -383,10 +366,20 @@ public final class HamtPMap<K, V> implements PMap<K, V>, Serializable {
       mask &= ~childBit;
       HamtPMap<K, V> child1 = t1.getChild(childBit);
       HamtPMap<K, V> child2 = t2.getChild(childBit);
-      newChildren[index] = reconcile(child1, child2, joiner);
-      sameChildrenAs1 &= (newChildren[index] == child1);
-      sameChildrenAs2 &= (newChildren[index] == child2);
-      if (newChildren[index] != null) {
+      HamtPMap<K, V> newChild = reconcile(child1, child2, joiner);
+      if (newChildren == null
+          && !(sameChildrenAs1 && newChild == child1)
+          && !(sameChildrenAs2 && newChild == child2)) {
+        newChildren =
+            copyFirstChildren(
+                sameChildrenAs1 ? t1.children : t2.children, index, Integer.bitCount(newMask));
+      }
+      sameChildrenAs1 &= (newChild == child1);
+      sameChildrenAs2 &= (newChild == child2);
+      if (newChildren != null) {
+        newChildren[index] = newChild;
+      }
+      if (newChild != null) {
         index++;
       } else {
         newMask &= ~childBit;
@@ -396,10 +389,52 @@ public final class HamtPMap<K, V> implements PMap<K, V>, Serializable {
       return t1;
     } else if (sameChildrenAs2 && t2.value.equals(newValue)) {
       return t2;
-    } else if (newValue == null) {
+    }
+    if (newChildren == null) {
+      newChildren =
+          sameChildrenAs1 ? t1.children : sameChildrenAs2 ? t2.children : emptyChildren();
+    }
+    if (newValue == null) {
       return deleteRoot(newMask, newChildren);
     }
     return new HamtPMap<>(key, hash, newValue, newMask, newChildren);
+  }
+
+  /** Returns an array for {@code length} children that starts with the first {@code count} ones. */
+  private static <K, V> HamtPMap<K, V>[] copyFirstChildren(
+      HamtPMap<K, V>[] children, int count, int length) {
+    @SuppressWarnings("unchecked") // only used internally.
+    HamtPMap<K, V>[] result = (HamtPMap<K, V>[]) new HamtPMap<?, ?>[length];
+    System.arraycopy(children, 0, result, 0, count);
+    return result;
+  }
+
+  /**
+   * Reconciles a tree whose keys are all missing from the other map. Returns the tree itself if no
+   * value changes.
+   *
+   * @param isFirst whether the tree is from the first map, whose values the joiner takes first
+   */
+  private static <K, V> HamtPMap<K, V> reconcileOneSided(
+      HamtPMap<K, V> t, Reconciler<K, V> joiner, boolean isFirst) {
+    V newValue =
+        isFirst ? joiner.merge(t.key, t.value, null) : joiner.merge(t.key, null, t.value);
+    HamtPMap<K, V>[] newChildren = t.children;
+    for (int i = 0; i < t.children.length; i++) {
+      HamtPMap<K, V> newChild = reconcileOneSided(t.children[i], joiner, isFirst);
+      if (newChild != t.children[i]) {
+        if (newChildren == t.children) {
+          newChildren = Arrays.copyOf(t.children, t.children.length);
+        }
+        newChildren[i] = newChild;
+      }
+    }
+    if (newChildren == t.children && t.value.equals(newValue)) {
+      return t;
+    }
+    return newValue != null
+        ? new HamtPMap<>(t.key, t.hashField, newValue, t.mask, newChildren)
+        : deleteRoot(t.mask, newChildren);
   }
 
   /**

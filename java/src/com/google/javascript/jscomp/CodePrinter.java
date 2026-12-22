@@ -687,7 +687,7 @@ public final class CodePrinter {
 
   public static final class Builder {
     private final Node root;
-    private CompilerOptions options = new CompilerOptions();
+    private @Nullable CompilerOptions options; // the default ones, if none are set
     private boolean lineBreak;
     private boolean prettyPrint;
     private boolean outputTypes = false;
@@ -807,6 +807,9 @@ public final class CodePrinter {
     public SourceAndMappings buildWithSourceMappings() {
       if (root == null) {
         throw new IllegalStateException("Cannot build without root node being specified");
+      }
+      if (options == null) {
+        options = new CompilerOptions();
       }
 
       return toSource(

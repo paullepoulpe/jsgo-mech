@@ -293,14 +293,15 @@ class LinkedFlowScope implements FlowScope {
       // interesting consequence of the current approach is that we may end up
       // adding irrelevant block-local variables to the joined scope unnecessarily.
       TypedScope common = getCommonParentDeclarationScope(this.result, linkedInput);
-      this.result =
-          new LinkedFlowScope(
-              inputProvider,
-              join(this.result, linkedInput, common),
-              common,
-              this.result.flowsFromBottom()
-                  ? linkedInput.functionScope
-                  : this.result.functionScope);
+      PMap<TypedScope, OverlayScope> scopes = join(this.result, linkedInput, common);
+      TypedScope functionScope =
+          this.result.flowsFromBottom() ? linkedInput.functionScope : this.result.functionScope;
+      if (scopes == this.result.scopes
+          && common == this.result.syntacticScope
+          && functionScope == this.result.functionScope) {
+        return; // The join is what the result is already.
+      }
+      this.result = new LinkedFlowScope(inputProvider, scopes, common, functionScope);
     }
 
     @Override
@@ -375,8 +376,7 @@ class LinkedFlowScope implements FlowScope {
               TypedScope bestScope = typedScopeA != null ? typedScopeA : typedScopeB;
               bestScope =
                   bestScope != null ? bestScope : scopeA != null ? scopeA.scope : scopeB.scope;
-              return new OverlayScope(
-                  bestScope,
+              PMap<String, OverlaySlot> slots =
                   slotsA.reconcile(
                       slotsB,
                       (slotKey, slotA, slotB) -> {
@@ -427,7 +427,14 @@ class LinkedFlowScope implements FlowScope {
                         return identical(joinedType, slotA.getType())
                             ? slotA
                             : new OverlaySlot(name, joinedType);
-                      }));
+                      });
+              // Both overlays are of the scope that is the key: use the one that has these slots.
+              if (scopeA != null && slots == slotsA) {
+                return scopeA;
+              } else if (scopeB != null && slots == slotsB) {
+                return scopeB;
+              }
+              return new OverlayScope(bestScope, slots);
             });
   }
 
