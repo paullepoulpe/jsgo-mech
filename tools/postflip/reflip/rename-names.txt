@@ -248,3 +248,5 @@ eachOf_
 tc_IndexProvider
 tc_p_Node_Prop
 tc_p_PolyfillUsageFinder_PolyfillUsage
+tmapOf_
+tsetOf_

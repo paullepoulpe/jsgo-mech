@@ -236,6 +236,8 @@ d0352d87 run t vdispatch -enums && f
 44fb3323 patch 097-44fb3323-rt.patch
 # 99. postflip step: 192 of 228 Java enums are uint8 types (tools/postflip/enums)
 e9c01a2d run t enums && f
+#=7 e9c01a2d runtime patch added (seventh flip): reflip7-enumnull-rt.patch: jisnull_ (the translator's generic null test, rt_generic.go) takes the zero of an integer enum as null (its self() is nil), as the box of a null enum object was. Piece fns calls it from its generic twins (rt_lgfn.go) with an enum element type: without the patch Map_mergeT_ of GatherGetterAndSetterProperties' map of PropertyAccessKind called the merge function with the null enum (index out of range in unionWith; all four e2e comparisons failed with INTERNAL COMPILER ERROR). Test TestGenericNullOfIntegerEnum
+e9c01a2d patch reflip7-enumnull-rt.patch
 # 100. postflip step: an integer enum's name, ordinal, toString and compareTo go through enum_(), so null is a NullPointerException
 51b60588 run sed -i -E 's/\b[A-Za-z0-9_]+_enum_\[this-1\]\.(name_|ordinal_|compareTo\(o\))/this.enum_().\1/' go/closure/g_*.go
 # 101. Revert the node-properties prototype (1cdb142): boolean Node properties are in the property list again
@@ -352,6 +354,7 @@ f3d7a555 run t arraycopy && f
 #= 16e33273 dropped: manual patch no longer applies (1 files; conflicts in g_ControlFlowAnalysis.go)
 #- 16e33273 patch 152-16e33273-manual.patch
 # 153. postflip (runtime): a typed map's iteration starts at its first live entry
+#=8 d8f40a65 regenerated (eighth flip): the test's getFirst of the set's erased view casts with a type assertion, any(s.asSet()).(SequencedCollection), where it called icast_SequencedCollection: piece seqcoll leaves no erased SequencedCollection cast in the program, so the translator no longer emits icast_SequencedCollection (g_0casts.go) and the tests did not build (tnames -undo at 2c5fe6be stopped). s.asSet() of the live set is non-nil there, where icast_ is the same assertion. 1 line
 d8f40a65 patch 153-d8f40a65-rt.patch
 # 154. postflip (manual): a node's property list head is a column of its own
 #= 4e065c50 dropped: manual patch no longer applies (1 files; conflicts in g_Node.go)
@@ -629,12 +632,16 @@ f7492025 run bash tools/postflip/colls/run.sh
 #- e69c634a patch 402-e69c634a-rt.patch
 #=5 a5732999 adapted (fifth flip): toolfix 29 (unify: the translator's typed m.computeIfAbsent(k, Function[K, V](..)) of a typed map is the post-flip family's ComputeIfAbsent(k, func(K) V): 53 calls; unify 7,409 rewrites, 442 files; fourth flip 7,294, 439) and this flip's runtime patch regenerated: the four files of the translator's family that main changed for rule "function types" (rt_jtimm.go, rt_jtlist.go, rt_jtmap.go, rt_jtsorted.go) are deleted as they are now; the translator's JTMap.computeIfAbsent leaves rt_fn.go with its family; ComputeIfAbsent throws UnsupportedOperationException for an immutable map as that method did; the sorted view's reversed comparator and the tests' comparators and functions are made with Comparator_of_ / cmpReversed_ / Function_of_ (no cmpFunc_, no adapter object). The other 14 file sections are the fourth flip's (fnpatch.py). Runtime tests ok after the step (TestUnifiedFamily's golden trace unchanged)
 #=6 a5732999 regenerated (sixth flip): the translator's typed family of rule "typed library interfaces" (rt_lg.go: IterableT .. Map_EntryT, the views asListT / asSetT / asMapT, X_un_, lgBox_, listAs_ ..) ported onto the post-flip family (TList, TMap, TSet, TDeque) that unify makes; the J-family files of the base deleted as they are; 21 files, 583 changed lines against the fifth flip's patch. Runtime tests ok after the step
+#=7 a5732999 regenerated (seventh flip): the sixth flip's patch, with rt_jtset.go and rt_jtsorted.go deleted as they are now (T1 added teq_.cmpT and its test in tsortCmp_), and the runtime files of T1 and T2 (rt_lgfn.go, rt_lg_t2.go) ported onto the post-flip family after unify's renames by reflip/port402-7.py (tmapView_, the typed comparator in tsort_.cmp, splitToListST_ as splitToListT_ makes its list, TSet.Add, tdequeFace_ with the typed deque methods); 23 files (sixth: 21), 45 changed +/- lines against the sixth flip's patch. Runtime tests ok after the step
+#=8 a5732999 regenerated (eighth flip): the seventh flip's patch, with rt_jtsorted.go deleted as it is now (piece cmp added cmpTypedT_ to tsortCmp_), and the runtime of pieces objarg and cmp ported onto the post-flip family after unify's renames by reflip/port402-8.py: rt_lgobj.go's view methods tmap_ / tset_ on tmapView_ / tsetView_ (the sorted views embed them, as the J family's did) and the set's key conversion kc; cmp's fast path (cmpTypedT_ before the boxed natural comparison) moves from tsortCmp_ to ttreeCmp_, the post-flip family's comparison of a sorted collection; rt_lgcmp_test.go's sorted set adds with TSet.Add and reads isDead. 26 files (seventh: 23), 38 changed +/- lines against the seventh flip's patch (10 of them comments). Runtime tests ok after the step (TestLgCmp: typed compareTo_t calls, no bridge call, in the typed sorted set)
 a5732999 run t unify && f
 a5732999 patch 402-a5732999-rt.patch
 # 403. postflip step (re-flip): the collection steps on the unified typed collections
 #=5 8c9c3988 adapted (fifth flip, second part): toolfix 34 (native: a typed map's m.ComputeIfAbsent(k, f), the translator's typed computeIfAbsent since step 402, is the map operation mapComputeIfAbsentT_(vc, m, k, f)) and a runtime patch added before the run: mapComputeIfAbsentT_ (rt_tfnapi.go), the first function of patch 485, which is regenerated without it. Without the fix the maps given a computeIfAbsent stayed TMaps (fourth flip: 20 Go maps through the erased computeIfAbsent of an adapter and step 486)
 8c9c3988 patch reflip5-ciat-rt.patch
 #=6 8c9c3988 adapted (sixth flip): toolfix 41 (native: asListT / asCollT / asIterable are views as asList is; the set kind reads asSetT().addAll) and toolfix 44 (native: tlistOfT_ is an ImmutableList made a slice by sliceOfT_; a parameter of a typed library interface that the group only reads gets the typed live view slicePtrViewT_) with the runtime patch reflip6-nativet-rt.patch (rt_nativet.go: sliceOfT_, slicePtrOfT_, slicePtrViewT_; its test). native -kind list at the step: 423 declarations become slices (233 classes, 269 pointers in 130 classes), as the fifth flip (423, 233; 269, 130); without 44: 375 (210), without 41 and 44: 259 (157)
+#=7 8c9c3988 adapted (seventh flip): toolfix 45 (native: the typed twins of piece fns of the runtime's readers and sorters, Iterables_getFirstT_ / getLastT_ / getOnlyElementT_ / List_sortT_ / Collections_sortT_, get the typed live view slicePtrViewT_ as their erased functions got the view made for the call). native -kind list at the step: 423 declarations become slices (233 classes; 269 pointers in 130 classes), as the sixth flip; without 45: 388 (211; 247, 120)
+#=8 8c9c3988 adapted (eighth flip): toolfix 49 (native: the typed twins of piece seqcoll on a list's typed view: SequencedCollection_addLastT_ as a statement is an append of the element, getFirstT_ / getLastT_ readers and removeLastT_ a changer of fix 45's slicePtrViewT_): native -kind list 423 declarations become slices (233 classes), as the seventh flip; without 49: 415 (232; 8 declarations "a view passed to SequencedCollection_addLastT_", FeatureCollector's context stack)
 8c9c3988 patch reflip6-nativet-rt.patch
 8c9c3988 run bash tools/postflip/colls/run.sh
 # 404. postflip step (re-flip): ranges and iters on the unified typed collections
@@ -796,11 +803,14 @@ c44d5926 run t visit && f
 # 450. postflip step (re-flip): value classes are comparable structs used by value, without equals and hashCode (tool c932f0a6)
 036a41a1 run t valcls && f
 # 451. postflip step (re-flip): typed deques used at one end are stacks or queues of typed lists, then slices (tool aceba30d)
+#=7 235bd03d adapted (seventh flip): toolfix 46 (tdeque: Deque_un_(d.asDequeT()) / Queue_un_(d.asQueueT()) of kind deque are d.asDeque()): 66 deque classes become typed lists (27 queues, 39 stacks), native -kind list 73 slices (61 classes), as the sixth flip; without 46: 52 (18, 34), 58 (47), 19 classes left "used through asDequeT"
+#=8 235bd03d adapted (eighth flip): toolfix 50 (tdeque: SequencedCollection_getFirstT_ / getLastT_ / removeLastT_[T](d.asCollT()) of piece seqcoll on a typed deque are the uses getFirst / getLast / removeLast through asDeque)
 235bd03d run t tdeque && t native -kind list && f
 # 452. postflip (runtime, re-flip): tconvT_, tconvIdT_, the typed containers' conversion of a type parameter's values, once per instantiation
 594a08ff patch 452-594a08ff-rt.patch
 # 453. postflip step (re-flip): erased maps and sets keyed by a generic class's type parameter are typed (tool 731cbe88)
 #=4 2cd604d6 mostly superseded (fourth flip): the translator's rule for type variables as keys types these maps before the flip; the tool finds 1 field (lead: 11), left 5 keyed by Object
+#=7 2cd604d6 adapted (seventh flip): toolfix 48 (gmaps: a MapT[K, V] field of kind cmaps assigned mapAs_(kc, vc, Map(new_IdentityHashMap())) is the IdentityHashMap candidate, get_t / put_t its get / put): LinkedIdentityHashMap.innerMap is *TMap[K, ..] with tconvIdT_[K] (2 Get, 1 Put), as the sixth flip; without 48 the field stays a wrapper of the erased map, and optstr (step 553) cannot prove Compiler.idGeneratorMap (tconvT_ then has no instantiation of the program; see toolfix 48)
 2cd604d6 run t gmaps && f
 # 454. postflip step (re-flip): ranges -loops re-run, loops from the head of the stacks of 451 are range loops
 52b78402 run t ranges -loops && f
@@ -902,6 +912,7 @@ dcb42e76 run t tviews && f
 efd82f06 patch 480-efd82f06-rt.patch
 # 481. postflip step (re-flip): tcmp, 13 natural-order sorts of typed lists and arrays are typed sorts; deadbridge, 1 dead bridge (tool 4bc85f06, runtime efd82f06)
 #=5 af12fcda adapted (fifth flip, second part): toolfix 33. tcmp: 8 natural-order sorts of typed lists, 5 typed array sorts, 5 sorts of typed lists with a typed comparator (the converting closures of comparator chains; fourth flip at this step: 8 + 5 + 0, the chains at 486)
+#=8 af12fcda adapted (eighth flip): toolfix 51 (tcmp: piece cmp's compareTo_t is a class's typed natural order where it has no compareToT_; deadbridge: compareTo returning this.compareTo_t(..) is a bridge of it)
 af12fcda run t tcmp && t deadbridge && f
 #: tcmp: 8 natural-order sorts of typed lists (6 strings compareStrNat_, 2 compareToT_), 5 Arrays.sort of typed arrays -> sortArrF_; left 9 combinators, 3 package variables, 1 other comparator, 2 natural sorts of Objects, 2 not slice views; deadbridge: 1 bridge (+1 forwarder) deleted; left 22 (6 generic functions, 4 assigned to interfaces, 3 interface arguments, 3 element conversions used, 3 bridges named, 2 interface-returning methods, 1 conversion)
 # 482. postflip step (re-flip): fntypes, 11 func-typed parameters in 8 groups take the type their 33 functions cast the erased argument to; deadbridge, 2 more dead bridges (tool e1d08abd)
@@ -1011,6 +1022,7 @@ d6407a3e run t tryfn && f
 #: The tool's proof now goes through: its call graph follows a function value to where it is called, not to where it is made (call sites matched by signature at the closed set of generic instantiations; a func-typed field's stores; a method value bound to its adapter literal; jtostr_/tostrR_ of a class pointer go to that class's toString, while the runtime functions are the text the tool holds). The result does not depend on the step's position for optstr itself; hashmemo (552) must run before it (after optstr the hashCode bodies call optstrHash_, which hashmemo does not list: the 2 of its 22 classes whose hashCode hashes an Optional<String> would not be written), so 490 is not re-activated at its place.
 #: optstr: proved no Optional<String> is null: 177 fields (171 assigned before the object can be reached, 4 where it escapes but no code it can reach reads the field (call graph), 1 where it escapes only into a field of its own, 1 erased map kept), 1 package variable, 2 enum field arrays, 18 locals without a value (17 definitely assigned, 1 try temp), 355 locals with a value, 391 parameters, 11 func-typed slots, 1 cast of an Object; rewrote 1,378 type spellings, 428 empty, 99 ofNullable, 913 of (251 literals), 382 isPresent, 240 isEmpty, 880 get/orElseThrow, 302 orElse (112 of nullstr_), 102 filterFn_, 46 equals, 15 hashCode, 20 box_, 1 optOf_, 1 runtime Optional; 283 files; left 1 type spelling (MakeDeclaredNamesUnique's declarations map). One CPU check on the 3500 subset against 552 (sha 72b57cd286c9 both): cpu CHECKS 68.38 -> 66.57, OPTIMIZATIONS 46.92 -> 47.62, FINALIZATIONS 12.04 -> 12.03; rss CHECKS 3168M -> 2903M.
 #=6 684afd83 adapted (sixth flip): toolfix 39 (optstr: the kept map of Optional objects behind its typed interface, MapT[string, Optional[string]] with its conversion tc_Optional_string_)
+#=7 684afd83 adapted (seventh flip): toolfix 47 (optstr: Map_getOrDefault_sT_[Optional[string]](m, k, d) of piece fns on the kept map is its erased read, rewritten to optstrUnbox_(Map_getOrDefault_s(Map_un_(m), k, optstrBox_(d)))); and toolfix 48 at step 2cd604d6, without which the proof of Compiler.idGeneratorMap fails
 684afd83 run t optstr && f
 # 554a. postflip (runtime, in-bounds line): the erased views of typed lists, sets and maps are read by position in for-each loops (rt_tstep.go; branch inb-stepper 25255dfa)
 25255dfa patch 554a-25255dfa-rt.patch
@@ -1018,10 +1030,14 @@ d6407a3e run t tryfn && f
 #=6 a106f72e regenerated (sixth flip): rt_lg.go's typed iterators and cursors follow the patch's change of the post-flip family (10 files, 38 changed lines)
 a106f72e patch 554b-a106f72e-rt.patch
 # 555. postflip step (in-bounds line): valplain (tool 3018d7ba, step commit 2a41395d on inb-stepper): an immutable class without equals and hashCode whose identity nothing observes is a struct used by value (lead of that branch: 20 classes, SourcePosition, SourceRange and 18 others)
+#: tool of 99f6c71ed: asListT() of a list given only to a printing function is no erased view, and a class that a function returns pays: 44 classes instead of 20 (SourcePosition_util, SourceRange, SassGeneratedCssTsExpert, ...)
+2a41395d tools 99f6c71ed
 2a41395d run t valplain && f
 # 556. postflip (runtime, in-bounds line): a typed map or set is its own erased view, as lists are since 554b: asMap/asSet make neither a view nor the side structure (branch inb-mapview c5b33687; CPU neutral, CHECKS peak memory -3% on the 18% subset)
 #=5 c5b33687 patch regenerated (fifth flip): one conflict in rt_tsorted.go (descendingSet: the patch reads the map through v.tm(); the next line is this flip 402 text with cmpReversed_ / Comparator_of_)
 #=6 c5b33687 regenerated (sixth flip): rt_lg.go's typed views follow the sorted collections' change of the patch (8 files, 214 changed lines)
+#=7 c5b33687 regenerated (seventh flip): the sixth flip's patch and rt_lgfn.go (piece fns) following it: the typed map's view is the map itself (tmapView_ of TMap), so Map_get_sT_ / Map_getOrDefault_sT_ read v.tm() where they read v.m (9 files, 4 changed lines more). Runtime tests ok after the step
+#=8 c5b33687 regenerated (eighth flip): the seventh flip's patch and rt_lgobj.go (piece objarg, as step 402 ported it) following it: the typed map or set is its own view (tmapView_ of TMap, tsetView_ of TSet; the sorted views embed a pointer to them), so tmap_ / tset_ give v.tm() / v.ts() where they gave v.m / v.s (10 files (seventh: 9), 2 changed lines more). Type check ok after the step; the runtime tests at this step were not run (the run was stopped by the session for low memory; the gates run them)
 c5b33687 patch 556-c5b33687-rt.patch
 # 557. postflip step (in-bounds line): eqhash re-run at the end of the list: the hash and equality functions of the typed key conversions that step 402 writes are decided from their static types (rewritten: 66, left: 55; branch inb-eqhash2 c6da7700)
 c6da7700 run bash tools/postflip/eqhash/run.sh
@@ -1039,3 +1055,31 @@ c6da7700 run bash tools/postflip/eqhash/run.sh
 #: htabself: 2 sinks (htab_set_, Node.jstypeOrColor_set_), 2 classes (2 stores): JSType (27 classes embed it by value) and Color; left 0; no value of either is copied, compared or kept by value; 2 files. Sizes unchanged (the field takes padding: JSType 64 bytes, Color 64, ObjectType 80, FunctionType 224 before and after, gc/amd64). CPU profile of CHECKS on the 3500 subset, two runs each (state sha 1cb35c70 all four): htab_set_ cum 0.54 / 0.57 s -> 0.10 / 0.09 s, htabRef_ 0.53 / 0.58 -> 0.10 / 0.11, Node.setJSType 0.75 / 0.81 -> 0.28 / 0.30, runtime.mapaccess2 0.60 / 0.65 -> 0.23 / 0.22; Node.getJSType 1.17 / 1.24 -> 1.10 / 1.12 (not this step's: it reads the value of a handle); total samples 63.09 / 63.43 -> 62.61 / 61.53. Mallocs (JSGO_MEMSTATS) 269,976,120 -> 269,856,352, bytes 13,423,737,160 -> 13,394,585,496
 36636047 patch reflip6-htabself-rt.patch
 36636047 run t htabself && f
+# 562. postflip step (sixth flip): inlinefld (tool eed6e16c): a field of a generated class of type *TList[T], *TMap[K, V] or *TSet[K] assigned exactly once in the package, by its class's finit_ (the Java field initializer) as a statement of the body, from newTList_ / newTListN_ / newTMap_ / newTMapN_ / newTSet_ / newTSetN_, is kept in the object by value: its type loses the `*`, the initializer becomes initX(&this.f, args) (reflip6-inlinefld-rt.patch: the constructors' in-place twins, the same fields and capacity; TestInPlaceCollections), every use of it as a value becomes &x.f (x.f.m(...) is left: Go takes the field's address). Refused: a field compared (nil included), whose address is taken, set in a literal, read through a value, in a zero_ method or outside generated code; a class whose objects are copied, compared, kept by value, used as a type argument, made other than by &T{} in new_, given to Object_clone, or whose constructors let the object escape before finit_, delegate to another that runs it, or are called outside construction. Rule and proof obligation: the head of tools/postflip/inlinefld/main.go; self-test inlinefld_test.go (one negative case per reason)
+#: inlinefld: 540 collection fields; 168 kept by value (117 classes, 84 reads as values become &x.f); refused 372: assigned outside its class's finit_ 296, initialized other than by a typed collection's constructor 51, tested for nil 11, read through a value 8, assigned more than once 5, its class's constructor lets the object escape before finit_ 1 (JsMessageExtractor_ExtractMessagesVisitor); no class refused for copies, literals, Object_clone or constructors called elsewhere; 103 files; a rerun keeps nothing more (168 already by value). Timing, gast.py flags3500 3 rounds (before m_flip6h, after m_flip6i; sha 72b57cd286c9 all six, checks.state 1cb35c70 both): total CPU 120.43 / 119.59 / 119.99 -> 119.15 / 119.18 / 122.13 s, CHECKS CPU 63.67 / 62.50 / 62.62 -> 62.94 / 63.09 / 64.37 s: no gain above noise. Mallocs (JSGO_MEMSTATS, CHECKS) 269,917,679 -> 259,993,507, bytes 13,395,805,328 -> 13,323,017,208
+6fe460ee patch reflip6-inlinefld-rt.patch
+6fe460ee run t inlinefld && f
+# 563. postflip (runtime): typed maps keyed by strings, pointers and handles have a flat index (rt_tmapfast.go: positions and hashes, no second copy of the key); first element, equalTo and addAll without an iterator or a box; Object.equals tests identity first; no Go runtime setting is changed any more (step 426's MemProfileRate)
+9f41ecbc7 patch 563-9f41ecbc7-rt.patch
+# 564. postflip step: htabbase: a node's type is read from the handle table as a *JSType: one load, no type assertion
+35d91afb0 run t htabbase && f
+# 565. postflip step: lastview: the last element of a slice list is read and removed in the slice, not through a view
+5ff40d527 run t lastview && f
+# 566. postflip step: sink: an object used only under the next if is made in it
+c70a16bb3 run t sink && f
+# 567. postflip step: inlinefld -objs: final fields holding an object of a generated class keep it in place
+#: 46 fields of 33 classes
+c34609109 run t inlinefld -objs && f
+# 568. postflip step (sed): Objects.equals of two values of a type parameter is objequalsTT_ (identity first; boxes only for different objects)
+#: 2 sites: HamtPMap, SimpleBiMap
+798922f10 run sed -i -E 's/Objects_equals\(boxT_\(([a-zA-Z0-9_.]+)\), boxT_\(([a-zA-Z0-9_.]+)\)\)/objequalsTT_(\1, \2)/' go/closure/g_HamtPMap.go go/closure/g_SimpleBiMap.go
+# 569. postflip step: iife: a func literal called where it stands becomes its statements
+#: iife: 740 returned literals, 554 assigned ones; left: variables that a later literal captures
+5b49f742b tools 90f7b4c42
+5b49f742b run t iife && f
+# 570. postflip (runtime): the flat index serves every map keyed by ==; a small list or string builder is one object with its array; slab_ (rt_slab.go); the measuring hooks move to cmd/mech behind the build tag jsgo_measure. Manual, 1 line: Node's qualified-name builder reserves bytes, not UTF-16 units (capacity only)
+7437c9e57 patch 570-7437c9e57-rt.patch
+7437c9e57 run sed -i 's/reserve += (1 + String_length(propName))$/reserve += (1 + int32(len(propName)))/' go/closure/g_Node.go
+# 571. postflip step: slabs: objects made in bulk that die together (a graph's nodes and edges, a map's entries, the parser's tokens and trees) come from blocks
+#: 12 classes. With all 36 bulk classes the optimization stage kept a third more memory and was no faster (b6cfa839f, taken back)
+a2f486ecb run t slabs && f

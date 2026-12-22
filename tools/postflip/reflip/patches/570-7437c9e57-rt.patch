@@ -1,0 +1,455 @@
+diff --git a/go/closure/rt_handles.go b/go/closure/rt_handles.go
+index bba66ab32..7da776c12 100644
+--- a/go/closure/rt_handles.go
++++ b/go/closure/rt_handles.go
+@@ -81,8 +81,8 @@ func init() {
+ 	if os.Getenv("JSGO_HANDLE_STATS") == "" {
+ 		return
+ 	}
+-	flush := flushStd_
+-	flushStd_ = func() {
++	flush := FlushStd_
++	FlushStd_ = func() {
+ 		flush()
+ 		for _, f := range handleStats_ {
+ 			fmt.Fprint(os.Stderr, f())
+diff --git a/go/closure/rt_lang.go b/go/closure/rt_lang.go
+index 2f55c0f72..d2f92ae05 100644
+--- a/go/closure/rt_lang.go
++++ b/go/closure/rt_lang.go
+@@ -111,8 +111,8 @@ func closeResource_(r any) {
+ 	}
+ }
+ 
+-// flushStd_ flushes the standard streams before the process exits.
+-var flushStd_ = func() {}
++// FlushStd_ flushes the standard streams before the process exits.
++var FlushStd_ = func() {}
+ 
+ // ---- static initialization
+ 
+diff --git a/go/closure/rt_main.go b/go/closure/rt_main.go
+index fa8b2bdcf..e0127a0ef 100644
+--- a/go/closure/rt_main.go
++++ b/go/closure/rt_main.go
+@@ -29,9 +29,9 @@ func Main(args []string) (code int) {
+ 			code = 70
+ 		}
+ 	}()
+-	// Measuring hooks: only in a build with the tag jsgo_measure (rt_measure.go).
+-	if measure_ != nil {
+-		measure_()
++	// Measuring hooks: only in a build with the tag jsgo_measure (cmd/mech/measure.go).
++	if Measure_ != nil {
++		Measure_()
+ 	}
+ 	if len(args) == 1 && args[0] == "-init-order" {
+ 		// An instrumented build prints the order to use for static initialization.
+@@ -61,9 +61,9 @@ func Main(args []string) (code int) {
+ 		return 0
+ 	}
+ 	CommandLineRunner_main(args)
+-	flushStd_()
++	FlushStd_()
+ 	return 0
+ }
+ 
+-// measure_ installs the measuring hooks (rt_measure.go); nil in the ordinary build.
+-var measure_ func()
++// Measure_ installs the measuring hooks (cmd/mech/measure.go); nil in the ordinary build.
++var Measure_ func()
+diff --git a/go/closure/rt_measure.go b/go/closure/rt_measure.go
+deleted file mode 100644
+index d8a44f7e3..000000000
+--- a/go/closure/rt_measure.go
++++ /dev/null
+@@ -1,53 +0,0 @@
+-//go:build jsgo_measure
+-
+-package closure
+-
+-import (
+-	"fmt"
+-	"os"
+-	"runtime"
+-	"runtime/pprof"
+-)
+-
+-// A program that does not name the heap profiler is linked with it off, so the build without
+-// this file samples no allocation and changes no setting of the Go runtime.
+-
+-func init() { measure_ = measureHooks_ }
+-
+-// Measuring hooks, each writing a file when the program exits:
+-//
+-//	JSGO_MEMSTATS=<file>     runtime.MemStats totals as one line of JSON
+-//	JSGO_MEM_PROFILE=<file>  pprof allocation profile (every 4096 bytes sampled; read it with
+-//	                         `go tool pprof -sample_index=alloc_objects`)
+-//	JSGO_CPU_PROFILE=<file>  pprof CPU profile
+-func measureHooks_() {
+-	if f := os.Getenv("JSGO_MEMSTATS"); f != "" {
+-		stop := flushStd_
+-		flushStd_ = func() {
+-			var m runtime.MemStats
+-			runtime.ReadMemStats(&m)
+-			os.WriteFile(f, []byte(fmt.Sprintf("{\"mallocs\":%d,\"total_alloc\":%d,\"num_gc\":%d,\"pause_total_ns\":%d,\"gc_cpu_fraction\":%g,\"heap_sys\":%d,\"heap_alloc\":%d}\n",
+-				m.Mallocs, m.TotalAlloc, m.NumGC, m.PauseTotalNs, m.GCCPUFraction, m.HeapSys, m.HeapAlloc)), 0644)
+-			stop()
+-		}
+-	}
+-	if f := os.Getenv("JSGO_MEM_PROFILE"); f != "" {
+-		runtime.MemProfileRate = 4096
+-		stop := flushStd_
+-		flushStd_ = func() {
+-			if out, err := os.Create(f); err == nil {
+-				pprof.Lookup("allocs").WriteTo(out, 0)
+-				out.Close()
+-			}
+-			stop()
+-		}
+-	}
+-	if f := os.Getenv("JSGO_CPU_PROFILE"); f != "" {
+-		out, err := os.Create(f)
+-		if err == nil {
+-			pprof.StartCPUProfile(out)
+-			stop := flushStd_
+-			flushStd_ = func() { pprof.StopCPUProfile(); out.Close(); stop() }
+-		}
+-	}
+-}
+diff --git a/go/closure/rt_num.go b/go/closure/rt_num.go
+index cc710aa93..37bc330c0 100644
+--- a/go/closure/rt_num.go
++++ b/go/closure/rt_num.go
+@@ -327,7 +327,7 @@ var startTime_ = time.Now()
+ 
+ func System_currentTimeMillis() int64 { return time.Now().UnixMilli() }
+ func System_lineSeparator() string    { return "\n" }
+-func System_exit(code int32)          { flushStd_(); os.Exit(int(code)) }
++func System_exit(code int32)          { FlushStd_(); os.Exit(int(code)) }
+ func System_identityHashCode(v any) int32 {
+ 	if v == nil {
+ 		return 0
+diff --git a/go/closure/rt_slab.go b/go/closure/rt_slab.go
+new file mode 100644
+index 000000000..5458c38e2
+--- /dev/null
++++ b/go/closure/rt_slab.go
+@@ -0,0 +1,24 @@
++package closure
++
++// slab_ hands out zeroed objects of one class from blocks of them: one allocation for many
++// objects (post-flip step slabs). The blocks grow from 4 objects to 32, so that a small graph
++// does not pay for a large block. A block is garbage when none of its objects is reachable.
++type slab_[T any] struct {
++	block []T
++	n     int // objects of block handed out
++}
++
++func (s *slab_[T]) next() *T {
++	if s.n == len(s.block) {
++		s.more()
++	}
++	x := &s.block[s.n]
++	s.n++
++	return x
++}
++
++//go:noinline
++func (s *slab_[T]) more() {
++	s.block = make([]T, min(max(2*len(s.block), 4), 32))
++	s.n = 0
++}
+diff --git a/go/closure/rt_strbuf.go b/go/closure/rt_strbuf.go
+index 8aec8648f..ea494ab95 100644
+--- a/go/closure/rt_strbuf.go
++++ b/go/closure/rt_strbuf.go
+@@ -52,7 +52,24 @@ func (this *strBuilder_) own() {
+ }
+ 
+ // strBuilderCap_ is new StringBuilder(n).
++// A short one is made together with its bytes.
+ func strBuilderCap_(n int32) *strBuilder_ {
++	if n > 0 && n <= 64 {
++		if n <= 32 {
++			b := &struct {
++				strBuilder_
++				a [32]byte
++			}{}
++			b.b = b.a[:0]
++			return &b.strBuilder_
++		}
++		b := &struct {
++			strBuilder_
++			a [64]byte
++		}{}
++		b.b = b.a[:0]
++		return &b.strBuilder_
++	}
+ 	b := &strBuilder_{}
+ 	b.grow(n)
+ 	return b
+diff --git a/go/closure/rt_tlist.go b/go/closure/rt_tlist.go
+index eed68ccea..4e3b32a96 100644
+--- a/go/closure/rt_tlist.go
++++ b/go/closure/rt_tlist.go
+@@ -46,7 +46,24 @@ type TList[T any] struct {
+ 
+ func newTList_[T any](c *tconv_[T]) *TList[T] { return &TList[T]{c: c} }
+ 
++// newTListN_ is new ArrayList<>(n). A list for a few elements is made together with their array.
+ func newTListN_[T any](c *tconv_[T], n int32) *TList[T] {
++	if n > 0 && n <= 4 {
++		if n <= 2 {
++			l := &struct {
++				TList[T]
++				a [2]T
++			}{}
++			l.c, l.items = c, l.a[:0:n]
++			return &l.TList
++		}
++		l := &struct {
++			TList[T]
++			a [4]T
++		}{}
++		l.c, l.items = c, l.a[:0:n]
++		return &l.TList
++	}
+ 	return &TList[T]{c: c, items: make([]T, 0, n)}
+ }
+ 
+diff --git a/go/closure/rt_tmap.go b/go/closure/rt_tmap.go
+index 9ccce8264..c172620b5 100644
+--- a/go/closure/rt_tmap.go
++++ b/go/closure/rt_tmap.go
+@@ -27,14 +27,13 @@ type TMap[K comparable, V any] struct {
+ // maps and sets the compiler creates stay small (a TMap is 80 bytes).
+ type tmapExt_[K comparable, V any] struct {
+ 	dead  []bool // beside keys once something was removed; else nil
+-	idx   map[K]int32
+ 	ndead int32
+ 	head  int32 // every position below head is a removed entry (with dead; a hint for first)
+ 	// Keys compared by equals (kc.hash != nil): each key's hash code, beside keys, and once the
+ 	// map has more than tsmall_ entries an open-addressed index of them (hindex_'s layout:
+ 	// the mixed hash in the high 32 bits, 1 + the position in the low ones, 0 for free).
+-	// Strings, pointers and handles (keys compared by ==, hk != 0) have the same index, by the
+-	// hash fastHash_ gives them, without hs; idx is the index of the other keys.
++	// Keys compared by == (hk != 0) have the same index, by the hash fastHash_ gives them,
++	// without hs.
+ 	hs    []int32
+ 	slots []uint64
+ 	hk    uint8
+@@ -44,7 +43,7 @@ type tmapExt_[K comparable, V any] struct {
+ 	hash   int32
+ 	hashed bool
+ 	// Of a sorted map or set (a TreeMap, a TreeSet in a typed declaration: rt_tsorted.go): its
+-	// order. The keys are kept in that order and found by binary search; dead, idx, hs and slots
++	// order. The keys are kept in that order and found by binary search; dead, hs and slots
+ 	// are not used.
+ 	sort *tsort_[K]
+ 	// Of an immutable map: its key set as typed code sees it, once that is needed (keySetImm).
+@@ -167,12 +166,6 @@ func (m *TMap[K, V]) find(k K) int32 {
+ 		if m.x.slots != nil {
+ 			return m.findF(k)
+ 		}
+-		if m.x.idx != nil {
+-			if i, ok := m.x.idx[k]; ok {
+-				return i
+-			}
+-			return -1
+-		}
+ 		if m.x.sort != nil {
+ 			return m.findSorted(k)
+ 		}
+@@ -250,7 +243,7 @@ func (m *TMap[K, V]) putH(n int32) {
+ 		}
+ 		return
+ 	}
+-	if 2*len(m.keys) > len(x.slots) {
++	if 4*len(m.keys) > 3*len(x.slots) {
+ 		m.reindexH()
+ 		return
+ 	}
+@@ -271,7 +264,7 @@ func (m *TMap[K, V]) placeH(hv uint32, i int32) {
+ func (m *TMap[K, V]) reindexH() {
+ 	x := m.x
+ 	n := 16
+-	for n < 4*len(m.keys) {
++	for n < 2*len(m.keys) {
+ 		n *= 2
+ 	}
+ 	x.slots = make([]uint64, n)
+@@ -333,12 +326,8 @@ func (m *TMap[K, V]) Put(k K, v V) V {
+ 		if x.dead != nil {
+ 			x.dead = append(x.dead, false)
+ 		}
+-		if x.idx != nil {
+-			x.idx[k] = n
+-			return m.vc.null
+-		}
+ 		if x.slots != nil {
+-			if 2*len(m.keys) > len(x.slots) {
++			if 4*len(m.keys) > 3*len(x.slots) {
+ 				m.growF()
+ 			} else {
+ 				m.placeH(fastHash_(x.hk, &k), n)
+@@ -358,23 +347,14 @@ func (m *TMap[K, V]) reindex() {
+ 	if x.hk == 0 {
+ 		x.hk = fastKind_[K]()
+ 	}
+-	if x.hk != fastNone_ {
+-		n := 16
+-		for n < 4*len(m.keys) {
+-			n *= 2
+-		}
+-		x.slots = make([]uint64, n)
+-		for i := range m.keys {
+-			if !m.isDead(i) {
+-				m.placeH(fastHash_(x.hk, &m.keys[i]), int32(i))
+-			}
+-		}
+-		return
++	n := 16
++	for n < 2*len(m.keys) {
++		n *= 2
+ 	}
+-	x.idx = make(map[K]int32, len(m.keys))
+-	for i, k := range m.keys {
++	x.slots = make([]uint64, n)
++	for i := range m.keys {
+ 		if !m.isDead(i) {
+-			x.idx[k] = int32(i)
++			m.placeH(fastHash_(x.hk, &m.keys[i]), int32(i))
+ 		}
+ 	}
+ }
+@@ -416,9 +396,6 @@ func (m *TMap[K, V]) removeAt(i int32) V {
+ 		m.removeSorted(int(i))
+ 		return old
+ 	}
+-	if x.idx != nil {
+-		delete(x.idx, m.keys[i])
+-	}
+ 	if x.dead == nil {
+ 		x.dead = make([]bool, len(m.keys), cap(m.keys))
+ 		x.head = 0
+@@ -456,7 +433,7 @@ func (m *TMap[K, V]) compact() {
+ 	}
+ 	m.keys, m.vals = m.keys[:j], m.vals[:j]
+ 	m.x.dead, m.x.ndead, m.x.head = nil, 0, 0
+-	if m.x.idx != nil || m.x.slots != nil && m.kc.hash == nil {
++	if m.x.slots != nil && m.kc.hash == nil {
+ 		m.reindex()
+ 	} else if m.x.slots != nil {
+ 		m.reindexH()
+@@ -472,7 +449,7 @@ func (m *TMap[K, V]) Clear() {
+ 	m.keys, m.vals = m.keys[:0], m.vals[:0]
+ 	m.live = 0
+ 	if m.x != nil {
+-		m.x.dead, m.x.idx, m.x.ndead, m.x.head = nil, nil, 0, 0
++		m.x.dead, m.x.ndead, m.x.head = nil, 0, 0
+ 		m.x.hs, m.x.slots = m.x.hs[:0], nil
+ 	}
+ }
+diff --git a/go/closure/rt_tmapfast.go b/go/closure/rt_tmapfast.go
+index 7d6743bd1..9b798755e 100644
+--- a/go/closure/rt_tmapfast.go
++++ b/go/closure/rt_tmapfast.go
+@@ -6,13 +6,12 @@ import (
+ 	"unsafe"
+ )
+ 
+-// The index of a typed map whose keys are compared by == and are strings, pointers or handles:
+-// the open-addressed table of positions that maps keyed by equals have (tmapExt_.slots: the hash
++// The index of a typed map whose keys are compared by ==: the open-addressed table of positions that maps keyed by equals have (tmapExt_.slots: the hash
+ // in the high 32 bits, 1 + the position in the low ones). The keys are in TMap.keys already, so
+ // the index holds no key: a lookup reads one word of the table and compares one key.
+ 
+ const (
+-	fastNone_ = 1 + iota // any other type: Go's map (tmapExt_.idx)
++	fastAny_ = 1 + iota // any other type (an interface, a struct, a small number)
+ 	fastStr_
+ 	fast32_
+ 	fast64_
+@@ -30,7 +29,7 @@ func fastKind_[K comparable]() uint8 {
+ 	case reflect.Pointer: // objects do not move: the address is the identity
+ 		return fast64_
+ 	}
+-	return fastNone_
++	return fastAny_
+ }
+ 
+ // fastHash_ is the hash of *k, a key of kind hk.
+@@ -40,6 +39,8 @@ func fastHash_[K comparable](hk uint8, k *K) uint32 {
+ 		return uint32(maphash.String(fastSeed_, *(*string)(unsafe.Pointer(k))))
+ 	case fast32_:
+ 		return uint32(uint64(*(*uint32)(unsafe.Pointer(k))) * 0x9E3779B97F4A7C15 >> 32)
++	case fastAny_:
++		return uint32(maphash.Comparable(fastSeed_, *k))
+ 	default:
+ 		return uint32(*(*uint64)(unsafe.Pointer(k)) >> 3 * 0x9E3779B97F4A7C15 >> 32)
+ 	}
+diff --git a/go/cmd/mech/measure.go b/go/cmd/mech/measure.go
+new file mode 100644
+index 000000000..56bfcdc11
+--- /dev/null
++++ b/go/cmd/mech/measure.go
+@@ -0,0 +1,58 @@
++//go:build jsgo_measure
++
++package main
++
++import (
++	"fmt"
++	"os"
++	"runtime"
++	"runtime/pprof"
++
++	"jsgomech/closure"
++)
++
++// The measuring hooks, only in a build with the tag jsgo_measure. The ordinary build does not
++// name the heap profiler, so it is linked with it off and changes no setting of the Go runtime.
++//
++// Each hook writes a file when the program exits:
++//   JSGO_MEMSTATS=<file>     runtime.MemStats totals as one line of JSON
++//   JSGO_MEM_PROFILE=<file>  pprof allocation profile (every 4096 bytes sampled; read it with
++//                            `go tool pprof -sample_index=alloc_objects`)
++//   JSGO_CPU_PROFILE=<file>  pprof CPU profile
++
++func init() { closure.Measure_ = measureHooks }
++
++func measureHooks() {
++	// Naming the profiler makes the linker keep its default sampling (one stack for every 512 kB
++	// allocated); the build that is measured is the one without it.
++	runtime.MemProfileRate = 0
++	if f := os.Getenv("JSGO_MEMSTATS"); f != "" {
++		stop := closure.FlushStd_
++		closure.FlushStd_ = func() {
++			var m runtime.MemStats
++			runtime.ReadMemStats(&m)
++			os.WriteFile(f, []byte(fmt.Sprintf("{\"mallocs\":%d,\"total_alloc\":%d,\"num_gc\":%d,\"pause_total_ns\":%d,\"gc_cpu_fraction\":%g,\"heap_sys\":%d,\"heap_alloc\":%d}\n",
++				m.Mallocs, m.TotalAlloc, m.NumGC, m.PauseTotalNs, m.GCCPUFraction, m.HeapSys, m.HeapAlloc)), 0644)
++			stop()
++		}
++	}
++	if f := os.Getenv("JSGO_MEM_PROFILE"); f != "" {
++		runtime.MemProfileRate = 4096
++		stop := closure.FlushStd_
++		closure.FlushStd_ = func() {
++			if out, err := os.Create(f); err == nil {
++				pprof.Lookup("allocs").WriteTo(out, 0)
++				out.Close()
++			}
++			stop()
++		}
++	}
++	if f := os.Getenv("JSGO_CPU_PROFILE"); f != "" {
++		out, err := os.Create(f)
++		if err == nil {
++			pprof.StartCPUProfile(out)
++			stop := closure.FlushStd_
++			closure.FlushStd_ = func() { pprof.StopCPUProfile(); out.Close(); stop() }
++		}
++	}
++}

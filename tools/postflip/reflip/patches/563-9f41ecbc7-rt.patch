@@ -1,0 +1,495 @@
+diff --git a/go/closure/rt_coll2.go b/go/closure/rt_coll2.go
+index cde784b7b..5c53ddb88 100644
+--- a/go/closure/rt_coll2.go
++++ b/go/closure/rt_coll2.go
+@@ -332,8 +332,8 @@ func (this *PriorityQueue) add(v any) bool {
+ }
+ 
+ func (this *PriorityQueue) addAll(c Collection) bool {
+-	for it := c.iterator(); it.hasNext(); {
+-		this.add(it.next())
++	for e := foreach_(c); e.next(); {
++		this.add(e.v)
+ 	}
+ 	return c.size() > 0
+ }
+diff --git a/go/closure/rt_fn.go b/go/closure/rt_fn.go
+index 9a704080b..63f44f3ee 100644
+--- a/go/closure/rt_fn.go
++++ b/go/closure/rt_fn.go
+@@ -40,12 +40,21 @@ func Predicates_alwaysTrue[T any]() Predicate_base[T] { return alwaysTrueT_[T] }
+ func alwaysTrueT_[T any](T) bool { return true }
+ 
+ // Predicates_equalTo is Guava's: null only equals null, any other target decides by its equals.
++// It is small enough to be inlined, so that a caller which only passes the predicate down keeps
++// it on the stack.
+ func Predicates_equalTo[T any](target T) Predicate_base[T] {
++	return func(v T) bool { return equalTo_(target, v) }
++}
++
++func equalTo_[T any](target, v T) bool {
++	if p, ok := any(&target).(*string); ok {
++		return *p == *any(&v).(*string)
++	}
+ 	t := boxT_(target)
+ 	if t == nil {
+-		return func(v T) bool { return boxT_(v) == nil }
++		return boxT_(v) == nil
+ 	}
+-	return func(v T) bool { return Object_equals(t, boxT_(v)) }
++	return Object_equals(t, boxT_(v))
+ }
+ 
+ func Functions_identity[E any]() Function_base[E, E] { return identityT_[E] }
+diff --git a/go/closure/rt_generic.go b/go/closure/rt_generic.go
+index a2839a1dc..5eeb53ab1 100644
+--- a/go/closure/rt_generic.go
++++ b/go/closure/rt_generic.go
+@@ -186,9 +186,26 @@ func equalsTT_[T any](a, b T) bool {
+ 		}
+ 		return *p == *any(&b).(*string)
+ 	}
++	if sameObj_(a, b) {
++		return true
++	}
+ 	return Object_equals(boxT_(a), boxT_(b))
+ }
+ 
++// sameObj_ reports whether a and b are the same object (not nil), for a type kept as a pointer:
++// equals is then true without being asked (no equals of the program is false of an object and
++// itself). A nil pointer, or a type not kept as one pointer word, is left to the boxes.
++func sameObj_[T any](a, b T) bool {
++	x, y := any(a), any(b)
++	p, q := (*eface_)(unsafe.Pointer(&x)), (*eface_)(unsafe.Pointer(&y))
++	return p.data != nil && p.data == q.data && p.typ == q.typ && reflect.TypeOf(x).Kind() == reflect.Pointer
++}
++
++// objequalsTT_ is Objects.equals(a, b) for two values of a type parameter.
++func objequalsTT_[T any](a, b T) bool {
++	return sameObj_(a, b) || Objects_equals(boxT_(a), boxT_(b))
++}
++
+ // toStringT_ is v.toString() for a value of a type parameter.
+ func toStringT_[T any](v T) string {
+ 	if p, ok := any(&v).(*string); ok {
+diff --git a/go/closure/rt_ids.go b/go/closure/rt_ids.go
+index 648705a0e..9a14f3823 100644
+--- a/go/closure/rt_ids.go
++++ b/go/closure/rt_ids.go
+@@ -57,6 +57,8 @@ func (t *idTable_[T]) at(i uint32) T {
+ 	return t.chunks[i>>handleShift_][uint16(i)]
+ }
+ 
++func (t *idTable_[T]) set(i uint32, v T) { t.chunks[i>>handleShift_][uint16(i)] = v }
++
+ func (t *idTable_[T]) ptr(i uint32) *T {
+ 	return &t.chunks[i>>handleShift_][uint16(i)]
+ }
+@@ -297,6 +299,7 @@ func htabUnref_(c uint32) {
+ 			delete(htabIds_, k)
+ 		}
+ 		*p = htabEntry_{}
++		htabBases_.set(c>>1, nil)
+ 		htabFree_ = append(htabFree_, c>>1)
+ 	}
+ }
+@@ -305,12 +308,18 @@ func htabUnref_(c uint32) {
+ // the next.
+ func htabNew_(v any, inSlot bool) uint32 {
+ 	var id uint32
++	var base unsafe.Pointer
++	if b, ok := v.(htabBaser_); ok {
++		base = b.htabBase_()
++	}
+ 	if n := len(htabFree_); n > 0 {
+ 		id = htabFree_[n-1]
+ 		htabFree_ = htabFree_[:n-1]
+ 		*htabTab_.ptr(id) = htabEntry_{v: v, inSlot: inSlot}
++		htabBases_.set(id, base)
+ 	} else {
+ 		id = htabTab_.add(htabEntry_{v: v, inSlot: inSlot})
++		htabBases_.add(base)
+ 		if id >= 1<<31 {
+ 			panic(new_RuntimeException_String("handle table: more than 2^31 values").self())
+ 		}
+@@ -386,6 +395,26 @@ func htab_pin_(v any) uint32 {
+ 	return id << 1
+ }
+ 
++// htabBaser_ is an object of a class X whose getter reads the table at X (post-flip htabbase
++// writes the method into X; the classes that embed X promote it): htabBase_ is the object as an
++// X. htabBases_ holds it beside the entries, so that the getter reads one word and asks the
++// value for no type.
++type htabBaser_ interface{ htabBase_() unsafe.Pointer }
++
++var (
++	htabBases_  idTable_[unsafe.Pointer]
++	htabBases0_ = htabBases_.reserve0()
++)
++
++// htabAs_ is to_X(htab_get_(c)) for a code c whose flag says that the value is an X, X a class
++// with htabBase_.
++func htabAs_[X any](c uint32) *X { return (*X)(htabBases_.at(c >> 1)) }
++
++// htabPtr_ and htabPtrOf_ are for the generated htabBase_ (no import of unsafe there).
++type htabPtr_ = unsafe.Pointer
++
++func htabPtrOf_[X any](x *X) htabPtr_ { return unsafe.Pointer(x) }
++
+ func htab_get_(c uint32) any {
+ 	if c == 0 {
+ 		return nil
+diff --git a/go/closure/rt_lgfn.go b/go/closure/rt_lgfn.go
+index 94b009b81..efa810cda 100644
+--- a/go/closure/rt_lgfn.go
++++ b/go/closure/rt_lgfn.go
+@@ -327,6 +327,13 @@ func Map_mergeT_[K, V any](m MapT[K, V], k K, v V, f BiFunction[V, V, V]) V {
+ 
+ // SequencedCollection_getFirstT_ is SequencedCollection.getFirst (SequencedCollection_getFirst).
+ func SequencedCollection_getFirstT_[T any](c CollectionT[T]) T {
++	if s, ok := c.(stepperT_[T]); ok { // read by position, without an iterator
++		v, _, ok := s.step_t(0)
++		if !ok {
++			panic(new_NoSuchElementException_0().self())
++		}
++		return v
++	}
+ 	it := c.iterator_t()
+ 	if !it.hasNext() {
+ 		panic(new_NoSuchElementException_0().self())
+diff --git a/go/closure/rt_main.go b/go/closure/rt_main.go
+index 5702ffd2a..fa8b2bdcf 100644
+--- a/go/closure/rt_main.go
++++ b/go/closure/rt_main.go
+@@ -3,9 +3,7 @@ package closure
+ import (
+ 	"fmt"
+ 	"os"
+-	"runtime"
+ 	"runtime/debug"
+-	"runtime/pprof"
+ 	"strings"
+ )
+ 
+@@ -31,43 +29,9 @@ func Main(args []string) (code int) {
+ 			code = 70
+ 		}
+ 	}()
+-	// Measuring hooks, each writing a file when the program exits:
+-	//   JSGO_MEMSTATS=<file>     runtime.MemStats totals as one line of JSON
+-	//   JSGO_MEM_PROFILE=<file>  pprof allocation profile (every 4096 bytes sampled; read it with
+-	//                            `go tool pprof -sample_index=alloc_objects`)
+-	//   JSGO_CPU_PROFILE=<file>  pprof CPU profile
+-	if f := os.Getenv("JSGO_MEMSTATS"); f != "" {
+-		stop := flushStd_
+-		flushStd_ = func() {
+-			var m runtime.MemStats
+-			runtime.ReadMemStats(&m)
+-			os.WriteFile(f, []byte(fmt.Sprintf("{\"mallocs\":%d,\"total_alloc\":%d,\"num_gc\":%d,\"pause_total_ns\":%d,\"gc_cpu_fraction\":%g,\"heap_sys\":%d,\"heap_alloc\":%d}\n",
+-				m.Mallocs, m.TotalAlloc, m.NumGC, m.PauseTotalNs, m.GCCPUFraction, m.HeapSys, m.HeapAlloc)), 0644)
+-			stop()
+-		}
+-	}
+-	// The runtime samples allocations for a heap profile unless told not to (by default one
+-	// in every 512 kB allocated, each with a walk of the stack, which is deep in a tree
+-	// traversal); nothing reads that profile unless JSGO_MEM_PROFILE asks for one.
+-	runtime.MemProfileRate = 0
+-	if f := os.Getenv("JSGO_MEM_PROFILE"); f != "" {
+-		runtime.MemProfileRate = 4096
+-		stop := flushStd_
+-		flushStd_ = func() {
+-			if out, err := os.Create(f); err == nil {
+-				pprof.Lookup("allocs").WriteTo(out, 0)
+-				out.Close()
+-			}
+-			stop()
+-		}
+-	}
+-	if f := os.Getenv("JSGO_CPU_PROFILE"); f != "" {
+-		out, err := os.Create(f)
+-		if err == nil {
+-			pprof.StartCPUProfile(out)
+-			stop := flushStd_
+-			flushStd_ = func() { pprof.StopCPUProfile(); out.Close(); stop() }
+-		}
++	// Measuring hooks: only in a build with the tag jsgo_measure (rt_measure.go).
++	if measure_ != nil {
++		measure_()
+ 	}
+ 	if len(args) == 1 && args[0] == "-init-order" {
+ 		// An instrumented build prints the order to use for static initialization.
+@@ -100,3 +64,6 @@ func Main(args []string) (code int) {
+ 	flushStd_()
+ 	return 0
+ }
++
++// measure_ installs the measuring hooks (rt_measure.go); nil in the ordinary build.
++var measure_ func()
+diff --git a/go/closure/rt_measure.go b/go/closure/rt_measure.go
+new file mode 100644
+index 000000000..d8a44f7e3
+--- /dev/null
++++ b/go/closure/rt_measure.go
+@@ -0,0 +1,53 @@
++//go:build jsgo_measure
++
++package closure
++
++import (
++	"fmt"
++	"os"
++	"runtime"
++	"runtime/pprof"
++)
++
++// A program that does not name the heap profiler is linked with it off, so the build without
++// this file samples no allocation and changes no setting of the Go runtime.
++
++func init() { measure_ = measureHooks_ }
++
++// Measuring hooks, each writing a file when the program exits:
++//
++//	JSGO_MEMSTATS=<file>     runtime.MemStats totals as one line of JSON
++//	JSGO_MEM_PROFILE=<file>  pprof allocation profile (every 4096 bytes sampled; read it with
++//	                         `go tool pprof -sample_index=alloc_objects`)
++//	JSGO_CPU_PROFILE=<file>  pprof CPU profile
++func measureHooks_() {
++	if f := os.Getenv("JSGO_MEMSTATS"); f != "" {
++		stop := flushStd_
++		flushStd_ = func() {
++			var m runtime.MemStats
++			runtime.ReadMemStats(&m)
++			os.WriteFile(f, []byte(fmt.Sprintf("{\"mallocs\":%d,\"total_alloc\":%d,\"num_gc\":%d,\"pause_total_ns\":%d,\"gc_cpu_fraction\":%g,\"heap_sys\":%d,\"heap_alloc\":%d}\n",
++				m.Mallocs, m.TotalAlloc, m.NumGC, m.PauseTotalNs, m.GCCPUFraction, m.HeapSys, m.HeapAlloc)), 0644)
++			stop()
++		}
++	}
++	if f := os.Getenv("JSGO_MEM_PROFILE"); f != "" {
++		runtime.MemProfileRate = 4096
++		stop := flushStd_
++		flushStd_ = func() {
++			if out, err := os.Create(f); err == nil {
++				pprof.Lookup("allocs").WriteTo(out, 0)
++				out.Close()
++			}
++			stop()
++		}
++	}
++	if f := os.Getenv("JSGO_CPU_PROFILE"); f != "" {
++		out, err := os.Create(f)
++		if err == nil {
++			pprof.StartCPUProfile(out)
++			stop := flushStd_
++			flushStd_ = func() { pprof.StopCPUProfile(); out.Close(); stop() }
++		}
++	}
++}
+diff --git a/go/closure/rt_native.go b/go/closure/rt_native.go
+index f6f8076af..d304ac5bb 100644
+--- a/go/closure/rt_native.go
++++ b/go/closure/rt_native.go
+@@ -86,6 +86,22 @@ func sliceAt_[T any](s []T, i int32) T {
+ 	return s[i]
+ }
+ 
++// sliceGetLast_ and sliceRemoveLast_ are List.getLast and List.removeLast.
++func sliceGetLast_[T any](s []T) T {
++	if len(s) == 0 {
++		panic(new_NoSuchElementException_0().self())
++	}
++	return s[len(s)-1]
++}
++
++func sliceRemoveLast_[T any](s *[]T) T {
++	v := sliceGetLast_(*s)
++	var z T
++	(*s)[len(*s)-1] = z
++	*s = (*s)[:len(*s)-1]
++	return v
++}
++
+ func throwIndex_(i int32, n int) {
+ 	panic(new_IndexOutOfBoundsException_String("Index " + istr_(int64(i)) + " out of bounds for length " + istr_(int64(n))).self())
+ }
+diff --git a/go/closure/rt_object.go b/go/closure/rt_object.go
+index 05cabc257..fff74d02f 100644
+--- a/go/closure/rt_object.go
++++ b/go/closure/rt_object.go
+@@ -92,6 +92,9 @@ func Object_equals(a, b any) bool {
+ 	if b == nil {
+ 		return false
+ 	}
++	if reflect.TypeOf(a).Kind() == reflect.Pointer { // an object without equals: identity
++		return a == b
++	}
+ 	if !reflect.TypeOf(a).Comparable() || !reflect.TypeOf(b).Comparable() {
+ 		return false
+ 	}
+diff --git a/go/closure/rt_tmap.go b/go/closure/rt_tmap.go
+index 7b2626a8d..9ccce8264 100644
+--- a/go/closure/rt_tmap.go
++++ b/go/closure/rt_tmap.go
+@@ -33,8 +33,11 @@ type tmapExt_[K comparable, V any] struct {
+ 	// Keys compared by equals (kc.hash != nil): each key's hash code, beside keys, and once the
+ 	// map has more than tsmall_ entries an open-addressed index of them (hindex_'s layout:
+ 	// the mixed hash in the high 32 bits, 1 + the position in the low ones, 0 for free).
++	// Strings, pointers and handles (keys compared by ==, hk != 0) have the same index, by the
++	// hash fastHash_ gives them, without hs; idx is the index of the other keys.
+ 	hs    []int32
+ 	slots []uint64
++	hk    uint8
+ 	// Of an immutable map or set: the ImmutableMap or ImmutableSet erased code sees (rt_timm.go).
+ 	twin any
+ 	// Of an immutable set: its hash code, once computed (tsetHash_; Guava computes it once).
+@@ -161,6 +164,9 @@ func (m *TMap[K, V]) find(k K) int32 {
+ 		return m.findH(k)
+ 	}
+ 	if m.x != nil {
++		if m.x.slots != nil {
++			return m.findF(k)
++		}
+ 		if m.x.idx != nil {
+ 			if i, ok := m.x.idx[k]; ok {
+ 				return i
+@@ -331,6 +337,14 @@ func (m *TMap[K, V]) Put(k K, v V) V {
+ 			x.idx[k] = n
+ 			return m.vc.null
+ 		}
++		if x.slots != nil {
++			if 2*len(m.keys) > len(x.slots) {
++				m.growF()
++			} else {
++				m.placeH(fastHash_(x.hk, &k), n)
++			}
++			return m.vc.null
++		}
+ 	}
+ 	if len(m.keys) > tsmall_ {
+ 		m.reindex()
+@@ -338,8 +352,25 @@ func (m *TMap[K, V]) Put(k K, v V) V {
+ 	return m.vc.null
+ }
+ 
++// reindex builds the index of the live keys (keys compared by ==).
+ func (m *TMap[K, V]) reindex() {
+ 	x := m.ext()
++	if x.hk == 0 {
++		x.hk = fastKind_[K]()
++	}
++	if x.hk != fastNone_ {
++		n := 16
++		for n < 4*len(m.keys) {
++			n *= 2
++		}
++		x.slots = make([]uint64, n)
++		for i := range m.keys {
++			if !m.isDead(i) {
++				m.placeH(fastHash_(x.hk, &m.keys[i]), int32(i))
++			}
++		}
++		return
++	}
+ 	x.idx = make(map[K]int32, len(m.keys))
+ 	for i, k := range m.keys {
+ 		if !m.isDead(i) {
+@@ -425,10 +456,9 @@ func (m *TMap[K, V]) compact() {
+ 	}
+ 	m.keys, m.vals = m.keys[:j], m.vals[:j]
+ 	m.x.dead, m.x.ndead, m.x.head = nil, 0, 0
+-	if m.x.idx != nil {
++	if m.x.idx != nil || m.x.slots != nil && m.kc.hash == nil {
+ 		m.reindex()
+-	}
+-	if m.x.slots != nil {
++	} else if m.x.slots != nil {
+ 		m.reindexH()
+ 	}
+ }
+diff --git a/go/closure/rt_tmapfast.go b/go/closure/rt_tmapfast.go
+new file mode 100644
+index 000000000..7d6743bd1
+--- /dev/null
++++ b/go/closure/rt_tmapfast.go
+@@ -0,0 +1,82 @@
++package closure
++
++import (
++	"hash/maphash"
++	"reflect"
++	"unsafe"
++)
++
++// The index of a typed map whose keys are compared by == and are strings, pointers or handles:
++// the open-addressed table of positions that maps keyed by equals have (tmapExt_.slots: the hash
++// in the high 32 bits, 1 + the position in the low ones). The keys are in TMap.keys already, so
++// the index holds no key: a lookup reads one word of the table and compares one key.
++
++const (
++	fastNone_ = 1 + iota // any other type: Go's map (tmapExt_.idx)
++	fastStr_
++	fast32_
++	fast64_
++)
++
++var fastSeed_ = maphash.MakeSeed()
++
++// fastKind_ is how the keys of type K are hashed.
++func fastKind_[K comparable]() uint8 {
++	switch t := reflect.TypeFor[K](); t.Kind() {
++	case reflect.String:
++		return fastStr_
++	case reflect.Int32, reflect.Uint32:
++		return fast32_
++	case reflect.Pointer: // objects do not move: the address is the identity
++		return fast64_
++	}
++	return fastNone_
++}
++
++// fastHash_ is the hash of *k, a key of kind hk.
++func fastHash_[K comparable](hk uint8, k *K) uint32 {
++	switch hk {
++	case fastStr_:
++		return uint32(maphash.String(fastSeed_, *(*string)(unsafe.Pointer(k))))
++	case fast32_:
++		return uint32(uint64(*(*uint32)(unsafe.Pointer(k))) * 0x9E3779B97F4A7C15 >> 32)
++	default:
++		return uint32(*(*uint64)(unsafe.Pointer(k)) >> 3 * 0x9E3779B97F4A7C15 >> 32)
++	}
++}
++
++// findF is find through that index. A removed key keeps its slot until the index is rebuilt; its
++// position is dead.
++func (m *TMap[K, V]) findF(k K) int32 {
++	x := m.x
++	hv := fastHash_(x.hk, &k)
++	mask := uint32(len(x.slots) - 1)
++	for j := hv & mask; ; j = (j + 1) & mask {
++		sl := x.slots[j&uint32(len(x.slots)-1)]
++		if sl == 0 {
++			return -1
++		}
++		if uint32(sl>>32) == hv {
++			if i := int32(uint32(sl)) - 1; m.keys[i] == k && !m.isDead(int(i)) {
++				return i
++			}
++		}
++	}
++}
++
++// growF makes the index larger for the keys it has and the one just appended: the old index has
++// the hashes.
++func (m *TMap[K, V]) growF() {
++	x := m.x
++	old := x.slots
++	x.slots = make([]uint64, 2*len(old))
++	for _, sl := range old {
++		if sl != 0 {
++			if i := int32(uint32(sl)) - 1; !m.isDead(int(i)) {
++				m.placeH(uint32(sl>>32), i)
++			}
++		}
++	}
++	n := len(m.keys) - 1
++	m.placeH(fastHash_(x.hk, &m.keys[n]), int32(n))
++}

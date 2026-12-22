@@ -3213,3 +3213,420 @@ func reflip44typed(call *ast.CallExpr) bool {
 	return false
 }
 E44b
+# 45. (seventh flip) native: piece `fns` of rule "typed library interfaces" (T1) calls the typed twins of the runtime's library
+#    functions with the typed view of a list where the sixth flip's translator called the erased function with its erased
+#    view: Iterables_getFirstT_[T](L.asIterable(), d) for Iterables_getFirst(Iterable_un_(L.asIterable()), d), List_sortT_[T]
+#    (L.asListT(), c) for List_sort(..). The tool knows the erased ones by name (readers: "take a collection, read it during the
+#    call and do not keep it"; sorters: "change the list in place, keeping its length") and gave them the view made for the
+#    call; the twins' names it did not know, so every class with such a call kept its lists (native -kind list at step 403:
+#    388 declarations become slices, 211 classes; the sixth flip 423, 233; 30 refusals "a view passed to Iterables_getFirstT_
+#    / getLastT_ / getOnlyElementT_ / List_sortT_ / Collections_sortT_"). The rule: the twin of a reader is a reader and the
+#    twin of a sorter a sorter, for the twins whose erased function is in those lists (Iterables_getOnlyElementT_, _getFirstT_,
+#    _getLastT_; List_sortT_, Collections_sortT_), with the instantiation's type arguments in the name. Proof obligation (from
+#    rt_lgfn.go, each twin "does what the erased function does, step by step"): getFirstT_ / getLastT_ / getOnlyElementT_ read
+#    through iterator_t / get_t / size and keep nothing; List_sortT_ (and Collections_sortT_, which calls it) reads every
+#    element with get_t, sorts a copy and writes them back with set_t at the same positions, keeping the length, and keeps
+#    nothing. The twins take the typed interface, so the view made for the call is the typed live view of the slice,
+#    slicePtrViewT_(c, &L) (fix 44's, rt_nativet.go: get_t / set_t / iterator_t read and write *p), where &L is the slot's
+#    pointer to its slice or the address of an addressable slot (a variable, or a field selected through a pointer); any
+#    other receiver keeps the class, as before. Only in the versions that have fix 44b's typed view (reflip44typed) and when
+#    the runtime has slicePtrViewT_. Twins whose erased function is in neither list (Iterables_getT_, indexOfT_, filterT_,
+#    transformT_, Iterable_forEachT_, the Map twins) are left unknown, as their erased functions were.
+if grep -q 'reflip44typed' tools/postflip/native/main.go 2>/dev/null; then
+reflip_edit tools/postflip/native/main.go reflip45 <<'E45'
+		if readers[nm] || sorters[nm] {
+			if sorters[nm] && n.mutated == "" {
+=====
+		if tw := reflip45twins[reflip45base(nm)]; tw != "" && rw.HasFunc("slicePtrViewT_") && top == call && reflip44typed(call) && (ptr() || reflip45addr(recv)) { // reflip45
+			if tw == "sorter" {
+				if n.mutated == "" {
+					n.mutated = nm
+				}
+				mutSites[p] = n
+			}
+			edit(n, call, func() string { return "slicePtrViewT_(" + tc + ", " + P() + ")" })
+			return
+		}
+		if readers[nm] || sorters[nm] {
+			if sorters[nm] && n.mutated == "" {
++++++
+
+// reflip45twins: the typed twins (piece fns) of the readers and sorters above.
+var reflip45twins = map[string]string{"Iterables_getOnlyElementT_": "reader", "Iterables_getFirstT_": "reader",
+	"Iterables_getLastT_": "reader", "List_sortT_": "sorter", "Collections_sortT_": "sorter"}
+
+// reflip45base is a call name without its type arguments.
+func reflip45base(nm string) string {
+	if i := strings.IndexByte(nm, '['); i >= 0 {
+		return nm[:i]
+	}
+	return nm
+}
+
+// reflip45addr: e is addressable as written: a variable, or a field selected through a pointer.
+func reflip45addr(e ast.Expr) bool {
+	switch x := rw.Unparen(e).(type) {
+	case *ast.Ident:
+		_, ok := rw.Info.Uses[x].(*types.Var)
+		return ok
+	case *ast.SelectorExpr:
+		if s := rw.Info.Selections[x]; s != nil && s.Kind() == types.FieldVal {
+			_, ok := types.Unalias(typeOf(x.X)).Underlying().(*types.Pointer)
+			return ok
+		}
+	}
+	return false
+}
+E45
+fi
+# 46. (seventh flip) tdeque: kind `deque` of rule "typed library interfaces" (T2) declares Deque<X> / Queue<X> places as the typed
+#    interfaces DequeT[X] / QueueT[X], and an erased method or a SequencedCollection helper called on a typed deque d is written
+#    on Deque_un_(d.asDequeT()) where the sixth flip's translator wrote d.asDeque() (SequencedCollection_removeLast(
+#    SequencedCollection(Deque_un_(d.asDequeT()))) for SequencedCollection_removeLast(SequencedCollection(d.asDeque()))). The
+#    tool reads the second form (getFirst, getLast, removeLast through asDeque, and asDeque() compared with nil) and took the
+#    first as a use through an unknown method: at step 235bd03d 19 deque classes stayed "used through asDequeT" (sixth flip:
+#    66 deque classes became typed lists, here 52; its native -kind list 73 slices, here 58). The rule: Deque_un_(d.asDequeT())
+#    and Queue_un_(d.asQueueT()) are d.asDeque(). Proof obligation (rt_lg_t2.go after step 402): asDequeT() / asQueueT() of a
+#    non-nil deque make the deque's one erased view (asDeque()) and return it, a *tdequeFace_, which is no lgWrap_, so
+#    Deque_un_ / Queue_un_ return it unchanged: the object asDeque() returns; for a nil deque both give a nil interface, as
+#    asDeque() does. Every other use of asDequeT() / asQueueT() (returned, stored, given to a typed parameter, a _t method)
+#    keeps the class, as before.
+reflip_edit tools/postflip/tdeque/main.go reflip46 <<'E46'
+	call, ok := rw.Up(sel).(*ast.CallExpr)
+	if !ok || call.Fun != ast.Expr(sel) || len(call.Args) != 0 {
+		return "", nil
+	}
+=====
+	call, ok := rw.Up(sel).(*ast.CallExpr)
+	if !ok || call.Fun != ast.Expr(sel) || len(call.Args) != 0 {
+		return "", nil
+	}
+	if un := map[string]string{"asDequeT": "Deque_un_", "asQueueT": "Queue_un_"}[sel.Sel.Name]; un != "" { // reflip46
+		u, ok := rw.Up(call).(*ast.CallExpr)
+		if !ok || len(u.Args) != 1 || rw.Unparen(u.Args[0]) != ast.Expr(call) {
+			return "", nil
+		}
+		if nm, _ := rw.CallName(u); nm != un {
+			return "", nil
+		}
+		call = u
+	}
+-----
+				if u.Sel.Name == "asDeque" {
+=====
+				if u.Sel.Name == "asDeque" || u.Sel.Name == "asDequeT" || u.Sel.Name == "asQueueT" { // reflip46
+E46
+# 47. (seventh flip) optstr: piece `fns` (T1) reads the kept map of fix 39 (ContextualRenamer.declarations, MapT[string,
+#    Optional[string]] over an erased LinkedHashMap) with the typed twin Map_getOrDefault_sT_[Optional[string]](m, k, d), where
+#    the sixth flip's translator wrote optOf_[string](Map_getOrDefault_s(Map_un_(m), k, d.box_())). The proof refused the twin
+#    as generic code instantiated with Optional[string] and as a runtime function returning Optional<String>, and the step
+#    (553) stopped. The rule: that twin call of a kept map field is the erased read, and is rewritten to what the step makes of
+#    the erased read: optstrUnbox_(Map_getOrDefault_s(Map_un_(m), k, optstrBox_(d))). Proof obligation (rt_lgfn.go,
+#    rt_base.go): the field's one value is the wrapper mapAs_ makes over a new LinkedHashMap (fix 39), no *tmapView_, so the
+#    twin takes its erased path: Map_get_s(Map_un_(m), k), junboxT_ of it when it is non-nil or the key is present, else d.
+#    The erased read gives optOf_ of the same Map_get_s value, or optOf_(d.box_()). The values are put as Optional[string]
+#    values boxed by tc_Optional_string_ ((Optional[string]).box_, which returns the Optional value itself when set and nil
+#    for null), so junboxT_[Optional[string]](v) and optOf_[string](v) are both the assertion v.(Optional[string]) for a
+#    non-nil v and Optional[string]{} for nil; and optOf_(d.box_()) is d for a set d (the default the tool already requires
+#    to be an Optional of the program: d is of type Optional[string] here, never null by the tool's other proofs, as the
+#    o.box_() argument of the erased form was).
+reflip_edit tools/postflip/optstr/proof.go reflip47 <<'E47'
+		if c, ok := up.(*ast.CallExpr); ok && len(c.Args) == 1 && rw.Unparen(c.Args[0]) == ast.Expr(sel) { // reflip39: Map_un_(m), lgBox_(m): the erased map
+=====
+		if c, ok := up.(*ast.CallExpr); ok && reflip47Shape(c) != nil && rw.Unparen(c.Args[0]) == ast.Expr(sel) { // reflip47: the twin's read of the map
+			continue
+		}
+		if c, ok := up.(*ast.CallExpr); ok && len(c.Args) == 1 && rw.Unparen(c.Args[0]) == ast.Expr(sel) { // reflip39: Map_un_(m), lgBox_(m): the erased map
+-----
+			case "MapT", "mapAs_", "tconv_": // reflip39: the kept map's typed interface, its wrapper, its value conversion
+=====
+			case "Map_getOrDefault_sT_": // reflip47: the twin's read of a kept map
+				if c, ok := rw.Up(rw.Up(id)).(*ast.CallExpr); !ok || !reflip47Get(c) {
+					fail(id, "generic code instantiated with Optional[string] ("+id.Name+")")
+				}
+			case "MapT", "mapAs_", "tconv_": // reflip39: the kept map's typed interface, its wrapper, its value conversion
++++++
+
+// reflip47Get: c is Map_getOrDefault_sT_[Optional[string]](m, k, d) of a kept map field m, d of type Optional[string].
+func reflip47Get(c *ast.CallExpr) bool {
+	v := reflip47Shape(c)
+	return v != nil && isMapKept(v)
+}
+
+// reflip47Shape: the field m of c = Map_getOrDefault_sT_[Optional[string]](m, k, d), d of type Optional[string] (nil if c is
+// not of that form; whether m is kept is decided by the caller: isMapKept reads its own uses with it).
+func reflip47Shape(c *ast.CallExpr) *types.Var {
+	ix, ok := c.Fun.(*ast.IndexExpr)
+	if !ok || len(c.Args) != 3 || !isOptStr(rw.Info.TypeOf(ix.Index)) || !isOptStr(rw.Info.TypeOf(c.Args[2])) {
+		return nil
+	}
+	if id, ok := ix.X.(*ast.Ident); !ok || id.Name != "Map_getOrDefault_sT_" {
+		return nil
+	}
+	sel, ok := rw.Unparen(c.Args[0]).(*ast.SelectorExpr)
+	if !ok {
+		return nil
+	}
+	if v, _ := rw.Info.Uses[sel.Sel].(*types.Var); v != nil && v.IsField() {
+		return v
+	}
+	return nil
+}
+E47
+reflip_edit tools/postflip/optstr/rewrite.go reflip47 <<'E47b'
+				case runtimeOpt[fn.Name()]:
+				default:
+					fail(x, "runtime function returning Optional<String> ("+fn.Name()+")")
+=====
+				case runtimeOpt[fn.Name()]:
+				case reflip47Get(x): // reflip47
+				default:
+					fail(x, "runtime function returning Optional<String> ("+fn.Name()+")")
+-----
+			if c, ok := n.(*ast.CallExpr); ok && reflip39Put(c) {
+=====
+			if c, ok := n.(*ast.CallExpr); ok && reflip47Get(c) { // reflip47
+				c := c
+				done["Map_getOrDefault_sT_(m, k, d) of the kept map -> optstrUnbox_(Map_getOrDefault_s(Map_un_(m), k, optstrBox_(d)))"]++
+				rw.Rewrite[c] = func() string {
+					return "optstrUnbox_(Map_getOrDefault_s(Map_un_(" + rw.Render(c.Args[0]) + "), " + rw.Render(c.Args[1]) + ", optstrBox_(" + rw.Render(c.Args[2]) + ")))"
+				}
+				return true
+			}
+			if c, ok := n.(*ast.CallExpr); ok && reflip39Put(c) {
+E47b
+# 48. (seventh flip) gmaps: kind `cmaps` of rule "typed library interfaces" (T2) declares an IdentityHashMap<K, V> place of a
+#    generic class as the typed interface MapT[K, V] and assigns it the wrapper of the erased map, mapAs_(kc, vc,
+#    Map(new_IdentityHashMap())), read with m.get_t(boxT_(k)) and written with m.put_t(k, v), where the sixth flip's
+#    translator wrote IdentityHashMapOf[K, V], new_IdentityHashMap(), cast_[V](m.get(boxT_(k))), m.put(boxT_(k), obj_(v)).
+#    The tool read only the second form, so LinkedIdentityHashMap's innerMap (keyed by its type parameter K) stayed a
+#    wrapper over the runtime's IdentityHashMap of boxes (sixth flip: *TMap[K, *LinkedIdentityHashMap_Entry[K, V]] with
+#    tconvIdT_[K]). That also left tconvT_ without an instantiation of the program, so optstr's call graph (step 553) took
+#    its equalsTT_[T] value at every signature of two parameters and could no longer prove Compiler.idGeneratorMap
+#    assigned before any read (the step refused to run). The rule: a field of a generic class declared MapT[K, V] whose
+#    only assignments are the class constructor's mapAs_(kc, vc, Map(new_IdentityHashMap())) (or of new_LinkedHashMap())
+#    is the gmaps candidate of the same kind, with m.get_t(key) / m.put_t(k, v) read as get / put (key a box of a K, or a
+#    K; v a V): the typed map's Get(k) / Put(k, v), whose values are typed already; any other use goes through the typed
+#    map's view for typed code, asMapT(). Proof obligation: the wrapper (rt_lg.go mapAs_ over a fresh erased map) holds no
+#    state of its own; get_t(x) is vc.unbox(m.get(x)) and put_t(k, v) is m.put(kc.box(k), vc.box(v)) with kc = tcT_[K]
+#    (boxT_ / junboxT_, as the erased code boxed K) and vc the class conversion of the entry (obj_ / cast_), so each read
+#    and write is the erased one the tool's rule already decides (fix-free gmaps: typed map with tconvIdT_ for an
+#    IdentityHashMap, insertion order kept by both); the wrapper's identity is not used anywhere else (every other use is
+#    the view).
+reflip_edit tools/postflip/gmaps/main.go reflip48 <<'E48'
+	view   string // asMap or asSet
+=====
+	view   string // asMap or asSet
+	t2     bool   // reflip48: declared MapT[K, V], assigned mapAs_(kc, vc, Map(new_X()))
+-----
+var aliasKinds = map[string]string{"MapOf": "map", "LinkedHashMapOf": "map", "IdentityHashMapOf": "idmap", "SetOf": "set", "LinkedHashSetOf": "set"}
+=====
+var aliasKinds = map[string]string{"MapOf": "map", "LinkedHashMapOf": "map", "IdentityHashMapOf": "idmap", "SetOf": "set", "LinkedHashSetOf": "set", "MapT": "map"} // reflip48: MapT
+-----
+					c := &cand{f: v, set: kind == "set", id: kind == "idmap", decl: fld, alias: alias, view: "asMap"}
+=====
+					c := &cand{f: v, set: kind == "set", id: kind == "idmap", decl: fld, alias: alias, view: "asMap"}
+					if alias == "MapT" { // reflip48
+						c.t2, c.view = true, "asMapT"
+					}
+-----
+				if !ok1 || !ok2 || len(call.Args) != 0 || funName(call) != ctorOf[kind] {
+=====
+				if c.t2 && ok1 && ok2 { // reflip48: mapAs_(kc, vc, Map(new_IdentityHashMap())) / Map(new_LinkedHashMap())
+					if k := reflip48Ctor(call); k != "" && (len(c.ctor) == 0 || c.id == (k == "idmap")) {
+						c.id = k == "idmap"
+						c.ctor = append(c.ctor, call)
+						continue
+					}
+				}
+				if !ok1 || !ok2 || len(call.Args) != 0 || funName(call) != ctorOf[kind] {
+-----
+	nm := m.Sel.Name
+=====
+	nm := m.Sel.Name
+	if c.t2 { // reflip48: the typed interface's get_t / put_t, whose values are typed already
+		switch {
+		case nm == "get_t" && len(args) == 1:
+			if k := keyArg(c, args[0], ck); k != nil {
+				rw.Rewrite[call] = typed("Get", k)
+				done["get_t -> Get"]++
+				return
+			}
+		case nm == "put_t" && len(args) == 2:
+			k := keyArg(c, args[0], ck)
+			v := keyArg(c, args[1], cv)
+			if k != nil && v != nil {
+				rw.Rewrite[call] = typed("Put", k, v)
+				done["put_t -> Put"]++
+				return
+			}
+		}
+	}
++++++
+
+// reflip48Ctor: call is mapAs_(kc, vc, Map(new_IdentityHashMap())) ("idmap") or of Map(new_LinkedHashMap()) ("map").
+func reflip48Ctor(call *ast.CallExpr) string {
+	if funName(call) != "mapAs_" || len(call.Args) != 3 {
+		return ""
+	}
+	m, ok := rw.Unparen(call.Args[2]).(*ast.CallExpr)
+	if !ok || funName(m) != "Map" || len(m.Args) != 1 {
+		return ""
+	}
+	n, ok := rw.Unparen(m.Args[0]).(*ast.CallExpr)
+	if !ok || len(n.Args) != 0 {
+		return ""
+	}
+	switch funName(n) {
+	case "new_IdentityHashMap":
+		return "idmap"
+	case "new_LinkedHashMap":
+		return "map"
+	}
+	return ""
+}
+E48
+# 49. (eighth flip) native: piece `seqcoll` of rule "typed library interfaces" (T3) calls the typed twins of SequencedCollection's
+#    default methods with the typed view of a list, SequencedCollection_addLastT_[T](L.asCollT(), x), _getFirstT_ / _getLastT_ /
+#    _removeLastT_[T](L.asCollT()), where the seventh flip's translator called the erased helper on the erased view,
+#    SequencedCollection_addLast(SequencedCollection(List_un_(L.asListT())), obj_(x)) and so on. The tool knows the erased ones
+#    (addLast as a statement is an append; getFirst / getLast are readers; removeLast is a changer) and not the twins, so every
+#    class with such a call kept its lists: at step 403 FeatureCollector's context stack (8 declarations, "a view passed to
+#    SequencedCollection_addLastT_"; native -kind list 415 slices in 232 classes, seventh flip 423 in 233). The rule: the twin of
+#    each is what the erased one is: addLastT_ as a statement appends x (already a T: no unboxing), getFirstT_ / getLastT_ are
+#    readers and removeLastT_ a changer of fix 45's typed live view slicePtrViewT_(c, &L). Proof obligation (rt_lgfn.go, the
+#    twins "as the runtime's helpers of rt_coll.go do them, step by step"): addLastT_(c, v) is c.add_t(v), the typed list's
+#    add of v at its end; getFirstT_ reads the first element through iterator_t (NoSuchElementException when empty) and getLastT_
+#    of a ListT reads get_t(size-1), keeping nothing; removeLastT_ reads the last element so and removes it with remove(size-1)
+#    when the view has remove(int32) (tlistView_ has, and slicePtrListT_ through slicePtrList_, which stores the shorter slice
+#    back through the pointer), as SequencedCollection_removeLast does with the erased view. Only where fix 45 applies (its typed
+#    view slicePtrViewT_ in the runtime, the view of the call a ListT / CollectionT / IterableT, an addressable slot); any other
+#    form keeps the class, as before.
+if grep -q 'reflip45' tools/postflip/native/main.go 2>/dev/null; then
+reflip_edit tools/postflip/native/main.go reflip49 <<'E49'
+			if tw == "sorter" {
+				if n.mutated == "" {
+					n.mutated = nm
+				}
+				mutSites[p] = n
+			}
+=====
+			if tw == "sorter" || tw == "changer" { // reflip49: changer
+				if n.mutated == "" {
+					n.mutated = nm
+				}
+				mutSites[p] = n
+				if tw == "changer" {
+					share(n, "changed through a view by the runtime")
+				}
+			}
+-----
+		if nm == "SequencedCollection_addLast" && len(p.Args) == 2 && rw.Unparen(p.Args[0]) == top && isStmt(p) {
+=====
+		if reflip45base(nm) == "SequencedCollection_addLastT_" && len(p.Args) == 2 && rw.Unparen(p.Args[0]) == top && top == call && reflip44typed(call) && isStmt(p) { // reflip49
+			// addLast of piece seqcoll through the typed view: an add of the element, already a T.
+			if n.mutated == "" {
+				n.mutated = "addLast"
+			}
+			mutSites[p] = n
+			_, isVar := varOf(recv)
+			if isVar == nil || !rw.Pure(recv) {
+				share(n, "changed through an expression that is not a variable")
+			}
+			pure := rw.Pure(recv)
+			edit(n, p, func() string {
+				x := rw.Render(p.Args[1])
+				if ptr() && !pure {
+					return "sliceAppend_(" + R() + ", " + x + ")"
+				}
+				S := R()
+				if ptr() {
+					S = "*" + R()
+				}
+				return S + " = append(" + S + ", " + x + ")"
+			})
+			return
+		}
+		if nm == "SequencedCollection_addLast" && len(p.Args) == 2 && rw.Unparen(p.Args[0]) == top && isStmt(p) {
++++++
+
+// reflip49: the typed twins (piece seqcoll) of the readers and changers SequencedCollection_getFirst / getLast / removeLast.
+func init() {
+	reflip45twins["SequencedCollection_getFirstT_"] = "reader"
+	reflip45twins["SequencedCollection_getLastT_"] = "reader"
+	reflip45twins["SequencedCollection_removeLastT_"] = "changer"
+}
+E49
+fi
+# 50. (eighth flip) tdeque: piece `seqcoll` (T3) calls the typed twins of SequencedCollection's getFirst / getLast / removeLast on
+#    a typed deque d as SequencedCollection_getFirstT_[T](d.asCollT()), where the seventh flip's translator wrote
+#    SequencedCollection_getFirst(SequencedCollection(Deque_un_(d.asDequeT()))) (read by fix 46 as d.asDeque()). The tool took the
+#    first as a use through an unknown method: at step 235bd03d 16 deque classes stayed "used through asCollT" (seventh flip: 1),
+#    52 deque classes became typed lists (seventh: 66), its native -kind list 58 slices in 47 classes (seventh: 73 in 61). The
+#    rule: SequencedCollection_XT_[T](d.asCollT()) for X in removeLast, getFirst, getLast is the use X through asDeque, with the
+#    element already at its type (no assertion or unboxing to strip; the replacement d.<op>() is a T). Proof obligation (rt_lgfn.go,
+#    rt_coll.go, rt_lg_t2.go after step 402): asCollT() of a deque is its typed view, whose iterator_t walks the elements from the
+#    head as the iterator of asDeque() does; neither view is a list, so getFirstT_ is the first element of iterator_t and getLastT_
+#    the last of the walk, as SequencedCollection_getFirst / getLast give the same elements boxed (NoSuchElementException for an
+#    empty deque in both); removeLastT_ removes that last element with remove_Object of its box, as SequencedCollection_removeLast
+#    does, so the twins and the erased helpers are the same operations and the tool's existing rewrite of the erased form (getTop_,
+#    getFirst_, pop_, popFirst_ by the class's mode) stands for both. Every other use of asCollT() keeps the class, as before.
+reflip_edit tools/postflip/tdeque/main.go reflip50 <<'E50'
+	if un := map[string]string{"asDequeT": "Deque_un_", "asQueueT": "Queue_un_"}[sel.Sel.Name]; un != "" { // reflip46
+=====
+	if sel.Sel.Name == "asCollT" { // reflip50: a typed twin of piece seqcoll on the deque's typed view
+		outer, ok := rw.Up(call).(*ast.CallExpr)
+		if !ok || len(outer.Args) != 1 || rw.Unparen(outer.Args[0]) != ast.Expr(call) {
+			return "", nil
+		}
+		name, _ := rw.CallName(outer)
+		if i := strings.IndexByte(name, '['); i >= 0 {
+			name = name[:i]
+		}
+		kind := map[string]string{"SequencedCollection_removeLastT_": "removeLast", "SequencedCollection_getFirstT_": "getFirst", "SequencedCollection_getLastT_": "getLast"}[name]
+		if kind == "" {
+			return "", nil
+		}
+		return kind, outer
+	}
+	if un := map[string]string{"asDequeT": "Deque_un_", "asQueueT": "Queue_un_"}[sel.Sel.Name]; un != "" { // reflip46
+-----
+				if u.Sel.Name == "asDeque" || u.Sel.Name == "asDequeT" || u.Sel.Name == "asQueueT" { // reflip46
+=====
+				if u.Sel.Name == "asDeque" || u.Sel.Name == "asDequeT" || u.Sel.Name == "asQueueT" || u.Sel.Name == "asCollT" { // reflip46, reflip50
+E50
+# 51. (eighth flip) tcmp, deadbridge: piece `cmp` of rule "typed library interfaces" gives each class implementing Comparable of
+#    its own type the typed method compareTo_t(C) int32 and javac's bridge compareTo(p0 any) int32 { return
+#    this.compareTo_t(cast_[C](p0)) }, the form implsplit makes with the name compareToT_ (step 467 splits 4 methods here, 14 on
+#    the seventh flip: the 10 compareTo are the translator's, and implsplit leaves their bridges as "the method does not start
+#    with its parameters' casts"). tcmp knows a class's typed natural order by implsplit's name only: at step af12fcda 2 sorts
+#    of a typed array stayed "an array sort without a typed comparison of its elements" (seventh flip: 5 typed array sorts, here
+#    3); deadbridge found none of the 10 bridges (seventh flip: all 10 found and left, 1 "a value given to a generic function",
+#    9 "its element conversion tc_p_ boxes its values for erased code"). The rule: compareTo_t is the typed compareTo where a
+#    class has no compareToT_ (tcmp), and a bridge compareTo whose one statement returns this.compareTo_t(..) is a bridge of it
+#    (deadbridge). Proof obligation (tools/j2go LibCmp.java, COLLECTIONS-PLAN.md section 11; rt_lgcmp.go): compareTo_t has the
+#    class's Java body at its Java types, and compareTo(p0) is `return this.compareTo_t(cast_[C](p0))`, javac's bridge: the
+#    natural order the runtime calls (compareNatural_ asserts compareTo(any) int32) is compareTo_t of the cast argument, which is
+#    the argument itself for a value of C, as for implsplit's split. tcmp's other conditions (the signature (C) int32, no type of
+#    the package embedding the class) and deadbridge's (no escape of a value of the class) are unchanged.
+reflip_edit tools/postflip/tcmp/main.go reflip51 <<'E51'
+	o, _, _ := types.LookupFieldOrMethod(pt, true, rw.Pkg, "compareToT_")
+	m, ok := o.(*types.Func)
+=====
+	cmpName := "compareToT_"
+	o, _, _ := types.LookupFieldOrMethod(pt, true, rw.Pkg, cmpName)
+	if _, ok := o.(*types.Func); !ok { // reflip51: piece cmp's typed compareTo
+		cmpName = "compareTo_t"
+		o, _, _ = types.LookupFieldOrMethod(pt, true, rw.Pkg, cmpName)
+	}
+	m, ok := o.(*types.Func)
+-----
+	return "(*" + nt.Obj().Name() + ").compareToT_"
+=====
+	return "(*" + nt.Obj().Name() + ")." + cmpName
+E51
+reflip_edit tools/postflip/deadbridge/main.go reflip51 <<'E51'
+	if !ok || s.Sel.Name != fd.Name.Name+"T_" {
+=====
+	if !ok || s.Sel.Name != fd.Name.Name+"T_" && !(fd.Name.Name == "compareTo" && s.Sel.Name == "compareTo_t") { // reflip51: piece cmp's bridge
+E51
