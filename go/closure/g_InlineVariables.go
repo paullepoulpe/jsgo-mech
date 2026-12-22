@@ -582,13 +582,13 @@ type InlineVariables_InliningBehavior_StandardVarExpert struct {
 	v                                   *Var
 	referenceInfo                       *ReferenceCollection
 	declaration_                        *Reference
-	isNeverAssignedField                InlineVariables_InitiallyUnknown[any]
-	isWellDefinedField                  InlineVariables_InitiallyUnknown[any]
-	isAssignedOnceInLifetimeField       InlineVariables_InitiallyUnknown[any]
-	isReferencedWeaklyField             InlineVariables_InitiallyUnknown[any]
-	isWellDefinedAssignedOnceField      InlineVariables_InitiallyUnknown[any]
+	isNeverAssignedField                InlineVariables_InitiallyUnknown[bool]
+	isWellDefinedField                  InlineVariables_InitiallyUnknown[bool]
+	isAssignedOnceInLifetimeField       InlineVariables_InitiallyUnknown[bool]
+	isReferencedWeaklyField             InlineVariables_InitiallyUnknown[bool]
+	isWellDefinedAssignedOnceField      InlineVariables_InitiallyUnknown[bool]
 	initializationReference             InlineVariables_InitiallyUnknown[*Reference]
-	allReferencesAreValidField          InlineVariables_InitiallyUnknown[any]
+	allReferencesAreValidField          InlineVariables_InitiallyUnknown[bool]
 	isDeclaredOrInferredConstant        bool
 	mayBeAParameterModifiedViaArguments bool
 	negative_                           InlineVariables_InliningBehavior_StandardVarExpert_1 // what getNegativeInlineVarAnalysis gives: it only knows this (post-flip)
@@ -602,13 +602,13 @@ func (this *InlineVariables_InliningBehavior_StandardVarExpert) up_InlineVariabl
 }
 
 func (this *InlineVariables_InliningBehavior_StandardVarExpert) finit_InlineVariables_InliningBehavior_StandardVarExpert() {
-	place_new_InlineVariables_InitiallyUnknown[any](&this.isNeverAssignedField)
-	place_new_InlineVariables_InitiallyUnknown[any](&this.isWellDefinedField)
-	place_new_InlineVariables_InitiallyUnknown[any](&this.isAssignedOnceInLifetimeField)
-	place_new_InlineVariables_InitiallyUnknown[any](&this.isReferencedWeaklyField)
-	place_new_InlineVariables_InitiallyUnknown[any](&this.isWellDefinedAssignedOnceField)
+	place_new_InlineVariables_InitiallyUnknown[bool](&this.isNeverAssignedField)
+	place_new_InlineVariables_InitiallyUnknown[bool](&this.isWellDefinedField)
+	place_new_InlineVariables_InitiallyUnknown[bool](&this.isAssignedOnceInLifetimeField)
+	place_new_InlineVariables_InitiallyUnknown[bool](&this.isReferencedWeaklyField)
+	place_new_InlineVariables_InitiallyUnknown[bool](&this.isWellDefinedAssignedOnceField)
 	place_new_InlineVariables_InitiallyUnknown[*Reference](&this.initializationReference)
-	place_new_InlineVariables_InitiallyUnknown[any](&this.allReferencesAreValidField)
+	place_new_InlineVariables_InitiallyUnknown[bool](&this.allReferencesAreValidField)
 }
 
 func (this *InlineVariables_InliningBehavior_StandardVarExpert) init_InlineVariables_InliningBehavior_StandardVarExpert(initData *InlineVariables_InliningBehavior_VarExpertInitData) {
@@ -639,43 +639,43 @@ func place_new_InlineVariables_InliningBehavior_StandardVarExpert(this *InlineVa
 
 func (this *InlineVariables_InliningBehavior_StandardVarExpert) isNeverAssigned() bool {
 	if this.isNeverAssignedField.isKnown() {
-		return unbox_[bool](this.isNeverAssignedField.getKnownValue())
+		return this.isNeverAssignedField.getKnownValue()
 	} else if this.initializationReference.isKnownNotNull() || this.isAssignedOnceInLifetimeField.isKnownToBe(bool(true)) {
-		return unbox_[bool](this.isNeverAssignedField.setKnownValueOnce(bool(false)))
+		return this.isNeverAssignedField.setKnownValueOnce(bool(false))
 	} else {
-		return unbox_[bool](this.isNeverAssignedField.setKnownValueOnce(bool(this.referenceInfo.isNeverAssigned())))
+		return this.isNeverAssignedField.setKnownValueOnce(bool(this.referenceInfo.isNeverAssigned()))
 	}
 }
 
 func (this *InlineVariables_InliningBehavior_StandardVarExpert) isWellDefined() bool {
 	if this.isWellDefinedField.isKnown() {
-		return unbox_[bool](this.isWellDefinedField.getKnownValue())
+		return this.isWellDefinedField.getKnownValue()
 	} else {
-		return unbox_[bool](this.isWellDefinedField.setKnownValueOnce(bool(this.referenceInfo.isWellDefined())))
+		return this.isWellDefinedField.setKnownValueOnce(bool(this.referenceInfo.isWellDefined()))
 	}
 }
 
 func (this *InlineVariables_InliningBehavior_StandardVarExpert) isAssignedOnceInLifetime() bool {
 	if this.isAssignedOnceInLifetimeField.isKnown() {
-		return unbox_[bool](this.isAssignedOnceInLifetimeField.getKnownValue())
+		return this.isAssignedOnceInLifetimeField.getKnownValue()
 	} else {
-		return unbox_[bool](this.isAssignedOnceInLifetimeField.setKnownValueOnce(bool(this.referenceInfo.isAssignedOnceInLifetime())))
+		return this.isAssignedOnceInLifetimeField.setKnownValueOnce(bool(this.referenceInfo.isAssignedOnceInLifetime()))
 	}
 }
 
 func (this *InlineVariables_InliningBehavior_StandardVarExpert) isReferencedWeakly() bool {
 	if this.isReferencedWeaklyField.isKnown() {
-		return unbox_[bool](this.isReferencedWeaklyField.getKnownValue())
+		return this.isReferencedWeaklyField.getKnownValue()
 	} else {
-		return unbox_[bool](this.isReferencedWeaklyField.setKnownValueOnce(bool(this.referenceInfo.isReferencedWeakly())))
+		return this.isReferencedWeaklyField.setKnownValueOnce(bool(this.referenceInfo.isReferencedWeakly()))
 	}
 }
 
 func (this *InlineVariables_InliningBehavior_StandardVarExpert) isWellDefinedAssignedOnce() bool {
 	if this.isWellDefinedAssignedOnceField.isKnown() {
-		return unbox_[bool](this.isWellDefinedAssignedOnceField.getKnownValue())
+		return this.isWellDefinedAssignedOnceField.getKnownValue()
 	} else {
-		return unbox_[bool](this.isWellDefinedAssignedOnceField.setKnownValueOnce(bool((((!this.isWellDefinedField.isKnownToBe(bool(false)) && !this.isAssignedOnceInLifetimeField.isKnownToBe(bool(false))) && this.isWellDefined()) && this.isAssignedOnceInLifetime()))))
+		return this.isWellDefinedAssignedOnceField.setKnownValueOnce(bool((((!this.isWellDefinedField.isKnownToBe(bool(false)) && !this.isAssignedOnceInLifetimeField.isKnownToBe(bool(false))) && this.isWellDefined()) && this.isAssignedOnceInLifetime())))
 	}
 }
 
@@ -703,7 +703,7 @@ func (this *InlineVariables_InliningBehavior_StandardVarExpert) hasValidInitiali
 
 func (this *InlineVariables_InliningBehavior_StandardVarExpert) allReferencesAreValid() bool {
 	if this.allReferencesAreValidField.isKnown() {
-		return unbox_[bool](this.allReferencesAreValidField.getKnownValue())
+		return this.allReferencesAreValidField.getKnownValue()
 	} else {
 		var hasValidDeclaration bool = this.hasValidDeclaration()
 		var hasValidInitialization bool = this.hasValidInitialization()
@@ -714,12 +714,12 @@ func (this *InlineVariables_InliningBehavior_StandardVarExpert) allReferencesAre
 			for i_1 := 0; i_1 < len(l_1.items); i_1++ {
 				var ref *Reference = l_1.items[i_1]
 				if ((ref != this.declaration_) && (ref != initialization)) && !this.outer_.isValidReference(ref) {
-					return unbox_[bool](this.allReferencesAreValidField.setKnownValueOnce(bool(false)))
+					return this.allReferencesAreValidField.setKnownValueOnce(bool(false))
 				}
 			}
-			return unbox_[bool](this.allReferencesAreValidField.setKnownValueOnce(bool(true)))
+			return this.allReferencesAreValidField.setKnownValueOnce(bool(true))
 		}
-		return unbox_[bool](this.allReferencesAreValidField.setKnownValueOnce(bool(false)))
+		return this.allReferencesAreValidField.setKnownValueOnce(bool(false))
 	}
 }
 
@@ -823,13 +823,13 @@ func (this *InlineVariables_InliningBehavior_StandardVarExpert) reanalyzeAfterAl
 
 type InlineVariables_InliningBehavior_StandardVarExpert_InitialValueAnalysis struct {
 	outer_                *InlineVariables_InliningBehavior_StandardVarExpert
-	isImmutableValueField InlineVariables_InitiallyUnknown[any]
+	isImmutableValueField InlineVariables_InitiallyUnknown[bool]
 	aliasedVar            InlineVariables_InitiallyUnknown[*Var]
 	value_                Node
 }
 
 func (this *InlineVariables_InliningBehavior_StandardVarExpert_InitialValueAnalysis) finit_InlineVariables_InliningBehavior_StandardVarExpert_InitialValueAnalysis() {
-	place_new_InlineVariables_InitiallyUnknown[any](&this.isImmutableValueField)
+	place_new_InlineVariables_InitiallyUnknown[bool](&this.isImmutableValueField)
 	place_new_InlineVariables_InitiallyUnknown[*Var](&this.aliasedVar)
 }
 
@@ -847,9 +847,9 @@ func new_InlineVariables_InliningBehavior_StandardVarExpert_InitialValueAnalysis
 
 func (this *InlineVariables_InliningBehavior_StandardVarExpert_InitialValueAnalysis) isImmutableValue() bool {
 	if this.isImmutableValueField.isKnown() {
-		return unbox_[bool](this.isImmutableValueField.getKnownValue())
+		return this.isImmutableValueField.getKnownValue()
 	} else {
-		return unbox_[bool](this.isImmutableValueField.setKnownValueOnce(bool(((this.value_ != 0) && NodeUtil_isImmutableValue(this.value_)))))
+		return this.isImmutableValueField.setKnownValueOnce(bool(((this.value_ != 0) && NodeUtil_isImmutableValue(this.value_))))
 	}
 }
 

@@ -4,11 +4,15 @@ package closure
 
 type AbstractVar struct {
 	ScopedName
-	implicitGoogNamespaceStrength StaticSourceFile_SourceKind
 	input                         *CompilerInput
 	nameId_                       strId_ // the name (post-flip)
 	nameNode_                     Node
 	index_                        int32
+	implicitGoogNamespaceStrength StaticSourceFile_SourceKind
+	// of a TypedVar, in what is left of the word (post-flip)
+	markedEscaped             bool
+	markedAssignedExactlyOnce bool
+	typeInferred              bool
 }
 
 // AbstractVar_as is implemented by AbstractVar and the classes that extend it: a cast to AbstractVar asserts to it

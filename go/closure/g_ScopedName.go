@@ -5,6 +5,7 @@ package closure
 type ScopedName struct {
 	self_     ScopedName_I
 	hashMemo_ int32 // hashCode, once computed, when it is not 0 (post-flip step hashmemo)
+	place_    int32 // of a Var: see tconv_.place (post-flip)
 }
 
 // ScopedName_I holds the methods the dispatchers of ScopedName's hierarchy call on the most derived

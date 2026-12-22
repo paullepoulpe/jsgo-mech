@@ -6,8 +6,7 @@ import "strings"
 
 type IdentifierToken struct {
 	Token_parser
-	value_            string
-	privateIdentifier bool
+	value_ string
 }
 
 var IdentifierToken_slab_ slab_[IdentifierToken]

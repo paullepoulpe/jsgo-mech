@@ -4,11 +4,8 @@ package closure
 
 type TypedVar struct {
 	AbstractVar
-	type__                    *JSType
-	scope_                    *TypedScope
-	markedEscaped             bool
-	markedAssignedExactlyOnce bool
-	typeInferred              bool
+	type__ *JSType
+	scope_ *TypedScope
 }
 
 func (this *TypedVar) up_AbstractVar() *AbstractVar {

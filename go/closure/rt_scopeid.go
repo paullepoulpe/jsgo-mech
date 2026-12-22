@@ -58,16 +58,8 @@ func implicitVarOf_(id strId_) AbstractScope_ImplicitVar {
 func (this *Scope) getVarId_(id strId_) *Var {
 	implicit := implicitVarOf_(id)
 	for scope := this; scope != nil; scope = scope.parent {
-		if vars := scope.vars; !scope.names_.mayHave(id) {
-			// not in this one, and only the scope itself was read to know it
-		} else if vars.x == nil { // a small table is searched in place
-			for i, k := range vars.keys {
-				if k == id {
-					return vars.vals[i]
-				}
-			}
-		} else if i := vars.find(id); i >= 0 {
-			return vars.vals[i]
+		if v := scope.ownVarId_(id); v != nil {
+			return v
 		}
 		if implicit != 0 {
 			if v := scope.getOwnImplicitSlot(implicit); v != nil {

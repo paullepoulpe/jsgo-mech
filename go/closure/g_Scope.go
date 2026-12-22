@@ -4,11 +4,11 @@ package closure
 
 type Scope struct {
 	AbstractScope
-	parent        *Scope
-	vars          *TMap[strId_, *Var]
-	names_        scopeNames_ // of the ids in vars (post-flip)
-	implicitVars_ *[5]*Var    // by AbstractScope_ImplicitVar; nil until one is asked for (post-flip)
-	pool_         *scopePool_ // of the root scope
+	parent *Scope
+	last_  *Var        // the variable declared last; its next_ is the first one (post-flip)
+	names_ scopeNames_ // of the ids of the variables
+	x_     *scopeExt_  // what most scopes never need; nil until then
+	pool_  *scopePool_ // of the root scope
 }
 
 func (this *Scope) up_AbstractScope() *AbstractScope {
@@ -19,7 +19,6 @@ func (this *Scope) up_AbstractScope() *AbstractScope {
 }
 
 func (this *Scope) finit_Scope() {
-	this.vars = tmapEmptyImm_(tc_strId, tc_p_Var)
 }
 
 func (this *Scope) init_Scope_Scope_Node(parent *Scope, rootNode Node) {
@@ -90,18 +89,7 @@ func (this *Scope) declareId_(name strId_, nameNode Node, input *CompilerInput) 
 	if this.getOwnSlotId_(name) != nil {
 		panic(new_IllegalStateException_0())
 	}
-	var var_ *Var
-	if this.vars == tmapEmptyImm_(tc_strId, tc_p_Var) { // the first one is made together with the map (post-flip)
-		o := this.pool_.vars.next()
-		o.kc, o.vc, o.keys, o.vals = tc_strId, tc_p_Var, o.k[:0], o.v[:0]
-		var_ = &o.first
-		var_.self_ = var_
-		var_.zero_Var()
-		var_.init_Var(name, nameNode, this, this.getVarCount(), input, 0)
-		this.vars = &o.TMap
-	} else {
-		var_ = new_Var(name, nameNode, this, this.getVarCount(), input, 0)
-	}
+	var var_ *Var = new_Var(name, nameNode, this, this.getVarCount(), input, 0)
 	this.declareInternal(var_)
 	return var_
 }
@@ -157,14 +145,14 @@ func (this *Scope) undeclare(var_ *Var) {
 	if var_.getScope_rAbstractScope_rScope() != this {
 		panic(new_IllegalStateException_0())
 	}
-	if !this.vars.Get(strId_(strid_(var_.getName()))).equals_ScopedName(var_.up_ScopedName()) {
+	if !this.ownVarId_(var_.nameId_).equals_ScopedName(var_.up_ScopedName()) {
 		panic(new_IllegalStateException_0())
 	}
 	this.undeclareInteral(var_)
 }
 
 func (this *Scope) undeclareInteral(var_ *Var) {
-	this.vars.Delete(var_.nameId_)
+	this.unlink_(var_)
 }
 
 // declareInternal is called after getOwnSlot found nothing: of its conditions the one left is that
@@ -173,17 +161,14 @@ func (this *Scope) declareInternal(var_ *Var) {
 	if this.isFunctionBlockScope() && this.getParent_rScope().hasOwnSlotId_(var_.nameId_) && !this.isBleedingFunctionName(var_.getName()) {
 		panic(new_IllegalStateException_String(Strings_lenientFormat("Illegal shadow: %s", var_.getNode().box_())))
 	}
-	var emptySentinel *TMap[strId_, *Var] = tmapEmptyImm_(tc_strId, tc_p_Var)
-	if this.vars == emptySentinel {
-		this.vars = newTMapN_(tc_strId, tc_p_Var, 1)
-	}
-	this.names_.add(var_.nameId_)
-	this.vars.insert_(var_.nameId_, var_)
+	this.link_(var_)
 }
 
 func (this *Scope) clearVarsInternal_impl() {
-	if !this.vars.IsEmpty() {
-		this.vars.Clear()
+	if this.last_ != nil {
+		if this.last_ = nil; this.x_ != nil {
+			this.x_.table = nil
+		}
 	}
 }
 
@@ -192,7 +177,7 @@ func (this *Scope) hasOwnSlot_impl(name string) bool {
 }
 
 func (this *Scope) hasOwnSlotId_(id strId_) bool {
-	return ((this.names_.mayHave(id) && this.vars.Has(id)) || this.hasOwnImplicitSlot(implicitVarOf_(id)))
+	return ((this.ownVarId_(id) != nil) || this.hasOwnImplicitSlot(implicitVarOf_(id)))
 }
 
 func (this *Scope) hasSlot_impl(name string) bool {
@@ -211,13 +196,11 @@ func (this *Scope) getOwnImplicitSlot(name AbstractScope_ImplicitVar) *Var {
 	if !this.hasOwnImplicitSlot(name) {
 		return nil
 	}
-	if this.implicitVars_ == nil {
-		this.implicitVars_ = new([5]*Var)
-	}
-	v := this.implicitVars_[name]
+	x := this.ext_()
+	v := x.implicit[name]
 	if v == nil {
 		v = this.makeImplicitVar_ImplicitVar_rVar(name)
-		this.implicitVars_[name] = v
+		x.implicit[name] = v
 	}
 	return v
 }
@@ -227,10 +210,8 @@ func (this *Scope) getOwnSlot_String_rAbstractVar_rVar(name string) *Var {
 }
 
 func (this *Scope) getOwnSlotId_(id strId_) *Var {
-	if this.names_.mayHave(id) {
-		if var_ := this.vars.Get(id); var_ != nil {
-			return var_
-		}
+	if var_ := this.ownVarId_(id); var_ != nil {
+		return var_
 	}
 	if implicit := implicitVarOf_(id); implicit != 0 {
 		return this.getOwnImplicitSlot(implicit)
@@ -269,7 +250,7 @@ func (this *Scope) isBleedingFunctionName(name string) bool {
 }
 
 func (this *Scope) getVarIterable_rIterableOf_Var() IterableT[*Var] {
-	return this.vars.valuesT()
+	return (*scopeVarsView_)(this)
 }
 
 func (this *Scope) getAllAccessibleVariables_rIterableOf_Var() IterableT[*Var] {
@@ -285,11 +266,11 @@ func (this *Scope) getAllAccessibleVariables_rIterableOf_Var() IterableT[*Var] {
 }
 
 func (this *Scope) getAllSymbols_rIterableOf_Var() IterableT[*Var] {
-	return this.vars.valuesT()
+	return (*scopeVarsView_)(this)
 }
 
 func (this *Scope) getVarCount_impl() int32 {
-	return this.vars.Len()
+	return this.varCount_()
 }
 
 func (this *Scope) getClosestHoistScope_rScope() *Scope {

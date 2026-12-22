@@ -4,8 +4,8 @@ package closure
 
 type Var struct {
 	AbstractVar
-	place_ int32 // see tconv_.place (post-flip)
 	scope_ *Scope
+	next_  *Var // the variable of the scope declared after this one; the first one, for the last (post-flip)
 }
 
 func (this *Var) up_AbstractVar() *AbstractVar {
@@ -39,7 +39,7 @@ func (this *Var) init_Var(name strId_, nameNode Node, scope *Scope, index int32,
 }
 
 func new_Var(name strId_, nameNode Node, scope *Scope, index int32, input *CompilerInput, implicitGoogNamespaceDefinition Node) *Var {
-	this := scope.pool_.more.next()
+	this := scope.pool_.vars.next()
 	this.self_ = this
 	this.zero_Var()
 	this.init_Var(name, nameNode, scope, index, input, implicitGoogNamespaceDefinition)

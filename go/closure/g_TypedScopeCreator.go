@@ -635,7 +635,6 @@ func (this *TypedScopeCreator_AbstractScopeBuilder) self() any {
 
 func (this *TypedScopeCreator_AbstractScopeBuilder) finit_TypedScopeCreator_AbstractScopeBuilder() {
 	this.sourceName_ = nullstr_
-	this.deferredActions = SimpleSetMultimap_createInsertionOrdered[Node, Runnable]()
 }
 
 func (this *TypedScopeCreator_AbstractScopeBuilder) init_TypedScopeCreator_AbstractScopeBuilder(scope *TypedScope) {
@@ -765,7 +764,9 @@ func (this *TypedScopeCreator_AbstractScopeBuilder) visit(t *NodeTraversal, n No
 		this.attachLiteralTypes(n)
 		this.visitPostorder(t, n, parent)
 	}
-	if !isScopeRoot && this.deferredActions.containsKey(n) {
+	if this.deferredActions == nil {
+		// nothing was deferred (post-flip)
+	} else if !isScopeRoot && this.deferredActions.containsKey(n) {
 		Iterable_forEachT_[Runnable](this.deferredActions.removeAll(n), Consumer[Runnable](func(p0 Runnable) { p0.run() }))
 	} else if isScopeRoot && !this.deferredActions.isEmpty() {
 		Iterable_forEachT_[Runnable](this.deferredActions.values(), Consumer[Runnable](func(p0 Runnable) { p0.run() }))
@@ -799,7 +800,7 @@ func (this *TypedScopeCreator_AbstractScopeBuilder) attachLiteralTypes(n Node) {
 	case tokOrd1_OBJECTLIT:
 		var info *JSDocInfo = n.getJSDocInfo()
 		if (info != nil) && info.hasLendsName() {
-			this.deferredActions.put(NodeUtil_getEnclosingStatement(n), &Runnable_fn{func() {
+			this.deferred_().put(NodeUtil_getEnclosingStatement(n), &Runnable_fn{func() {
 				this.defineObjectLiteral(n)
 			}})
 		} else {
@@ -1842,7 +1843,7 @@ func (this *TypedScopeCreator_AbstractScopeBuilder) maybeDeclareQualifiedName(t 
 	if valueType == nil {
 		if parent.isExprResult() {
 			var isExtern bool = ((t.getInput() != nil) && t.getInput().isExtern())
-			this.deferredActions.put(this.currentScope.getRootNode(), &Runnable_fn{func() {
+			this.deferred_().put(this.currentScope.getRootNode(), &Runnable_fn{func() {
 				this.resolveStubDeclaration(n, isExtern, ownerName)
 			}})
 		}
@@ -2725,4 +2726,11 @@ func (this *TypedScopeCreator_FirstOrderFunctionAnalyzer) visit(p0 *NodeTraversa
 		return
 	}
 	this.self_.visit_impl(p0, p1, p2)
+}
+
+func (this *TypedScopeCreator_AbstractScopeBuilder) deferred_() *SimpleSetMultimap[Node, Runnable] {
+	if this.deferredActions == nil {
+		this.deferredActions = SimpleSetMultimap_createInsertionOrdered[Node, Runnable]()
+	}
+	return this.deferredActions
 }

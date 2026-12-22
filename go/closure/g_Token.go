@@ -3,9 +3,10 @@
 package closure
 
 type Token_parser struct {
-	self_     Token_parser_I
-	location_ SourceRange
-	type__    TokenType
+	self_             Token_parser_I
+	location_         SourceRange
+	type__            TokenType
+	privateIdentifier bool // of an IdentifierToken (post-flip)
 }
 
 var Token_parser_slab_ slab_[Token_parser]
