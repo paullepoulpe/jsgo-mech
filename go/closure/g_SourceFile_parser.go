@@ -6,6 +6,7 @@ type SourceFile_parser struct {
 	name_       string
 	contents    string
 	contentsU16 utf16_
+	lines_      lineStarts_ // of the lines scanned so far (post-flip)
 }
 
 func (this *SourceFile_parser) zero_SourceFile_parser() {

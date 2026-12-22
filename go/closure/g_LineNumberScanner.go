@@ -36,17 +36,24 @@ func new_LineNumberScanner(sourceFile *SourceFile_parser) *LineNumberScanner {
 }
 
 func (this *LineNumberScanner) getSourcePosition(offset int32) SourcePosition_util {
+	this.advanceTo_(offset)
+	return new_SourcePosition_util(this.sourceFile, offset, this.lastLine, (offset - this.lastLineStart))
+}
+
+// advanceTo_ goes on to the line of offset (post-flip).
+func (this *LineNumberScanner) advanceTo_(offset int32) {
 	if offset < this.lastLineStart {
 		panic(new_IllegalArgumentException_String(Strings_lenientFormat("Must call rewindTo before calling getSourcePosition for an earlier line (%s < %s)", offset, this.lastLineStart)))
 	}
 	for offset >= this.nextLineStart {
 		this.advanceLine()
 	}
-	return new_SourcePosition_util(this.sourceFile, offset, this.lastLine, (offset - this.lastLineStart))
 }
 
 func (this *LineNumberScanner) getSourceRange(startOffset int32, endOffset int32) SourceRange {
-	return new_SourceRange(this.getSourcePosition(startOffset), this.getSourcePosition(endOffset))
+	this.advanceTo_(startOffset)
+	this.advanceTo_(endOffset)
+	return SourceRange{this.sourceFile, startOffset, endOffset}
 }
 
 func (this *LineNumberScanner) rewindTo(position SourcePosition_util) {
@@ -63,6 +70,7 @@ func (this *LineNumberScanner) rewindTo(position SourcePosition_util) {
 func (this *LineNumberScanner) advanceLine() {
 	this.lastLine++
 	this.lastLineStart = this.nextLineStart
+	this.sourceFile.lines_.add(this.lastLine, this.lastLineStart)
 	contentsU16 := utf16Of_(this.contents)
 	for index := int32(this.lastLineStart); index < this.sourceLength; index++ {
 		index = contentsU16.lineEnd_(index)

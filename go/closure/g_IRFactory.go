@@ -99,7 +99,7 @@ func IRFactory_transformTree(tree *ProgramTree, sourceFile StaticSourceFile, con
 	if tree.sourceComments != nil {
 		for comment := range tree.sourceComments.All() {
 			if ((comment.type__ == Comment_Type_JSDOC) || (comment.type__ == Comment_Type_IMPORTANT)) && !has_(irFactory.parsedComments, comment) {
-				var useLicensesOnlyConfig bool = irFactory.withinClosureUnawareCodeRange(comment.location_.startLine, comment.location_.startColumn)
+				var useLicensesOnlyConfig bool = irFactory.withinClosureUnawareCodeRange(comment.location_.startLine(), comment.location_.startColumn())
 				irFactory.handlePossibleFileOverviewJsDoc_2(comment, useLicensesOnlyConfig)
 			}
 		}
@@ -465,7 +465,7 @@ func (this *IRFactory) parseJSDocInfoFrom(comment *Comment) *JSDocInfo {
 	if comment == nil {
 		return nil
 	}
-	if this.withinClosureUnawareCodeRange(comment.location_.startLine, comment.location_.startColumn) {
+	if this.withinClosureUnawareCodeRange(comment.location_.startLine(), comment.location_.startColumn()) {
 		this.jsdocTracker.backtrack()
 		return nil
 	}
@@ -535,7 +535,7 @@ func (this *IRFactory) parseNonJSDocCommentAt(pos SourcePosition_util, isInline 
 			firstComment = currentComment
 		}
 		if lastComment != nil {
-			for blankCount := int32((currentComment.location_.startLine - lastComment.location_.endLine)); blankCount > 0; blankCount-- {
+			for blankCount := int32((currentComment.location_.startLine() - lastComment.location_.endLine())); blankCount > 0; blankCount-- {
 				result.append("\n")
 			}
 		}
@@ -569,7 +569,7 @@ func (this *IRFactory) parseTrailingNonJSDocCommentAt(tokenEnd SourcePosition_ut
 	}
 	var result strBuilder_
 	var comment *Comment = this.nonJsdocTracker.current()
-	if tokenEnd.line_ != comment.location_.startLine {
+	if tokenEnd.line_ != comment.location_.startLine() {
 		return nil
 	}
 	if comment.location_.startOffset <= tokenEnd.offset {
@@ -733,7 +733,7 @@ func IRFactory_languageFeatureWarningMessage(feature FeatureSet_Feature) string 
 
 func (this *IRFactory) maybeWarnForFeature(node *ParseTree, feature FeatureSet_Feature) {
 	this.features_ = this.features_.with(feature)
-	if this.withinClosureUnawareCodeRange(node.location_.startLine, node.location_.startColumn) {
+	if this.withinClosureUnawareCodeRange(node.location_.startLine(), node.location_.startColumn()) {
 		return
 	}
 	if this.currentFileIsExterns {
@@ -746,7 +746,7 @@ func (this *IRFactory) maybeWarnForFeature(node *ParseTree, feature FeatureSet_F
 
 func (this *IRFactory) maybeWarnForFeatureToken(token *Token_parser, feature FeatureSet_Feature) {
 	this.features_ = this.features_.with(feature)
-	if this.withinClosureUnawareCodeRange(token.location_.startLine, token.location_.startColumn) {
+	if this.withinClosureUnawareCodeRange(token.location_.startLine(), token.location_.startColumn()) {
 		return
 	}
 	if this.currentFileIsExterns {
@@ -1425,9 +1425,9 @@ func IRFactory_clinit() {
 	IRFactory_ES5_RESERVED_KEYWORDS = immutableSetOf_[string](tc_string, "class", "const", "enum", "export", "extends", "import", "super")
 	IRFactory_ES5_STRICT_RESERVED_KEYWORDS = immutableSetOf_[string](tc_string, "class", "const", "enum", "export", "extends", "import", "super", "implements", "interface", "let", "package", "private", "protected", "public", "static", "yield")
 	IRFactory_COMMENT_START_POSITION_COMPARATOR = Comparator_comparingInt[*Comment](ToIntFunction[*Comment](func(x *Comment) int32 {
-		return x.location_.startLine
+		return x.location_.startLine()
 	})).thenComparingInt(ToIntFunction[*Comment](func(x *Comment) int32 {
-		return x.location_.startColumn
+		return x.location_.startColumn()
 	}))
 	IRFactory_GOOG_MODULE = QualifiedName_of("goog.module")
 
@@ -1537,7 +1537,7 @@ func (this *IRFactory_CommentTracker) backtrack() {
 
 func (this *IRFactory_CommentTracker) hasPendingCommentBefore(pos SourcePosition_util) bool {
 	var c *Comment = this.current()
-	return (((c != nil) && (c.location_.endLine <= pos.line_)) && (c.location_.endOffset <= pos.offset))
+	return (((c != nil) && (c.location_.endLine() <= pos.line_)) && (c.location_.endOffset <= pos.offset))
 }
 
 type IRFactory_TransformDispatcher struct {
@@ -1927,8 +1927,8 @@ func (this *IRFactory_TransformDispatcher) getEndOfArgCommentZones(args *TList[*
 	for arg := range args.All() {
 		if args.size() > (commaCount + 1) {
 			var nextParam *ParseTree = args.get((commaCount + 1))
-			if nextParam.location_.startLine > arg.location_.endLine {
-				var tempSourcePos SourcePosition_util = new_SourcePosition_util(nil, int32(2147483647), arg.location_.endLine, int32(2147483647))
+			if nextParam.location_.startLine() > arg.location_.endLine() {
+				var tempSourcePos SourcePosition_util = new_SourcePosition_util(nil, int32(2147483647), arg.location_.endLine(), int32(2147483647))
 				zones.add(tempSourcePos)
 			} else {
 				var commaPosition SourcePosition_util = commaPositions.get(commaCount)

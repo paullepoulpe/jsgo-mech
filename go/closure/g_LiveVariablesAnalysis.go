@@ -89,7 +89,7 @@ func (this *LiveVariablesAnalysis) flowThrough_impl(node Node, input *LiveVariab
 	gen, kill := &this.gen_, &this.kill_ // used up within this call: the arrays serve again (post-flip)
 	gen.w, kill.w = gen.w[:0], kill.w[:0]
 	var conditional bool = false
-	var edgeList *TList[*LinkedDirectedGraph_LinkedDiGraphEdge[Node, ControlFlowGraph_Branch]] = this.getCfg().getOutEdges_Object_rListOf_LinkedDiGraphEdge(node)
+	var edgeList *edgeList_[LinkedDirectedGraph_LinkedDiGraphEdge[Node, ControlFlowGraph_Branch]] = this.getCfg().getOutEdges_Object_rListOf_LinkedDiGraphEdge(node)
 	for el_1 := range edgeList.All() {
 		var edge *LinkedDirectedGraph_LinkedDiGraphEdge[Node, ControlFlowGraph_Branch] = el_1
 		if ControlFlowGraph_Branch_ON_EX == edge.getValue() {

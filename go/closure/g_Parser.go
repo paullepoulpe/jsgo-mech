@@ -1641,7 +1641,7 @@ func (this *Parser) isStartOfAsyncArrowFunction(partialExpression *ParseTree) bo
 		var callExpression *CallExpressionTree = partialExpression.asCallExpression()
 		var callee *ParseTree = callExpression.operand
 		var arguments *ParseTree = callExpression.arguments.up_ParseTree()
-		return (((((callee.type__ == ParseTreeType_IDENTIFIER_EXPRESSION) && callee.asIdentifierExpression().identifierToken.valueEquals(Parser_ASYNC)) && (callee.location_.endLine == arguments.location_.startLine)) && !this.peekImplicitSemiColon()) && this.peek(TokenType_ARROW))
+		return (((((callee.type__ == ParseTreeType_IDENTIFIER_EXPRESSION) && callee.asIdentifierExpression().identifierToken.valueEquals(Parser_ASYNC)) && (callee.location_.endLine() == arguments.location_.startLine())) && !this.peekImplicitSemiColon()) && this.peek(TokenType_ARROW))
 	} else {
 		return false
 	}
@@ -1687,7 +1687,7 @@ func (this *Parser) completeAssignmentExpressionParseAtArrow(callExpression *Cal
 	var operand *ParseTree = callExpression.operand
 	var arguments *ParseTree = callExpression.arguments.up_ParseTree()
 	var result *ParseTree
-	if operand.location_.endLine < arguments.location_.startLine {
+	if operand.location_.endLine() < arguments.location_.startLine() {
 		this.resetScannerAfter(operand)
 		result = operand
 	} else {
@@ -2444,7 +2444,7 @@ func (this *Parser) peekImplicitSemiColon_1(index int32) bool {
 	if index == 0 {
 		lineAdvanced = (this.getNextLine() > this.getLastLine())
 	} else {
-		lineAdvanced = (this.peekToken_1(index).location_.startLine > this.peekToken_1((index - 1)).location_.endLine)
+		lineAdvanced = (this.peekToken_1(index).location_.startLine() > this.peekToken_1((index - 1)).location_.endLine())
 	}
 	return (((lineAdvanced || this.peek_2(index, TokenType_SEMI_COLON)) || this.peek_2(index, TokenType_CLOSE_CURLY)) || this.peek_2(index, TokenType_END_OF_FILE))
 }
@@ -2454,7 +2454,7 @@ func (this *Parser) getLastLine() int32 {
 }
 
 func (this *Parser) getNextLine() int32 {
-	return this.peekToken().location_.startLine
+	return this.peekToken().location_.startLine()
 }
 
 func (this *Parser) eatOpt(expectedTokenType TokenType) *Token_parser {

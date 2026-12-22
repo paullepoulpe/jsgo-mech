@@ -133,13 +133,13 @@ func (this *LinkedDirectedGraph[N, E]) connectIfNotFoundLinkedDiGraphNode(src *L
 func (this *LinkedDirectedGraph[N, E]) hasEdge_(source *LinkedDirectedGraph_LinkedDiGraphNode[N, E], edgeValue E, dest *LinkedDirectedGraph_LinkedDiGraphNode[N, E]) bool {
 	out, in := source.getOutEdges_rListOf_LinkedDiGraphEdge(), dest.getInEdges_rListOf_LinkedDiGraphEdge()
 	if out.size() < in.size() {
-		for _, e := range out.items {
+		for e := range out.All() {
 			if e.getDestination() == dest && e.getValue() == edgeValue {
 				return true
 			}
 		}
 	} else {
-		for _, e := range in.items {
+		for e := range in.All() {
 			if e.getSource() == source && e.getValue() == edgeValue {
 				return true
 			}
@@ -158,8 +158,8 @@ func (this *LinkedDirectedGraph[N, E]) disconnectInDirection_impl(srcValue N, de
 	var dest *LinkedDirectedGraph_LinkedDiGraphNode[N, E] = this.nodeOrFail_(destValue)
 	for el_1 := range this.getEdgesInDirection_Object_Object_rListOf_LinkedDiGraphEdge(srcValue, destValue).All() {
 		var edge *LinkedDirectedGraph_LinkedDiGraphEdge[N, E] = el_1
-		src.getOutEdges_rListOf_LinkedDiGraphEdge().asListT().remove_Object(edge.self())
-		dest.getInEdges_rListOf_LinkedDiGraphEdge().asListT().remove_Object(edge.self())
+		src.getOutEdges_rListOf_LinkedDiGraphEdge().list(tc_p_LinkedDirectedGraph_LinkedDiGraphEdge_N__E_[N, E]()).asListT().remove_Object(edge.self())
+		dest.getInEdges_rListOf_LinkedDiGraphEdge().list(tc_p_LinkedDirectedGraph_LinkedDiGraphEdge_N__E_[N, E]()).asListT().remove_Object(edge.self())
 	}
 }
 
@@ -171,12 +171,12 @@ func (this *LinkedDirectedGraph[N, E]) getNode_Object_rDiGraphNode_rLinkedDiGrap
 	return this.nodes_.Get(nodeValue)
 }
 
-func (this *LinkedDirectedGraph[N, E]) getInEdges_Object_rListOf_LinkedDiGraphEdge(nodeValue N) *TList[*LinkedDirectedGraph_LinkedDiGraphEdge[N, E]] {
+func (this *LinkedDirectedGraph[N, E]) getInEdges_Object_rListOf_LinkedDiGraphEdge(nodeValue N) *edgeList_[LinkedDirectedGraph_LinkedDiGraphEdge[N, E]] {
 	var node *LinkedDirectedGraph_LinkedDiGraphNode[N, E] = this.nodeOrFail_(nodeValue)
 	return node.getInEdges_rListOf_LinkedDiGraphEdge()
 }
 
-func (this *LinkedDirectedGraph[N, E]) getOutEdges_Object_rListOf_LinkedDiGraphEdge(nodeValue N) *TList[*LinkedDirectedGraph_LinkedDiGraphEdge[N, E]] {
+func (this *LinkedDirectedGraph[N, E]) getOutEdges_Object_rListOf_LinkedDiGraphEdge(nodeValue N) *edgeList_[LinkedDirectedGraph_LinkedDiGraphEdge[N, E]] {
 	var node *LinkedDirectedGraph_LinkedDiGraphNode[N, E] = this.nodeOrFail_(nodeValue)
 	return node.getOutEdges_rListOf_LinkedDiGraphEdge()
 }
@@ -214,11 +214,11 @@ func (this *LinkedDirectedGraph[N, E]) getEdges_Object_Object_rListOf_DiGraphEdg
 func (this *LinkedDirectedGraph[N, E]) getEdges_rListOf_DiGraphEdge_rListOf_LinkedDiGraphEdge() *TList[*LinkedDirectedGraph_LinkedDiGraphEdge[N, E]] {
 	n := 0
 	for node := range this.nodes_.Values() {
-		n += len(node.outEdgeList.items)
+		n += int(node.outEdgeList.size())
 	}
 	var result *TList[*LinkedDirectedGraph_LinkedDiGraphEdge[N, E]] = newTListN_(tc_p_LinkedDirectedGraph_LinkedDiGraphEdge_N__E_[N, E](), int32(n))
 	for node := range this.nodes_.Values() {
-		result.asListT().addAll(Collection(List_un_(node.getOutEdges_rListOf_LinkedDiGraphEdge().asListT())))
+		result.asListT().addAll(Collection(List_un_(node.getOutEdges_rListOf_LinkedDiGraphEdge().list(tc_p_LinkedDirectedGraph_LinkedDiGraphEdge_N__E_[N, E]()).asListT())))
 	}
 	return result
 }
@@ -264,9 +264,9 @@ func (this *LinkedDirectedGraph[N, E]) isConnectedInDirection_3_impl(source N, e
 }
 
 func (this *LinkedDirectedGraph[N, E]) isConnectedInDirectionLinkedDiGraphNode(source *LinkedDirectedGraph_LinkedDiGraphNode[N, E], edgeFilter Predicate_base[E], dest *LinkedDirectedGraph_LinkedDiGraphNode[N, E]) bool {
-	var outEdges *TList[*LinkedDirectedGraph_LinkedDiGraphEdge[N, E]] = source.getOutEdges_rListOf_LinkedDiGraphEdge()
+	var outEdges *edgeList_[LinkedDirectedGraph_LinkedDiGraphEdge[N, E]] = source.getOutEdges_rListOf_LinkedDiGraphEdge()
 	var outEdgesLen int32 = outEdges.size()
-	var inEdges *TList[*LinkedDirectedGraph_LinkedDiGraphEdge[N, E]] = dest.getInEdges_rListOf_LinkedDiGraphEdge()
+	var inEdges *edgeList_[LinkedDirectedGraph_LinkedDiGraphEdge[N, E]] = dest.getInEdges_rListOf_LinkedDiGraphEdge()
 	var inEdgesLen int32 = inEdges.size()
 	if outEdgesLen < inEdgesLen {
 		it_1 := outEdges.each()
@@ -385,11 +385,11 @@ func (this *LinkedDirectedGraph[N, E]) getNode_Object_rDiGraphNode_impl(p0 N) *L
 }
 
 func (this *LinkedDirectedGraph[N, E]) getInEdges_Object_impl(p0 N) List {
-	return List_un_(this.getInEdges_Object_rListOf_LinkedDiGraphEdge(p0).asListT())
+	return List_un_(this.getInEdges_Object_rListOf_LinkedDiGraphEdge(p0).list(tc_p_LinkedDirectedGraph_LinkedDiGraphEdge_N__E_[N, E]()).asListT())
 }
 
 func (this *LinkedDirectedGraph[N, E]) getOutEdges_Object_impl(p0 N) List {
-	return List_un_(this.getOutEdges_Object_rListOf_LinkedDiGraphEdge(p0).asListT())
+	return List_un_(this.getOutEdges_Object_rListOf_LinkedDiGraphEdge(p0).list(tc_p_LinkedDirectedGraph_LinkedDiGraphEdge_N__E_[N, E]()).asListT())
 }
 
 func (this *LinkedDirectedGraph[N, E]) createNode_Object_rDiGraphNode_impl(p0 N) *LinkedDirectedGraph_LinkedDiGraphNode[N, E] {
@@ -426,10 +426,8 @@ func (this *LinkedDirectedGraph[N, E]) getDirectedSuccNodesDiGraphNode_DiGraphNo
 
 type LinkedDirectedGraph_LinkedDiGraphNode[N comparable, E comparable] struct {
 	self_       LinkedDirectedGraph_LinkedDiGraphNode_vt_[N, E]
-	inEdgeList  TList[*LinkedDirectedGraph_LinkedDiGraphEdge[N, E]]
-	outEdgeList TList[*LinkedDirectedGraph_LinkedDiGraphEdge[N, E]]
-	inEdge0_    [1]*LinkedDirectedGraph_LinkedDiGraphEdge[N, E] // the first element of inEdgeList, of outEdgeList (post-flip)
-	outEdge0_   [1]*LinkedDirectedGraph_LinkedDiGraphEdge[N, E]
+	inEdgeList  edgeList_[LinkedDirectedGraph_LinkedDiGraphEdge[N, E]] // post-flip: an ArrayList in Java
+	outEdgeList edgeList_[LinkedDirectedGraph_LinkedDiGraphEdge[N, E]]
 	value_      N
 	priority    int32
 }
@@ -479,8 +477,6 @@ func (this *LinkedDirectedGraph_LinkedDiGraphNode[N, E]) zero_LinkedDirectedGrap
 }
 
 func (this *LinkedDirectedGraph_LinkedDiGraphNode[N, E]) finit_LinkedDirectedGraph_LinkedDiGraphNode() {
-	initTListIn_(&this.inEdgeList, tc_p_LinkedDirectedGraph_LinkedDiGraphEdge_N__E_[N, E](), this.inEdge0_[:])
-	initTListIn_(&this.outEdgeList, tc_p_LinkedDirectedGraph_LinkedDiGraphEdge_N__E_[N, E](), this.outEdge0_[:])
 	this.priority = -1
 }
 
@@ -525,11 +521,11 @@ func (this *LinkedDirectedGraph_LinkedDiGraphNode[N, E]) toString() string {
 	return objstr_(boxT_(this.value_))
 }
 
-func (this *LinkedDirectedGraph_LinkedDiGraphNode[N, E]) getInEdges_rListOf_LinkedDiGraphEdge() *TList[*LinkedDirectedGraph_LinkedDiGraphEdge[N, E]] {
+func (this *LinkedDirectedGraph_LinkedDiGraphNode[N, E]) getInEdges_rListOf_LinkedDiGraphEdge() *edgeList_[LinkedDirectedGraph_LinkedDiGraphEdge[N, E]] {
 	return &this.inEdgeList
 }
 
-func (this *LinkedDirectedGraph_LinkedDiGraphNode[N, E]) getOutEdges_rListOf_LinkedDiGraphEdge() *TList[*LinkedDirectedGraph_LinkedDiGraphEdge[N, E]] {
+func (this *LinkedDirectedGraph_LinkedDiGraphNode[N, E]) getOutEdges_rListOf_LinkedDiGraphEdge() *edgeList_[LinkedDirectedGraph_LinkedDiGraphEdge[N, E]] {
 	return &this.outEdgeList
 }
 
@@ -564,11 +560,11 @@ func (this *LinkedDirectedGraph_LinkedDiGraphNode[N, E]) getLabel() string {
 }
 
 func (this *LinkedDirectedGraph_LinkedDiGraphNode[N, E]) getInEdges() List {
-	return List_un_(this.getInEdges_rListOf_LinkedDiGraphEdge().asListT())
+	return List_un_(this.getInEdges_rListOf_LinkedDiGraphEdge().list(tc_p_LinkedDirectedGraph_LinkedDiGraphEdge_N__E_[N, E]()).asListT())
 }
 
 func (this *LinkedDirectedGraph_LinkedDiGraphNode[N, E]) getOutEdges() List {
-	return List_un_(this.getOutEdges_rListOf_LinkedDiGraphEdge().asListT())
+	return List_un_(this.getOutEdges_rListOf_LinkedDiGraphEdge().list(tc_p_LinkedDirectedGraph_LinkedDiGraphEdge_N__E_[N, E]()).asListT())
 }
 
 type LinkedDirectedGraph_AnnotatedLinkedDiGraphNode[N comparable, E comparable] struct {

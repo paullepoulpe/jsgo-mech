@@ -49,7 +49,7 @@ func (this *CheckJSDoc) checkJsDocInBlockComments(fileName string) {
 	for comment := range elemsT_(this.compiler_.getComments(fileName)) {
 		if comment.type__ == Comment_Type_BLOCK {
 			if CheckJSDoc_COMMENT_PATTERN.matcher_s(comment.value_).find() {
-				this.compiler_.report(JSError_make_Optional_int_int_DiagnosticType_StringArr(fileName, (comment.location_.startLine + 1), comment.location_.startColumn, CheckJSDoc_JSDOC_IN_BLOCK_COMMENT, []string{}))
+				this.compiler_.report(JSError_make_Optional_int_int_DiagnosticType_StringArr(fileName, (comment.location_.startLine() + 1), comment.location_.startColumn(), CheckJSDoc_JSDOC_IN_BLOCK_COMMENT, []string{}))
 			}
 		}
 	}

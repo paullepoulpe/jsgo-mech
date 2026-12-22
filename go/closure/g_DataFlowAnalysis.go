@@ -96,7 +96,7 @@ func (this *DataFlowAnalysis[N, L]) analyze() {
 		this.joinInputs(curNode)
 		if this.flow(curNode) {
 			var forward bool = this.isForward()
-			var nextEdges *TList[*LinkedDirectedGraph_LinkedDiGraphEdge[N, ControlFlowGraph_Branch]]
+			var nextEdges *edgeList_[LinkedDirectedGraph_LinkedDiGraphEdge[N, ControlFlowGraph_Branch]]
 			if forward {
 				nextEdges = curNode.getOutEdges_rListOf_LinkedDiGraphEdge()
 			} else {
@@ -172,7 +172,7 @@ func (this *DataFlowAnalysis[N, L]) joinInputs(node *LinkedDirectedGraph_LinkedD
 		state.setIn(this.createEntryLattice())
 		return
 	}
-	var inEdges *TList[*LinkedDirectedGraph_LinkedDiGraphEdge[N, ControlFlowGraph_Branch]]
+	var inEdges *edgeList_[LinkedDirectedGraph_LinkedDiGraphEdge[N, ControlFlowGraph_Branch]]
 	if this.isForward() {
 		inEdges = node.getInEdges_rListOf_LinkedDiGraphEdge()
 	} else {

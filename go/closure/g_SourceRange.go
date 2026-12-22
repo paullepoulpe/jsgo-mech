@@ -2,23 +2,23 @@
 
 package closure
 
-// SourceRange holds the file of its two positions once (post-flip): 32 bytes, not 48.
+// SourceRange holds the file and the offsets of its two positions (post-flip): 16 bytes, not 48. The file
+// knows where its lines start, so a line or a column is looked up when it is asked for.
 type SourceRange struct {
-	source                              *SourceFile_parser
-	startOffset, startLine, startColumn int32
-	endOffset, endLine, endColumn       int32
+	source                 *SourceFile_parser
+	startOffset, endOffset int32
 }
 
 func new_SourceRange(start SourcePosition_util, end SourcePosition_util) SourceRange {
-	return SourceRange{start.source, start.offset, start.line_, start.column_, end.offset, end.line_, end.column_}
+	return SourceRange{start.source, start.offset, end.offset}
 }
 
 func (this *SourceRange) start() SourcePosition_util {
-	return SourcePosition_util{this.source, this.startOffset, this.startLine, this.startColumn}
+	return this.source.position_(this.startOffset)
 }
 
 func (this *SourceRange) end() SourcePosition_util {
-	return SourcePosition_util{this.source, this.endOffset, this.endLine, this.endColumn}
+	return this.source.position_(this.endOffset)
 }
 
 // ref_ is a pointer to a copy of the value, for the places that hold a nullable SourceRange (post-flip).
@@ -27,3 +27,9 @@ func (this SourceRange) ref_() *SourceRange { return &this }
 func (this SourceRange) toString() string {
 	return String_format("<%s - %s>", obj_(this.start().ref_()), obj_(this.end().ref_()))
 }
+
+func (this *SourceRange) startLine() int32 { return this.source.lines_.lineOf(this.startOffset) }
+
+func (this *SourceRange) startColumn() int32 { return this.source.position_(this.startOffset).column_ }
+
+func (this *SourceRange) endLine() int32 { return this.source.lines_.lineOf(this.endOffset) }
