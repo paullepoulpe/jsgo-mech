@@ -95,13 +95,20 @@ func (this *DataFlowAnalysis[N, L]) analyze() {
 		}
 		this.joinInputs(curNode)
 		if this.flow(curNode) {
-			var nextNodes *TList[*LinkedDirectedGraph_LinkedDiGraphNode[N, ControlFlowGraph_Branch]]
-			if this.isForward() {
-				nextNodes = this.cfg.getDirectedSuccNodesDiGraphNode_DiGraphNode_rListOf_LinkedDiGraphNode(curNode)
+			var forward bool = this.isForward()
+			var nextEdges *TList[*LinkedDirectedGraph_LinkedDiGraphEdge[N, ControlFlowGraph_Branch]]
+			if forward {
+				nextEdges = curNode.getOutEdges_rListOf_LinkedDiGraphEdge()
 			} else {
-				nextNodes = this.cfg.getDirectedPredNodesDiGraphNode_DiGraphNode_rListOf_LinkedDiGraphNode(curNode)
+				nextEdges = curNode.getInEdges_rListOf_LinkedDiGraphEdge()
 			}
-			for nextNode := range nextNodes.All() {
+			for edge := range nextEdges.All() {
+				var nextNode *LinkedDirectedGraph_LinkedDiGraphNode[N, ControlFlowGraph_Branch]
+				if forward {
+					nextNode = edge.getDestination_rLinkedDiGraphNode()
+				} else {
+					nextNode = edge.getSource_rLinkedDiGraphNode()
+				}
 				if nextNode != this.cfg.getImplicitReturn() {
 					this.workQueue.add(nextNode)
 				}

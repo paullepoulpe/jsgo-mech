@@ -2,6 +2,11 @@
 
 package closure
 
+import "unsafe"
+
+// stringKeys_ holds the string keys made lately, by the address of their bytes.
+var stringKeys_ [4096]*Property_StringKey
+
 type Property struct {
 	name_        any
 	type__       *JSType
@@ -249,9 +254,21 @@ func (this *Property_StringKey) init_Property_StringKey(string_ string) {
 }
 
 func new_Property_StringKey(string_ string) *Property_StringKey {
+	if len(string_) == 0 {
+		this := &Property_StringKey{}
+		this.zero_Property_StringKey()
+		this.init_Property_StringKey(string_)
+		return this
+	}
+	// A key never changes: one made lately for the same bytes serves again (post-flip).
+	e := &stringKeys_[strSlot_(string_, len(stringKeys_))]
+	if this := *e; this != nil && len(this.string_) == len(string_) && unsafe.StringData(this.string_) == unsafe.StringData(string_) {
+		return this
+	}
 	this := &Property_StringKey{}
 	this.zero_Property_StringKey()
 	this.init_Property_StringKey(string_)
+	*e = this
 	return this
 }
 

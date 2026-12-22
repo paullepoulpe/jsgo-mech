@@ -2033,12 +2033,19 @@ type JSDocInfo_Builder struct {
 }
 
 func (this *JSDocInfo_Builder) finit_JSDocInfo_Builder() {
-	this.props = new_TreeMap()
 	this.bits = 0
 }
 
 func (this *JSDocInfo_Builder) init_JSDocInfo_Builder() {
 	this.finit_JSDocInfo_Builder()
+}
+
+// props_ is the map of the properties, made at its first use: most builders record none (post-flip).
+func (this *JSDocInfo_Builder) props_() TreeMapOf[*JSDocInfo_Property, any] {
+	if this.props == nil {
+		this.props = new_TreeMap()
+	}
+	return this.props
 }
 
 func new_JSDocInfo_Builder() *JSDocInfo_Builder {
@@ -2108,7 +2115,7 @@ func (this *JSDocInfo_Builder) isPopulatedWithFileOverview() bool {
 }
 
 func (this *JSDocInfo_Builder) isDescriptionRecorded() bool {
-	return (this.props.get(JSDocInfo_DESCRIPTION.self()) != nil)
+	return (this.props_().get(JSDocInfo_DESCRIPTION.self()) != nil)
 }
 
 func (this *JSDocInfo_Builder) isNoInline() bool {
@@ -2129,7 +2136,7 @@ func (this *JSDocInfo_Builder) build() *JSDocInfo {
 
 func (this *JSDocInfo_Builder) build_1(always bool) *JSDocInfo {
 	if this.populated || always {
-		var info *JSDocInfo = new_JSDocInfo(this.bits, this.props)
+		var info *JSDocInfo = new_JSDocInfo(this.bits, this.props_())
 		this.populated = false
 		return info
 	}
@@ -2139,7 +2146,9 @@ func (this *JSDocInfo_Builder) build_1(always bool) *JSDocInfo {
 func (this *JSDocInfo_Builder) buildAndReset() *JSDocInfo {
 	var info *JSDocInfo = this.build()
 	this.bits &= JSDocInfo_Bit_mask_[JSDocInfo_Bit_INCLUDE_DOCUMENTATION-1]
-	this.props.clear()
+	if this.props != nil {
+		this.props.clear()
+	}
 	this.populated = false
 	return info
 }
@@ -2249,7 +2258,7 @@ func (this *JSDocInfo_Builder) recordTemplateTypeName_2(name string, bound *JSTy
 		bound = JSTypeExpression_IMPLICIT_TEMPLATE_BOUND
 	}
 	var transformations MapT[string, Node] = mapAs_(tc_string, tc_Node, JSDocInfo_Builder_getPropT_(this, JSDocInfo_TYPE_TRANSFORMATIONS))
-	if ((transformations != nil) && Map_containsKey_s(Map_un_(transformations), name)) || this.props.containsKey(obj_(JSDocInfo_TYPEDEF_TYPE)) {
+	if ((transformations != nil) && Map_containsKey_s(Map_un_(transformations), name)) || this.props_().containsKey(obj_(JSDocInfo_TYPEDEF_TYPE)) {
 		return false
 	}
 	return this.populatePropEntry(JSDocInfo_TEMPLATE_TYPE_NAMES.up_JSDocInfo_Property(), RhinoStringPool_addOrGet(name), obj_(bound))
@@ -2455,7 +2464,7 @@ func (this *JSDocInfo_Builder) recordEnhance(namespace string) bool {
 }
 
 func (this *JSDocInfo_Builder) isModsRecorded() bool {
-	return (this.props.get(JSDocInfo_MODS.self()) != nil)
+	return (this.props_().get(JSDocInfo_MODS.self()) != nil)
 }
 
 func (this *JSDocInfo_Builder) recordMods(namespace string) bool {
@@ -2751,7 +2760,7 @@ func (this *JSDocInfo_Builder) recordClosureUnawareCode_1(mode JSDocInfo_PerFile
 }
 
 func (this *JSDocInfo_Builder) removeClosureUnawareCode() bool {
-	var existing any = this.props.remove(JSDocInfo_CLOSURE_UNAWARE_CONFIG_VALUE.self())
+	var existing any = this.props_().remove(JSDocInfo_CLOSURE_UNAWARE_CONFIG_VALUE.self())
 	return (existing != nil)
 }
 
@@ -2760,9 +2769,9 @@ func (this *JSDocInfo_Builder) recordUsedViaDotConstructor() bool {
 }
 
 func (this *JSDocInfo_Builder) setType(type_ *JSTypeExpression) *JSDocInfo_Builder {
-	this.props.remove(obj_(JSDocInfo_RETURN_TYPE))
-	this.props.remove(obj_(JSDocInfo_ENUM_PARAMETER_TYPE))
-	this.props.remove(obj_(JSDocInfo_TYPEDEF_TYPE))
+	this.props_().remove(obj_(JSDocInfo_RETURN_TYPE))
+	this.props_().remove(obj_(JSDocInfo_ENUM_PARAMETER_TYPE))
+	this.props_().remove(obj_(JSDocInfo_TYPEDEF_TYPE))
 	this.setProp(JSDocInfo_TYPE.up_JSDocInfo_Property(), obj_(type_))
 	return this
 }
@@ -2794,11 +2803,11 @@ func (this *JSDocInfo_Builder) isConstructorOrInterface() bool {
 }
 
 func (this *JSDocInfo_Builder) setProp(prop *JSDocInfo_Property, value any) {
-	this.props.put(prop.self(), value)
+	this.props_().put(prop.self(), value)
 }
 
 func (this *JSDocInfo_Builder) getProp(prop *JSDocInfo_Property) any {
-	return this.props.get(prop.self())
+	return this.props_().get(prop.self())
 }
 
 func (this *JSDocInfo_Builder) getPropWithDefault(prop *JSDocInfo_Property, supplier Supplier[any]) any {
@@ -2824,7 +2833,7 @@ func (this *JSDocInfo_Builder) populatePropEntry(prop *JSDocInfo_Property, key s
 
 func (this *JSDocInfo_Builder) populateProp(prop *JSDocInfo_Property, value any) bool {
 	this.populated = true
-	return (Map_putIfAbsent(TreeMap_as_Map(this.props), prop.self(), value) == nil)
+	return (Map_putIfAbsent(TreeMap_as_Map(this.props_()), prop.self(), value) == nil)
 }
 
 func (this *JSDocInfo_Builder) checkBit(bit JSDocInfo_Bit) bool {

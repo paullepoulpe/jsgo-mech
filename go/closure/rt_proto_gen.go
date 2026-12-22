@@ -14870,8 +14870,11 @@ func (this *AstNode_Builder) up_GeneratedMessage_Builder() *GeneratedMessage_Bui
 	return &this.GeneratedMessage_Builder
 }
 
+// astNodes_ makes the nodes of a script being read, which are dropped together (post-flip).
+var astNodes_ slab_[AstNode]
+
 var AstNode_desc_ = pbReg_(&pbDesc_{name: "jscomp.AstNode", oneofs: []string{"value"},
-	newM: func() *pbData_ { return &new(AstNode).pbData_ }, newB: func() *pbData_ { return &new(AstNode_Builder).pbData_ },
+	newM: func() *pbData_ { return &astNodes_.next().pbData_ }, newB: func() *pbData_ { return &new(AstNode_Builder).pbData_ },
 	asM: func(p unsafe.Pointer) any { return (*AstNode)(p) }, asB: func(p unsafe.Pointer) any { return (*AstNode_Builder)(p) },
 	cp:   func(dst, src unsafe.Pointer) { (*AstNode)(dst).x_ = (*AstNode)(src).x_ },
 	xoff: unsafe.Offsetof(AstNode{}.x_), hoff: unsafe.Offsetof(AstNode{}.x_.pbHas_),

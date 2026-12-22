@@ -763,11 +763,30 @@ func (this *pbData_) stMsg_(f *pbField_, v unsafe.Pointer) {
 	if f.rep {
 		this.own_()
 		s := (*[]unsafe.Pointer)(unsafe.Pointer(p))
+		if len(*s) == cap(*s) && len(*s) <= 8 {
+			*s = append(pbPtrs_.take(max(2*len(*s), 2))[:0], *s...)
+		}
 		*s = append(*s, v)
 		return
 	}
 	this.mark_(f)
 	*p = v
+}
+
+// pbPtrs_ hands out the short arrays of repeated message fields from blocks: the messages of one
+// file are read and dropped together (post-flip).
+var pbPtrs_ ptrBlock_
+
+type ptrBlock_ struct{ free []unsafe.Pointer }
+
+// take returns n nil pointers whose capacity ends with them.
+func (b *ptrBlock_) take(n int) []unsafe.Pointer {
+	if len(b.free) < n {
+		b.free = make([]unsafe.Pointer, 256)
+	}
+	s := b.free[:n:n]
+	b.free = b.free[n:]
+	return s
 }
 
 // put_ stores a boxed value as st*_ do.

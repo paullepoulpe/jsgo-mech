@@ -214,13 +214,13 @@ func (this *HamtPMap[K, V]) reconcile_PMap_Reconciler_rHamtPMap(that PMap[K, V],
 			return cast_[*HamtPMap[K, V]](that)
 		}
 		return nil
-	}(), &PMap_Reconciler_fn[K, V]{func(k K, v1 V, v2 V) V {
+	}(), PMap_Reconciler[K, V](func(k K, v1 V, v2 V) V {
 		nn_ := boxT_(joiner.merge(k, v1, v2))
 		if nn_ == nil {
 			panic(new_NullPointerException_0())
 		}
 		return junboxT_[V](nn_)
-	}})
+	}))
 	if result != nil {
 		return result
 	}

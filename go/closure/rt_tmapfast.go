@@ -55,6 +55,11 @@ var strHashes_ [2048]struct {
 	h uint32
 }
 
+// strSlot_ is the place in a table of n entries (a power of two) for a string known by its address.
+func strSlot_(s string, n int) int {
+	return int((uintptr(unsafe.Pointer(unsafe.StringData(s)))>>3 ^ uintptr(len(s))) & uintptr(n-1))
+}
+
 func strHash_(s string) uint32 {
 	if len(s) == 0 {
 		return 0 // an empty string may have any address
