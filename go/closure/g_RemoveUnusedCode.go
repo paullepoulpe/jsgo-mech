@@ -30,6 +30,8 @@ type RemoveUnusedCode struct {
 	removeUnusedPolyfills_                         bool
 	assumeGettersArePure_                          bool
 	disambiguateProperties_                        bool
+	slab_Continuation_                             slab_[RemoveUnusedCode_Continuation]
+	slab_RealVarInfo_                              slab_[RemoveUnusedCode_RealVarInfo]
 }
 
 func (this *RemoveUnusedCode) finit_RemoveUnusedCode() {
@@ -92,7 +94,7 @@ func (this *RemoveUnusedCode) traverseAndRemoveUnusedReferences(root Node) {
 		scope.declare(NodeUtil_JSC_PROPERTY_NAME_FN, 0, nil)
 	}
 	this.polyfillUsageFinder.traverseOnlyGuarded(root, Consumer[*PolyfillUsageFinder_PolyfillUsage](func(p0 *PolyfillUsageFinder_PolyfillUsage) { this.storePolyfill(p0) }))
-	*this.worklist = append(*this.worklist, new_RemoveUnusedCode_Continuation(this, root, scope))
+	*this.worklist = append(*this.worklist, place_new_RemoveUnusedCode_Continuation(this.slab_Continuation_.next(), this, root, scope))
 	for len(*this.worklist) != 0 {
 		var continuation *RemoveUnusedCode_Continuation = slicePopFirst_(tc_p_RemoveUnusedCode_Continuation, this.worklist)
 		continuation.apply()
@@ -134,7 +136,7 @@ func (this *RemoveUnusedCode) traverseNode(n Node, scope *Scope) {
 			var varInfo RemoveUnusedCode_VarInfo = nil
 			if NodeUtil_isFunctionDeclaration(n) {
 				varInfo = this.traverseNameNode(n.getFirstChild(), scope)
-				var functionDeclaration *RemoveUnusedCode_FunctionDeclaration = new_RemoveUnusedCode_RemovableBuilder(this).addContinuation(new_RemoveUnusedCode_Continuation(this, n, scope)).buildFunctionDeclaration(n)
+				var functionDeclaration *RemoveUnusedCode_FunctionDeclaration = new_RemoveUnusedCode_RemovableBuilder(this).addContinuation(place_new_RemoveUnusedCode_Continuation(this.slab_Continuation_.next(), this, n, scope)).buildFunctionDeclaration(n)
 				varInfo.addRemovable(functionDeclaration.up_RemoveUnusedCode_Removable())
 				if parent.isExport() {
 					varInfo.setIsExplicitlyNotRemovable(Supplier[string](func() string {
@@ -252,7 +254,7 @@ func (this *RemoveUnusedCode) traverseNormalOrOptChainGetProp(getProp Node, scop
 			if this.mayHaveSideEffects(objExpression) {
 				this.traverseNode(objExpression, scope)
 			} else {
-				builder.addContinuation(new_RemoveUnusedCode_Continuation(this, objExpression, scope))
+				builder.addContinuation(place_new_RemoveUnusedCode_Continuation(this.slab_Continuation_.next(), this, objExpression, scope))
 			}
 			this.considerForIndependentRemoval(builder.buildUnusedReadReference(getProp, getProp).up_RemoveUnusedCode_Removable())
 		}
@@ -288,7 +290,7 @@ func (this *RemoveUnusedCode) traverseIncrementOrDecrementOp(incOrDecOp Node, sc
 					toPreserve = exprObj
 					this.traverseNode(exprObj, scope)
 				} else {
-					builder.addContinuation(new_RemoveUnusedCode_Continuation(this, exprObj, scope))
+					builder.addContinuation(place_new_RemoveUnusedCode_Continuation(this.slab_Continuation_.next(), this, exprObj, scope))
 				}
 				this.considerForIndependentRemoval(builder.buildIncOrDepOp(incOrDecOp, arg, toPreserve).up_RemoveUnusedCode_Removable())
 			}
@@ -386,7 +388,7 @@ func (this *RemoveUnusedCode) traverseCall(callNode Node, scope *Scope) {
 			{
 				var child Node = callNode.getFirstChild()
 				for ; child != 0; child = child.getNext() {
-					builder.addContinuation(new_RemoveUnusedCode_Continuation(this, child, scope))
+					builder.addContinuation(place_new_RemoveUnusedCode_Continuation(this.slab_Continuation_.next(), this, child, scope))
 				}
 			}
 			this.traverseVar(classVar).addRemovable(builder.buildClassSetupCall_2(callNode, classDefiningCall).up_RemoveUnusedCode_Removable())
@@ -420,11 +422,11 @@ func (this *RemoveUnusedCode) traverseObjectDefinePropertiesCall(callNode Node, 
 		}
 		var varInfo RemoveUnusedCode_VarInfo = this.traverseNameNode(nameNode, scope)
 		var builder *RemoveUnusedCode_RemovableBuilder = new_RemoveUnusedCode_RemovableBuilder(this)
-		builder.addContinuation(new_RemoveUnusedCode_Continuation(this, callee, scope))
+		builder.addContinuation(place_new_RemoveUnusedCode_Continuation(this.slab_Continuation_.next(), this, callee, scope))
 		if this.mayHaveSideEffects(propertyDefinitions) {
 			this.traverseNode(propertyDefinitions, scope)
 		} else {
-			builder.addContinuation(new_RemoveUnusedCode_Continuation(this, propertyDefinitions, scope))
+			builder.addContinuation(place_new_RemoveUnusedCode_Continuation(this.slab_Continuation_.next(), this, propertyDefinitions, scope))
 		}
 		varInfo.addRemovable(builder.buildClassSetupCall(callNode).up_RemoveUnusedCode_Removable())
 	} else {
@@ -446,7 +448,7 @@ func (this *RemoveUnusedCode) traverseObjectDefinePropertiesLiteral(propertyDefi
 				if this.mayHaveSideEffects(definition) {
 					this.traverseNode(definition, scope)
 				} else {
-					this.considerForIndependentRemoval(new_RemoveUnusedCode_RemovableBuilder(this).addContinuation(new_RemoveUnusedCode_Continuation(this, definition, scope)).buildObjectDefinePropertiesDefinition(property).up_RemoveUnusedCode_Removable())
+					this.considerForIndependentRemoval(new_RemoveUnusedCode_RemovableBuilder(this).addContinuation(place_new_RemoveUnusedCode_Continuation(this.slab_Continuation_.next(), this, definition, scope)).buildObjectDefinePropertiesDefinition(property).up_RemoveUnusedCode_Removable())
 				}
 			} else {
 				this.traverseNode(property, scope)
@@ -506,7 +508,7 @@ func (this *RemoveUnusedCode) traversePrototypeLiteral(objectLiteral Node, scope
 				if this.mayHaveSideEffects(valueNode) {
 					this.traverseNode(valueNode, scope)
 				} else {
-					this.considerForIndependentRemoval(new_RemoveUnusedCode_RemovableBuilder(this).addContinuation(new_RemoveUnusedCode_Continuation(this, valueNode, scope)).buildClassOrPrototypeNamedProperty(propertyNode).up_RemoveUnusedCode_Removable())
+					this.considerForIndependentRemoval(new_RemoveUnusedCode_RemovableBuilder(this).addContinuation(place_new_RemoveUnusedCode_Continuation(this.slab_Continuation_.next(), this, valueNode, scope)).buildClassOrPrototypeNamedProperty(propertyNode).up_RemoveUnusedCode_Removable())
 				}
 			}
 		}
@@ -602,7 +604,7 @@ func (this *RemoveUnusedCode) traverseVanillaForNameDeclarations(nameDeclaration
 					}))
 					this.traverseNode(valueNode, scope)
 				} else {
-					var vanillaForNameDeclaration *RemoveUnusedCode_VanillaForNameDeclaration = new_RemoveUnusedCode_RemovableBuilder(this).addContinuation(new_RemoveUnusedCode_Continuation(this, valueNode, scope)).buildVanillaForNameDeclaration(nameNode)
+					var vanillaForNameDeclaration *RemoveUnusedCode_VanillaForNameDeclaration = new_RemoveUnusedCode_RemovableBuilder(this).addContinuation(place_new_RemoveUnusedCode_Continuation(this.slab_Continuation_.next(), this, valueNode, scope)).buildVanillaForNameDeclaration(nameNode)
 					varInfo.addRemovable(vanillaForNameDeclaration.up_RemoveUnusedCode_Removable())
 				}
 			}
@@ -624,7 +626,7 @@ func (this *RemoveUnusedCode) traverseDeclarationStatement(declarationStatement 
 			if this.mayHaveSideEffects(valueNode) {
 				this.traverseNode(valueNode, scope)
 			} else {
-				builder.addContinuation(new_RemoveUnusedCode_Continuation(this, valueNode, scope))
+				builder.addContinuation(place_new_RemoveUnusedCode_Continuation(this.slab_Continuation_.next(), this, valueNode, scope))
 			}
 			var removable *RemoveUnusedCode_NameDeclarationStatement = builder.buildNameDeclarationStatement(declarationStatement)
 			varInfo.addRemovable(removable.up_RemoveUnusedCode_Removable())
@@ -664,7 +666,7 @@ func (this *RemoveUnusedCode) traverseAssign(assignNode Node, scope *Scope) {
 			if this.mayHaveSideEffects(getElemKey) {
 				this.traverseNode(getElemKey, scope)
 			} else {
-				builder.addContinuation(new_RemoveUnusedCode_Continuation(this, getElemKey, scope))
+				builder.addContinuation(place_new_RemoveUnusedCode_Continuation(this.slab_Continuation_.next(), this, getElemKey, scope))
 			}
 			this.traverseRemovableAssignValue(valueNode, builder, scope)
 			varInfo.addRemovable(builder.buildComputedPropertyAssign(assignNode, getElemKey, varInfo).up_RemoveUnusedCode_Removable())
@@ -696,7 +698,7 @@ func (this *RemoveUnusedCode) traverseAssign(assignNode Node, scope *Scope) {
 				if this.mayHaveSideEffects(objExpression) {
 					this.traverseNode(objExpression, scope)
 				} else {
-					builder.addContinuation(new_RemoveUnusedCode_Continuation(this, objExpression, scope))
+					builder.addContinuation(place_new_RemoveUnusedCode_Continuation(this.slab_Continuation_.next(), this, objExpression, scope))
 				}
 				this.considerForIndependentRemoval(builder.buildAnonymousPrototypeNamedPropertyAssign(assignNode, lhs.getString()).up_RemoveUnusedCode_Removable())
 			}
@@ -718,7 +720,7 @@ func (this *RemoveUnusedCode) traverseRemovableAssignValue(valueNode Node, build
 	if this.mayHaveSideEffects(valueNode) || NodeUtil_isExpressionResultUsed(valueNode.getParent()) {
 		this.traverseNode(valueNode, scope)
 	} else {
-		builder.addContinuation(new_RemoveUnusedCode_Continuation(this, valueNode, scope))
+		builder.addContinuation(place_new_RemoveUnusedCode_Continuation(this.slab_Continuation_.next(), this, valueNode, scope))
 	}
 }
 
@@ -781,7 +783,7 @@ func (this *RemoveUnusedCode) traverseIndirectAssignment(root Node, target Node,
 	if target.isGetProp() {
 		this.considerForAccessorSideEffects(target, AccessorSummary_PropertyAccessKind_SETTER_ONLY)
 	}
-	var builder *RemoveUnusedCode_RemovableBuilder = new_RemoveUnusedCode_RemovableBuilder(this).addContinuation(new_RemoveUnusedCode_Continuation(this, root, scope))
+	var builder *RemoveUnusedCode_RemovableBuilder = new_RemoveUnusedCode_RemovableBuilder(this).addContinuation(place_new_RemoveUnusedCode_Continuation(this.slab_Continuation_.next(), this, root, scope))
 	if this.mayHaveSideEffects(root) {
 		this.traverseNode(root, scope)
 	} else if target.isName() {
@@ -842,7 +844,7 @@ func (this *RemoveUnusedCode) traverseClassDeclaration(classNode Node, scope *Sc
 		this.traverseNode(baseClassExpression, scope)
 		this.traverseClassMembers(classBodyNode, classScope)
 	} else {
-		var builder *RemoveUnusedCode_RemovableBuilder = new_RemoveUnusedCode_RemovableBuilder(this).addContinuation(new_RemoveUnusedCode_Continuation(this, baseClassExpression, classScope)).addContinuation(new_RemoveUnusedCode_Continuation(this, classBodyNode, classScope))
+		var builder *RemoveUnusedCode_RemovableBuilder = new_RemoveUnusedCode_RemovableBuilder(this).addContinuation(place_new_RemoveUnusedCode_Continuation(this.slab_Continuation_.next(), this, baseClassExpression, classScope)).addContinuation(place_new_RemoveUnusedCode_Continuation(this.slab_Continuation_.next(), this, classBodyNode, classScope))
 		varInfo.addRemovable(builder.buildClassDeclaration(classNode).up_RemoveUnusedCode_Removable())
 	}
 }
@@ -877,10 +879,10 @@ func (this *RemoveUnusedCode) traverseClassMembers(node Node, scope *Scope) {
 		for ; member != 0; member = member.getNext() {
 			switch member.ns_().token {
 			case tokOrd1_GETTER_DEF, tokOrd1_SETTER_DEF, tokOrd1_MEMBER_FUNCTION_DEF:
-				this.considerForIndependentRemoval(new_RemoveUnusedCode_RemovableBuilder(this).addContinuation(new_RemoveUnusedCode_Continuation(this, member, scope)).buildClassOrPrototypeNamedProperty(member).up_RemoveUnusedCode_Removable())
+				this.considerForIndependentRemoval(new_RemoveUnusedCode_RemovableBuilder(this).addContinuation(place_new_RemoveUnusedCode_Continuation(this.slab_Continuation_.next(), this, member, scope)).buildClassOrPrototypeNamedProperty(member).up_RemoveUnusedCode_Removable())
 			case tokOrd1_MEMBER_FIELD_DEF:
 				if !member.hasChildren() || !this.mayHaveSideEffects(member.getFirstChild()) {
-					this.considerForIndependentRemoval(new_RemoveUnusedCode_RemovableBuilder(this).addContinuation(new_RemoveUnusedCode_Continuation(this, member, scope)).buildClassOrPrototypeNamedProperty(member).up_RemoveUnusedCode_Removable())
+					this.considerForIndependentRemoval(new_RemoveUnusedCode_RemovableBuilder(this).addContinuation(place_new_RemoveUnusedCode_Continuation(this.slab_Continuation_.next(), this, member, scope)).buildClassOrPrototypeNamedProperty(member).up_RemoveUnusedCode_Removable())
 				}
 				if member.hasChildren() {
 					this.traverseChildren(member, scope)
@@ -1138,7 +1140,7 @@ func (this *RemoveUnusedCode) getVarInfo(var_ *Var) RemoveUnusedCode_VarInfo {
 	} else {
 		var varInfo RemoveUnusedCode_VarInfo = this.varInfoMap.Get(var_)
 		if varInfo == nil {
-			varInfo = RemoveUnusedCode_VarInfo(new_RemoveUnusedCode_RealVarInfo(this, var_.getName()))
+			varInfo = RemoveUnusedCode_VarInfo(place_new_RemoveUnusedCode_RealVarInfo(this.slab_RealVarInfo_.next(), this, var_.getName()))
 			if var_.getParentNode().isParamList() {
 				varInfo.setHasNonLocalOrNonLiteralValue()
 			}
@@ -1259,7 +1261,7 @@ func (this *RemoveUnusedCode) createPolyfillInfo(call Node, scope *Scope, name s
 	{
 		var n Node = call.getFirstChild().getNext()
 		for ; n != 0; n = n.getNext() {
-			builder.addContinuation(new_RemoveUnusedCode_Continuation(this, n, scope))
+			builder.addContinuation(place_new_RemoveUnusedCode_Continuation(this.slab_Continuation_.next(), this, n, scope))
 		}
 	}
 	var removable *RemoveUnusedCode_Polyfill = builder.buildPolyfill(call.getParent())
@@ -1505,6 +1507,13 @@ func (this *RemoveUnusedCode_Continuation) init_RemoveUnusedCode_Continuation(no
 
 func new_RemoveUnusedCode_Continuation(outer_ *RemoveUnusedCode, node Node, scope *Scope) *RemoveUnusedCode_Continuation {
 	this := &RemoveUnusedCode_Continuation{}
+	this.outer_ = outer_
+	this.init_RemoveUnusedCode_Continuation(node, scope)
+	return this
+}
+
+// place_new_RemoveUnusedCode_Continuation is new_RemoveUnusedCode_Continuation on memory that nothing has used; it returns it.
+func place_new_RemoveUnusedCode_Continuation(this *RemoveUnusedCode_Continuation, outer_ *RemoveUnusedCode, node Node, scope *Scope) *RemoveUnusedCode_Continuation {
 	this.outer_ = outer_
 	this.init_RemoveUnusedCode_Continuation(node, scope)
 	return this
@@ -2896,6 +2905,14 @@ func (this *RemoveUnusedCode_RealVarInfo) init_RemoveUnusedCode_RealVarInfo(varN
 
 func new_RemoveUnusedCode_RealVarInfo(outer_ *RemoveUnusedCode, varName string) *RemoveUnusedCode_RealVarInfo {
 	this := &RemoveUnusedCode_RealVarInfo{}
+	this.zero_RemoveUnusedCode_RealVarInfo()
+	this.outer_ = outer_
+	this.init_RemoveUnusedCode_RealVarInfo(varName)
+	return this
+}
+
+// place_new_RemoveUnusedCode_RealVarInfo is new_RemoveUnusedCode_RealVarInfo on memory that nothing has used; it returns it.
+func place_new_RemoveUnusedCode_RealVarInfo(this *RemoveUnusedCode_RealVarInfo, outer_ *RemoveUnusedCode, varName string) *RemoveUnusedCode_RealVarInfo {
 	this.zero_RemoveUnusedCode_RealVarInfo()
 	this.outer_ = outer_
 	this.init_RemoveUnusedCode_RealVarInfo(varName)

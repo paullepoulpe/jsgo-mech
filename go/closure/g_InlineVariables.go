@@ -245,6 +245,7 @@ type InlineVariables_InliningBehavior struct {
 	outer_                            *InlineVariables
 	currentScopeHandledVarAnalysesMap map[varKey_]*InlineVariables_InlineVarAnalysis
 	varToAliasRetryHandlersMap        *SimpleSetMultimap[*Var, *InlineVariables_InliningBehavior_AliasInlineRetryHandler]
+	slab_StandardVarExpert_           slab_[InlineVariables_InliningBehavior_StandardVarExpert]
 }
 
 func (this *InlineVariables_InliningBehavior) finit_InlineVariables_InliningBehavior() {
@@ -338,7 +339,7 @@ func (this *InlineVariables_InliningBehavior) createVarExpert(v *Var, referenceI
 	initData.referenceInfo = referenceInfo
 	initData.isDeclaredOrInferredConstant = isDeclaredOrInferredConstant
 	initData.mayBeAParameterModifiedViaArguments = mayBeAParameterModifiedViaArguments
-	return new_InlineVariables_InliningBehavior_StandardVarExpert(this, initData).up_InlineVariables_VarExpert()
+	return place_new_InlineVariables_InliningBehavior_StandardVarExpert(this.slab_StandardVarExpert_.next(), this, initData).up_InlineVariables_VarExpert()
 }
 
 func (this *InlineVariables_InliningBehavior) isSafeUseOfArguments(argumentsNode Node) bool {
@@ -618,6 +619,14 @@ func (this *InlineVariables_InliningBehavior_StandardVarExpert) init_InlineVaria
 
 func new_InlineVariables_InliningBehavior_StandardVarExpert(outer_ *InlineVariables_InliningBehavior, initData *InlineVariables_InliningBehavior_VarExpertInitData) *InlineVariables_InliningBehavior_StandardVarExpert {
 	this := &InlineVariables_InliningBehavior_StandardVarExpert{}
+	this.self_ = this
+	this.outer_ = outer_
+	this.init_InlineVariables_InliningBehavior_StandardVarExpert(initData)
+	return this
+}
+
+// place_new_InlineVariables_InliningBehavior_StandardVarExpert is new_InlineVariables_InliningBehavior_StandardVarExpert on memory that nothing has used; it returns it.
+func place_new_InlineVariables_InliningBehavior_StandardVarExpert(this *InlineVariables_InliningBehavior_StandardVarExpert, outer_ *InlineVariables_InliningBehavior, initData *InlineVariables_InliningBehavior_VarExpertInitData) *InlineVariables_InliningBehavior_StandardVarExpert {
 	this.self_ = this
 	this.outer_ = outer_
 	this.init_InlineVariables_InliningBehavior_StandardVarExpert(initData)

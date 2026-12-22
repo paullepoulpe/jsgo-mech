@@ -21,6 +21,12 @@ func new_ReferenceCollection() *ReferenceCollection {
 	return this
 }
 
+// place_new_ReferenceCollection is new_ReferenceCollection on memory that nothing has used; it returns it.
+func place_new_ReferenceCollection(this *ReferenceCollection) *ReferenceCollection {
+	this.init_ReferenceCollection()
+	return this
+}
+
 func (this *ReferenceCollection) iterator_t() IteratorT[*Reference] {
 	return this.references.iterator_t()
 }

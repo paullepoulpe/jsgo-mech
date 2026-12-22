@@ -15,6 +15,7 @@ type ReferenceCollector struct {
 	collectHoistedFunctionsInReferenceOrder bool
 	slab_Reference_                         slab_[Reference] // what one collector finds is dropped together (post-flip)
 	slab_BasicBlock_                        slab_[BasicBlock]
+	slab_ReferenceCollection_               slab_[ReferenceCollection]
 }
 
 func (this *ReferenceCollector) finit_ReferenceCollector() {
@@ -154,7 +155,7 @@ func (this *ReferenceCollector) addReference(v *Var, n Node, t *NodeTraversal) *
 		return nil
 	}
 	var collection *ReferenceCollection = this.referenceMap.ComputeIfAbsent(v, Function[*Var, *ReferenceCollection](func(k *Var) *ReferenceCollection {
-		return new_ReferenceCollection()
+		return place_new_ReferenceCollection(this.slab_ReferenceCollection_.next())
 	}))
 	var reference *Reference = this.slab_Reference_.next()
 	reference.init_Reference_Node_NodeTraversal_BasicBlock(n, t, sliceTop_(tc_p_BasicBlock, *this.blockStack))

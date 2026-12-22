@@ -1,2 +1,2 @@
-slabs: 2 classes, 3 constructors, 1 calls in owners
+slabs: 3 classes, 4 constructors, 2 calls in owners
 slabs: files changed: 1

@@ -3,7 +3,7 @@
 # other classes of that size too (Var, Scope, Reference, Property, LinkedFlowScope, ... 36 in
 # all) the optimization stage kept a third more memory and was no faster.
 # X        every new_X takes its object from a block of X
-# X in O   (X generic) O keeps the block: the calls of new_X in O's methods take from it
+# X in O   O keeps the block: the calls of new_X in O's methods take from it (a generic X needs one)
 #
 # the parser's tokens and trees: garbage when the file's AST is built
 ArgumentListTree
@@ -19,3 +19,8 @@ Token_parser
 LinkedDirectedGraph_AnnotatedLinkedDiGraphNode in LinkedDirectedGraph
 LinkedDirectedGraph_AnnotatedLinkedDiGraphEdge in LinkedDirectedGraph
 LinkedIdentityHashMap_Entry in LinkedIdentityHashMap
+# what a pass keeps until its end
+ReferenceCollection in ReferenceCollector
+RemoveUnusedCode_Continuation in RemoveUnusedCode
+RemoveUnusedCode_RealVarInfo in RemoveUnusedCode
+InlineVariables_InliningBehavior_StandardVarExpert in InlineVariables_InliningBehavior

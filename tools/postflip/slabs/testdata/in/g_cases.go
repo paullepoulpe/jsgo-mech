@@ -65,3 +65,22 @@ type Copied[K comparable] struct{ e *Box_Entry[K, K] }
 func (this *Copied[K]) put(k K) { this.e = new_Box_Entry[K, K](k, k) }
 
 func dup(c *Copied[int]) Copied[int] { return *c }
+
+// a pass that keeps its records until its end
+type Pass struct {
+	all []*Pass_Record
+}
+
+type Pass_Record struct {
+	outer_ *Pass
+	n      int
+}
+
+func new_Pass_Record(outer_ *Pass, n int) *Pass_Record {
+	this := &Pass_Record{}
+	this.outer_ = outer_
+	this.n = n
+	return this
+}
+
+func (this *Pass) add(n int) { this.all = append(this.all, new_Pass_Record(this, n)) }

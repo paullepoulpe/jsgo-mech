@@ -114,8 +114,8 @@ func main() {
 		if ts == nil || len(news[x]) == 0 {
 			fail("no class %s made by a new_ function of the known shape", x)
 		}
-		if (ts.TypeParams != nil) != (o != "") {
-			fail("%s: a generic class needs an owner, another has none", x)
+		if ts.TypeParams != nil && o == "" {
+			fail("%s: a generic class needs an owner", x)
 		}
 		if o == "" {
 			after(declOf[ts], fmt.Sprintf("\n\nvar %s_slab_ slab_[%s]", x, x))
@@ -179,12 +179,18 @@ func main() {
 		}
 		// X[N, E]: the owner's own parameters
 		ps := []string{}
-		for _, f := range os_.TypeParams.List {
-			for _, n := range f.Names {
-				ps = append(ps, n.Name)
+		if ts.TypeParams != nil {
+			for _, f := range os_.TypeParams.List {
+				for _, n := range f.Names {
+					ps = append(ps, n.Name)
+				}
 			}
 		}
-		fields[os_] = append(fields[os_], fmt.Sprintf("slab_%s_ slab_[%s[%s]]", strings.TrimPrefix(x, o+"_"), x, strings.Join(ps, ", ")))
+		class := x
+		if len(ps) > 0 {
+			class += "[" + strings.Join(ps, ", ") + "]"
+		}
+		fields[os_] = append(fields[os_], fmt.Sprintf("slab_%s_ slab_[%s]", strings.TrimPrefix(x, o+"_"), class))
 	}
 	for ts, fs := range fields {
 		st := ts.Type.(*ast.StructType)
