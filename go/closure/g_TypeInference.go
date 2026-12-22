@@ -1362,14 +1362,14 @@ func (this *TypeInference) updateTypeOfArguments(n Node, fnType *FunctionType) {
 	if !NodeUtil_isInvocation(n) {
 		panic(new_IllegalStateException_String(tostr_(n)))
 	}
-	var parameters IteratorT[*FunctionType_Parameter] = fnType.getParameters().iterator_t()
+	var parameters *tlistIter_[*FunctionType_Parameter] = fnType.getParameters().cursor()
 	if n.isTaggedTemplateLit() {
 		if !parameters.hasNext() {
 			return
 		}
 		parameters.next_t()
 	}
-	var arguments IteratorT[Node] = NodeUtil_getInvocationArgsAsIterable(n).iterator_t()
+	arguments := NodeUtil_invocationArgs_(n)
 	var iParameter *FunctionType_Parameter
 	var iArgument Node
 	for parameters.hasNext() && arguments.hasNext() {

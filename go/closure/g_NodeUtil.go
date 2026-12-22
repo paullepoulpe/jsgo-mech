@@ -4052,6 +4052,42 @@ func NodeUtil_removeNestedChangeScopeNodes(scopeNodes []Node) *TList[Node] {
 	return tlistFrom_(tc_Node, Collection(uniqueScopeNodes.asSet()))
 }
 
+// nodeArgs_ iterates over NodeUtil_getInvocationArgsAsIterable(invocation) without a list: over the
+// argument nodes themselves, for code that does not move them meanwhile (post-flip).
+type nodeArgs_ struct {
+	n  Node            // the next argument
+	it IteratorT[Node] // of a tagged template
+}
+
+func NodeUtil_invocationArgs_(invocation Node) nodeArgs_ {
+	if invocation.isTaggedTemplateLit() {
+		return nodeArgs_{it: NodeUtil_getInvocationArgsAsIterable(invocation).iterator_t()}
+	}
+	if !NodeUtil_isCallOrNew(invocation) {
+		panic(new_IllegalStateException_String(tostr_(invocation)))
+	}
+	return nodeArgs_{n: invocation.getSecondChild()}
+}
+
+func (a *nodeArgs_) hasNext() bool {
+	if a.it != nil {
+		return a.it.hasNext()
+	}
+	return a.n != 0
+}
+
+func (a *nodeArgs_) next_t() Node {
+	if a.it != nil {
+		return a.it.next_t()
+	}
+	if a.n == 0 {
+		panic(new_NoSuchElementException_0().self())
+	}
+	n := a.n
+	a.n = n.getNext()
+	return n
+}
+
 func NodeUtil_getInvocationArgsAsIterable(invocation Node) IterableT[Node] {
 	if invocation.isTaggedTemplateLit() {
 		if v := new_NodeUtil_TemplateArgsIterable(invocation.getLastChild()); v != nil {

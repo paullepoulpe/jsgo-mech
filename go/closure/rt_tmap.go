@@ -266,7 +266,15 @@ func (m *TMap[K, V]) findH(k K) int32 {
 
 // putH records the hash code of the key just appended at position n (keys compared by equals).
 func (m *TMap[K, V]) putH(n int32) {
-	x := m.ext()
+	if m.x == nil { // made with room for the hash codes of a small map
+		x := &struct {
+			tmapExt_[K, V]
+			a [4]int32
+		}{}
+		x.hs = x.a[:0]
+		m.x = &x.tmapExt_
+	}
+	x := m.x
 	h := m.hashOf(m.keys[n])
 	x.hs = append(x.hs, h)
 	if x.slots == nil {

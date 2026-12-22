@@ -14,17 +14,23 @@ type ControlFlowAnalysis struct {
 	root                    Node
 	shouldTraverseFunctions bool
 	edgeAnnotations         bool
-	exceptionHandler_       []Node // what exceptionHandler points to (post-flip)
+	astPosition_            LinkedIdentityHashMap[Node, any] // what astPosition points to (post-flip)
+	exceptionHandler_       []Node                           // what exceptionHandler points to (post-flip)
+}
+
+// astPositionOf_ is the key of priorityComparator (post-flip).
+func (this *ControlFlowAnalysis) astPositionOf_(digraphNode *LinkedDirectedGraph_LinkedDiGraphNode[Node, ControlFlowGraph_Branch]) int32 {
+	nn_, nn1_ := this.astPosition.get(digraphNode.getValue()), digraphNode.getValue()
+	if nn_ == nil {
+		panic(new_NullPointerException_String(tostr_(nn1_)))
+	}
+	return unbox_[int32](nn_)
 }
 
 func (this *ControlFlowAnalysis) finit_ControlFlowAnalysis() {
-	this.priorityComparator = Comparator_comparingInt[*LinkedDirectedGraph_LinkedDiGraphNode[Node, ControlFlowGraph_Branch]](ToIntFunction[*LinkedDirectedGraph_LinkedDiGraphNode[Node, ControlFlowGraph_Branch]](func(digraphNode *LinkedDirectedGraph_LinkedDiGraphNode[Node, ControlFlowGraph_Branch]) int32 {
-		nn_, nn1_ := this.astPosition.get(digraphNode.getValue()), digraphNode.getValue()
-		if nn_ == nil {
-			panic(new_NullPointerException_String(tostr_(nn1_)))
-		}
-		return unbox_[int32](nn_)
-	}))
+	this.priorityComparator = func(a, b *LinkedDirectedGraph_LinkedDiGraphNode[Node, ControlFlowGraph_Branch]) int32 {
+		return Integer_compare(this.astPositionOf_(a), this.astPositionOf_(b))
+	}
 	this.exceptionHandler = &this.exceptionHandler_
 	this.finallyMap = SimpleSetMultimap_createInsertionOrdered[Node, Node]()
 }
@@ -55,7 +61,9 @@ func (this *ControlFlowAnalysis) computeCfg(root Node) {
 		panic(new_IllegalArgumentException_String(Strings_lenientFormat("Unexpected control flow graph root %s", root.box_())))
 	}
 	this.root = root
-	this.astPosition = new_LinkedIdentityHashMap[Node, any]()
+	this.astPosition_ = LinkedIdentityHashMap[Node, any]{}
+	place_new_LinkedIdentityHashMap(&this.astPosition_)
+	this.astPosition = &this.astPosition_
 	this.astPositionCounter = 0
 	this.cfg = new_ControlFlowAnalysis_AstControlFlowGraph(ControlFlowAnalysis_computeFallThrough(root), this.edgeAnnotations).up_ControlFlowGraph()
 	NodeTraversal_traverse(this.compiler_, root, NodeTraversal_Callback(this))
@@ -74,6 +82,7 @@ func (this *ControlFlowAnalysis) computeCfg(root Node) {
 		}
 	}
 	this.astPosition = nil
+	this.astPosition_ = LinkedIdentityHashMap[Node, any]{}
 	for el_3 := range elemsT_(this.cfg.getNodes_rCollectionOf_DiGraphNode_rCollectionOf_LinkedDiGraphNode()) {
 		var candidate *LinkedDirectedGraph_LinkedDiGraphNode[Node, ControlFlowGraph_Branch] = el_3
 		if !candidate.hasPriority() {

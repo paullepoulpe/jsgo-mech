@@ -85,7 +85,10 @@ func immutableListOf_[T any](c *tconv_[T], xs ...T) *ImmutableList[T] {
 	if len(xs) == 0 {
 		return tlistEmptyImm_(c)
 	}
-	return &TList[T]{items: xs, c: c, imm: true}
+	l := newTListN_(c, int32(len(xs))) // a copy: so the caller's array of arguments stays on its stack
+	l.items = append(l.items, xs...)
+	l.imm = true
+	return l
 }
 
 // immutableListCopyOf_ is ImmutableList.copyOf(from): an immutable collection gives its asList() (an
@@ -158,6 +161,13 @@ func (l *TList[T]) asImm() *ErasedImmutableList {
 type ImmutableList_Builder[T any] struct {
 	items []T
 	c     *tconv_[T]
+	l     *TList[T] // the list the next build() returns, made in one object with the first array
+}
+
+// start makes the first array, for n elements.
+func (b *ImmutableList_Builder[T]) start(n int32) {
+	b.l = newTListN_(b.c, n)
+	b.items = b.l.items
 }
 
 func immutableListBuilder_[T any](c *tconv_[T]) *ImmutableList_Builder[T] {
@@ -166,7 +176,11 @@ func immutableListBuilder_[T any](c *tconv_[T]) *ImmutableList_Builder[T] {
 
 // immutableListBuilderN_ is ImmutableList.builderWithExpectedSize(n).
 func immutableListBuilderN_[T any](c *tconv_[T], n int32) *ImmutableList_Builder[T] {
-	return &ImmutableList_Builder[T]{c: c, items: make([]T, 0, n)}
+	b := &ImmutableList_Builder[T]{c: c}
+	if n > 0 {
+		b.start(n)
+	}
+	return b
 }
 
 func (b *ImmutableList_Builder[T]) add(x T) *ImmutableList_Builder[T] {
@@ -174,7 +188,7 @@ func (b *ImmutableList_Builder[T]) add(x T) *ImmutableList_Builder[T] {
 		panic(new_NullPointerException_0().self()) // (Guava's checkNotNull: no message)
 	}
 	if cap(b.items) == 0 {
-		b.items = make([]T, 0, 4) // as Guava's builder starts
+		b.start(4) // as Guava's builder starts
 	}
 	b.items = append(b.items, x)
 	return b
@@ -182,8 +196,15 @@ func (b *ImmutableList_Builder[T]) add(x T) *ImmutableList_Builder[T] {
 
 // addAll adds each element of an erased Iterable as add does.
 func (b *ImmutableList_Builder[T]) addAll(from Iterable) *ImmutableList_Builder[T] {
-	if v, ok := from.(*tlistView_[T]); ok && v.c == b.c {
-		return b.addAllT(v.tl())
+	switch l := from.(type) {
+	case *tlistView_[T]:
+		if l.c == b.c {
+			return b.addAllT(l.tl())
+		}
+	case *TList[T]:
+		if l != nil && l.c == b.c {
+			return b.addAllT(l)
+		}
 	}
 	if ic, ok := from.(*ImmutableCollection); ok && ic != nil {
 		if l, ok := ic.typed_.v.(*ImmutableList[T]); ok && ic.typed_.conv == any(b.c) {
@@ -195,7 +216,7 @@ func (b *ImmutableList_Builder[T]) addAll(from Iterable) *ImmutableList_Builder[
 			panic(new_NullPointerException_0().self())
 		}
 		if cap(b.items) == 0 {
-			b.items = make([]T, 0, 4)
+			b.start(4)
 		}
 		b.items = append(b.items, b.c.unbox(x))
 	}
@@ -214,7 +235,12 @@ func (b *ImmutableList_Builder[T]) build() *ImmutableList[T] {
 	if len(b.items) == 0 {
 		return tlistEmptyImm_(b.c)
 	}
-	return &TList[T]{items: b.items[:len(b.items):len(b.items)], c: b.c, imm: true}
+	l := b.l
+	if b.l = nil; l == nil { // built before, or a builder with items of its own
+		l = &TList[T]{c: b.c}
+	}
+	l.items, l.imm = b.items[:len(b.items):len(b.items)], true
+	return l
 }
 
 // ---- sets

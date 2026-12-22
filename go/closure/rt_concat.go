@@ -2,24 +2,30 @@ package closure
 
 import "slices"
 
-// concatIter_ is Iterables.unmodifiableIterable(Iterables.concat(lists)).iterator().
-type concatIter_[V any] struct {
-	lists IteratorT[ListT[V]]
-	l     ListT[V]
-	i     int32
+// concatIter_ is Iterables.unmodifiableIterable(Iterables.concat(m.values())).iterator().
+type concatIter_[K comparable, V any] struct {
+	m  *TMap[K, ListT[V]]
+	at int // the position after l's in m
+	l  ListT[V]
+	i  int32
 }
 
-func (it *concatIter_[V]) hasNext() bool {
+func (it *concatIter_[K, V]) hasNext() bool {
 	for it.l == nil || it.i >= it.l.size() {
-		if !it.lists.hasNext() {
+		it.at = max(it.at, it.m.first())
+		for it.at < len(it.m.keys) && it.m.isDead(it.at) {
+			it.at++
+		}
+		if it.at >= len(it.m.keys) {
 			return false
 		}
-		it.l, it.i = it.lists.next_t(), 0
+		it.l, it.i = it.m.vals[it.at], 0
+		it.at++
 	}
 	return true
 }
 
-func (it *concatIter_[V]) next() any {
+func (it *concatIter_[K, V]) next() any {
 	if !it.hasNext() {
 		panic(new_NoSuchElementException_0().self())
 	}
@@ -27,7 +33,7 @@ func (it *concatIter_[V]) next() any {
 	return boxT_(it.l.get_t(it.i - 1))
 }
 
-func (it *concatIter_[V]) remove() { throwUOE_() }
+func (it *concatIter_[K, V]) remove() { throwUOE_() }
 
 // sortByStrings_ is xs.sort(comparing(k1).thenComparing(k2)), for keys that do not change during
 // the sort: each is made once.

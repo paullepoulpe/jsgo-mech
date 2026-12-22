@@ -695,7 +695,7 @@ func (this *JSDocInfo) getTypeExpressions() CollectionT[*JSTypeExpression] {
 }
 
 func (this *JSDocInfo) getTypeNodes() CollectionT[Node] {
-	var nodes *TList[Node] = newTList_(tc_Node)
+	var nodes *TList[Node] = newTListN_(tc_Node, 4)
 	for type_ := range elemsT_(this.getTypeExpressions()) {
 		nodes.add(type_.getRoot())
 	}

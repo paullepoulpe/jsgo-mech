@@ -120,7 +120,7 @@ func (this *SimpleMultiset[E]) removeAll(elements IterableT[E]) bool {
 }
 
 func (this *SimpleMultiset[E]) count(element E) int32 {
-	var count any = this.counts.asMapT().get(boxT_(element))
+	var count any = this.counts.Get(element)
 	if count == nil {
 		return 0
 	}

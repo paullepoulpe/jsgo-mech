@@ -174,7 +174,7 @@ func new_OptimizeCalls_ReferenceMap() *OptimizeCalls_ReferenceMap {
 
 func (this *OptimizeCalls_ReferenceMap) addReference(data *TMap[string, ListT[Node]], name string, n Node) {
 	var refs ListT[Node] = data.ComputeIfAbsent(name, Function[string, ListT[Node]](func(k string) ListT[Node] {
-		return newTList_(tc_Node).asListT()
+		return newTListN_(tc_Node, 4).asListT()
 	}))
 	refs.add_t(n)
 }

@@ -2937,7 +2937,9 @@ func (this *RemoveUnusedCode_RealVarInfo) isRemovable() bool {
 func (this *RemoveUnusedCode_RealVarInfo) setIsExplicitlyNotRemovable(reasonSupplier Supplier[string]) {
 	if this.isEntirelyRemovable {
 		this.isEntirelyRemovable = false
-		this.outer_.unremovableLog.logString((sstr_(this.varName_) + ": " + sstr_(reasonSupplier.get())))
+		if this.outer_.unremovableLog.isLogging() { // else the string is made for nothing (post-flip)
+			this.outer_.unremovableLog.logString((sstr_(this.varName_) + ": " + sstr_(reasonSupplier.get())))
+		}
 		for r := range sliceAll_(this.removables) {
 			this.outer_.considerForIndependentRemoval(r)
 		}

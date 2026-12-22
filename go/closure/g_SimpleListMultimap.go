@@ -49,7 +49,7 @@ func (this *SimpleListMultimap[K, V]) put(key K, value V) *SimpleListMultimap[K,
 	}
 	var values ListT[V] = this.map__.Get(key)
 	if values == nil {
-		values = newTList_(tcT_[V]()).asListT()
+		values = newTListN_(tcT_[V](), 4).asListT()
 		this.map__.Put(key, values)
 	}
 	values.add_t(value)
@@ -172,7 +172,7 @@ func new_SimpleListMultimap_1[K comparable, V comparable](outer_ *SimpleListMult
 }
 
 func (this *SimpleListMultimap_1[K, V]) iterator() Iterator {
-	return &concatIter_[V]{lists: this.outer_.map__.valuesT().iterator_t()}
+	return &concatIter_[K, V]{m: &this.outer_.map__}
 }
 
 func (this *SimpleListMultimap_1[K, V]) size() int32 {

@@ -88,10 +88,14 @@ func PureFunctionIdentifier_formatSourceLocation(node Node) string {
 }
 
 func PureFunctionIdentifier_collectCallableLeaves(expr Node, astAnalyzer *AstAnalyzer) *TList[Node] {
-	var callables *TList[Node] = newTList_(tc_Node)
+	var callables *TList[Node] = newTListN_(tc_Node, 4)
 	var allLegal bool = PureFunctionIdentifier_collectCallableLeavesInternal(expr, callables, astAnalyzer)
 	if allLegal {
-		return immutableListCopyOfT_(tc_Node, callables)
+		if callables.isEmpty() {
+			return tlistEmptyImm_(tc_Node)
+		}
+		callables.imm = true // no one else has it: no copy (post-flip)
+		return callables
 	}
 	return nil
 }

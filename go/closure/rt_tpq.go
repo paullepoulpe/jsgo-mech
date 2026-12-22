@@ -8,7 +8,14 @@ type TPQueue[T comparable] struct {
 	cmp Comparator[T]
 }
 
-func newTPQueue_[T comparable](cmp Comparator[T]) *TPQueue[T] { return &TPQueue[T]{cmp: cmp} }
+func newTPQueue_[T comparable](cmp Comparator[T]) *TPQueue[T] {
+	q := &struct { // made with room for a few
+		TPQueue[T]
+		a [8]T
+	}{}
+	q.cmp, q.es = cmp, q.a[:0]
+	return &q.TPQueue
+}
 
 func (q *TPQueue[T]) isEmpty() bool { return len(q.es) == 0 }
 

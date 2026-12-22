@@ -10,6 +10,7 @@ type LiveVariablesAnalysis struct {
 	scopeVariables map[string]any
 	orderedVars    *[]*Var
 	allVarsInFn    *TMap[string, *Var]
+	gen_, kill_    BitSet // of flowThrough_impl
 }
 
 func (this *LiveVariablesAnalysis) up_DataFlowAnalysis() *DataFlowAnalysis[Node, *LiveVariablesAnalysis_LiveVariableLattice] {
@@ -70,11 +71,11 @@ func (this *LiveVariablesAnalysis) isForward_impl() bool {
 }
 
 func (this *LiveVariablesAnalysis) createEntryLattice_impl() *LiveVariablesAnalysis_LiveVariableLattice {
-	return new_LiveVariablesAnalysis_LiveVariableLattice(new_BitSet_int(int32(len(*this.orderedVars))))
+	return newLiveVariableLattice_((len(*this.orderedVars) + 63) / 64)
 }
 
 func (this *LiveVariablesAnalysis) createInitialEstimateLattice_impl() *LiveVariablesAnalysis_LiveVariableLattice {
-	return new_LiveVariablesAnalysis_LiveVariableLattice(new_BitSet_int(int32(len(*this.orderedVars))))
+	return newLiveVariableLattice_((len(*this.orderedVars) + 63) / 64)
 }
 
 func (this *LiveVariablesAnalysis) createFlowJoiner_impl() DataFlowAnalysis_FlowJoiner[*LiveVariablesAnalysis_LiveVariableLattice] {
@@ -85,8 +86,8 @@ func (this *LiveVariablesAnalysis) createFlowJoiner_impl() DataFlowAnalysis_Flow
 }
 
 func (this *LiveVariablesAnalysis) flowThrough_impl(node Node, input *LiveVariablesAnalysis_LiveVariableLattice) *LiveVariablesAnalysis_LiveVariableLattice {
-	var gen *BitSet = new_BitSet_int(input.liveSet.size())
-	var kill *BitSet = new_BitSet_int(input.liveSet.size())
+	gen, kill := &this.gen_, &this.kill_ // used up within this call: the arrays serve again (post-flip)
+	gen.w, kill.w = gen.w[:0], kill.w[:0]
 	var conditional bool = false
 	var edgeList *TList[*LinkedDirectedGraph_LinkedDiGraphEdge[Node, ControlFlowGraph_Branch]] = this.getCfg().getOutEdges_Object_rListOf_LinkedDiGraphEdge(node)
 	for el_1 := range edgeList.All() {
@@ -292,11 +293,29 @@ func place_new_LiveVariablesAnalysis_LiveVariableLattice(this *LiveVariablesAnal
 	this.init_LiveVariablesAnalysis_LiveVariableLattice(liveSet)
 }
 
+// newLiveVariableLattice_ is a lattice with an empty set, with room for the given number of words, in one
+// object for up to two (post-flip).
+func newLiveVariableLattice_(words int) *LiveVariablesAnalysis_LiveVariableLattice {
+	o := &struct {
+		LiveVariablesAnalysis_LiveVariableLattice
+		s BitSet
+		a [2]uint64
+	}{}
+	o.s.w = o.a[:0]
+	if words > len(o.a) {
+		o.s.w = make([]uint64, 0, words)
+	}
+	o.liveSet = &o.s
+	return &o.LiveVariablesAnalysis_LiveVariableLattice
+}
+
 func LiveVariablesAnalysis_LiveVariableLattice_createFromLattice(other *LiveVariablesAnalysis_LiveVariableLattice) *LiveVariablesAnalysis_LiveVariableLattice {
 	if other == nil {
 		panic(new_NullPointerException_0())
 	}
-	return new_LiveVariablesAnalysis_LiveVariableLattice(cast_[*BitSet](Object_clone(obj_(other.liveSet))))
+	copied := newLiveVariableLattice_(len(other.liveSet.w))
+	copied.liveSet.w = append(copied.liveSet.w, other.liveSet.w...)
+	return copied
 }
 
 func (this *LiveVariablesAnalysis_LiveVariableLattice) equals(other any) bool {

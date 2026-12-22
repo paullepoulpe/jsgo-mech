@@ -339,8 +339,8 @@ func (this *SubtypeChecker) isArrowTypeSubtype(subtype *ArrowType, nonArrowSuper
 	if !this.isSubtypeCaching(subtype.getReturnType(), supertype.getReturnType()) {
 		return false
 	}
-	var subtypeParameters IteratorT[*FunctionType_Parameter] = subtype.getParameterList().iterator_t()
-	var supertypeParameters IteratorT[*FunctionType_Parameter] = supertype.getParameterList().iterator_t()
+	var subtypeParameters *tlistIter_[*FunctionType_Parameter] = subtype.getParameterList().cursor()
+	var supertypeParameters *tlistIter_[*FunctionType_Parameter] = supertype.getParameterList().cursor()
 	var subtypeParam *FunctionType_Parameter
 	if subtypeParameters.hasNext() {
 		subtypeParam = subtypeParameters.next_t()

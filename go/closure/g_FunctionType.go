@@ -284,7 +284,7 @@ func (this *FunctionType) getMaxArity() int32 {
 	if params.isEmpty() {
 		return 0
 	}
-	var lastParam *FunctionType_Parameter = Iterables_getLastT_[*FunctionType_Parameter](params.asIterable())
+	var lastParam *FunctionType_Parameter = params.items[len(params.items)-1]
 	if !lastParam.isVariadic() {
 		return params.size()
 	}
@@ -922,8 +922,8 @@ func (this *FunctionType) checkExtendsLoop_2(cache *TSet[*FunctionType], path *[
 }
 
 func (this *FunctionType) acceptsArguments(argumentTypes *TList[*JSType]) bool {
-	var arguments IteratorT[*JSType] = argumentTypes.iterator_t()
-	var parameters IteratorT[*FunctionType_Parameter] = this.getParameters().iterator_t()
+	var arguments *tlistIter_[*JSType] = argumentTypes.cursor()
+	var parameters *tlistIter_[*FunctionType_Parameter] = this.getParameters().cursor()
 	var parameter *FunctionType_Parameter = nil
 	var argument *JSType = nil
 	for arguments.hasNext() && (parameters.hasNext() || ((parameter != nil) && parameter.isVariadic())) {

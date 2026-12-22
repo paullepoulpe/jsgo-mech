@@ -111,14 +111,16 @@ func TestSortByStrings(t *testing.T) {
 
 func TestConcatIter(t *testing.T) {
 	strs := tcT_[string]()
-	lists := newTList_(tcT_[ListT[string]]())
-	for _, l := range [][]string{{}, {"a", "b"}, {}, {"c"}, {}} {
+	lists := newTMap_(tc_string, tcT_[ListT[string]]())
+	for i, l := range [][]string{{"x"}, {}, {"a", "b"}, {}, {"y"}, {"c"}, {}} {
 		x := newTList_(strs)
 		x.items = l
-		lists.add(x.asListT())
+		lists.Put(string(rune('0'+i)), x.asListT())
 	}
+	lists.Delete("0")
+	lists.Delete("4")
 	got := ""
-	it := &concatIter_[string]{lists: lists.iterator_t()}
+	it := &concatIter_[string, string]{m: lists}
 	for it.hasNext() {
 		got += it.next().(string)
 	}

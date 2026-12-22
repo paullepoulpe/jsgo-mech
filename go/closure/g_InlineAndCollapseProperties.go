@@ -1068,18 +1068,27 @@ func (this *InlineAndCollapseProperties_CollapseProperties) flattenReferencesToC
 }
 
 func (this *InlineAndCollapseProperties_CollapseProperties) logDecisionForName_3(name *GlobalNamespace_Name, inlinability GlobalNamespace_Inlinability, message string) {
+	if !this.outer_.decisionsLog.isLogging() {
+		return
+	}
 	this.logDecisionForNameSupplier(name, Supplier[string](func() string {
 		return ("inlinability " + objstr_(obj_(inlinability)) + ": " + sstr_(message))
 	}))
 }
 
 func (this *InlineAndCollapseProperties_CollapseProperties) logDecisionForName(name *GlobalNamespace_Name, message string) {
+	if !this.outer_.decisionsLog.isLogging() {
+		return
+	}
 	this.outer_.decisionsLog.log(Supplier[string](func() string {
 		return (sstr_(name.getFullName()) + ": " + sstr_(message))
 	}))
 }
 
 func (this *InlineAndCollapseProperties_CollapseProperties) logDecisionForNameSupplier(name *GlobalNamespace_Name, messageSupplier Supplier[string]) {
+	if !this.outer_.decisionsLog.isLogging() {
+		return
+	}
 	this.outer_.decisionsLog.log(Supplier[string](func() string {
 		return (sstr_(name.getFullName()) + ": " + sstr_(messageSupplier.get()))
 	}))

@@ -425,10 +425,11 @@ type UnionType_Builder struct {
 	isNativeUnknownType           bool
 	areAllUnknownsChecked         bool
 	alternatesResolvedBeforeBuild bool
+	first_                        [4]*JSType // the room of the first alternates (post-flip)
 }
 
 func (this *UnionType_Builder) finit_UnionType_Builder() {
-	initTList_(&this.alternates, tc_p_JSType)
+	initTListIn_(&this.alternates, tc_p_JSType, this.first_[:0])
 	this.finalAlternates = nil
 	this.containsVoidType = false
 	this.isAllType_ = false

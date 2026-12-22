@@ -50,14 +50,16 @@ func (this *InvocationTemplateTypeMatcher) match() *TMap[*TemplateType, *JSType]
 		this.matchTemplateTypesRecursive(typeOfThisRequiredByTheFunction, typeOfThisProvidedByTheCall)
 	}
 	if this.invocation.isTaggedTemplateLit() {
-		var calleeParameters IteratorT[*FunctionType_Parameter] = this.calleeType.getParameters().iterator_t()
+		var calleeParameters *tlistIter_[*FunctionType_Parameter] = this.calleeType.getParameters().cursor()
 		if !calleeParameters.hasNext() {
 			return this.copyMatchedTypes()
 		}
 		this.matchTemplateTypesRecursive(calleeParameters.next_t().getJSType(), this.registry.getNativeType(JSTypeNative_I_TEMPLATE_ARRAY_TYPE))
-		this.matchTemplateTypesFromNodes(iterableAs_(tc_p_FunctionType_Parameter, Iterables_skip(Iterable(this.calleeType.getParameters().asList()), 1)), NodeUtil_getInvocationArgsAsIterable(this.invocation))
+		args := NodeUtil_invocationArgs_(this.invocation)
+		this.matchTemplateTypesFromNodesIterator(calleeParameters, &args) // the first is taken
 	} else if this.invocation.hasMoreThanOneChild() {
-		this.matchTemplateTypesFromNodes(this.calleeType.getParameters().asIterable(), NodeUtil_getInvocationArgsAsIterable(this.invocation))
+		args := NodeUtil_invocationArgs_(this.invocation)
+		this.matchTemplateTypesFromNodesIterator(this.calleeType.getParameters().cursor(), &args)
 	}
 	return this.copyMatchedTypes()
 }
@@ -86,7 +88,7 @@ func (this *InvocationTemplateTypeMatcher) matchTemplateTypesRecursive(paramType
 		if (argFunctionType != nil) && argFunctionType.isSubtype(paramType) {
 			this.matchTemplateTypesRecursive(paramFunctionType.getTypeOfThis(), argFunctionType.getTypeOfThis())
 			this.matchTemplateTypesRecursive(paramFunctionType.getReturnType(), argFunctionType.getReturnType())
-			this.matchTemplateTypesFromParameters(paramFunctionType.getParameters().iterator_t(), argFunctionType.getParameters().iterator_t())
+			this.matchTemplateTypesFromParameters(paramFunctionType.getParameters().cursor(), argFunctionType.getParameters().cursor())
 		}
 	} else if paramType.isRecordType() && !paramType.isNominalType() {
 		if this.seenTypes.add(paramType) {
@@ -119,11 +121,7 @@ func (this *InvocationTemplateTypeMatcher) matchTemplateTypesRecursive(paramType
 	}
 }
 
-func (this *InvocationTemplateTypeMatcher) matchTemplateTypesFromNodes(declParams IterableT[*FunctionType_Parameter], callParams IterableT[Node]) {
-	this.matchTemplateTypesFromNodesIterator(declParams.iterator_t(), callParams.iterator_t())
-}
-
-func (this *InvocationTemplateTypeMatcher) matchTemplateTypesFromNodesIterator(declParams IteratorT[*FunctionType_Parameter], callParams IteratorT[Node]) {
+func (this *InvocationTemplateTypeMatcher) matchTemplateTypesFromNodesIterator(declParams *tlistIter_[*FunctionType_Parameter], callParams *nodeArgs_) {
 	for declParams.hasNext() && callParams.hasNext() {
 		var declParam *FunctionType_Parameter = declParams.next_t()
 		this.matchTemplateTypesRecursive(declParam.getJSType(), this.getTypeOrUnknown(callParams.next_t()))
@@ -135,7 +133,7 @@ func (this *InvocationTemplateTypeMatcher) matchTemplateTypesFromNodesIterator(d
 	}
 }
 
-func (this *InvocationTemplateTypeMatcher) matchTemplateTypesFromParameters(declParams IteratorT[*FunctionType_Parameter], callParams IteratorT[*FunctionType_Parameter]) {
+func (this *InvocationTemplateTypeMatcher) matchTemplateTypesFromParameters(declParams *tlistIter_[*FunctionType_Parameter], callParams *tlistIter_[*FunctionType_Parameter]) {
 	for declParams.hasNext() && callParams.hasNext() {
 		var declParam *FunctionType_Parameter = declParams.next_t()
 		this.matchTemplateTypesRecursive(declParam.getJSType(), callParams.next_t().getJSType())

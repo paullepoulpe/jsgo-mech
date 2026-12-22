@@ -1467,12 +1467,12 @@ func (this *TypeCheck) visitCall(t *NodeTraversal, n Node) {
 }
 
 func (this *TypeCheck) visitArgumentList(call Node, functionType *FunctionType) {
-	var parameters IteratorT[*FunctionType_Parameter] = functionType.getParameters().iterator_t()
-	var arguments IteratorT[Node] = NodeUtil_getInvocationArgsAsIterable(call).iterator_t()
-	this.checkArgumentsMatchParameters(call, functionType, arguments, parameters, 0)
+	var parameters *tlistIter_[*FunctionType_Parameter] = functionType.getParameters().cursor()
+	arguments := NodeUtil_invocationArgs_(call)
+	this.checkArgumentsMatchParameters(call, functionType, &arguments, parameters, 0)
 }
 
-func (this *TypeCheck) checkArgumentsMatchParameters(call Node, functionType *FunctionType, arguments IteratorT[Node], parameters IteratorT[*FunctionType_Parameter], firstParameterIndex int32) {
+func (this *TypeCheck) checkArgumentsMatchParameters(call Node, functionType *FunctionType, arguments *nodeArgs_, parameters *tlistIter_[*FunctionType_Parameter], firstParameterIndex int32) {
 	var spreadArgumentCount int32 = 0
 	var normalArgumentCount int32 = firstParameterIndex
 	var checkArgumentTypeAgainstParameter bool = true
@@ -1618,7 +1618,7 @@ func (this *TypeCheck) visitTaggedTemplateLit(n Node) {
 		return
 	}
 	var tagFnType *FunctionType = tagType.toMaybeFunctionType()
-	var parameters IteratorT[*FunctionType_Parameter] = tagFnType.getParameters().iterator_t()
+	var parameters *tlistIter_[*FunctionType_Parameter] = tagFnType.getParameters().cursor()
 	if !parameters.hasNext() {
 		this.report(n, TypeCheck_WRONG_ARGUMENT_COUNT, []string{optstrOr_(this.typeRegistry.getReadableTypeNameNoDeref(tag), "null"), strconv.Itoa(int(NodeUtil_getInvocationArgsCount(n))), "0", " and no more than 0 argument(s)"})
 		return
@@ -1628,7 +1628,8 @@ func (this *TypeCheck) visitTaggedTemplateLit(n Node) {
 	if parameterType != nil {
 		this.validator.expectITemplateArraySupertype(tag, parameterType, "Invalid type for the first parameter of tag function")
 	}
-	this.checkArgumentsMatchParameters(n, tagFnType, NodeUtil_getInvocationArgsAsIterable(n).iterator_t(), parameters, 1)
+	arguments := NodeUtil_invocationArgs_(n)
+	this.checkArgumentsMatchParameters(n, tagFnType, &arguments, parameters, 1)
 }
 
 func (this *TypeCheck) visitBinaryOperator(op Token_rhino, n Node) {

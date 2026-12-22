@@ -35,6 +35,17 @@ func (this *SimpleSetMultimap[K, V]) init_SimpleSetMultimap(sorted bool, inserti
 }
 
 func new_SimpleSetMultimap[K comparable, V comparable](sorted bool, insertionOrdered bool) *SimpleSetMultimap[K, V] {
+	if insertionOrdered && !sorted { // as init_SimpleSetMultimap, in one object (post-flip)
+		o := &struct {
+			SimpleSetMultimap[K, V]
+			m TMap[K, SetT[V]]
+			e TSet[*SimpleSetMultimap_Entry[any, any]]
+		}{}
+		initTMap_(&o.m, tchT_[K](), tc_SetT_V_[V]())
+		initTSet_(&o.e, tch_p_SimpleSetMultimap_Entry)
+		o.map__, o.entryOrder = o.m.asMapT(), &o.e
+		return &o.SimpleSetMultimap
+	}
 	this := &SimpleSetMultimap[K, V]{}
 	this.init_SimpleSetMultimap(sorted, insertionOrdered)
 	return this
