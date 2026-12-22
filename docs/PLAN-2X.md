@@ -1,6 +1,7 @@
 # Plan: 2x Java on googleapis-bench, in incremental gated steps
 
-Status 2026-12-22: **not reached.** This file says why it looks reachable, what has to go, in what
+Status 2026-12-22: **not reached: 1.5x pre-flip Java, 1.6x the stock release** (section 4b; sections 2 and 3 are
+from the start of the work). This file says why it looks reachable, what has to go, in what
 order, and when to stop and change course.
 
 ## 1. Target
@@ -220,6 +221,93 @@ needs a change to what a step may do (phase D, or passes restructured by hand), 
 
 Still open in Phase S: S2, S4 (the rest), S5, S6. The stop condition of section 6 (compiled code in CHECKS
 under 13 s) is not reached; it has to be measured again on one host, both trees in the same rounds.
+
+## 4b. Progress, steps 587 to 599: not creating the objects (2026-12-22)
+
+Phase D as agreed: a Java prep patch that passes gate 0 (all JUnit suites, four byte comparisons), then its
+port to Go, method for method, as a recorded step; the next flip translates the patch itself.
+
+    preps     what the compiler no longer does
+    21, 22    create a scope that declares nothing; compute a join of two types twice in one scope
+    23, 24    build control-flow graphs for functions without branches, or without a candidate to inline
+    25, 26    look up names that hold no object literal; traverse with scopes to find misplaced defines
+    27        compare the structure of a type with itself
+    28 - 33   repeated lookups in the J2CL checks and in edge creation; statements without candidates;
+              scopes for searches that need none; strings of JSDoc tokens nobody reads; two passes per name
+    34        make an AstNode message for each node of a saved AST: a node is read from its bytes
+
+    steps     post-flip, beside the ports
+    589       a token holds its file once
+    590, 592, a name stays the id its node has: scopes, types' properties, flow scopes, references,
+    593-598   functions to inline and qualified names are tables by id, not by string
+    598       one word in a scope says that it does not declare a name; one JSDoc parser per file
+    599       a source range is 16 bytes (was 32): lines are looked up by offset; a graph node is 88 bytes
+              (was 152): two edges in place
+
+Allocated in all three stages, 1,800 files:
+
+    after step 586        78.5 M objects    11.4 GB
+    after step 597        69.3 M             9.86 GB
+    after step 598        68.4 M             9.13 GB
+    after step 599        68.8 M             8.93 GB
+
+Time against the binary before it, 1,800 files, interleaved, median of the per-round ratios:
+
+    step 594 against 592     wall 0.97   CPU 0.97    4 rounds (ratio of medians)
+    step 597 against 594     wall 0.96   CPU 0.96    4 rounds (ratio of medians)
+    step 598 against 597     wall 0.92   CPU 0.92    5 rounds; slower in one of them, a noisy host
+    step 599 against 598     wall 0.99   CPU 0.99    5 rounds: no measurable change; kept for its memory
+                                                     (timed before the spilled edge list became one object)
+
+Milestone after step 599, 5 rounds with Java on a quiet host, wall s (medians):
+
+                                    CHECKS   OPT     FIN    total   CPU
+    Java with preps 1 to 20 only    26.8     24.3    8.4    59.3    146.4
+    pre-flip Java, preps 1 to 34    25.1     23.0    7.8    55.8    140.2
+    this tree                       19.8     14.1    3.3    36.8     40.8
+    pre-flip Java / this tree       1.26     1.63    2.38
+
+Per round, pre-flip Java / this tree: 1.45, 1.61, 1.52, 1.55, 1.51: **median 1.52** (after step 586: 1.27).
+Java with preps 1 to 20 only / this tree: 1.61, 1.52, 1.56, 1.71, 1.60: median 1.60.
+
+Stock release v20261104, 3 more rounds: 60.8 against 36.8 s (medians). Stock / this tree: 1.58, 1.65, 1.54:
+**median 1.58**; pre-flip Java / this tree in the same rounds 1.55, 1.57, 1.48.
+
+2x is **not reached**: it needs 27.9 s here, 24% less than now. FINALIZATIONS is past 2x, OPTIMIZATIONS needs
+19% less, CHECKS 37% less: CHECKS decides.
+
+**Where the time still is.** CPU ms of a run, this tree after step 597 against the hand port:
+
+    kind of work            CHECKS             OPTIMIZATIONS
+                          this    hand          this    hand
+    collector             2373     430           783     250
+    allocation            1653     333          1043     256
+    strings               1573     736          1466     550
+    reading nodes         3213    2380          4433    2640
+    types                 2850    2016
+    the passes            5323    3826          3710    2660
+    all                  25723   14453         17776   10870
+
+    pass                          this    hand
+    inferTypes                    8298    5939
+    parseInputs                   6111    3066
+    checkTypes                    2296    1762
+    removeUnusedCode              2613    1159
+    inlineAndCollapseProperties   2457    1532
+    inlineVariables               2040    1443
+    inlineFunctions               2009     967
+    deserializeCompilerState      1636    1046   before prep 34
+    optimizeCalls                  815     253
+    deadAssignmentsElimination     585     219
+    markPureFunctions              561     211
+
+**Next, by size.** Each is a prep patch or a typed post-flip step, measured on its own:
+
+ 1. removeUnusedCode, inlineFunctions, optimizeCalls, markPureFunctions: narrower walks (a pass that
+    looks for names only need not have a scope for each node). About 3 s of the gap in OPT.
+ 2. parseInputs: tokens as values in the scanner's buffer instead of objects. About 3 s.
+ 3. inferTypes: flow scopes and their persistent maps (3.4 M objects), one table for a scope's slots.
+ 4. A scope with one variable without a table: a scope and its first variable are 256 bytes.
 
 ## 5. Gates
 
