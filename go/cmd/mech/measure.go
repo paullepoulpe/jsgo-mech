@@ -41,6 +41,7 @@ func measureHooks() {
 		stop := closure.FlushStd_
 		closure.FlushStd_ = func() {
 			if out, err := os.Create(f); err == nil {
+				runtime.GC() // the profile holds what was allocated before the last collection only
 				pprof.Lookup("allocs").WriteTo(out, 0)
 				out.Close()
 			}
