@@ -28,12 +28,12 @@ func releaseCfg_(cfg *ControlFlowGraph[Node]) {
 	d.slab_AnnotatedLinkedDiGraphNode_.reset()
 	d.nodes_.reuse_()
 	nodes, edges, m := d.slab_AnnotatedLinkedDiGraphNode_, d.slab_AnnotatedLinkedDiGraphEdge_, d.nodes_
-	states := g.states_
+	states, queues := g.states_, g.queues_
 	if states != nil {
 		states.free_()
 	}
 	*g = ControlFlowAnalysis_AstControlFlowGraph{}
-	d.slab_AnnotatedLinkedDiGraphNode_, d.slab_AnnotatedLinkedDiGraphEdge_, d.nodes_, g.states_ = nodes, edges, m, states
+	d.slab_AnnotatedLinkedDiGraphNode_, d.slab_AnnotatedLinkedDiGraphEdge_, d.nodes_, g.states_, g.queues_ = nodes, edges, m, states, queues
 	cfgFree_ = append(cfgFree_, g)
 }
 

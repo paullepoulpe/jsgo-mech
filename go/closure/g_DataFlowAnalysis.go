@@ -56,7 +56,14 @@ func (this *DataFlowAnalysis[N, L]) self() any {
 
 func (this *DataFlowAnalysis[N, L]) init_DataFlowAnalysis(cfg *ControlFlowGraph[N]) {
 	this.cfg = cfg
-	this.workQueue = new_DataFlowAnalysis_UniqueQueue[*LinkedDirectedGraph_LinkedDiGraphNode[N, ControlFlowGraph_Branch]](cfg.getOptionalNodeComparator(this.isForward()))
+	queue := &cfg.queues_[0] // one for the analyses of a graph, which run one after the other (post-flip)
+	if this.isForward() {
+		queue = &cfg.queues_[1]
+	}
+	if *queue == nil {
+		*queue = new_DataFlowAnalysis_UniqueQueue[*LinkedDirectedGraph_LinkedDiGraphNode[N, ControlFlowGraph_Branch]](cfg.getOptionalNodeComparator(this.isForward()))
+	}
+	this.workQueue = *queue
 	if this.isBranched() {
 		if !this.isForward() {
 			panic(new_IllegalStateException_0())

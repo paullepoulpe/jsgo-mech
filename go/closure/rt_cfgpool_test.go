@@ -77,6 +77,23 @@ func TestCfgReuse(t *testing.T) {
 		if n > 1 && &flowStates_[Node](&g.states_, n)[0] == &s[0] {
 			t.Fatal("the states of two analyses are one")
 		}
+		if last != nil && g.queues_[1] == nil {
+			t.Fatal("the queue was not kept")
+		}
+		if g.queues_[1] == nil {
+			g.queues_[1] = new_DataFlowAnalysis_UniqueQueue[*LinkedDirectedGraph_LinkedDiGraphNode[Node, ControlFlowGraph_Branch]](g.getOptionalNodeComparator(true))
+		}
+		q := g.queues_[1]
+		if q.clear(); !q.isEmpty() {
+			t.Fatal("the queue holds nodes of the graph before")
+		}
+		x := g.getNode_Object_rDiGraphNode_rLinkedDiGraphNode(Node(1))
+		q.add(x)
+		q.add(x)
+		if q.removeFirst() != x || !q.isEmpty() {
+			t.Fatal("a node is in the queue once")
+		}
+		q.add(x) // left behind, as by an analysis that failed
 		last = g
 	}
 	cfgFree_ = nil

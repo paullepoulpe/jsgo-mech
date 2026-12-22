@@ -10,6 +10,7 @@ type TypeInferencePass struct {
 	scopeCreator            *TypedScopeCreator
 	assertionFunctionLookup *CodingConvention_AssertionFunctionLookup
 	stepCountHistogram      *TMap[any, *SimpleMultiset[Token_rhino]]
+	inference_              TypeInference // of the scope at hand: one is done before the next (post-flip)
 }
 
 func (this *TypeInferencePass) init_TypeInferencePass(compiler *AbstractCompiler, reverseInterpreter ReverseAbstractInterpreter, scopeCreator *TypedScopeCreator) {
@@ -81,7 +82,7 @@ func (this *TypeInferencePass) inferAllScopes(inferenceRoot Node) *TypedScope {
 
 func (this *TypeInferencePass) inferScope(n Node, scope *TypedScope) {
 	var cfg *ControlFlowGraph[Node] = this.computeCfg(n)
-	var typeInference *TypeInference = new_TypeInference(this.compiler_, cfg, this.reverseInterpreter, scope, this.scopeCreator, this.assertionFunctionLookup)
+	var typeInference *TypeInference = place_new_TypeInference(&this.inference_, this.compiler_, cfg, this.reverseInterpreter, scope, this.scopeCreator, this.assertionFunctionLookup)
 	this.registry.startRememberingJoins()
 	typeInference.analyze()
 	this.registry.stopRememberingJoins()
@@ -97,7 +98,8 @@ func (this *TypeInferencePass) inferScope(n Node, scope *TypedScope) {
 			})).add(node.getValue().getToken())
 		}
 	}
-	releaseCfg_(cfg) // (post-flip)
+	typeInference.release_() // (post-flip)
+	releaseCfg_(cfg)
 }
 
 func (this *TypeInferencePass) computeCfg(n Node) *ControlFlowGraph[Node] {

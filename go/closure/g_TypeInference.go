@@ -12,7 +12,7 @@ type TypeInference struct {
 	scopeCreator            *TypedScopeCreator
 	assertionFunctionLookup *CodingConvention_AssertionFunctionLookup
 	moduleImportResolver    *ModuleImportResolver
-	optChainArrayDeque      *[]*TypeInference_OptChainInfo
+	optChainArrayDeque      []*TypeInference_OptChainInfo
 	inferredUnboundVars     TSet[*TypedScope] // an object of its own in Java (post-flip)
 	unknownType             *ObjectType
 	numberAdditionSupertype *JSType
@@ -27,8 +27,9 @@ func (this *TypeInference) up_DataFlowAnalysis() *DataFlowAnalysis[Node, FlowSco
 }
 
 func (this *TypeInference) finit_TypeInference() {
-	this.optChainArrayDeque = &[]*TypeInference_OptChainInfo{}
-	initTSet_(&this.inferredUnboundVars, tc_p_TypedScope)
+	if this.inferredUnboundVars.kc == nil { // else it is used again, and empty: see release_
+		initTSet_(&this.inferredUnboundVars, tc_p_TypedScope)
+	}
 }
 
 func (this *TypeInference) init_TypeInference(compiler *AbstractCompiler, cfg *ControlFlowGraph[Node], reverseInterpreter ReverseAbstractInterpreter, syntacticScope *TypedScope, scopeCreator *TypedScopeCreator, assertionFunctionLookup *CodingConvention_AssertionFunctionLookup) {
@@ -50,7 +51,11 @@ func (this *TypeInference) init_TypeInference(compiler *AbstractCompiler, cfg *C
 		panic(new_NullPointerException_0())
 	}
 	this.reverseInterpreter = reverseInterpreter
-	this.moduleImportResolver = new_ModuleImportResolver(compiler.getModuleMap(), scopeCreator.getNodeToScopeMapper(), this.registry)
+	if r := scopeCreator.moduleImportResolver; r.moduleMap == compiler.getModuleMap() && r.registry == this.registry {
+		this.moduleImportResolver = r // the same one, without a state (post-flip)
+	} else {
+		this.moduleImportResolver = new_ModuleImportResolver(compiler.getModuleMap(), scopeCreator.getNodeToScopeMapper(), this.registry)
+	}
 	this.containerScope = syntacticScope
 	if scopeCreator == nil {
 		panic(new_NullPointerException_0())
@@ -66,10 +71,23 @@ func (this *TypeInference) init_TypeInference(compiler *AbstractCompiler, cfg *C
 }
 
 func new_TypeInference(compiler *AbstractCompiler, cfg *ControlFlowGraph[Node], reverseInterpreter ReverseAbstractInterpreter, syntacticScope *TypedScope, scopeCreator *TypedScopeCreator, assertionFunctionLookup *CodingConvention_AssertionFunctionLookup) *TypeInference {
-	this := &TypeInference{}
+	return place_new_TypeInference(&TypeInference{}, compiler, cfg, reverseInterpreter, syntacticScope, scopeCreator, assertionFunctionLookup)
+}
+
+// place_new_TypeInference is new_TypeInference in the given object, which is new or released (post-flip).
+func place_new_TypeInference(this *TypeInference, compiler *AbstractCompiler, cfg *ControlFlowGraph[Node], reverseInterpreter ReverseAbstractInterpreter, syntacticScope *TypedScope, scopeCreator *TypedScopeCreator, assertionFunctionLookup *CodingConvention_AssertionFunctionLookup) *TypeInference {
 	this.self_ = this
 	this.init_TypeInference(compiler, cfg, reverseInterpreter, syntacticScope, scopeCreator, assertionFunctionLookup)
 	return this
+}
+
+// release_ makes the object fit for another function: only the room of its lists stays (post-flip).
+func (this *TypeInference) release_() {
+	this.inferredUnboundVars.Clear()
+	clear(this.optChainArrayDeque)
+	vars, chains := this.inferredUnboundVars, this.optChainArrayDeque[:0]
+	*this = TypeInference{}
+	this.inferredUnboundVars, this.optChainArrayDeque = vars, chains
 }
 
 func (this *TypeInference) inferDeclarativelyUnboundVarsWithoutTypes(flow FlowScope) FlowScope {
@@ -1662,11 +1680,11 @@ func (this *TypeInference) traverseOptChain(n Node, scope FlowScope) FlowScope {
 	if NodeUtil_isEndOfOptChainSegment(n) {
 		var startOfChain Node = NodeUtil_getStartOfOptChainSegment(n)
 		var optChainInfo *TypeInference_OptChainInfo = new_TypeInference_OptChainInfo(n, startOfChain)
-		*this.optChainArrayDeque = append(*this.optChainArrayDeque, optChainInfo)
+		this.optChainArrayDeque = append(this.optChainArrayDeque, optChainInfo)
 	}
 	var lhsScope FlowScope = this.traverse(n.getFirstChild(), scope)
 	if n.isOptionalChainStart() {
-		slicePeekTop_(tc_p_TypeInference_OptChainInfo, *this.optChainArrayDeque).unconditionalScope = lhsScope
+		slicePeekTop_(tc_p_TypeInference_OptChainInfo, this.optChainArrayDeque).unconditionalScope = lhsScope
 	}
 	var aboutToExecuteScope FlowScope = lhsScope
 	var nextChild Node = n.getSecondChild()
@@ -1680,7 +1698,7 @@ func (this *TypeInference) traverseOptChain(n Node, scope FlowScope) FlowScope {
 	}
 	if NodeUtil_isEndOfOptChainSegment(n) {
 		var startOfChain Node = NodeUtil_getStartOfOptChainSegment(n)
-		var currentChain *TypeInference_OptChainInfo = slicePop_(tc_p_TypeInference_OptChainInfo, this.optChainArrayDeque)
+		var currentChain *TypeInference_OptChainInfo = slicePop_(tc_p_TypeInference_OptChainInfo, &this.optChainArrayDeque)
 		if currentChain.endOfChain != n {
 			panic(new_IllegalStateException_0())
 		}

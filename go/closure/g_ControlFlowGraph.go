@@ -7,7 +7,8 @@ type ControlFlowGraph[N comparable] struct {
 	vt_ControlFlowGraph_ ControlFlowGraph_vt_[N]
 	implicitReturn       *LinkedDirectedGraph_LinkedDiGraphNode[N, ControlFlowGraph_Branch]
 	entry                *LinkedDirectedGraph_LinkedDiGraphNode[N, ControlFlowGraph_Branch]
-	states_              interface{ free_() } // room for the states of an analysis (post-flip)
+	states_              interface{ free_() }                                                                                 // room for the states of an analysis (post-flip)
+	queues_              [2]*DataFlowAnalysis_UniqueQueue[*LinkedDirectedGraph_LinkedDiGraphNode[N, ControlFlowGraph_Branch]] // backward, forward: an analysis empties the queue first (post-flip)
 }
 
 type ControlFlowGraph_vt_[N comparable] interface {
