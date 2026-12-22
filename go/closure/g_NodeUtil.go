@@ -1676,6 +1676,39 @@ func NodeUtil_createsScope(n Node) bool {
 	return (((((NodeUtil_createsBlockScope(n) || n.isFunction()) || n.isModuleBody()) || n.isMemberFieldDef()) || n.isComputedFieldDef()) || (n.isRoot() && (n.getParent() == 0)))
 }
 
+func NodeUtil_isStraightLineFunction(fn Node) bool {
+	if !fn.isFunction() {
+		return false
+	}
+	for param := fn.getSecondChild().getFirstChild(); param != 0; param = param.getNext() {
+		if !param.isName() {
+			return false
+		}
+	}
+	var body Node = fn.getLastChild()
+	if !body.isBlock() || body.isSyntheticBlock() {
+		return false
+	}
+	var ended bool = false
+	for stmt := body.getFirstChild(); stmt != 0; stmt = stmt.getNext() {
+		switch stmt.ns_().token {
+		case tokOrd1_FUNCTION:
+		case tokOrd1_EXPR_RESULT, tokOrd1_VAR, tokOrd1_LET, tokOrd1_CONST, tokOrd1_EMPTY:
+			if ended {
+				return false
+			}
+		case tokOrd1_RETURN, tokOrd1_THROW:
+			if ended {
+				return false
+			}
+			ended = true
+		default:
+			return false
+		}
+	}
+	return true
+}
+
 func NodeUtil_isValidCfgRoot(n Node) bool {
 	return (NodeUtil_DEFINITE_CFG_ROOTS_has_(n.getToken()) || NodeUtil_isClassStaticBlock(n))
 }

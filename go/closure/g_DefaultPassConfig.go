@@ -327,11 +327,17 @@ func (this *DefaultPassConfig) finit_DefaultPassConfig() {
 	})).build()
 	this.checkControlFlow = PassFactory_builder().setName("checkControlFlow").setInternalFactory(Function[*AbstractCompiler, CompilerPass](func(compiler *AbstractCompiler) CompilerPass {
 		var callbacks *TList[NodeTraversal_Callback] = newTList_(tc_NodeTraversal_Callback)
+		var checkUnreachableCode *CheckUnreachableCode
 		if !this.options_.disables(DiagnosticGroups_CHECK_USELESS_CODE) {
-			callbacks.add(NodeTraversal_Callback(new_CheckUnreachableCode(compiler)))
+			checkUnreachableCode = new_CheckUnreachableCode(compiler)
+			callbacks.add(NodeTraversal_Callback(checkUnreachableCode))
 		}
 		if !this.options_.disables(DiagnosticGroups_MISSING_RETURN) {
-			callbacks.add(NodeTraversal_Callback(new_CheckMissingReturn(compiler)))
+			var checkMissingReturn *CheckMissingReturn = new_CheckMissingReturn(compiler)
+			if checkUnreachableCode != nil {
+				checkMissingReturn.shareControlFlowGraphs(checkUnreachableCode.up_NodeTraversal_AbstractCfgCallback())
+			}
+			callbacks.add(NodeTraversal_Callback(checkMissingReturn))
 		}
 		return DefaultPassConfig_combineChecks(compiler, callbacks)
 	})).build()

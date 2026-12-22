@@ -301,7 +301,7 @@ func (this *ProcessDefines) reportInvalidDefineLocations(root Node) {
 	if !ProcessDefines_Mode_check__[this.mode_-1] {
 		return
 	}
-	NodeTraversal_builder().setCompiler(this.compiler_).setCallbackAbstractPostOrderCallbackInterface(func(t *NodeTraversal, n Node, parent Node) {
+	NodeUtil_visitPostOrder_Node_Visitor(root, func(n Node) {
 		var jsdoc *JSDocInfo = n.getJSDocInfo()
 		if ((jsdoc != nil) && jsdoc.isDefine()) && setAdd_(this.knownDefineJsdocs, jsdoc) {
 			this.compiler_.report(JSError_make_Node_DiagnosticType_StringArr(n, ProcessDefines_INVALID_DEFINE_LOCATION, []string{}))
@@ -309,10 +309,10 @@ func (this *ProcessDefines) reportInvalidDefineLocations(root Node) {
 		if this.isGoogDefineCall(n) && setAdd_(this.knownGoogDefineCalls, n) {
 			this.verifyGoogDefine(n)
 		}
-		if (n.matchesName("CLOSURE_DEFINES") && (NodeUtil_isNameDeclaration(parent) || (parent.isGetElem() && parent.getParent().isAssign()))) && !NodeUtil_getEnclosingScopeRoot(n).isRoot() {
+		if (n.matchesName("CLOSURE_DEFINES") && (NodeUtil_isNameDeclaration(n.getParent()) || (n.getParent().isGetElem() && n.getGrandparent().isAssign()))) && !NodeUtil_getEnclosingScopeRoot(n).isRoot() {
 			this.compiler_.report(JSError_make_Node_DiagnosticType_StringArr(n, ProcessDefines_NON_GLOBAL_CLOSURE_DEFINES_ERROR, []string{}))
 		}
-	}).traverse(root)
+	})
 }
 
 func (this *ProcessDefines) handleClosureDefinesValue(stringNode Node, valueNode Node, errorNode Node) {

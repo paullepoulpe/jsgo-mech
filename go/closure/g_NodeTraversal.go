@@ -1148,8 +1148,9 @@ func (this *NodeTraversal_AbstractScopedCallback) visit(p0 *NodeTraversal, p1 No
 }
 
 type NodeTraversal_AbstractCfgCallback struct {
-	self_ NodeTraversal_AbstractCfgCallback_I
-	cfgs  *[]any
+	self_     NodeTraversal_AbstractCfgCallback_I
+	cfgs      *[]any
+	cfgSource *NodeTraversal_AbstractCfgCallback
 }
 
 // NodeTraversal_AbstractCfgCallback_I holds the methods the dispatchers of NodeTraversal_AbstractCfgCallback's hierarchy call on the most derived
@@ -1180,6 +1181,25 @@ func (this *NodeTraversal_AbstractCfgCallback) init_NodeTraversal_AbstractCfgCal
 	this.finit_NodeTraversal_AbstractCfgCallback()
 }
 
+func (this *NodeTraversal_AbstractCfgCallback) shareControlFlowGraphs(source *NodeTraversal_AbstractCfgCallback) {
+	this.cfgSource = source
+}
+
+func (this *NodeTraversal_AbstractCfgCallback) getComputedControlFlowGraph(cfgRoot Node) *ControlFlowGraph[Node] {
+	var o any = slicePeekTop_(tc_any, *this.cfgs)
+	if o == nil {
+		return nil
+	}
+	if _, ok := o.(Node); ok {
+		return nil
+	}
+	var cfg *ControlFlowGraph[Node] = to_ControlFlowGraph[Node](o)
+	if cfg.getEntry().getValue() == ControlFlowAnalysis_computeFallThrough(cfgRoot) {
+		return cfg
+	}
+	return nil
+}
+
 func (this *NodeTraversal_AbstractCfgCallback) getControlFlowGraph(compiler *AbstractCompiler) *ControlFlowGraph[Node] {
 	var result *ControlFlowGraph[Node]
 	var o any = slicePeekTop_(tc_any, *this.cfgs)
@@ -1196,7 +1216,12 @@ func (this *NodeTraversal_AbstractCfgCallback) getControlFlowGraph(compiler *Abs
 		cfgRoot = Node_of_(v_)
 		return true
 	}() {
-		result = ControlFlowAnalysis_builder().setCompiler(compiler).setCfgRoot(cfgRoot).setIncludeEdgeAnnotations(true).computeCfg()
+		if this.cfgSource != nil {
+			result = this.cfgSource.getComputedControlFlowGraph(cfgRoot)
+		}
+		if result == nil {
+			result = ControlFlowAnalysis_builder().setCompiler(compiler).setCfgRoot(cfgRoot).setIncludeEdgeAnnotations(true).computeCfg()
+		}
 		slicePop_(tc_any, this.cfgs)
 		*this.cfgs = append(*this.cfgs, result.self())
 	} else {

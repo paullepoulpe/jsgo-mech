@@ -4,7 +4,8 @@ package closure
 
 type CheckUnreachableCode struct {
 	NodeTraversal_AbstractCfgCallback
-	compiler_ *AbstractCompiler
+	compiler_           *AbstractCompiler
+	hasUnreachableNodes []bool
 }
 
 func (this *CheckUnreachableCode) up_NodeTraversal_AbstractCfgCallback() *NodeTraversal_AbstractCfgCallback {
@@ -27,26 +28,48 @@ func new_CheckUnreachableCode(compiler *AbstractCompiler) *CheckUnreachableCode 
 }
 
 func (this *CheckUnreachableCode) enterScopeWithCfg_impl(t *NodeTraversal) {
+	var root Node = t.getScopeRoot()
+	if NodeUtil_isValidCfgRoot(root) {
+		this.hasUnreachableNodes = append(this.hasUnreachableNodes, !NodeUtil_isStraightLineFunction(root) && CheckUnreachableCode_initScope(this.getControlFlowGraph(this.compiler_)))
+	}
+}
+
+func (this *CheckUnreachableCode) exitScopeWithCfg_impl(t *NodeTraversal) {
 	if NodeUtil_isValidCfgRoot(t.getScopeRoot()) {
-		this.initScope(this.getControlFlowGraph(this.compiler_))
+		this.hasUnreachableNodes = this.hasUnreachableNodes[:len(this.hasUnreachableNodes)-1]
 	}
 }
 
 func (this *CheckUnreachableCode) shouldTraverse_impl(t *NodeTraversal, n Node, parent Node) bool {
+	if !this.hasUnreachableNodes[len(this.hasUnreachableNodes)-1] {
+		return true
+	}
 	var cfg *ControlFlowGraph[Node] = this.getControlFlowGraph(this.compiler_)
-	var gNode GraphNode[Node, ControlFlowGraph_Branch] = icast_GraphNode_Node_ControlFlowGraph_Branch(cfg.getNode_Object_rDiGraphNode_rLinkedDiGraphNode(n).self())
-	if (gNode != nil) && (Annotatable_getAnnotation(Annotatable(gNode)) != GraphReachability_REACHABLE) {
-		if ((n.getLineno() != -1) && !n.isEmpty()) && !n.isBreak() {
-			this.compiler_.report(JSError_make_Node_DiagnosticType_StringArr(n, CheckUnreachableCode_UNREACHABLE_CODE, []string{}))
-			new_GraphReachability_DiGraph[Node, ControlFlowGraph_Branch](cfg.up_DiGraph()).recompute(n)
-			return false
-		}
+	var gNode *LinkedDirectedGraph_LinkedDiGraphNode[Node, ControlFlowGraph_Branch] = cfg.getNode_Object_rDiGraphNode_rLinkedDiGraphNode(n)
+	if (gNode != nil) && CheckUnreachableCode_isUnreachable(gNode) {
+		this.compiler_.report(JSError_make_Node_DiagnosticType_StringArr(n, CheckUnreachableCode_UNREACHABLE_CODE, []string{}))
+		new_GraphReachability_DiGraph[Node, ControlFlowGraph_Branch](cfg.up_DiGraph()).recompute(n)
+		return false
 	}
 	return true
 }
 
-func (this *CheckUnreachableCode) initScope(controlFlowGraph *ControlFlowGraph[Node]) {
+func CheckUnreachableCode_isUnreachable(gNode *LinkedDirectedGraph_LinkedDiGraphNode[Node, ControlFlowGraph_Branch]) bool {
+	if gNode.getAnnotationUntyped() == GraphReachability_REACHABLE {
+		return false
+	}
+	var n Node = gNode.getValue()
+	return (((n != 0) && (n.getLineno() != -1)) && !n.isEmpty()) && !n.isBreak()
+}
+
+func CheckUnreachableCode_initScope(controlFlowGraph *ControlFlowGraph[Node]) bool {
 	new_GraphReachability_DiGraph_Predicate[Node, ControlFlowGraph_Branch](controlFlowGraph.up_DiGraph(), Predicate_base[*GraphReachability_EdgeTuple[Node, ControlFlowGraph_Branch]](CheckUnreachableCode_isReachable)).compute(controlFlowGraph.getEntry().getValue())
+	for gNode := range elemsT_(controlFlowGraph.getNodes_rCollectionOf_DiGraphNode_rCollectionOf_LinkedDiGraphNode()) {
+		if CheckUnreachableCode_isUnreachable(gNode) {
+			return true
+		}
+	}
+	return false
 }
 
 func CheckUnreachableCode_isReachable(input *GraphReachability_EdgeTuple[Node, ControlFlowGraph_Branch]) bool {

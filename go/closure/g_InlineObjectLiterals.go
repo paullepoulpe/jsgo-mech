@@ -19,8 +19,48 @@ func new_InlineObjectLiterals(compiler *AbstractCompiler, safeNameIdSupplier Sup
 }
 
 func (this *InlineObjectLiterals) process_2(externs Node, root Node) {
+	var names *TSet[string] = newTSet_(tc_string)
+	if !InlineObjectLiterals_collectObjectLiteralNames(root, names) {
+		return
+	}
 	var callback *ReferenceCollector = new_ReferenceCollector_AbstractCompiler_Behavior_ScopeCreator(this.compiler_, ReferenceCollector_Behavior(new_InlineObjectLiterals_InliningBehavior(this)), ScopeCreator(new_SyntacticScopeCreator_AbstractCompiler(this.compiler_)))
+	InlineObjectLiterals_collectHoistedFunctionNames(root, names)
+	callback.collectOnlyNames(names)
 	callback.process_2(externs, root)
+}
+
+func InlineObjectLiterals_collectObjectLiteralNames(n Node, names *TSet[string]) bool {
+	var found bool = false
+	for c := n.getFirstChild(); c != 0; c = c.getNext() {
+		if c.isObjectLit() {
+			var name Node = n
+			if n.isAssign() {
+				name = n.getFirstChild()
+			}
+			if name.isName() {
+				var statement Node = n.getParent()
+				if !statement.getParent().isScript() {
+					names.Add(name.getString())
+					found = true
+				}
+			}
+		}
+		if c.hasChildren() && InlineObjectLiterals_collectObjectLiteralNames(c, names) {
+			found = true
+		}
+	}
+	return found
+}
+
+func InlineObjectLiterals_collectHoistedFunctionNames(n Node, names *TSet[string]) {
+	for c := n.getFirstChild(); c != 0; c = c.getNext() {
+		if NodeUtil_isHoistedFunctionDeclaration(c) {
+			names.Add(c.getFirstChild().getString())
+		}
+		if c.hasChildren() {
+			InlineObjectLiterals_collectHoistedFunctionNames(c, names)
+		}
+	}
 }
 
 const InlineObjectLiterals_VAR_PREFIX string = "JSCompiler_object_inline_"

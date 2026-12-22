@@ -56,6 +56,9 @@ func (this *CheckMissingReturn) enterScopeWithCfg_impl(t *NodeTraversal) {
 			return
 		}
 	}
+	if NodeUtil_isStraightLineFunction(n) && CheckMissingReturn_endsWithReturn(n) {
+		return
+	}
 	var cfg *ControlFlowGraph[Node] = this.getControlFlowGraph(this.compiler_)
 	if this.fastAllPathsReturnCheck(cfg) {
 		return
@@ -66,6 +69,14 @@ func (this *CheckMissingReturn) enterScopeWithCfg_impl(t *NodeTraversal) {
 	if !test.allPathsSatisfyPredicate() {
 		this.compiler_.report(JSError_make_Node_DiagnosticType_StringArr(t.getScopeRoot(), CheckMissingReturn_MISSING_RETURN_STATEMENT, []string{returnType.toString()}))
 	}
+}
+
+func CheckMissingReturn_endsWithReturn(fn Node) bool {
+	var last Node = fn.getLastChild().getLastChild()
+	for (last != 0) && last.isFunction() {
+		last = last.getPrevious()
+	}
+	return ((last != 0) && last.isReturn())
 }
 
 func (this *CheckMissingReturn) fastAllPathsReturnCheck(cfg *ControlFlowGraph[Node]) bool {

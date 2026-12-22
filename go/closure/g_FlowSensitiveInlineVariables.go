@@ -9,11 +9,13 @@ type FlowSensitiveInlineVariables struct {
 	candidates          *TSet[*FlowSensitiveInlineVariables_Candidate]
 	reachingDef         *MustBeReachingVariableDef
 	reachingUses        *MaybeReachingVariableUse
+	inlinableNames      *TSet[string]
 }
 
 func (this *FlowSensitiveInlineVariables) init_FlowSensitiveInlineVariables(compiler *AbstractCompiler) {
 	this.compiler_ = compiler
 	this.sideEffectPredicate = new_FlowSensitiveInlineVariables_SideEffectPredicate_0(this)
+	this.inlinableNames = newTSet_(tc_string)
 }
 
 func new_FlowSensitiveInlineVariables(compiler *AbstractCompiler) *FlowSensitiveInlineVariables {
@@ -89,34 +91,64 @@ func (this *FlowSensitiveInlineVariables) enterScope(t *NodeTraversal) {
 
 func (this *FlowSensitiveInlineVariables) isCandidateFunction(fn Node) bool {
 	var fnBody Node = fn.getLastChild()
-	return FlowSensitiveInlineVariables_containsCandidateExpressions(fnBody)
+	this.inlinableNames.Clear()
+	this.collectInlinableNames(fnBody)
+	return (!this.inlinableNames.IsEmpty() && this.readsInlinableName(fnBody))
 }
 
-func FlowSensitiveInlineVariables_containsCandidateExpressions(n Node) bool {
-	if n.isFunction() {
-		return false
-	}
-	if NodeUtil_isNameDeclaration(n) || FlowSensitiveInlineVariables_isAssignmentToName(n) {
-		if n.getFirstChild().isName() {
-			return true
+func (this *FlowSensitiveInlineVariables) collectInlinableNames(n Node) {
+	for c := n.getFirstChild(); c != 0; c = c.getNext() {
+		if c.isFunction() || !c.hasChildren() {
+			continue
 		}
+		if c.isName() {
+			this.addIfInlinable(c, c.getFirstChild())
+		} else if (c.isAssign() && n.isExprResult()) && c.getFirstChild().isName() {
+			this.addIfInlinable(c.getFirstChild(), c.getSecondChild())
+		}
+		this.collectInlinableNames(c)
 	}
-	{
-		var c Node = n.getFirstChild()
-		for ; c != 0; c = c.getNext() {
-			if FlowSensitiveInlineVariables_containsCandidateExpressions(c) {
+}
+
+func (this *FlowSensitiveInlineVariables) addIfInlinable(name Node, value Node) {
+	if FlowSensitiveInlineVariables_isSafeValue(value) && !this.compiler_.getAstAnalyzer().mayHaveSideEffects(value) {
+		this.inlinableNames.Add(name.getString())
+	}
+}
+
+func (this *FlowSensitiveInlineVariables) readsInlinableName(n Node) bool {
+	for c := n.getFirstChild(); c != 0; c = c.getNext() {
+		if c.isName() {
+			var isWritten bool = (NodeUtil_isNameDeclaration(n) || (NodeUtil_isAssignmentOp(n) && (c == n.getFirstChild())))
+			if !isWritten && this.inlinableNames.Has(c.getString()) {
 				return true
 			}
 		}
+		if c.isFunction() {
+			if this.inlinableNames.Has(c.getFirstChild().getString()) {
+				return true
+			}
+		} else if (c.hasChildren() && !NodeUtil_isLoopStructure(c)) && this.readsInlinableName(c) {
+			return true
+		}
 	}
 	return false
 }
 
-func FlowSensitiveInlineVariables_isAssignmentToName(n Node) bool {
-	if (NodeUtil_isAssignmentOp(n) || n.isDec()) || n.isInc() {
-		return n.getFirstChild().isName()
+func FlowSensitiveInlineVariables_isSafeValue(n Node) bool {
+	switch n.ns_().token {
+	case tokOrd1_GETELEM, tokOrd1_GETPROP, tokOrd1_OPTCHAIN_GETPROP, tokOrd1_OPTCHAIN_GETELEM, tokOrd1_CLASS, tokOrd1_ARRAYLIT, tokOrd1_OBJECTLIT, tokOrd1_REGEXP, tokOrd1_NEW:
+		return false
+	case tokOrd1_FUNCTION:
+		return true
+	default:
 	}
-	return false
+	for c := n.getFirstChild(); c != 0; c = c.getNext() {
+		if !FlowSensitiveInlineVariables_isSafeValue(c) {
+			return false
+		}
+	}
+	return true
 }
 
 func (this *FlowSensitiveInlineVariables) exitScope(t *NodeTraversal) {
@@ -487,16 +519,7 @@ func (this *FlowSensitiveInlineVariables_Candidate) getNumUseInUseCfgNode(cfgNod
 }
 
 func (this *FlowSensitiveInlineVariables_Candidate) isRhsSafeToInline(usageScope *Scope) bool {
-	if NodeUtil_has(this.def.getLastChild(), Predicate_base[Node](func(input Node) bool {
-		switch input.ns_().token {
-		case tokOrd1_GETELEM, tokOrd1_GETPROP, tokOrd1_OPTCHAIN_GETPROP, tokOrd1_OPTCHAIN_GETELEM, tokOrd1_CLASS, tokOrd1_ARRAYLIT, tokOrd1_OBJECTLIT, tokOrd1_REGEXP, tokOrd1_NEW:
-			return true
-		default:
-		}
-		return false
-	}), Predicate_base[Node](func(input Node) bool {
-		return !input.isFunction()
-	})) {
+	if !FlowSensitiveInlineVariables_isSafeValue(this.def.getLastChild()) {
 		return false
 	}
 	if NodeUtil_has(this.def.getLastChild(), Predicate_base[Node](func(input Node) bool {

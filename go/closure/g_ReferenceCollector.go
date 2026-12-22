@@ -11,6 +11,7 @@ type ReferenceCollector struct {
 	varFilter                               Predicate_base[*Var]
 	callback                                ReferenceCollector_CollectorCallback
 	collectedHoistedFunctions               map[Node]struct{}
+	onlyNames                               *TSet[string]
 	narrowScope_                            *Scope
 	collectHoistedFunctionsInReferenceOrder bool
 	slab_Reference_                         slab_[Reference] // what one collector finds is dropped together (post-flip)
@@ -226,9 +227,13 @@ func (this *ReferenceCollector_CollectorCallback) exitScope(t *NodeTraversal) {
 	this.outer_.behavior.afterExitScope(t, ReferenceCollector_as_ReferenceMap(this.outer_))
 }
 
+func (this *ReferenceCollector) collectOnlyNames(names *TSet[string]) {
+	this.onlyNames = names
+}
+
 func (this *ReferenceCollector_CollectorCallback) visit(t *NodeTraversal, n Node, parent Node) {
 	var addedReference *Reference = nil
-	if (n.isName() || n.isImportStar()) && !ReferenceCollector_isNonLocalModuleSpecifierName(n, parent) {
+	if (n.isName() || n.isImportStar()) && !ReferenceCollector_isNonLocalModuleSpecifierName(n, parent) && ((this.outer_.onlyNames == nil) || this.outer_.onlyNames.Has(n.getString())) {
 		var v *Var = t.getVar(n.getString())
 		if v != nil {
 			addedReference = this.outer_.addReference(v, n, t)
