@@ -31,6 +31,7 @@ type tconv_[T any] struct {
 	emptyL *TList[T]
 	emptyS any
 	emptyM any
+	emptyK any // an empty immutable map with these keys: the one asked for last
 }
 
 type TList[T any] struct {

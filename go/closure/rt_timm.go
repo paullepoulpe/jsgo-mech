@@ -342,11 +342,15 @@ func tmapEmptyImm_[K comparable, V any](kc *tconv_[K], vc *tconv_[V]) *Immutable
 	if m, ok := vc.emptyM.(*ImmutableMap[K, V]); ok && m.kc == kc {
 		return m
 	}
+	if m, ok := kc.emptyK.(*ImmutableMap[K, V]); ok && m.vc == vc {
+		return m
+	}
 	if vc.emptyM != nil {
 		// the value type has the empty map of other keys: this one is kept by both conversions
 		emptyMaps_.mu.Lock()
 		defer emptyMaps_.mu.Unlock()
 		if m, ok := emptyMaps_.m[[2]any{kc, vc}].(*ImmutableMap[K, V]); ok {
+			kc.emptyK = m
 			return m
 		}
 	}
