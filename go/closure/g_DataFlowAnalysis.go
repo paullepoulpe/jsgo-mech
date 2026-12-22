@@ -123,7 +123,7 @@ func (this *DataFlowAnalysis[N, L]) analyze() {
 func (this *DataFlowAnalysis[N, L]) initialize() {
 	this.workQueue.clear()
 	nodes := this.cfg.getNodes_rCollectionOf_DiGraphNode_rCollectionOf_LinkedDiGraphNode()
-	states := make([]DataFlowAnalysis_LinearFlowState[L], nodes.size()) // one for each node, dropped together (post-flip)
+	states := flowStates_[L](&this.cfg.states_, int(nodes.size())) // one for each node, dropped together (post-flip)
 	for el_1 := range elemsT_(nodes) {
 		var node *LinkedDirectedGraph_LinkedDiGraphNode[N, ControlFlowGraph_Branch] = el_1
 		state := &states[0]

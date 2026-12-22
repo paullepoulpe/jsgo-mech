@@ -1259,7 +1259,9 @@ func (this *NodeTraversal_AbstractCfgCallback) exitScope(t *NodeTraversal) {
 	this.exitScopeWithCfg(t)
 	var currentScopeRoot Node = t.getScopeRoot()
 	if NodeUtil_isValidCfgRoot(currentScopeRoot) {
-		slicePop_(tc_any, &this.cfgs)
+		if cfg, ok := slicePop_(tc_any, &this.cfgs).(ControlFlowGraph_as[Node]); ok && this.cfgSource == nil {
+			releaseCfg_(cfg.as_ControlFlowGraph()) // the callback computed it for this scope (post-flip)
+		}
 	}
 }
 

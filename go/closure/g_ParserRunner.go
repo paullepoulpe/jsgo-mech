@@ -91,6 +91,7 @@ func ParserRunner_parse(sourceFile StaticSourceFile, sourceString string, config
 			topLevelStatementRanges = builder.build()
 		}
 	}
+	dropSlabs_() // (post-flip)
 	return new_ParserRunner_ParseResult_Node_List_ImmutableList_FeatureSet_Optional(root, comments, topLevelStatementRanges, features, p.getSourceMapURL())
 }
 

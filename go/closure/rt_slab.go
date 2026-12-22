@@ -46,10 +46,47 @@ func (s *gslab_[T]) drop_() { *s = gslab_[T]{} }
 
 var openSlabs_ []interface{ drop_() }
 
-// dropSlabs_ is called after each pass.
+// dropSlabs_ is called after each pass and each parsed file. A block with objects of two files
+// would keep the first one's trees as long as the second one's, and so on from file to file.
 func dropSlabs_() {
+	for _, p := range pools_ {
+		p.drop_()
+	}
 	for _, s := range openSlabs_ {
 		s.drop_()
 	}
 	openSlabs_ = openSlabs_[:0]
+}
+
+// rslab_ is slab_ for an owner that is used again: reset takes all its objects back, zeroed.
+type rslab_[T any] struct {
+	block  []T
+	n      int // objects of block handed out
+	blocks [][]T
+	used   int // blocks of blocks handed out, block being the last
+}
+
+func (s *rslab_[T]) next() *T {
+	if s.n == len(s.block) {
+		s.more()
+	}
+	x := &s.block[s.n]
+	s.n++
+	return x
+}
+
+//go:noinline
+func (s *rslab_[T]) more() {
+	if s.used == len(s.blocks) {
+		s.blocks = append(s.blocks, make([]T, min(max(2*len(s.block), 4), 32)))
+	}
+	s.block, s.n = s.blocks[s.used], 0
+	s.used++
+}
+
+func (s *rslab_[T]) reset() {
+	for _, b := range s.blocks[:s.used] {
+		clear(b)
+	}
+	s.block, s.n, s.used = nil, 0, 0
 }

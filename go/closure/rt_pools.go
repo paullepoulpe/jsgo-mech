@@ -19,14 +19,21 @@ type tpools_[T any] struct {
 	maps   []any // *slab_[TMap[T, V]] of the value types met so far
 }
 
+// pools_ are those whose elements refer to other objects; dropSlabs_ lets go of their open blocks.
+var pools_ = []interface{ drop_() }{
+	&tc_p_JSType.pools, &tch_p_JSType.pools, &tc_p_ObjectType.pools, &tch_p_ObjectType.pools,
+	&tc_p_TemplateType.pools, &tch_p_TemplateType.pools, &tc_p_FunctionType_Parameter.pools,
+	&tc_p_Property.pools, &tc_p_Color.pools, &tch_p_Color.pools,
+	&tc_p_ParseTree.pools, &tc_p_Comment.pools,
+}
+
+func (p *tpools_[T]) drop_() { *p = tpools_[T]{on: true} }
+
 func init() {
 	tc_string.pools.on, tc_Node.pools.on, tc_strId.pools.on, tunit_.pools.on = true, true, true, true
-	tc_p_JSType.pools.on, tch_p_JSType.pools.on = true, true
-	tc_p_ObjectType.pools.on, tch_p_ObjectType.pools.on = true, true
-	tc_p_TemplateType.pools.on, tch_p_TemplateType.pools.on = true, true
-	tc_p_FunctionType_Parameter.pools.on, tc_p_Property.pools.on = true, true
-	tc_p_Color.pools.on, tch_p_Color.pools.on = true, true
-	tc_p_ParseTree.pools.on, tc_p_Comment.pools.on = true, true
+	for _, p := range pools_ {
+		p.drop_()
+	}
 }
 
 type tset4_[K comparable] struct {

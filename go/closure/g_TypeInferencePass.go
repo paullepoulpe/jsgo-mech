@@ -97,6 +97,7 @@ func (this *TypeInferencePass) inferScope(n Node, scope *TypedScope) {
 			})).add(node.getValue().getToken())
 		}
 	}
+	releaseCfg_(cfg) // (post-flip)
 }
 
 func (this *TypeInferencePass) computeCfg(n Node) *ControlFlowGraph[Node] {
