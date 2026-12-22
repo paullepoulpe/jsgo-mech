@@ -86,6 +86,22 @@ func sliceAt_[T any](s []T, i int32) T {
 	return s[i]
 }
 
+// sliceGetLast_ and sliceRemoveLast_ are List.getLast and List.removeLast.
+func sliceGetLast_[T any](s []T) T {
+	if len(s) == 0 {
+		panic(new_NoSuchElementException_0().self())
+	}
+	return s[len(s)-1]
+}
+
+func sliceRemoveLast_[T any](s *[]T) T {
+	v := sliceGetLast_(*s)
+	var z T
+	(*s)[len(*s)-1] = z
+	*s = (*s)[:len(*s)-1]
+	return v
+}
+
 func throwIndex_(i int32, n int) {
 	panic(new_IndexOutOfBoundsException_String("Index " + istr_(int64(i)) + " out of bounds for length " + istr_(int64(n))).self())
 }

@@ -40,12 +40,21 @@ func Predicates_alwaysTrue[T any]() Predicate_base[T] { return alwaysTrueT_[T] }
 func alwaysTrueT_[T any](T) bool { return true }
 
 // Predicates_equalTo is Guava's: null only equals null, any other target decides by its equals.
+// It is small enough to be inlined, so that a caller which only passes the predicate down keeps
+// it on the stack.
 func Predicates_equalTo[T any](target T) Predicate_base[T] {
+	return func(v T) bool { return equalTo_(target, v) }
+}
+
+func equalTo_[T any](target, v T) bool {
+	if p, ok := any(&target).(*string); ok {
+		return *p == *any(&v).(*string)
+	}
 	t := boxT_(target)
 	if t == nil {
-		return func(v T) bool { return boxT_(v) == nil }
+		return boxT_(v) == nil
 	}
-	return func(v T) bool { return Object_equals(t, boxT_(v)) }
+	return Object_equals(t, boxT_(v))
 }
 
 func Functions_identity[E any]() Function_base[E, E] { return identityT_[E] }

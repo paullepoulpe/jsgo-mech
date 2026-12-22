@@ -54,7 +54,23 @@
 // every constructor so. The runtime holds no generated object by value and copies none through
 // unsafe or reflect except Object_clone (checked above).
 //
-// usage: inlinefld [-n] [-v] <dir of package closure>
+// With -objs the same rule is applied to final fields that hold an object of a generated class:
+//
+//	this.f = new_C(args)            ->   place_new_C(&this.f, args)      (the field is a C)
+//	func new_C(args) *C {                func place_new_C(this *C, args) {
+//		this := &C{}                         this.self_ = this
+//		this.self_ = this                    this.init_C(args)
+//		this.init_C(args)                }
+//		return this
+//	}
+//
+// new_C must be that shape (the object is made first and returned last, and the statements
+// between use it as `this`), so place_new_C runs the same statements on memory that is zero as
+// &C{} is: the field of an object that is being constructed and has not been written. new_C
+// stays for its other callers. A class that would hold itself by value is left. The proof
+// obligation is the one above; a field compared with another object is refused as well.
+//
+// usage: inlinefld [-n] [-v] [-objs] <dir of package closure>
 package main
 
 import (
@@ -84,13 +100,15 @@ type cand struct {
 	assign *ast.AssignStmt
 	reads  []*ast.SelectorExpr // values: become &x.f
 	refuse string
+	ctor   *ast.FuncDecl // -objs
 }
 
 func main() {
-	report, verbose := false, false
+	report, verbose, objs := false, false, false
 	for _, a := range os.Args[1 : len(os.Args)-1] {
 		report = report || a == "-n"
 		verbose = verbose || a == "-v"
+		objs = objs || a == "-objs"
 	}
 	dir := os.Args[len(os.Args)-1]
 	rw.Load(dir)
@@ -120,7 +138,11 @@ func main() {
 			fail("the runtime has no %s (patch reflip6-inlinefld-rt.patch): nothing written", n)
 		}
 	}
+	var isObj func(t types.Type) bool // -objs: a pointer to a generated class
 	isColl := func(t types.Type) bool {
+		if objs {
+			return isObj(t)
+		}
 		p, ok := types.Unalias(t).(*types.Pointer)
 		if !ok {
 			return false
@@ -151,6 +173,65 @@ func main() {
 				}
 			}
 		}
+	}
+	isObj = func(t types.Type) bool {
+		p, ok := types.Unalias(t).(*types.Pointer)
+		if !ok {
+			return false
+		}
+		n, ok := types.Unalias(p.Elem()).(*types.Named)
+		if !ok || decl[n.Origin()] == nil || !generated(decl[n.Origin()]) {
+			return false
+		}
+		_, ok = n.Underlying().(*types.Struct)
+		return ok
+	}
+	// newShape: fd is `this := &C{}; ...; return this`, `this` not assigned again.
+	newShape := func(fd *ast.FuncDecl) bool {
+		if fd == nil || fd.Recv != nil || fd.Body == nil || !generated(fd) || !strings.HasPrefix(fd.Name.Name, "new_") {
+			return false
+		}
+		l := fd.Body.List
+		if len(l) < 2 {
+			return false
+		}
+		as, ok := l[0].(*ast.AssignStmt)
+		if !ok || as.Tok != token.DEFINE || len(as.Lhs) != 1 || len(as.Rhs) != 1 {
+			return false
+		}
+		id, ok := as.Lhs[0].(*ast.Ident)
+		u, ok2 := as.Rhs[0].(*ast.UnaryExpr)
+		if !ok || !ok2 || id.Name != "this" || u.Op != token.AND {
+			return false
+		}
+		if cl, ok := u.X.(*ast.CompositeLit); !ok || len(cl.Elts) != 0 {
+			return false
+		}
+		o := rw.Info.Defs[id]
+		rs, ok := l[len(l)-1].(*ast.ReturnStmt)
+		if !ok || len(rs.Results) != 1 {
+			return false
+		}
+		if x, ok := rs.Results[0].(*ast.Ident); !ok || rw.Info.Uses[x] != o {
+			return false
+		}
+		ok = true
+		for _, s := range l[1 : len(l)-1] {
+			ast.Inspect(s, func(x ast.Node) bool {
+				switch x := x.(type) {
+				case *ast.ReturnStmt, *ast.FuncLit, *ast.DeferStmt:
+					ok = false
+				case *ast.AssignStmt:
+					for _, h := range x.Lhs {
+						if hid, isID := h.(*ast.Ident); isID && rw.Info.Uses[hid] == o {
+							ok = false
+						}
+					}
+				}
+				return ok
+			})
+		}
+		return ok
 	}
 	enclosing := func(n ast.Node) *ast.FuncDecl {
 		for p := rw.Parent[n]; p != nil; p = rw.Parent[p] {
@@ -258,6 +339,10 @@ func main() {
 					}
 					if fid, ok := fun.(*ast.Ident); ok {
 						name = ctor[rw.Info.Uses[fid]]
+						if fn, ok := rw.Info.Uses[fid].(*types.Func); objs && ok && newShape(funcs[fn]) && types.Identical(rw.Info.TypeOf(call), c.fv.Type()) {
+							name = fn.Name()
+							c.ctor = funcs[fn]
+						}
 					}
 				}
 				x, _ := rw.Unparen(sel.X).(*ast.Ident)
@@ -615,6 +700,57 @@ func main() {
 		}
 	}
 
+	if objs {
+		// No class may come to hold itself by value.
+		out := map[*types.Named][]*cand{}
+		for _, c := range cands {
+			if c.refuse == "" && classRefuse[c.owner] == "" {
+				out[c.owner] = append(out[c.owner], c)
+			}
+		}
+		// what a class holds by value now: embedded and by-value fields of generated classes
+		var by func(n *types.Named, busy map[*types.Named]bool, target *types.Named) bool
+		var inType func(t types.Type, busy map[*types.Named]bool, target *types.Named) bool
+		inType = func(t types.Type, busy map[*types.Named]bool, target *types.Named) bool {
+			switch u := types.Unalias(t).(type) {
+			case *types.Named:
+				return by(u.Origin(), busy, target)
+			case *types.Array:
+				return inType(u.Elem(), busy, target)
+			case *types.Struct:
+				for i := 0; i < u.NumFields(); i++ {
+					if inType(u.Field(i).Type(), busy, target) {
+						return true
+					}
+				}
+			}
+			return false
+		}
+		by = func(n *types.Named, busy map[*types.Named]bool, target *types.Named) bool {
+			if n == target {
+				return true
+			}
+			if busy[n] {
+				return false
+			}
+			busy[n] = true
+			if st, ok := n.Underlying().(*types.Struct); ok && inType(st, busy, target) {
+				return true
+			}
+			for _, c := range out[n] {
+				if c.refuse == "" && inType(c.fv.Type().(*types.Pointer).Elem(), busy, target) {
+					return true
+				}
+			}
+			return false
+		}
+		for _, c := range cands {
+			if c.refuse == "" && classRefuse[c.owner] == "" && inType(c.fv.Type().(*types.Pointer).Elem(), map[*types.Named]bool{}, c.owner) {
+				c.refuse = "its class would hold itself by value"
+			}
+		}
+	}
+
 	// A field declared beside a refused one keeps the declaration's type.
 	for _, c := range cands {
 		if c.refuse == "" && classRefuse[c.owner] != "" {
@@ -677,6 +813,47 @@ func main() {
 	}
 
 	// Rewrite.
+	placed := map[*ast.FuncDecl]bool{}
+	for _, c := range ok {
+		if c.ctor == nil || placed[c.ctor] {
+			continue
+		}
+		fd := c.ctor
+		placed[fd] = true
+		rw.Rewrite[fd] = func() string {
+			t := fd.Body.List[0].(*ast.AssignStmt).Rhs[0].(*ast.UnaryExpr).X.(*ast.CompositeLit).Type
+			var b strings.Builder
+			b.WriteString(rw.RenderChildren(fd) + "\n\nfunc place_" + fd.Name.Name)
+			if fd.Type.TypeParams != nil {
+				b.WriteString("[")
+				for i, f := range fd.Type.TypeParams.List {
+					if i > 0 {
+						b.WriteString(", ")
+					}
+					for j, n := range f.Names {
+						if j > 0 {
+							b.WriteString(", ")
+						}
+						b.WriteString(n.Name)
+					}
+					b.WriteString(" " + rw.Render(f.Type))
+				}
+				b.WriteString("]")
+			}
+			b.WriteString("(this *" + rw.Render(t))
+			for _, f := range fd.Type.Params.List {
+				for _, n := range f.Names {
+					b.WriteString(", " + n.Name + " " + rw.Render(f.Type))
+				}
+			}
+			b.WriteString(") {\n")
+			for _, s := range fd.Body.List[1 : len(fd.Body.List)-1] {
+				b.WriteString("\t" + rw.Render(s) + "\n")
+			}
+			b.WriteString("}")
+			return b.String()
+		}
+	}
 	for _, c := range ok {
 		star := c.field.Type.(*ast.StarExpr)
 		rw.Rewrite[star] = func() string { return rw.Render(star.X) }
@@ -689,7 +866,11 @@ func main() {
 			if i := strings.IndexByte(fun, '['); i >= 0 {
 				base = fun[:i]
 			}
-			fun = inPlace[base] + fun[len(base):]
+			if objs {
+				fun = "place_" + fun
+			} else {
+				fun = inPlace[base] + fun[len(base):]
+			}
 			args := []string{"&" + rw.Render(lhs)}
 			for _, x := range call.Args {
 				args = append(args, rw.Render(x))

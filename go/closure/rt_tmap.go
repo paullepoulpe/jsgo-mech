@@ -33,8 +33,11 @@ type tmapExt_[K comparable, V any] struct {
 	// Keys compared by equals (kc.hash != nil): each key's hash code, beside keys, and once the
 	// map has more than tsmall_ entries an open-addressed index of them (hindex_'s layout:
 	// the mixed hash in the high 32 bits, 1 + the position in the low ones, 0 for free).
+	// Strings, pointers and handles (keys compared by ==, hk != 0) have the same index, by the
+	// hash fastHash_ gives them, without hs; idx is the index of the other keys.
 	hs    []int32
 	slots []uint64
+	hk    uint8
 	// Of an immutable map or set: the ImmutableMap or ImmutableSet erased code sees (rt_timm.go).
 	twin any
 	// Of an immutable set: its hash code, once computed (tsetHash_; Guava computes it once).
@@ -161,6 +164,9 @@ func (m *TMap[K, V]) find(k K) int32 {
 		return m.findH(k)
 	}
 	if m.x != nil {
+		if m.x.slots != nil {
+			return m.findF(k)
+		}
 		if m.x.idx != nil {
 			if i, ok := m.x.idx[k]; ok {
 				return i
@@ -331,6 +337,14 @@ func (m *TMap[K, V]) Put(k K, v V) V {
 			x.idx[k] = n
 			return m.vc.null
 		}
+		if x.slots != nil {
+			if 2*len(m.keys) > len(x.slots) {
+				m.growF()
+			} else {
+				m.placeH(fastHash_(x.hk, &k), n)
+			}
+			return m.vc.null
+		}
 	}
 	if len(m.keys) > tsmall_ {
 		m.reindex()
@@ -338,8 +352,25 @@ func (m *TMap[K, V]) Put(k K, v V) V {
 	return m.vc.null
 }
 
+// reindex builds the index of the live keys (keys compared by ==).
 func (m *TMap[K, V]) reindex() {
 	x := m.ext()
+	if x.hk == 0 {
+		x.hk = fastKind_[K]()
+	}
+	if x.hk != fastNone_ {
+		n := 16
+		for n < 4*len(m.keys) {
+			n *= 2
+		}
+		x.slots = make([]uint64, n)
+		for i := range m.keys {
+			if !m.isDead(i) {
+				m.placeH(fastHash_(x.hk, &m.keys[i]), int32(i))
+			}
+		}
+		return
+	}
 	x.idx = make(map[K]int32, len(m.keys))
 	for i, k := range m.keys {
 		if !m.isDead(i) {
@@ -425,10 +456,9 @@ func (m *TMap[K, V]) compact() {
 	}
 	m.keys, m.vals = m.keys[:j], m.vals[:j]
 	m.x.dead, m.x.ndead, m.x.head = nil, 0, 0
-	if m.x.idx != nil {
+	if m.x.idx != nil || m.x.slots != nil && m.kc.hash == nil {
 		m.reindex()
-	}
-	if m.x.slots != nil {
+	} else if m.x.slots != nil {
 		m.reindexH()
 	}
 }

@@ -186,7 +186,24 @@ func equalsTT_[T any](a, b T) bool {
 		}
 		return *p == *any(&b).(*string)
 	}
+	if sameObj_(a, b) {
+		return true
+	}
 	return Object_equals(boxT_(a), boxT_(b))
+}
+
+// sameObj_ reports whether a and b are the same object (not nil), for a type kept as a pointer:
+// equals is then true without being asked (no equals of the program is false of an object and
+// itself). A nil pointer, or a type not kept as one pointer word, is left to the boxes.
+func sameObj_[T any](a, b T) bool {
+	x, y := any(a), any(b)
+	p, q := (*eface_)(unsafe.Pointer(&x)), (*eface_)(unsafe.Pointer(&y))
+	return p.data != nil && p.data == q.data && p.typ == q.typ && reflect.TypeOf(x).Kind() == reflect.Pointer
+}
+
+// objequalsTT_ is Objects.equals(a, b) for two values of a type parameter.
+func objequalsTT_[T any](a, b T) bool {
+	return sameObj_(a, b) || Objects_equals(boxT_(a), boxT_(b))
 }
 
 // toStringT_ is v.toString() for a value of a type parameter.

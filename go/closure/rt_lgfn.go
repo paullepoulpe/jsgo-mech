@@ -327,6 +327,13 @@ func Map_mergeT_[K, V any](m MapT[K, V], k K, v V, f BiFunction[V, V, V]) V {
 
 // SequencedCollection_getFirstT_ is SequencedCollection.getFirst (SequencedCollection_getFirst).
 func SequencedCollection_getFirstT_[T any](c CollectionT[T]) T {
+	if s, ok := c.(stepperT_[T]); ok { // read by position, without an iterator
+		v, _, ok := s.step_t(0)
+		if !ok {
+			panic(new_NoSuchElementException_0().self())
+		}
+		return v
+	}
 	it := c.iterator_t()
 	if !it.hasNext() {
 		panic(new_NoSuchElementException_0().self())

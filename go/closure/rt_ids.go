@@ -57,6 +57,8 @@ func (t *idTable_[T]) at(i uint32) T {
 	return t.chunks[i>>handleShift_][uint16(i)]
 }
 
+func (t *idTable_[T]) set(i uint32, v T) { t.chunks[i>>handleShift_][uint16(i)] = v }
+
 func (t *idTable_[T]) ptr(i uint32) *T {
 	return &t.chunks[i>>handleShift_][uint16(i)]
 }
@@ -297,6 +299,7 @@ func htabUnref_(c uint32) {
 			delete(htabIds_, k)
 		}
 		*p = htabEntry_{}
+		htabBases_.set(c>>1, nil)
 		htabFree_ = append(htabFree_, c>>1)
 	}
 }
@@ -305,12 +308,18 @@ func htabUnref_(c uint32) {
 // the next.
 func htabNew_(v any, inSlot bool) uint32 {
 	var id uint32
+	var base unsafe.Pointer
+	if b, ok := v.(htabBaser_); ok {
+		base = b.htabBase_()
+	}
 	if n := len(htabFree_); n > 0 {
 		id = htabFree_[n-1]
 		htabFree_ = htabFree_[:n-1]
 		*htabTab_.ptr(id) = htabEntry_{v: v, inSlot: inSlot}
+		htabBases_.set(id, base)
 	} else {
 		id = htabTab_.add(htabEntry_{v: v, inSlot: inSlot})
+		htabBases_.add(base)
 		if id >= 1<<31 {
 			panic(new_RuntimeException_String("handle table: more than 2^31 values").self())
 		}
@@ -385,6 +394,26 @@ func htab_pin_(v any) uint32 {
 	htabTab_.ptr(id).refs = htabPinned_
 	return id << 1
 }
+
+// htabBaser_ is an object of a class X whose getter reads the table at X (post-flip htabbase
+// writes the method into X; the classes that embed X promote it): htabBase_ is the object as an
+// X. htabBases_ holds it beside the entries, so that the getter reads one word and asks the
+// value for no type.
+type htabBaser_ interface{ htabBase_() unsafe.Pointer }
+
+var (
+	htabBases_  idTable_[unsafe.Pointer]
+	htabBases0_ = htabBases_.reserve0()
+)
+
+// htabAs_ is to_X(htab_get_(c)) for a code c whose flag says that the value is an X, X a class
+// with htabBase_.
+func htabAs_[X any](c uint32) *X { return (*X)(htabBases_.at(c >> 1)) }
+
+// htabPtr_ and htabPtrOf_ are for the generated htabBase_ (no import of unsafe there).
+type htabPtr_ = unsafe.Pointer
+
+func htabPtrOf_[X any](x *X) htabPtr_ { return unsafe.Pointer(x) }
 
 func htab_get_(c uint32) any {
 	if c == 0 {

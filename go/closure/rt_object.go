@@ -92,6 +92,9 @@ func Object_equals(a, b any) bool {
 	if b == nil {
 		return false
 	}
+	if reflect.TypeOf(a).Kind() == reflect.Pointer { // an object without equals: identity
+		return a == b
+	}
 	if !reflect.TypeOf(a).Comparable() || !reflect.TypeOf(b).Comparable() {
 		return false
 	}

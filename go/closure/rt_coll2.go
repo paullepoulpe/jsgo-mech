@@ -332,8 +332,8 @@ func (this *PriorityQueue) add(v any) bool {
 }
 
 func (this *PriorityQueue) addAll(c Collection) bool {
-	for it := c.iterator(); it.hasNext(); {
-		this.add(it.next())
+	for e := foreach_(c); e.next(); {
+		this.add(e.v)
 	}
 	return c.size() > 0
 }
