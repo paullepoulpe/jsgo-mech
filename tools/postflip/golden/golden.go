@@ -12,15 +12,18 @@ import (
 	"testing"
 )
 
-func Run(t *testing.T, env ...string) {
+func Run(t *testing.T, env ...string) { RunDir(t, "testdata", nil, env...) }
+
+// RunDir is Run with another directory than testdata and arguments for the tool.
+func RunDir(t *testing.T, data string, args []string, env ...string) {
 	tmp := t.TempDir()
 	bin, dir := filepath.Join(tmp, "tool"), filepath.Join(tmp, "closure")
 	if out, err := exec.Command("go", "build", "-o", bin, ".").CombinedOutput(); err != nil {
 		t.Fatalf("build: %v\n%s", err, out)
 	}
-	ins, _ := filepath.Glob("testdata/in/*.go")
+	ins, _ := filepath.Glob(data + "/in/*.go")
 	if len(ins) == 0 {
-		t.Fatal("no testdata/in")
+		t.Fatal("no " + data + "/in")
 	}
 	put := func(name string, b []byte) {
 		os.MkdirAll(filepath.Dir(name), 0o755)
@@ -39,7 +42,7 @@ func Run(t *testing.T, env ...string) {
 		put(filepath.Join(dir, filepath.Base(in)), get(in))
 	}
 	run := func() []byte {
-		cmd := exec.Command(bin, dir)
+		cmd := exec.Command(bin, append(args[:len(args):len(args)], dir)...)
 		cmd.Env = append(os.Environ(), env...)
 		var stderr bytes.Buffer
 		cmd.Stderr = &stderr
@@ -58,12 +61,12 @@ func Run(t *testing.T, env ...string) {
 			t.Errorf("%s differs; got:\n%s", want, got)
 		}
 	}
-	check("testdata/want.txt", run())
+	check(data+"/want.txt", run())
 	first := map[string][]byte{}
 	for _, in := range ins {
 		n := filepath.Base(in)
 		first[n] = get(filepath.Join(dir, n))
-		check(filepath.Join("testdata/want", n+".txt"), first[n])
+		check(filepath.Join(data, "want", n+".txt"), first[n])
 	}
 	put(filepath.Join(dir, "go.mod"), []byte("module closure\n\ngo 1.24\n"))
 	vet := exec.Command("go", "vet", ".")

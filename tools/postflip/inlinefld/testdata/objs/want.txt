@@ -1,0 +1,11 @@
+  refused:    1 assigned more than once
+        Twice.part: assigned more than once
+  refused:    1 compared with another value
+        Compared.part: compared with another value
+  refused:    1 initialized other than by a typed collection's constructor
+        OtherShape.odd: initialized other than by a typed collection's constructor
+  refused:    1 its class would hold itself by value
+        Self.next: its class would hold itself by value
+  Keeps.part *Part: 1 reads as values
+inlinefld: 5 collection fields, 1 kept by value (1 classes, 1 reads as values), 4 refused, 0 already by value
+inlinefld: files changed: 1
