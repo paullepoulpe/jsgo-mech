@@ -39,9 +39,8 @@ func (this *OptimizeParameters) process_3(externs Node, root Node, refMap *Optim
 	this.decisionsLog = decisionsLog
 	this.globalScope = refMap.getGlobalScope()
 	var toOptimize []ListT[Node] = []ListT[Node]{}
-	for entry := range elemsT_(refMap.getNameReferences()) {
-		var key string = entry.getKey_t()
-		var refs ListT[Node] = entry.getValue_t()
+	for id, refs := range refMap.getNameReferences().All() {
+		var key string = strid_str_(uint32(id))
 		var candidateAnalysis *OptimizeParameters_CandidateAnalysis = this.analyzeCandidateName(key, refs)
 		if candidateAnalysis.shouldConvertTaggedTemplateLiterals() {
 			candidateAnalysis.convertTaggedTemplateLiterals()
@@ -50,9 +49,8 @@ func (this *OptimizeParameters) process_3(externs Node, root Node, refMap *Optim
 			toOptimize = append(toOptimize, refs)
 		}
 	}
-	for entry := range elemsT_(refMap.getPropReferences()) {
-		var key string = entry.getKey_t()
-		var refs ListT[Node] = entry.getValue_t()
+	for id, refs := range refMap.getPropReferences().All() {
+		var key string = strid_str_(uint32(id))
 		var candidateAnalysis *OptimizeParameters_CandidateAnalysis = this.analyzeCandidateProperty(key, refs)
 		if candidateAnalysis.shouldConvertTaggedTemplateLiterals() {
 			candidateAnalysis.convertTaggedTemplateLiterals()

@@ -29,17 +29,15 @@ func (this *OptimizeReturns) process_3(externs Node, root Node, definitions *Opt
 	defer closeResource_(logFile.self())
 	this.decisionsLog = logFile
 	var toOptimize []ListT[Node] = []ListT[Node]{}
-	for entry := range elemsT_(definitions.getNameReferences()) {
-		var key string = entry.getKey_t()
-		var refs ListT[Node] = entry.getValue_t()
+	for id, refs := range definitions.getNameReferences().All() {
+		var key string = strid_str_(uint32(id))
 		if this.isCandidate(key, refs) {
 			this.decisionsLog.log_2("name %s\tremoving return value", strobj_(key))
 			toOptimize = append(toOptimize, refs)
 		}
 	}
-	for entry := range elemsT_(definitions.getPropReferences()) {
-		var key string = entry.getKey_t()
-		var refs ListT[Node] = entry.getValue_t()
+	for id, refs := range definitions.getPropReferences().All() {
+		var key string = strid_str_(uint32(id))
 		if this.isCandidate(key, refs) {
 			this.decisionsLog.log_2("property %s\tremoving return value", strobj_(key))
 			toOptimize = append(toOptimize, refs)

@@ -10,7 +10,8 @@ type TypedScope struct {
 	module_       *Module
 	reservedNames *TSet[string]
 	vars          *TMap[strId_, *TypedVar]
-	implicitVars  MapT[AbstractScope_ImplicitVar, *TypedVar]
+	names_        scopeNames_   // of the ids in vars (post-flip)
+	implicitVars_ *[5]*TypedVar // by AbstractScope_ImplicitVar; nil until one is asked for (post-flip)
 	depth         int32
 	isBottomField bool
 }
@@ -24,7 +25,6 @@ func (this *TypedScope) up_AbstractScope() *AbstractScope {
 
 func (this *TypedScope) finit_TypedScope() {
 	this.vars = tmapEmptyImm_(tc_strId, tc_p_TypedVar)
-	this.implicitVars = tmapEmptyImm_(tc_p_AbstractScope_ImplicitVar, tc_p_TypedVar).asMapT()
 }
 
 func (this *TypedScope) init_TypedScope_TypedScope_Node_Set_Module(parent *TypedScope, rootNode Node, reservedNames *TSet[string], module *Module) {
@@ -294,6 +294,7 @@ func (this *TypedScope) declareInternal(name string, var_ *TypedVar) {
 	if this.vars == emptySentinel {
 		this.vars = newTMapN_(tc_strId, tc_p_TypedVar, 1)
 	}
+	this.names_.add(var_.nameId_)
 	this.vars.Put(var_.nameId_, var_)
 }
 
@@ -305,7 +306,7 @@ func (this *TypedScope) clearVarsInternal_impl() {
 
 func (this *TypedScope) hasOwnSlot_impl(name string) bool {
 	var id strId_ = strId_(strid_(name))
-	return (this.vars.Has(id) || this.hasOwnImplicitSlot(implicitVarOf_(id)))
+	return ((this.names_.mayHave(id) && this.vars.Has(id)) || this.hasOwnImplicitSlot(implicitVarOf_(id)))
 }
 
 func (this *TypedScope) hasSlot_impl(name string) bool {
@@ -324,11 +325,15 @@ func (this *TypedScope) getOwnImplicitSlot(name AbstractScope_ImplicitVar) *Type
 	if !this.hasOwnImplicitSlot(name) {
 		return nil
 	}
-	var emptySentinel *TMap[AbstractScope_ImplicitVar, *TypedVar] = tmapEmptyImm_(tc_p_AbstractScope_ImplicitVar, tc_p_TypedVar)
-	if lgBox_(this.implicitVars) == emptySentinel.asMap() {
-		this.implicitVars = newTMapN_(tc_p_AbstractScope_ImplicitVar, tc_p_TypedVar, 1).asMapT() // no one depends on its order
+	if this.implicitVars_ == nil {
+		this.implicitVars_ = new([5]*TypedVar)
 	}
-	return Map_computeIfAbsentT_[AbstractScope_ImplicitVar, *TypedVar](this.implicitVars, name, Function[AbstractScope_ImplicitVar, *TypedVar](func(p0 AbstractScope_ImplicitVar) *TypedVar { return this.makeImplicitVar_ImplicitVar_rTypedVar(p0) }))
+	v := this.implicitVars_[name]
+	if v == nil {
+		v = this.makeImplicitVar_ImplicitVar_rTypedVar(name)
+		this.implicitVars_[name] = v
+	}
+	return v
 }
 
 func (this *TypedScope) getOwnSlot_String_rAbstractVar_rTypedVar(name string) *TypedVar {
@@ -336,11 +341,15 @@ func (this *TypedScope) getOwnSlot_String_rAbstractVar_rTypedVar(name string) *T
 }
 
 func (this *TypedScope) getOwnSlotId_(id strId_) *TypedVar {
-	var var_ *TypedVar = this.vars.Get(id)
-	if var_ != nil {
-		return var_
+	if this.names_.mayHave(id) {
+		if var_ := this.vars.Get(id); var_ != nil {
+			return var_
+		}
 	}
-	return this.getOwnImplicitSlot(implicitVarOf_(id))
+	if implicit := implicitVarOf_(id); implicit != 0 {
+		return this.getOwnImplicitSlot(implicit)
+	}
+	return nil
 }
 
 func (this *TypedScope) getSlot_String_rAbstractVar_rTypedVar(name string) *TypedVar {

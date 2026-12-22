@@ -32,7 +32,9 @@ func (this *JsDocInfoParser) init_JsDocInfoParser(stream *JsDocTokenStream, comm
 	this.finit_JsDocInfoParser()
 	this.stream = stream
 	var parseDocumentation bool = config.jsDocParsingMode().shouldParseDescriptions()
-	this.jsdocBuilder = JSDocInfo_builder()
+	if this.jsdocBuilder == nil { // else jsdocRoom_ made it
+		this.jsdocBuilder = JSDocInfo_builder()
+	}
 	if parseDocumentation {
 		this.jsdocBuilder.parseDocumentation()
 	}

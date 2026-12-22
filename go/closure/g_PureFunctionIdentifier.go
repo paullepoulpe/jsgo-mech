@@ -222,11 +222,11 @@ func (this *PureFunctionIdentifier) getSummariesForCallee(invocation Node) *TLis
 
 func (this *PureFunctionIdentifier) populateDatastructuresForAnalysisTraversal(referenceMap *OptimizeCalls_ReferenceMap) {
 	var referencesByName *SimpleListMultimap[string, Node] = SimpleListMultimap_create[string, Node]()
-	for entry := range elemsT_(referenceMap.getNameReferences()) {
-		referencesByName.putAll(entry.getKey_t(), entry.getValue_t())
+	for id, refs := range referenceMap.getNameReferences().All() {
+		referencesByName.putAll(strid_str_(uint32(id)), refs)
 	}
-	for entry := range elemsT_(referenceMap.getPropReferences()) {
-		referencesByName.putAll((sstr_(PureFunctionIdentifier_PROP_NAME_PREFIX) + sstr_(entry.getKey_t())), entry.getValue_t())
+	for id, refs := range referenceMap.getPropReferences().All() {
+		referencesByName.putAll((sstr_(PureFunctionIdentifier_PROP_NAME_PREFIX) + sstr_(strid_str_(uint32(id)))), refs)
 	}
 	if referencesByName.containsKey("") {
 		panic(new_IllegalStateException_0())

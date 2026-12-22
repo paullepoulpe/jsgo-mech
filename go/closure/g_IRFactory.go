@@ -25,6 +25,7 @@ type IRFactory struct {
 	closureUnawareTemplateNode Node
 	resultNode                 Node
 	currentFileIsExterns       bool
+	jsdocRoom_                 jsdocRoom_
 }
 
 func (this *IRFactory) finit_IRFactory() {
@@ -805,7 +806,7 @@ func (this *IRFactory) createJsDocInfoParser_2(node *Comment, useLicensesOnlyCon
 		config = config.toBuilder().setJsDocParsingMode(Config_JsDocParsing_LICENSE_COMMENTS_ONLY).build()
 	}
 	var numOpeningChars int32 = 3
-	var jsdocParser *JsDocInfoParser = new_JsDocInfoParser(new_JsDocTokenStream_String_int_int(String_substring_int(comment, numOpeningChars), lineno, (charno+numOpeningChars)), optstrOf_(comment), position, this.templateNode, config, this.jsDocSourceKind, this.errorReporter)
+	var jsdocParser *JsDocInfoParser = this.jsdocRoom_.newParser(this.jsdocRoom_.newStream(String_substring_int(comment, numOpeningChars), lineno, (charno+numOpeningChars)), optstrOf_(comment), position, this.templateNode, config, this.jsDocSourceKind, this.errorReporter)
 	jsdocParser.setFileOverviewJSDocInfo(this.firstFileoverview)
 	if (node.type__ == Comment_Type_IMPORTANT) && (len(node.value_) != 0) {
 		jsdocParser.parseImportantComment()

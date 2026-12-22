@@ -4,10 +4,11 @@ package closure
 
 type Scope struct {
 	AbstractScope
-	parent       *Scope
-	vars         *TMap[strId_, *Var]
-	implicitVars MapT[AbstractScope_ImplicitVar, *Var]
-	depth        int32
+	parent        *Scope
+	vars          *TMap[strId_, *Var]
+	names_        scopeNames_ // of the ids in vars (post-flip)
+	implicitVars_ *[5]*Var    // by AbstractScope_ImplicitVar; nil until one is asked for (post-flip)
+	depth         int32
 }
 
 func (this *Scope) up_AbstractScope() *AbstractScope {
@@ -19,7 +20,6 @@ func (this *Scope) up_AbstractScope() *AbstractScope {
 
 func (this *Scope) finit_Scope() {
 	this.vars = tmapEmptyImm_(tc_strId, tc_p_Var)
-	this.implicitVars = tmapEmptyImm_(tc_p_AbstractScope_ImplicitVar, tc_p_Var).asMapT()
 }
 
 func (this *Scope) init_Scope_Scope_Node(parent *Scope, rootNode Node) {
@@ -176,6 +176,7 @@ func (this *Scope) declareInternal(var_ *Var) {
 	if this.vars == emptySentinel {
 		this.vars = newTMapN_(tc_strId, tc_p_Var, 1)
 	}
+	this.names_.add(var_.nameId_)
 	this.vars.insert_(var_.nameId_, var_)
 }
 
@@ -190,7 +191,7 @@ func (this *Scope) hasOwnSlot_impl(name string) bool {
 }
 
 func (this *Scope) hasOwnSlotId_(id strId_) bool {
-	return (this.vars.Has(id) || this.hasOwnImplicitSlot(implicitVarOf_(id)))
+	return ((this.names_.mayHave(id) && this.vars.Has(id)) || this.hasOwnImplicitSlot(implicitVarOf_(id)))
 }
 
 func (this *Scope) hasSlot_impl(name string) bool {
@@ -209,15 +210,14 @@ func (this *Scope) getOwnImplicitSlot(name AbstractScope_ImplicitVar) *Var {
 	if !this.hasOwnImplicitSlot(name) {
 		return nil
 	}
-	var emptySentinel *TMap[AbstractScope_ImplicitVar, *Var] = tmapEmptyImm_(tc_p_AbstractScope_ImplicitVar, tc_p_Var)
-	if lgBox_(this.implicitVars) == emptySentinel.asMap() {
-		this.implicitVars = newTMapN_(tc_p_AbstractScope_ImplicitVar, tc_p_Var, 1).asMapT() // no one depends on its order
+	if this.implicitVars_ == nil {
+		this.implicitVars_ = new([5]*Var)
 	}
-	if v := this.implicitVars.get_t(name); v != nil { // without a closure (post-flip)
-		return v
+	v := this.implicitVars_[name]
+	if v == nil {
+		v = this.makeImplicitVar_ImplicitVar_rVar(name)
+		this.implicitVars_[name] = v
 	}
-	v := this.makeImplicitVar_ImplicitVar_rVar(name)
-	this.implicitVars.put_t(name, v)
 	return v
 }
 
@@ -226,11 +226,15 @@ func (this *Scope) getOwnSlot_String_rAbstractVar_rVar(name string) *Var {
 }
 
 func (this *Scope) getOwnSlotId_(id strId_) *Var {
-	var var_ *Var = this.vars.Get(id)
-	if var_ != nil {
-		return var_
+	if this.names_.mayHave(id) {
+		if var_ := this.vars.Get(id); var_ != nil {
+			return var_
+		}
 	}
-	return this.getOwnImplicitSlot(implicitVarOf_(id))
+	if implicit := implicitVarOf_(id); implicit != 0 {
+		return this.getOwnImplicitSlot(implicit)
+	}
+	return nil
 }
 
 func (this *Scope) getSlot_String_rAbstractVar_rVar(name string) *Var {

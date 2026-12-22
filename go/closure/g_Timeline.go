@@ -31,7 +31,12 @@ func place_new_Timeline[T comparable](this *Timeline[T]) {
 }
 
 func (this *Timeline[T]) add(value T) {
-	this.addEvent(boxT_(value), this.eventsByValue.asMap())
+	var event *Timeline_Event[any] = this.eventsByValue.Get(value)
+	if event == nil {
+		event = new_Timeline_Event(boxT_(value))
+		this.eventsByValue.Put(value, event)
+	}
+	this.addEvent(event)
 }
 
 func (this *Timeline[T]) remove(value T) {
@@ -49,7 +54,13 @@ func (this *Timeline[T]) remove(value T) {
 }
 
 func (this *Timeline[T]) mark(timeName string) {
-	this.addEvent(new_Timeline_Time(timeName), this.eventsByTime.asMap())
+	var time *Timeline_Time = new_Timeline_Time(timeName)
+	var event *Timeline_Event[any] = this.eventsByTime.Get(time)
+	if event == nil {
+		event = new_Timeline_Event(any(time))
+		this.eventsByTime.Put(time, event)
+	}
+	this.addEvent(event)
 }
 
 func (this *Timeline[T]) getSince(timeName string) ListT[T] {
@@ -69,18 +80,14 @@ func (this *Timeline[T]) getSince(timeName string) ListT[T] {
 	return values.asListT()
 }
 
-func (this *Timeline[T]) addEvent(value any, eventsByKey MapOf[any, *Timeline_Event[any]]) {
-	var event *Timeline_Event[any] = cast_[*Timeline_Event[any]](eventsByKey.get(value))
+func (this *Timeline[T]) addEvent(event *Timeline_Event[any]) { // one the timeline has, or a new one
 	if this.headEvent == event {
 		return
 	}
-	if event != nil {
+	if event.previousEvent != nil {
 		event.previousEvent.nextEvent = event.nextEvent
 		event.nextEvent.previousEvent = event.previousEvent
 		event.nextEvent = nil
-	} else {
-		event = new_Timeline_Event(value)
-		eventsByKey.put(value, obj_(event))
 	}
 	event.previousEvent = this.headEvent
 	this.headEvent.nextEvent = event

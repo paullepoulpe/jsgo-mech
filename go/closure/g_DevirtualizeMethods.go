@@ -22,8 +22,8 @@ func (this *DevirtualizeMethods) process_3(externs Node, root Node, refMap *Opti
 		panic(new_IllegalStateException_String(objstr_("`process` should only be called once.")))
 	}
 	this.refMap = refMap
-	for referenceGroup := range elemsT_(refMap.getPropReferences()) {
-		this.processReferenceList(referenceGroup.getKey_t(), referenceGroup.getValue_t())
+	for id, refs := range refMap.getPropReferences().All() {
+		this.processReferenceList(strid_str_(uint32(id)), refs)
 	}
 }
 

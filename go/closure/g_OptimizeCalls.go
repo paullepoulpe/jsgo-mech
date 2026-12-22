@@ -153,13 +153,13 @@ func (this *OptimizeCalls_Builder) build() *OptimizeCalls {
 
 type OptimizeCalls_ReferenceMap struct {
 	globalScope *Scope
-	names_      TMap[string, ListT[Node]]
-	props       TMap[string, ListT[Node]]
+	names_      TMap[strId_, ListT[Node]] // by the id of the name (post-flip)
+	props       TMap[strId_, ListT[Node]]
 }
 
 func (this *OptimizeCalls_ReferenceMap) finit_OptimizeCalls_ReferenceMap() {
-	initTMap_(&this.names_, tc_string, tc_ListT_Node_)
-	initTMap_(&this.props, tc_string, tc_ListT_Node_)
+	initTMap_(&this.names_, tc_strId, tc_ListT_Node_)
+	initTMap_(&this.props, tc_strId, tc_ListT_Node_)
 }
 
 func (this *OptimizeCalls_ReferenceMap) init_OptimizeCalls_ReferenceMap() {
@@ -172,18 +172,18 @@ func new_OptimizeCalls_ReferenceMap() *OptimizeCalls_ReferenceMap {
 	return this
 }
 
-func (this *OptimizeCalls_ReferenceMap) addReference(data *TMap[string, ListT[Node]], name string, n Node) {
-	var refs ListT[Node] = data.ComputeIfAbsent(name, Function[string, ListT[Node]](func(k string) ListT[Node] {
+func (this *OptimizeCalls_ReferenceMap) addReference(data *TMap[strId_, ListT[Node]], name strId_, n Node) {
+	var refs ListT[Node] = data.ComputeIfAbsent(name, Function[strId_, ListT[Node]](func(k strId_) ListT[Node] {
 		return newTListN_(tc_Node, 4).asListT()
 	}))
 	refs.add_t(n)
 }
 
-func (this *OptimizeCalls_ReferenceMap) addNameReference(name string, n Node) {
+func (this *OptimizeCalls_ReferenceMap) addNameReference(name strId_, n Node) {
 	this.addReference(&this.names_, name, n)
 }
 
-func (this *OptimizeCalls_ReferenceMap) addPropReference(name string, n Node) {
+func (this *OptimizeCalls_ReferenceMap) addPropReference(name strId_, n Node) {
 	this.addReference(&this.props, name, n)
 }
 
@@ -191,12 +191,12 @@ func (this *OptimizeCalls_ReferenceMap) getGlobalScope() *Scope {
 	return this.globalScope
 }
 
-func (this *OptimizeCalls_ReferenceMap) getNameReferences() IterableT[Map_EntryT[string, ListT[Node]]] {
-	return this.names_.entrySetT()
+func (this *OptimizeCalls_ReferenceMap) getNameReferences() *TMap[strId_, ListT[Node]] {
+	return &this.names_
 }
 
-func (this *OptimizeCalls_ReferenceMap) getPropReferences() IterableT[Map_EntryT[string, ListT[Node]]] {
-	return this.props.entrySetT()
+func (this *OptimizeCalls_ReferenceMap) getPropReferences() *TMap[strId_, ListT[Node]] {
+	return &this.props
 }
 
 func OptimizeCalls_ReferenceMap_getFunctionNodes(definitionSites ListT[Node]) *SimpleListMultimap[Node, Node] {
@@ -354,13 +354,15 @@ func OptimizeCalls_ReferenceMap_isSimpleAssignmentTarget(n Node) bool {
 
 type OptimizeCalls_ReferenceMapBuildingCallback struct {
 	outer_      *OptimizeCalls
-	externProps *TSet[string]
+	externProps idSet_
 	references  *OptimizeCalls_ReferenceMap
 	globalScope *Scope
 }
 
 func (this *OptimizeCalls_ReferenceMapBuildingCallback) init_OptimizeCalls_ReferenceMapBuildingCallback(references *OptimizeCalls_ReferenceMap) {
-	this.externProps = OptimizeCalls_safeSet(this.outer_.compiler_.getExternProperties())
+	for name := range OptimizeCalls_safeSet(this.outer_.compiler_.getExternProperties()).All() {
+		this.externProps.add(strid_(name))
+	}
 	this.references = references
 }
 
@@ -374,20 +376,20 @@ func new_OptimizeCalls_ReferenceMapBuildingCallback(outer_ *OptimizeCalls, refer
 func (this *OptimizeCalls_ReferenceMapBuildingCallback) visit(t *NodeTraversal, n Node, unused Node) {
 	switch n.ns_().token {
 	case tokOrd1_NAME:
-		this.maybeAddNameReference(n.getString(), n)
+		this.maybeAddNameReference(strId_(n.getStringId_()), n)
 	case tokOrd1_OPTCHAIN_GETPROP, tokOrd1_GETPROP:
-		this.maybeAddPropReference(n.getString(), n)
+		this.maybeAddPropReference(strId_(n.getStringId_()), n)
 	case tokOrd1_CALL:
 		var fnName Node = n.getFirstChild()
 		if this.outer_.compiler_.getCodingConvention().isPropertyRenameFunction(fnName) {
 			var propName Node = NodeUtil_getArgumentForCallOrNew(n, 0)
 			if propName != 0 {
-				this.maybeAddPropReference(propName.getString(), n)
+				this.maybeAddPropReference(strId_(propName.getStringId_()), n)
 			}
 		}
 	case tokOrd1_STRING_KEY, tokOrd1_GETTER_DEF, tokOrd1_SETTER_DEF, tokOrd1_MEMBER_FUNCTION_DEF, tokOrd1_MEMBER_FIELD_DEF:
 		if !n.isQuotedStringKey() {
-			this.maybeAddPropReference(n.getString(), n)
+			this.maybeAddPropReference(strId_(n.getStringId_()), n)
 		}
 	case tokOrd1_SUPER:
 		this.visitSuper(n)
@@ -408,22 +410,22 @@ func (this *OptimizeCalls_ReferenceMapBuildingCallback) visitSuper(superNode Nod
 			panic(new_IllegalStateException_String(objstr_("super call appears in class without extends clause")))
 		}
 		if extendsNode.isName() {
-			this.maybeAddNameReference(extendsNode.getString(), superNode)
+			this.maybeAddNameReference(strId_(extendsNode.getStringId_()), superNode)
 		} else if extendsNode.isGetProp() {
-			this.maybeAddPropReference(extendsNode.getString(), superNode)
+			this.maybeAddPropReference(strId_(extendsNode.getStringId_()), superNode)
 		}
 	}
 }
 
-func (this *OptimizeCalls_ReferenceMapBuildingCallback) maybeAddNameReference(name string, n Node) {
-	var var_ *Var = this.globalScope.getSlot_String_rAbstractVar_rVar(name)
+func (this *OptimizeCalls_ReferenceMapBuildingCallback) maybeAddNameReference(name strId_, n Node) {
+	var var_ *Var = this.globalScope.getVarId_(name)
 	if (var_ != nil) && (this.outer_.considerExterns || !var_.isExtern()) {
 		this.references.addNameReference(name, n)
 	}
 }
 
-func (this *OptimizeCalls_ReferenceMapBuildingCallback) maybeAddPropReference(name string, n Node) {
-	if this.outer_.considerExterns || !this.externProps.Has(name) {
+func (this *OptimizeCalls_ReferenceMapBuildingCallback) maybeAddPropReference(name strId_, n Node) {
+	if this.outer_.considerExterns || !this.externProps.has(uint32(name)) {
 		this.references.addPropReference(name, n)
 	}
 }

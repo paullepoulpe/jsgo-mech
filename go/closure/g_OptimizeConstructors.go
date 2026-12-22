@@ -35,8 +35,8 @@ func (this *OptimizeConstructors) process_2(externs Node, root Node) {
 }
 
 func (this *OptimizeConstructors) process_3(externs Node, root Node, refMap *OptimizeCalls_ReferenceMap) {
-	for entry := range elemsT_(refMap.getNameReferences()) {
-		this.addConstructorsToBeRemoved(entry.getKey_t(), entry.getValue_t())
+	for id, refs := range refMap.getNameReferences().All() {
+		this.addConstructorsToBeRemoved(strid_str_(uint32(id)), refs)
 	}
 	for ref := range sliceAll_(this.removableConstructors) {
 		this.removeConstructorMethod(ref)

@@ -2,6 +2,11 @@
 
 package closure
 
+import (
+	"encoding/binary"
+	"math"
+)
+
 type ScriptNodeDeserializer struct {
 	sourceFile       *SourceFile_jscomp
 	scriptBytes      *ByteString
@@ -44,13 +49,13 @@ func (this *ScriptNodeDeserializer) createSourceInfoTemplate(file *SourceFile_js
 	return sourceInfoTemplate
 }
 
-func (this *ScriptNodeDeserializer) setOriginalNameIfPresent(astNode *AstNode, n Node) {
-	if astNode.getOriginalNamePointer() != 0 {
-		n.setOriginalNameFromStringPool(this.stringPool.getInternedStrings(), astNode.getOriginalNamePointer())
+func (this *ScriptNodeDeserializer) setOriginalNameIfPresent(originalNamePointer int32, n Node) {
+	if originalNamePointer != 0 {
+		n.setOriginalNameFromStringPool(this.stringPool.getInternedStrings(), originalNamePointer)
 	}
 }
 
-func (this *ScriptNodeDeserializer) stringNode(token Token_rhino, n *AstNode, templateNode Node) Node {
+func (this *ScriptNodeDeserializer) stringNode(token Token_rhino, n *ScriptNodeDeserializer_AstNodeFields, templateNode Node) Node {
 	var str Node = Node_newString_Token_LazyInternedStringList_int(token, this.stringPool.getInternedStrings(), n.getStringValuePointer())
 	str.clonePropsFrom(templateNode)
 	return str
@@ -62,7 +67,7 @@ func (this *ScriptNodeDeserializer) newNodeFromTemplate(token Token_rhino, templ
 	return n
 }
 
-func (this *ScriptNodeDeserializer) deserializeSingleNode(n *AstNode, templateNode Node) Node {
+func (this *ScriptNodeDeserializer) deserializeSingleNode(n *ScriptNodeDeserializer_AstNodeFields, templateNode Node) Node {
 	switch n.getKind() {
 	case NodeKind_SOURCE_FILE:
 		return this.newNodeFromTemplate(Token_rhino_SCRIPT, templateNode)
@@ -366,7 +371,7 @@ func (this *ScriptNodeDeserializer) deserializeSingleNode(n *AstNode, templateNo
 		return this.newNodeFromTemplate(Token_rhino_OBJECT_SPREAD, templateNode)
 	case NodeKind_NODE_KIND_UNSPECIFIED, NodeKind_UNRECOGNIZED:
 	}
-	panic(new_IllegalStateException_String(("Unexpected serialized kind for AstNode: " + jtostr_(n))))
+	panic(new_IllegalStateException_String(("Unexpected serialized kind for AstNode: " + n.toString())))
 }
 
 func (this *ScriptNodeDeserializer) filterOutCastProp(nodeProperties int64) int64 {
@@ -381,6 +386,7 @@ type ScriptNodeDeserializer_Runner struct {
 	featureCollector FeatureCollector
 	previousLine     int32
 	previousColumn   int32
+	astNode          ScriptNodeDeserializer_AstNodeFields
 }
 
 func (this *ScriptNodeDeserializer_Runner) finit_ScriptNodeDeserializer_Runner() {
@@ -411,11 +417,10 @@ func (this *ScriptNodeDeserializer_Runner) run() (ret_1 Node) {
 			panic(r_)
 		}
 	}()
-	var astStream *CodedInputStream = this.owner().scriptBytes.newCodedInput()
-	astStream.setRecursionLimit(int32(2147483647))
+	var bytes []byte = this.owner().scriptBytes.b_
 	var contextStack *[]FeatureCollector_FeatureContext = &[]FeatureCollector_FeatureContext{}
 	*contextStack = append(*contextStack, FeatureCollector_FeatureContext_NONE)
-	var scriptNode Node = this.visit(AstNode_parseFrom(astStream, ExtensionRegistry_getEmptyRegistry().up_ExtensionRegistryLite()), contextStack, this.owner().createSourceInfoTemplate(this.owner().sourceFile))
+	var scriptNode Node = this.visit(bytes, contextStack, this.owner().createSourceInfoTemplate(this.owner().sourceFile))
 	scriptNode.setFeatureSet(this.featureCollector.allFeatures())
 	return scriptNode
 }
@@ -424,7 +429,9 @@ func (this *ScriptNodeDeserializer_Runner) owner() *ScriptNodeDeserializer {
 	return this.outer_
 }
 
-func (this *ScriptNodeDeserializer_Runner) visit(astNode *AstNode, contextStack *[]FeatureCollector_FeatureContext, sourceFileTemplate Node) Node {
+func (this *ScriptNodeDeserializer_Runner) visit(bytes []byte, contextStack *[]FeatureCollector_FeatureContext, sourceFileTemplate Node) Node {
+	astNode := &this.astNode
+	astNode.readFrom(bytes)
 	if (sourceFileTemplate == 0) || (astNode.getSourceFile() != 0) {
 		sourceFileTemplate = this.owner().createSourceInfoTemplate(this.owner().filePool.get((astNode.getSourceFile() - 1)))
 	}
@@ -434,6 +441,9 @@ func (this *ScriptNodeDeserializer_Runner) visit(astNode *AstNode, contextStack 
 	if astNode.hasType() && this.owner().colorPoolShard.isPresent() {
 		n.setColor(this.owner().colorPoolShard.get().getColor(astNode.getType()))
 	}
+	var originalNamePointer int32 = astNode.getOriginalNamePointer()
+	var children int32 = astNode.getChildCount()
+	var childBytes []byte = bytes[astNode.childrenOffset:]
 	var properties int64 = astNode.getBooleanProperties()
 	if properties > 0 {
 		n.deserializeProperties(this.outer_.filterOutCastProp(properties), sourceFileTemplate.getIsInClosureUnawareSubtree())
@@ -446,25 +456,157 @@ func (this *ScriptNodeDeserializer_Runner) visit(astNode *AstNode, contextStack 
 		*contextStack = append(*contextStack, this.featureCollector.visitSingleNode(contextStack, n))
 	}
 	if Node_hasBitSet(properties, NodeProperty_CLOSURE_UNAWARE_SHADOW.getNumber()) {
-		var serializedShadowChild *AstNode = astNode.getChild(0)
+		serializedShadowChild, _ := ScriptNodeDeserializer_nextChild(childBytes)
 		var closureUnawareSubtreeTemplateNode Node = sourceFileTemplate.cloneTree()
 		closureUnawareSubtreeTemplateNode.setIsInClosureUnawareSubtree(true)
 		var shadowedCode Node = this.visit(serializedShadowChild, contextStack, closureUnawareSubtreeTemplateNode)
-		this.owner().setOriginalNameIfPresent(serializedShadowChild, shadowedCode)
 		var shadowRoot Node = IR_root([]Node{IR_script_NodeArr([]Node{IR_exprResult(shadowedCode)})})
 		shadowRoot.clonePropsFrom(closureUnawareSubtreeTemplateNode)
 		shadowRoot.getFirstChild().clonePropsFrom(closureUnawareSubtreeTemplateNode)
 		shadowRoot.getFirstFirstChild().clonePropsFrom(closureUnawareSubtreeTemplateNode)
 		n.setClosureUnawareShadow(shadowRoot)
+		this.owner().setOriginalNameIfPresent(originalNamePointer, n)
 		return n
 	}
-	var children int32 = astNode.getChildCount()
 	for i := int32(0); i < children; i++ {
-		var child *AstNode = astNode.getChild(i)
-		var deserializedChild Node = this.visit(child, contextStack, sourceFileTemplate)
-		n.addChildToBack(deserializedChild)
-		this.owner().setOriginalNameIfPresent(child, deserializedChild)
+		var child []byte
+		child, childBytes = ScriptNodeDeserializer_nextChild(childBytes)
+		n.addChildToBack(this.visit(child, contextStack, sourceFileTemplate))
 	}
 	sliceRemoveLast_(contextStack)
+	this.owner().setOriginalNameIfPresent(originalNamePointer, n)
 	return n
+}
+
+// ScriptNodeDeserializer_nextChild is the bytes of the next child of an AstNode, and those after it.
+func ScriptNodeDeserializer_nextChild(data []byte) ([]byte, []byte) {
+	for pos := 0; ; {
+		var tag uint64
+		tag, pos = pbVarint_(data, pos)
+		if tag == 2<<3|2 {
+			var n int
+			n, pos = pbLen_(data, pos)
+			return data[pos : pos+n : pos+n], data[pos+n:]
+		}
+		pos = pbSkip_(data, pos, int(tag&7), int32(tag>>3))
+	}
+}
+
+// ScriptNodeDeserializer_AstNodeFields is the fields of a serialized AstNode, except for its children.
+type ScriptNodeDeserializer_AstNodeFields struct {
+	kind                NodeKind
+	hasType_            bool
+	childCount          int32
+	childrenOffset      int // where the first child's tag is
+	stringValuePointer  int32
+	relativeLine        int32
+	relativeColumn      int32
+	originalNamePointer int32
+	type_               int32
+	sourceFile          int32
+	doubleValue         float64
+	booleanProperties   int64
+	templateStringValue *TemplateStringValue
+	jsdoc               *OptimizationJsdoc
+}
+
+// readFrom reads an AstNode that takes up all of data.
+func (this *ScriptNodeDeserializer_AstNodeFields) readFrom(data []byte) {
+	*this = ScriptNodeDeserializer_AstNodeFields{kind: NodeKind_NODE_KIND_UNSPECIFIED, templateStringValue: TemplateStringValue_getDefaultInstance(), jsdoc: OptimizationJsdoc_getDefaultInstance()}
+	for pos := 0; pos < len(data); {
+		offset := pos
+		var tag, x uint64
+		tag, pos = pbVarint_(data, pos)
+		switch tag {
+		case 2<<3 | 2: // child
+			if this.childCount == 0 {
+				this.childrenOffset = offset
+			}
+			this.childCount++
+			pos = pbSkip_(data, pos, 2, 2)
+		case 7<<3 | 2:
+			var n int
+			n, pos = pbLen_(data, pos)
+			this.jsdoc = OptimizationJsdoc_parseFrom_ByteString(&ByteString{b_: data[pos : pos+n : pos+n]})
+			pos += n
+		case 8<<3 | 2:
+			var n int
+			n, pos = pbLen_(data, pos)
+			this.templateStringValue = TemplateStringValue_parseFrom_ByteString(&ByteString{b_: data[pos : pos+n : pos+n]})
+			pos += n
+		case 4<<3 | 1:
+			start := pos
+			pos = pbSkip_(data, pos, 1, 4)
+			this.doubleValue = math.Float64frombits(binary.LittleEndian.Uint64(data[start:]))
+		case 1 << 3, 3 << 3, 5 << 3, 6 << 3, 9 << 3, 14 << 3, 15 << 3, 16 << 3:
+			x, pos = pbVarint_(data, pos)
+			switch tag >> 3 {
+			case 1:
+				this.kind = NodeKind_forNumber(int32(x))
+				if this.kind == 0 {
+					this.kind = NodeKind_UNRECOGNIZED
+				}
+			case 3:
+				this.stringValuePointer = int32(x)
+			case 5:
+				this.relativeLine = int32(uint32(x)>>1) ^ -int32(x&1)
+			case 6:
+				this.relativeColumn = int32(uint32(x)>>1) ^ -int32(x&1)
+			case 9:
+				this.originalNamePointer = int32(x)
+			case 14:
+				this.booleanProperties = int64(x)
+			case 15:
+				this.hasType_ = true
+				this.type_ = int32(x)
+			case 16:
+				this.sourceFile = int32(x)
+			}
+		default:
+			if tag>>3 == 0 {
+				pbFail_(pbErrTag_)
+			}
+			pos = pbSkip_(data, pos, int(tag&7), int32(tag>>3))
+		}
+	}
+}
+
+func (this *ScriptNodeDeserializer_AstNodeFields) getKind() NodeKind { return this.kind }
+
+func (this *ScriptNodeDeserializer_AstNodeFields) getChildCount() int32 { return this.childCount }
+
+func (this *ScriptNodeDeserializer_AstNodeFields) getStringValuePointer() int32 {
+	return this.stringValuePointer
+}
+
+func (this *ScriptNodeDeserializer_AstNodeFields) getDoubleValue() float64 { return this.doubleValue }
+
+func (this *ScriptNodeDeserializer_AstNodeFields) getTemplateStringValue() *TemplateStringValue {
+	return this.templateStringValue
+}
+
+func (this *ScriptNodeDeserializer_AstNodeFields) getRelativeLine() int32 { return this.relativeLine }
+
+func (this *ScriptNodeDeserializer_AstNodeFields) getRelativeColumn() int32 {
+	return this.relativeColumn
+}
+
+func (this *ScriptNodeDeserializer_AstNodeFields) getJsdoc() *OptimizationJsdoc { return this.jsdoc }
+
+func (this *ScriptNodeDeserializer_AstNodeFields) getOriginalNamePointer() int32 {
+	return this.originalNamePointer
+}
+
+func (this *ScriptNodeDeserializer_AstNodeFields) getBooleanProperties() int64 {
+	return this.booleanProperties
+}
+
+func (this *ScriptNodeDeserializer_AstNodeFields) hasType() bool { return this.hasType_ }
+
+func (this *ScriptNodeDeserializer_AstNodeFields) getType() int32 { return this.type_ }
+
+func (this *ScriptNodeDeserializer_AstNodeFields) getSourceFile() int32 { return this.sourceFile }
+
+func (this *ScriptNodeDeserializer_AstNodeFields) toString() string {
+	return "kind: " + this.kind.toString()
 }

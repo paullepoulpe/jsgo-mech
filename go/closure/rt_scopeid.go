@@ -58,7 +58,9 @@ func implicitVarOf_(id strId_) AbstractScope_ImplicitVar {
 func (this *Scope) getVarId_(id strId_) *Var {
 	implicit := implicitVarOf_(id)
 	for scope := this; scope != nil; scope = scope.parent {
-		if vars := scope.vars; vars.x == nil { // a small table is searched in place
+		if vars := scope.vars; !scope.names_.mayHave(id) {
+			// not in this one, and only the scope itself was read to know it
+		} else if vars.x == nil { // a small table is searched in place
 			for i, k := range vars.keys {
 				if k == id {
 					return vars.vals[i]
@@ -80,7 +82,9 @@ func (this *Scope) getVarId_(id strId_) *Var {
 func (this *TypedScope) getVarSuperId_(id strId_) *TypedVar {
 	implicit := implicitVarOf_(id)
 	for scope := this; scope != nil; scope = scope.getParent_rTypedScope() {
-		if vars := scope.vars; vars.x == nil { // a small table is searched in place
+		if vars := scope.vars; !scope.names_.mayHave(id) {
+			// not in this one, and only the scope itself was read to know it
+		} else if vars.x == nil { // a small table is searched in place
 			for i, k := range vars.keys {
 				if k == id {
 					return vars.vals[i]
@@ -120,3 +124,11 @@ func (s *idSet_) has(id uint32) bool {
 	i := id >> 6
 	return int(i) < len(s.bits) && s.bits[i]>>(id&63)&1 != 0
 }
+
+// scopeNames_ says of an id that no variable of a scope has it, or that one may: one bit for all the
+// ids with the same low six bits. Most of the scopes a name is looked up in do not declare it.
+type scopeNames_ uint64
+
+func (s *scopeNames_) add(id strId_) { *s |= 1 << (id & 63) }
+
+func (s scopeNames_) mayHave(id strId_) bool { return s>>(id&63)&1 != 0 }
