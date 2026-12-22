@@ -1123,3 +1123,5 @@ d0732d460 run t constbits && f
 013d07160 patch 585-013d07160-manual.patch
 # 586. postflip (runtime and manual): fewer objects: sorted maps are one object, new sets have room for a few keys, a control-flow analysis serves again, JSDoc properties are a typed map, type expressions are walked directly
 60df6cb24 patch 586-60df6cb24-manual.patch
+# 587. postflip (runtime and manual): port of the Java preps 21 (scopes that declare nothing are not created) and 22 (joins of types are remembered within a scope's inference), method for method; the next flip translates them instead
+7df486cd8 patch 587-7df486cd8-manual.patch

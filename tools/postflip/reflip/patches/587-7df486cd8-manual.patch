@@ -1,0 +1,1488 @@
+diff --git a/go/closure/g_AnalyzePrototypeProperties.go b/go/closure/g_AnalyzePrototypeProperties.go
+index f03fa1c81..bc22e6934 100644
+--- a/go/closure/g_AnalyzePrototypeProperties.go
++++ b/go/closure/g_AnalyzePrototypeProperties.go
+@@ -247,7 +247,7 @@ func (this *AnalyzePrototypeProperties_ProcessProperties) visit(t *NodeTraversal
+ 		}
+ 	case Token_rhino_NAME:
+ 		var name string = n.getString()
+-		var var_ *Var = t.getScope().getVar_String_rVar(name)
++		var var_ *Var = t.getVar(name)
+ 		if var_ != nil {
+ 			if var_.isGlobal() {
+ 				if (var_.getInitialValue() != 0) && var_.getInitialValue().isFunction() {
+@@ -384,7 +384,7 @@ func (this *AnalyzePrototypeProperties_ProcessProperties) processMemberDef(t *No
+ 	var classNameNode Node = NodeUtil_getNameNode(n.getGrandparent())
+ 	var var_ *Var
+ 	if (classNameNode != 0) && classNameNode.isName() {
+-		var_ = t.getScope().getVar_String_rVar(classNameNode.getString())
++		var_ = t.getVar(classNameNode.getString())
+ 	} else {
+ 		var_ = nil
+ 	}
+@@ -393,7 +393,7 @@ func (this *AnalyzePrototypeProperties_ProcessProperties) processMemberDef(t *No
+ 
+ func (this *AnalyzePrototypeProperties_ProcessProperties) maybeGetVar(t *NodeTraversal, maybeName Node) *Var {
+ 	if maybeName.isName() {
+-		return t.getScope().getVar_String_rVar(maybeName.getString())
++		return t.getVar(maybeName.getString())
+ 	}
+ 	return nil
+ }
+diff --git a/go/closure/g_CheckAccessControls.go b/go/closure/g_CheckAccessControls.go
+index c2ac60bb4..0aa8ec2ad 100644
+--- a/go/closure/g_CheckAccessControls.go
++++ b/go/closure/g_CheckAccessControls.go
+@@ -193,7 +193,7 @@ func (this *CheckAccessControls) checkNameDeprecation(t *NodeTraversal, n Node)
+ 	if !this.shouldEmitDeprecationWarning(t, n) {
+ 		return
+ 	}
+-	var var_ *Var = t.getScope().getVar_String_rVar(n.getString())
++	var var_ *Var = t.getVar(n.getString())
+ 	var docInfo *JSDocInfo
+ 	if var_ == nil {
+ 		docInfo = nil
+diff --git a/go/closure/g_CheckClosureImports.go b/go/closure/g_CheckClosureImports.go
+index 6c54faaec..ab1d9999c 100644
+--- a/go/closure/g_CheckClosureImports.go
++++ b/go/closure/g_CheckClosureImports.go
+@@ -269,7 +269,7 @@ func (this *CheckClosureImports_Checker) kindOfCall(callNode Node) CheckClosureI
+ }
+ 
+ func (this *CheckClosureImports_Checker) checkValidImportCodeReference(t *NodeTraversal, nameNode Node) {
+-	var var_ *Var = t.getScope().getVar_String_rVar(nameNode.getString())
++	var var_ *Var = t.getVar(nameNode.getString())
+ 	if (var_ == nil) || (var_.getNameNode() == nameNode) {
+ 		return
+ 	}
+@@ -333,7 +333,7 @@ func (this *CheckClosureImports_Checker) checkGoogModuleGet(t *NodeTraversal, ca
+ 	var isModule bool = (currentModule.isGoogModule() || currentModule.isEs6Module())
+ 	if isFillingAnAlias && isModule {
+ 		var aliasName string = call.getParent().getFirstChild().getString()
+-		var aliasVar *Var = t.getScope().getVar_String_rVar(aliasName)
++		var aliasVar *Var = t.getVar(aliasName)
+ 		if aliasVar == nil {
+ 			t.report(call, ClosureRewriteModule_INVALID_GET_ALIAS, []string{})
+ 			return
+diff --git a/go/closure/g_CheckConstantCaseNames.go b/go/closure/g_CheckConstantCaseNames.go
+index f2d36ab28..bc79b5c7e 100644
+--- a/go/closure/g_CheckConstantCaseNames.go
++++ b/go/closure/g_CheckConstantCaseNames.go
+@@ -63,7 +63,7 @@ func (this *CheckConstantCaseNames) visit(t *NodeTraversal, n Node, parent Node)
+ 		if !NodeUtil_isLValue(n) {
+ 			return
+ 		}
+-		var v *Var = t.getScope().getVar_String_rVar(n.getString())
++		var v *Var = t.getVar(n.getString())
+ 		if v.getScopeRoot().isModuleBody() {
+ 			this.reassignedNames[n.getString()] = struct{}{}
+ 		}
+diff --git a/go/closure/g_CheckMissingRequires.go b/go/closure/g_CheckMissingRequires.go
+index 0a4934db8..ad2bbf7f5 100644
+--- a/go/closure/g_CheckMissingRequires.go
++++ b/go/closure/g_CheckMissingRequires.go
+@@ -174,7 +174,7 @@ func (this *CheckMissingRequires) visitMaybeDeclaration(t *NodeTraversal, n Node
+ 		panic(new_IllegalStateException_0())
+ 	}
+ 	var rootName string = n.getString()
+-	var var_ *Var = t.getScope().getVar_String_rVar(rootName)
++	var var_ *Var = t.getVar(rootName)
+ 	if var_ == nil {
+ 		return
+ 	}
+@@ -224,7 +224,7 @@ func (this *CheckMissingRequires) visitQualifiedName(t *NodeTraversal, n Node, c
+ 	if NodeUtil_isDeclarationLValue(n) {
+ 		return
+ 	}
+-	var var_ *Var = t.getScope().getVar_String_rVar(rootName)
++	var var_ *Var = t.getVar(rootName)
+ 	if (var_ != nil) && var_.getScope_rAbstractScope_rScope().isLocal() {
+ 		this.checkMissingRequireThroughShortName(t, n, var_, currentFile, qualifiedName, referenceStrength)
+ 	} else {
+diff --git a/go/closure/g_CheckRegExp.go b/go/closure/g_CheckRegExp.go
+index 698b98201..7218a2a3f 100644
+--- a/go/closure/g_CheckRegExp.go
++++ b/go/closure/g_CheckRegExp.go
+@@ -50,7 +50,7 @@ func (this *CheckRegExp) process_2(externs Node, root Node) {
+ func (this *CheckRegExp) visit_impl(t *NodeTraversal, n Node, parent Node) {
+ 	if NodeUtil_isReferenceName(n) {
+ 		var name string = n.getString()
+-		if (name == "RegExp") && (t.getScope().getVar_String_rVar(name) == nil) {
++		if (name == "RegExp") && (t.getVar(name) == nil) {
+ 			var parentType Token_rhino = parent.getToken()
+ 			var first bool = (n == parent.getFirstChild())
+ 			if !((((((((((parentType == Token_rhino_NEW) && first) || ((parentType == Token_rhino_CALL) && first)) || ((parentType == Token_rhino_INSTANCEOF) && !first)) || (parentType == Token_rhino_EQ)) || (parentType == Token_rhino_NE)) || (parentType == Token_rhino_SHEQ)) || (parentType == Token_rhino_SHNE)) || (parentType == Token_rhino_CASE)) || (((parentType == Token_rhino_GETPROP) && first) && !CheckRegExp_REGEXP_PROPERTY_SKIPLIST.Has(parent.getString()))) {
+diff --git a/go/closure/g_CheckSideEffects.go b/go/closure/g_CheckSideEffects.go
+index a7c0b8502..af2892b3f 100644
+--- a/go/closure/g_CheckSideEffects.go
++++ b/go/closure/g_CheckSideEffects.go
+@@ -88,9 +88,9 @@ func (this *CheckSideEffects) visit_impl(t *NodeTraversal, n Node, parent Node)
+ 			if qname != "" {
+ 				if n.getFirstChild().isGetProp() {
+ 					var rootNameNode Node = NodeUtil_getRootOfQualifiedName(n.getFirstChild())
+-					isDefinedInSrc = (((rootNameNode != 0) && rootNameNode.isName()) && (t.getScope().getVar_String_rVar(rootNameNode.getString()) != nil))
++					isDefinedInSrc = (((rootNameNode != 0) && rootNameNode.isName()) && (t.getVar(rootNameNode.getString()) != nil))
+ 				} else {
+-					isDefinedInSrc = (t.getScope().getVar_String_rVar(qname) != nil)
++					isDefinedInSrc = (t.getVar(qname) != nil)
+ 				}
+ 			}
+ 			if (qname != "" && has_(this.noSideEffectExterns, qname)) && !isDefinedInSrc {
+diff --git a/go/closure/g_CheckTypeImportCodeReferences.go b/go/closure/g_CheckTypeImportCodeReferences.go
+index e2317e188..0f727c4f0 100644
+--- a/go/closure/g_CheckTypeImportCodeReferences.go
++++ b/go/closure/g_CheckTypeImportCodeReferences.go
+@@ -34,7 +34,7 @@ func (this *CheckTypeImportCodeReferences) visit_impl(t *NodeTraversal, n Node,
+ 	if !n.isName() {
+ 		return
+ 	}
+-	var var_ *Var = t.getScope().getVar_String_rVar(n.getString())
++	var var_ *Var = t.getVar(n.getString())
+ 	if var_ == nil {
+ 		return
+ 	}
+diff --git a/go/closure/g_ClosureCheckModule.go b/go/closure/g_ClosureCheckModule.go
+index 23d67897c..a393e389f 100644
+--- a/go/closure/g_ClosureCheckModule.go
++++ b/go/closure/g_ClosureCheckModule.go
+@@ -175,7 +175,7 @@ func (this *ClosureCheckModule) checkImproperReferenceToImport(t *NodeTraversal,
+ 	if importLhs == 0 {
+ 		return true
+ 	}
+-	if !JString_contains_s(optstrGet_(qname), ".") && ClosureCheckModule_isLocalVar(t.getScope().getVar_String_rVar(optstrGet_(qname))) {
++	if !JString_contains_s(optstrGet_(qname), ".") && ClosureCheckModule_isLocalVar(t.getVar(optstrGet_(qname))) {
+ 		return true
+ 	}
+ 	if importLhs.isName() {
+diff --git a/go/closure/g_ClosureRewriteModule.go b/go/closure/g_ClosureRewriteModule.go
+index 09e913bb4..1be1013e2 100644
+--- a/go/closure/g_ClosureRewriteModule.go
++++ b/go/closure/g_ClosureRewriteModule.go
+@@ -262,7 +262,7 @@ func (this *ClosureRewriteModule) recordGoogModuleGet(t *NodeTraversal, call Nod
+ 		return
+ 	}
+ 	var aliasName string = call.getParent().getFirstChild().getString()
+-	var aliasVar *Var = t.getScope().getVar_String_rVar(aliasName)
++	var aliasVar *Var = t.getVar(aliasName)
+ 	if aliasVar == nil {
+ 		return
+ 	}
+@@ -647,7 +647,7 @@ func (this *ClosureRewriteModule) maybeUpdateTopLevelName(t *NodeTraversal, name
+ 	if !this.currentScript.isModule_ || !has_(this.currentScript.topLevelNames, name) {
+ 		return
+ 	}
+-	var var_ *Var = t.getScope().getVar_String_rVar(name)
++	var var_ *Var = t.getVar(name)
+ 	if (var_ == nil) || (var_.getScope_rAbstractScope_rScope().getRootNode() != this.currentScript.rootNode_) {
+ 		return
+ 	}
+@@ -669,7 +669,7 @@ func (this *ClosureRewriteModule) maybeUpdateTopLevelName(t *NodeTraversal, name
+ 		this.safeSetMaybeQualifiedString(nameNode, namespaceToInline, isModuleNamespace)
+ 		if strings.Contains(namespaceToInline, ".") {
+ 			var firstQualifiedName string = namespaceToInline[:strings.IndexByte(namespaceToInline, '.')]
+-			var shadowedVar *Var = t.getScope().getVar_String_rVar(firstQualifiedName)
++			var shadowedVar *Var = t.getVar(firstQualifiedName)
+ 			if ((shadowedVar == nil) || shadowedVar.isGlobal()) || shadowedVar.getScope_rAbstractScope_rScope().isModuleScope() {
+ 				return
+ 			}
+@@ -707,7 +707,7 @@ func (this *ClosureRewriteModule) maybeUpdateExportDeclToNode(t *NodeTraversal,
+ 	}
+ 	if value.isName() {
+ 		var currentScope *Scope = t.getScope()
+-		var v *Var = t.getScope().getVar_String_rVar(value.getString())
++		var v *Var = t.getVar(value.getString())
+ 		if v != nil {
+ 			var varScope *AbstractScope = v.getScope_rAbstractScope_rScope().up_AbstractScope()
+ 			if varScope.getDepth() == currentScope.getDepth() {
+@@ -1053,7 +1053,7 @@ func ClosureRewriteModule_isGoogModuleExportsRef(t *NodeTraversal, target Node)
+ 	if !target.isName() || !target.matchesName("exports") {
+ 		return false
+ 	}
+-	var exportsVar *Var = t.getScope().getVar_String_rVar("exports")
++	var exportsVar *Var = t.getVar("exports")
+ 	return ((exportsVar != nil) && exportsVar.isGoogModuleExports())
+ }
+ 
+@@ -1366,7 +1366,7 @@ func ClosureRewriteModule_ExportDefinition_newNamedExport(t *NodeTraversal, name
+ 	newExport.exportName_ = name
+ 	newExport.rhs = rhs
+ 	if (rhs != 0) && (rhs.isName() || rhs.isStringKey()) {
+-		newExport.nameDecl = t.getScope().getVar_String_rVar(rhs.getString())
++		newExport.nameDecl = t.getVar(rhs.getString())
+ 	}
+ 	return newExport
+ }
+diff --git a/go/closure/g_ConcretizeStaticInheritanceForInlining.go b/go/closure/g_ConcretizeStaticInheritanceForInlining.go
+index ea582d0f4..6c875a47e 100644
+--- a/go/closure/g_ConcretizeStaticInheritanceForInlining.go
++++ b/go/closure/g_ConcretizeStaticInheritanceForInlining.go
+@@ -103,7 +103,7 @@ func (this ConcretizeStaticInheritanceForInlining) isReferenceToClass(t *NodeTra
+ 	if !n.isName() {
+ 		return true
+ 	}
+-	var var_ *Var = t.getScope().getVar_String_rVar(className)
++	var var_ *Var = t.getVar(className)
+ 	return ((var_ == nil) || !var_.isLocal())
+ }
+ 
+diff --git a/go/closure/g_ConformanceRules.go b/go/closure/g_ConformanceRules.go
+index dcfe4b426..b7b6e0e3d 100644
+--- a/go/closure/g_ConformanceRules.go
++++ b/go/closure/g_ConformanceRules.go
+@@ -922,7 +922,7 @@ func (this *ConformanceRules_BannedName) checkConformance_impl(t *NodeTraversal,
+ 
+ func ConformanceRules_BannedName_isRootOfQualifiedNameGlobal(t *NodeTraversal, n Node) bool {
+ 	var rootName string = NodeUtil_getRootOfQualifiedName(n).getQualifiedName()
+-	var v *Var = t.getScope().getVar_String_rVar(rootName)
++	var v *Var = t.getVar(rootName)
+ 	return ((v != nil) && v.isGlobal())
+ }
+ 
+diff --git a/go/closure/g_ConstCheck.go b/go/closure/g_ConstCheck.go
+index cdbfb1158..8bc1dca55 100644
+--- a/go/closure/g_ConstCheck.go
++++ b/go/closure/g_ConstCheck.go
+@@ -37,7 +37,7 @@ func (this *ConstCheck) visit_impl(t *NodeTraversal, n Node, parent Node) {
+ 	case tokOrd1_NAME:
+ 		if NodeUtil_isNameDeclaration(parent) {
+ 			var name string = n.getString()
+-			var var_ *Var = t.getScope().getVar_String_rVar(name)
++			var var_ *Var = t.getVar(name)
+ 			if this.isConstant(var_, n) {
+ 				if n.isFromExterns() {
+ 					this.initializedConstants[vkey_(var_)] = struct{}{}
+@@ -52,7 +52,7 @@ func (this *ConstCheck) visit_impl(t *NodeTraversal, n Node, parent Node) {
+ 		var lhs Node = n.getFirstChild()
+ 		if lhs.isName() {
+ 			var name string = lhs.getString()
+-			var var_ *Var = t.getScope().getVar_String_rVar(name)
++			var var_ *Var = t.getVar(name)
+ 			if this.isConstant(var_, lhs) && !setAdd_(this.initializedConstants, vkey_(var_)) {
+ 				this.reportError(n, var_, name)
+ 			} else if ((var_ != nil) && var_.isGoogModuleExports()) && !setAdd_(this.initializedConstants, vkey_(var_)) {
+@@ -63,7 +63,7 @@ func (this *ConstCheck) visit_impl(t *NodeTraversal, n Node, parent Node) {
+ 		var lhs Node = n.getFirstChild()
+ 		if lhs.isName() {
+ 			var name string = lhs.getString()
+-			var var_ *Var = t.getScope().getVar_String_rVar(name)
++			var var_ *Var = t.getVar(name)
+ 			if this.isConstant(var_, lhs) {
+ 				this.reportError(n, var_, name)
+ 			}
+diff --git a/go/closure/g_DataFlowAnalysis.go b/go/closure/g_DataFlowAnalysis.go
+index 1991a3a51..6e9f94c97 100644
+--- a/go/closure/g_DataFlowAnalysis.go
++++ b/go/closure/g_DataFlowAnalysis.go
+@@ -423,7 +423,7 @@ func (this *DataFlowAnalysis_1) visit_impl(t *NodeTraversal, n Node, parent Node
+ 		return
+ 	}
+ 	var name string = n.getString()
+-	var var_ *Var = t.getScope().getVar_String_rVar(name)
++	var var_ *Var = t.getVar(name)
+ 	if var_ == nil {
+ 		return
+ 	}
+diff --git a/go/closure/g_Es6CheckModule.go b/go/closure/g_Es6CheckModule.go
+index 368ea1f1d..0bf3e5f5b 100644
+--- a/go/closure/g_Es6CheckModule.go
++++ b/go/closure/g_Es6CheckModule.go
+@@ -38,7 +38,7 @@ func (this *Es6CheckModule) visit_impl(t *NodeTraversal, n Node, parent Node) {
+ 		}
+ 	case tokOrd1_GETPROP, tokOrd1_GETELEM:
+ 		if (NodeUtil_isLValue(n) && !NodeUtil_isDeclarationLValue(n)) && n.getFirstChild().isName() {
+-			var var_ *Var = t.getScope().getVar_String_rVar(n.getFirstChild().getString())
++			var var_ *Var = t.getVar(n.getFirstChild().getString())
+ 			if var_ != nil {
+ 				var nameNode Node = var_.getNameNode()
+ 				if (nameNode != 0) && nameNode.isImportStar() {
+@@ -48,7 +48,7 @@ func (this *Es6CheckModule) visit_impl(t *NodeTraversal, n Node, parent Node) {
+ 		}
+ 	case tokOrd1_NAME:
+ 		if NodeUtil_isLValue(n) && !NodeUtil_isDeclarationLValue(n) {
+-			var var_ *Var = t.getScope().getVar_String_rVar(n.getString())
++			var var_ *Var = t.getVar(n.getString())
+ 			if var_ != nil {
+ 				var nameNode Node = var_.getNameNode()
+ 				if (nameNode != 0) && (nameNode != n) {
+diff --git a/go/closure/g_Es6ConvertSuperConstructorCalls.go b/go/closure/g_Es6ConvertSuperConstructorCalls.go
+index 2dbb1b34f..08862e7d2 100644
+--- a/go/closure/g_Es6ConvertSuperConstructorCalls.go
++++ b/go/closure/g_Es6ConvertSuperConstructorCalls.go
+@@ -406,7 +406,7 @@ func (this *Es6ConvertSuperConstructorCalls) isKnownNativeClass(t *NodeTraversal
+ }
+ 
+ func (this *Es6ConvertSuperConstructorCalls) isDefinedInSources(t *NodeTraversal, varName string) bool {
+-	var objectVar *Var = t.getScope().getVar_String_rVar(varName)
++	var objectVar *Var = t.getVar(varName)
+ 	return ((objectVar != nil) && !objectVar.isExtern())
+ }
+ 
+diff --git a/go/closure/g_Es6NormalizeClasses.go b/go/closure/g_Es6NormalizeClasses.go
+index 436089041..4206dccaa 100644
+--- a/go/closure/g_Es6NormalizeClasses.go
++++ b/go/closure/g_Es6NormalizeClasses.go
+@@ -1174,7 +1174,7 @@ func (this *Es6NormalizeClasses) maybeUpdateClassSelfRef(t *NodeTraversal, nameN
+ 		if (bindingIdentifier.matchesNameNode(klass.normalizedNames.classNameNode_) || (nameNode == bindingIdentifier)) || !nameNode.matchesQualifiedNameNode(bindingIdentifier) {
+ 			continue
+ 		}
+-		var var_ *Var = t.getScope().getVar_String_rVar(nameNode.getString())
++		var var_ *Var = t.getVar(nameNode.getString())
+ 		if (var_ == nil) || (var_.getNameNode() != bindingIdentifier) {
+ 			continue
+ 		}
+diff --git a/go/closure/g_Es6RewriteBlockScopedDeclaration.go b/go/closure/g_Es6RewriteBlockScopedDeclaration.go
+index c256cfdde..aa23b17e0 100644
+--- a/go/closure/g_Es6RewriteBlockScopedDeclaration.go
++++ b/go/closure/g_Es6RewriteBlockScopedDeclaration.go
+@@ -243,14 +243,14 @@ func (this *Es6RewriteBlockScopedDeclaration_LoopClosureTransformer) shouldTrave
+ 		return true
+ 	}
+ 	var name string = n.getString()
+-	var referencedIn *Scope = t.getScope()
+-	var var_ *Var = referencedIn.getVar_String_rVar(name)
++	var var_ *Var = t.getVar(name)
+ 	if var_ == nil {
+ 		return true
+ 	}
+ 	if !var_.isLet() && !var_.isConst() {
+ 		return true
+ 	}
++	var referencedIn *Scope = t.getScope()
+ 	var declaredIn *Scope = var_.getScope_rAbstractScope_rScope()
+ 	var loopNode Node = 0
+ 	{
+diff --git a/go/closure/g_Es6RewriteModules.go b/go/closure/g_Es6RewriteModules.go
+index 8d640a43d..8125547e4 100644
+--- a/go/closure/g_Es6RewriteModules.go
++++ b/go/closure/g_Es6RewriteModules.go
+@@ -321,7 +321,7 @@ func (this *Es6RewriteModules) rewriteRequires(script Node) {
+ 			}
+ 		}
+ 		if n.isName() && has_(this.namesToInlineByAlias, n.getString()) {
+-			var v *Var = t.getScope().getVar_String_rVar(n.getString())
++			var v *Var = t.getVar(n.getString())
+ 			if (v == nil) || (v.getNameNode() != n) {
+ 				var replacementName *ModuleRenaming_GlobalizedModuleName = mapAt_(this.namesToInlineByAlias, n.getString())
+ 				var replacement Node = replacementName.toQname(this.astFactory_).srcrefTree(n)
+@@ -335,7 +335,7 @@ func (this *Es6RewriteModules) inlineAliasedTypes(t *NodeTraversal, typeNode Nod
+ 	if typeNode.isStringLit() {
+ 		var name string = typeNode.getString()
+ 		var split *TList[string] = splitToListST_(tc_string, Es6RewriteModules_DOT_SPLITTER.limit(2), name)
+-		if t.getScope().getVar_String_rVar(split.get(0)) == nil {
++		if t.getVar(split.get(0)) == nil {
+ 			var replacement *ModuleRenaming_GlobalizedModuleName = mapAt_(this.namesToInlineByAlias, split.get(0))
+ 			if replacement != nil {
+ 				var rest string = ""
+@@ -704,7 +704,7 @@ func (this *Es6RewriteModules_RenameGlobalVars) visit_impl(t *NodeTraversal, n N
+ 	}
+ 	if n.isName() {
+ 		var name string = n.getString()
+-		var var_ *Var = t.getScope().getVar_String_rVar(name)
++		var var_ *Var = t.getVar(name)
+ 		if (var_ != nil) && var_.isGlobal() {
+ 			var newName string = ModuleRenaming_getGlobalNameOfEsModuleLocalVariable(this.thisModule.metadata(), optstrOf_(name)).join()
+ 			n.setString(optstrGet_(newName))
+@@ -771,7 +771,7 @@ func (this *Es6RewriteModules_RenameGlobalVars) fixTypeNode(t *NodeTraversal, ty
+ 		if splitted.size() > 1 {
+ 			rest = String_substring_int(name, baseNameU16.length())
+ 		}
+-		var var_ *Var = t.getScope().getVar_String_rVar(baseName)
++		var var_ *Var = t.getVar(baseName)
+ 		if (var_ != nil) && var_.isGlobal() {
+ 			this.maybeSetNewName(t, typeNode, name, (sstr_(optstrOr_(ModuleRenaming_getGlobalNameOfEsModuleLocalVariable(thisModule.metadata(), optstrOf_(baseName)).join(), "null")) + sstr_(rest)))
+ 		} else if (var_ == nil) && thisModule.boundNames().Has(baseName) {
+diff --git a/go/closure/g_Es6RewriteModulesToCommonJsModules.go b/go/closure/g_Es6RewriteModulesToCommonJsModules.go
+index 4086cf95b..17d8fcd51 100644
+--- a/go/closure/g_Es6RewriteModulesToCommonJsModules.go
++++ b/go/closure/g_Es6RewriteModulesToCommonJsModules.go
+@@ -343,7 +343,7 @@ func (this *Es6RewriteModulesToCommonJsModules_Rewriter) visitExportSpecs(t *Nod
+ 		var exportSpec Node = export.getFirstFirstChild()
+ 		for ; exportSpec != 0; exportSpec = exportSpec.getNext() {
+ 			var localName string = optstrOf_(exportSpec.getFirstChild().getString())
+-			var var_ *Var = t.getScope().getVar_String_rVar(optstrGet_(localName))
++			var var_ *Var = t.getVar(optstrGet_(localName))
+ 			if (var_ != nil) && NodeUtil_isImportedName(var_.getNameNode()) {
+ 				localName = this.maybeGetNameOfImportedValue(t.getScope(), exportSpec.getFirstChild())
+ 				if localName == nullstr_ {
+diff --git a/go/closure/g_FlowSensitiveInlineVariables.go b/go/closure/g_FlowSensitiveInlineVariables.go
+index 4d3b5ca8b..f3fe1d04e 100644
+--- a/go/closure/g_FlowSensitiveInlineVariables.go
++++ b/go/closure/g_FlowSensitiveInlineVariables.go
+@@ -38,7 +38,7 @@ func (this *FlowSensitiveInlineVariables) enterScope(t *NodeTraversal) {
+ 	if t.inGlobalScope() {
+ 		return
+ 	}
+-	if !t.getScope().isFunctionBlockScope() {
++	if !NodeUtil_isFunctionBlock(t.getScopeRoot()) {
+ 		return
+ 	}
+ 	var functionScopeRoot Node = t.getScopeRoot().getParent()
+@@ -75,7 +75,7 @@ func (this *FlowSensitiveInlineVariables) enterScope(t *NodeTraversal) {
+ 					var it IteratorT[*FlowSensitiveInlineVariables_Candidate] = this.candidates.iterator_t()
+ 					for it.hasNext() {
+ 						var other *FlowSensitiveInlineVariables_Candidate = it.next_t()
+-						if other.defMetadata.depends.Has(t.getScope().getVar_String_rVar(c.varName_)) && !other.defMetadata.depends.asSetT().containsAll(Collection(c.defMetadata.depends.asSetT())) {
++						if other.defMetadata.depends.Has(t.getVar(c.varName_)) && !other.defMetadata.depends.asSetT().containsAll(Collection(c.defMetadata.depends.asSetT())) {
+ 							Iterator_remove(Iterator_un_(it))
+ 						}
+ 					}
+diff --git a/go/closure/g_GatherModuleMetadata.go b/go/closure/g_GatherModuleMetadata.go
+index 9d48caaad..a55b6543e 100644
+--- a/go/closure/g_GatherModuleMetadata.go
++++ b/go/closure/g_GatherModuleMetadata.go
+@@ -315,7 +315,7 @@ func (this *GatherModuleMetadata_Finder) isFromGoogImport(goog *Var) bool {
+ func (this *GatherModuleMetadata_Finder) visitName(t *NodeTraversal, n Node) {
+ 	var name string = n.getString()
+ 	if has_(this.toggleModuleNames, name) {
+-		var nameVar *Var = t.getScope().getVar_String_rVar(name)
++		var nameVar *Var = t.getVar(name)
+ 		if has_(this.toggleModules, vkey_(nameVar)) {
+ 			var parent Node = n.getParent()
+ 			if parent.isGetProp() {
+@@ -328,7 +328,7 @@ func (this *GatherModuleMetadata_Finder) visitName(t *NodeTraversal, n Node) {
+ 	if !("goog" == name) {
+ 		return
+ 	}
+-	var root *Var = t.getScope().getVar_String_rVar("goog")
++	var root *Var = t.getVar("goog")
+ 	if (root != nil) && !this.isFromGoogImport(root) {
+ 		return
+ 	}
+@@ -347,7 +347,7 @@ func (this *GatherModuleMetadata_Finder) visitGoogCall(t *NodeTraversal, n Node)
+ 	if !firstProp.isName() || !(firstProp.getStringIs_(sid_goog)) {
+ 		return
+ 	}
+-	var root *Var = t.getScope().getVar_String_rVar("goog")
++	var root *Var = t.getVar("goog")
+ 	if ((root != nil) && root.isLocal()) && !root.getScope_rAbstractScope_rScope().isModuleScope() {
+ 		return
+ 	}
+@@ -415,7 +415,7 @@ func (this *GatherModuleMetadata_Finder) visitGoogCall(t *NodeTraversal, n Node)
+ 					}
+ 				} else if callParent.isName() {
+ 					var name string = callParent.getString()
+-					var nameVar *Var = t.getScope().getVar_String_rVar(name)
++					var nameVar *Var = t.getVar(name)
+ 					this.toggleModules[vkey_(nameVar)] = struct{}{}
+ 					this.toggleModuleNames[name] = struct{}{}
+ 				} else if this.outer_.currentModule.metadataBuilder.moduleType() != ModuleMetadataMap_ModuleType_GOOG_PROVIDE {
+diff --git a/go/closure/g_GlobalNamespace.go b/go/closure/g_GlobalNamespace.go
+index 7feb90068..56f113a99 100644
+--- a/go/closure/g_GlobalNamespace.go
++++ b/go/closure/g_GlobalNamespace.go
+@@ -86,7 +86,10 @@ func (this *GlobalNamespace) getRootNode() Node {
+ 
+ func (this *GlobalNamespace) getRootNode_2(name string, s *Scope) Node {
+ 	name = GlobalNamespace_getTopVarName(name)
+-	var v *Var = s.getVar_String_rVar(name)
++	return this.getRootNode_String_Var(name, s.getVar_String_rVar(name))
++}
++
++func (this *GlobalNamespace) getRootNode_String_Var(name string, v *Var) Node {
+ 	if v == nil {
+ 		var providedName *GlobalNamespace_Name = this.nameMap.Get(name)
+ 		if (providedName != nil) && providedName.getBooleanProperty(GlobalNamespace_NameProp_IS_PROVIDED) {
+@@ -168,7 +171,7 @@ func (this *GlobalNamespace) scanFromNode(builder *GlobalNamespace_BuildGlobalNa
+ 			}
+ 		}
+ 	}
+-	builder.collect(scope, chunk, n)
++	builder.collect(nil, scope, chunk, n)
+ }
+ 
+ func (this *GlobalNamespace) process() {
+@@ -503,7 +506,7 @@ func (this *GlobalNamespace_BuildGlobalNamespace) shouldTraverse_impl(t *NodeTra
+ 		this.curModuleRoot = 0
+ 		this.curMetadata = nil
+ 	}
+-	this.collect(t.getScope(), t.getChunk(), n)
++	this.collect(t, nil, t.getChunk(), n)
+ 	return true
+ }
+ 
+@@ -523,7 +526,7 @@ func (this *GlobalNamespace_BuildGlobalNamespace) setupModuleMetadata(moduleRoot
+ 	}
+ }
+ 
+-func (this *GlobalNamespace_BuildGlobalNamespace) collect(scope *Scope, chunk *JSChunk, n Node) {
++func (this *GlobalNamespace_BuildGlobalNamespace) collect(t *NodeTraversal, scope *Scope, chunk *JSChunk, n Node) {
+ 	var parent Node = n.getParent()
+ 	var name string
+ 	var isSet bool = false
+@@ -626,10 +629,20 @@ func (this *GlobalNamespace_BuildGlobalNamespace) collect(scope *Scope, chunk *J
+ 	if name == nullstr_ {
+ 		return
+ 	}
+-	var root Node = this.outer_.getRootNode_2(optstrGet_(name), scope)
++	var topName string = GlobalNamespace_getTopVarName(optstrGet_(name))
++	var topVar *Var
++	if t != nil {
++		topVar = t.getVar(topName)
++	} else {
++		topVar = scope.getVar_String_rVar(topName)
++	}
++	var root Node = this.outer_.getRootNode_String_Var(topName, topVar)
+ 	if !this.isTopLevelScopeRoot(root) {
+ 		return
+ 	}
++	if t != nil {
++		scope = t.getScope()
++	}
+ 	var nameMetadata *ModuleMetadataMap_ModuleMetadata
+ 	if root == this.outer_.globalRoot {
+ 		nameMetadata = nil
+diff --git a/go/closure/g_InlineAndCollapseProperties.go b/go/closure/g_InlineAndCollapseProperties.go
+index dbb40e2f4..bd84ba414 100644
+--- a/go/closure/g_InlineAndCollapseProperties.go
++++ b/go/closure/g_InlineAndCollapseProperties.go
+@@ -1745,7 +1745,7 @@ func (this *InlineAndCollapseProperties_InlineAliases_AliasesInliner) isLeftmost
+ 		panic(new_IllegalStateException_0())
+ 	}
+ 	var leftmostName string = NodeUtil_getRootOfQualifiedName(n).getString()
+-	var v *Var = t.getScope().getVar_String_rVar(leftmostName)
++	var v *Var = t.getVar(leftmostName)
+ 	return ((v != nil) && v.isLocal())
+ }
+ 
+diff --git a/go/closure/g_InlineObjectLiterals.go b/go/closure/g_InlineObjectLiterals.go
+index 2e30c2f22..31583ab7b 100644
+--- a/go/closure/g_InlineObjectLiterals.go
++++ b/go/closure/g_InlineObjectLiterals.go
+@@ -47,6 +47,9 @@ func new_InlineObjectLiterals_InliningBehavior(outer_ *InlineObjectLiterals) *In
+ }
+ 
+ func (this *InlineObjectLiterals_InliningBehavior) afterExitScope(t *NodeTraversal, referenceMap ReferenceMap) {
++	if t.isScopeEmpty() {
++		return
++	}
+ 	for v := range elemsT_(t.getScope().getVarIterable_rIterableOf_Var()) {
+ 		if this.isVarInlineForbidden(v) {
+ 			continue
+diff --git a/go/closure/g_InlineVariables.go b/go/closure/g_InlineVariables.go
+index c3ac2e672..e35400faf 100644
+--- a/go/closure/g_InlineVariables.go
++++ b/go/closure/g_InlineVariables.go
+@@ -270,6 +270,9 @@ func (this *InlineVariables_InliningBehavior) afterExitScope(t *NodeTraversal, r
+ 
+ func (this *InlineVariables_InliningBehavior) doInlinesForScope(t *NodeTraversal, referenceMap ReferenceMap) {
+ 	clear(this.currentScopeHandledVarAnalysesMap)
++	if t.isScopeEmpty() {
++		return
++	}
+ 	var mayBeAParameterModifiedViaArguments bool = this.varsInThisScopeMayBeModifiedUsingArguments(t.getScope(), referenceMap)
+ 	for v := range elemsT_(t.getScope().getVarIterable_rIterableOf_Var()) {
+ 		var referenceInfo *ReferenceCollection = referenceMap.getReferences_Var(v)
+diff --git a/go/closure/g_J2clClinitPrunerPass.go b/go/closure/g_J2clClinitPrunerPass.go
+index f7a986477..9c2a6c7a7 100644
+--- a/go/closure/g_J2clClinitPrunerPass.go
++++ b/go/closure/g_J2clClinitPrunerPass.go
+@@ -258,7 +258,7 @@ func (this *J2clClinitPrunerPass_LookAheadRedundantClinitPruner) visit_impl(t *N
+ 	if (enclosingFunction == 0) || optstrOf_(callOrNewNode.getFirstChild().getString()) == NodeUtil_getNearestFunctionName(enclosingFunction) {
+ 		return
+ 	}
+-	var var_ *Var = t.getScope().getVar_String_rVar(callOrNewNode.getFirstChild().getString())
++	var var_ *Var = t.getVar(callOrNewNode.getFirstChild().getString())
+ 	if ((var_ == nil) || (var_.getInitialValue() == 0)) || !var_.getInitialValue().isFunction() {
+ 		return
+ 	}
+@@ -284,7 +284,7 @@ func (this *J2clClinitPrunerPass_LookAheadRedundantClinitPruner) isParameter(t *
+ 	if !n.isName() {
+ 		return false
+ 	}
+-	var var_ *Var = t.getScope().getVar_String_rVar(n.getString())
++	var var_ *Var = t.getVar(n.getString())
+ 	return var_.getParentNode().isParamList()
+ }
+ 
+diff --git a/go/closure/g_JSType.go b/go/closure/g_JSType.go
+index 3e605f6bd..141417710 100644
+--- a/go/closure/g_JSType.go
++++ b/go/closure/g_JSType.go
+@@ -955,10 +955,20 @@ func (this *JSType) getLeastSupertype_impl(that *JSType) *JSType {
+ 	if this == that {
+ 		return this
+ 	}
+-	if that.isUnionType() {
+-		return that.toMaybeUnionType().getLeastSupertype(this)
++	var known *JSType = this.registry.getRememberedJoin(this, that)
++	if known != nil {
++		return known
++	}
++	var result *JSType
++	if thisUnion, ok := this.self_.(*UnionType); ok {
++		result = thisUnion.computeLeastSupertype(that)
++	} else if that.isUnionType() {
++		result = that.toMaybeUnionType().computeLeastSupertype(this)
++	} else {
++		result = JSType_getLeastSupertype(this, that)
+ 	}
+-	return JSType_getLeastSupertype(this, that)
++	this.registry.rememberJoin(this, that, result)
++	return result
+ }
+ 
+ func JSType_getLeastSupertype(thisType *JSType, thatType *JSType) *JSType {
+diff --git a/go/closure/g_JSTypeRegistry.go b/go/closure/g_JSTypeRegistry.go
+index 61a99356a..9d540a5b7 100644
+--- a/go/closure/g_JSTypeRegistry.go
++++ b/go/closure/g_JSTypeRegistry.go
+@@ -2,7 +2,10 @@
+ 
+ package closure
+ 
+-import "strings"
++import (
++	"strings"
++	"unsafe"
++)
+ 
+ type JSTypeRegistry struct {
+ 	iObjectIndexTemplateKey         *TemplateType
+@@ -44,6 +47,11 @@ type JSTypeRegistry struct {
+ 	emptyTemplateTypeMap            *TemplateTypeMap
+ 	resolver                        *JSTypeResolver
+ 	nameTableGlobalRoot             Node
++	joinTypes                       []*JSType
++	joinResults                     []*JSType
++	joinEpochs                      []int32
++	joinEpoch                       int32
++	rememberJoins                   bool
+ }
+ 
+ func (this *JSTypeRegistry) finit_JSTypeRegistry() {
+@@ -54,6 +62,9 @@ func (this *JSTypeRegistry) finit_JSTypeRegistry() {
+ 	this.nonRefTypesIndexedByProperty = SimpleSetMultimap_create[string, *JSType]()
+ 	this.propertiesOfSupertypesInUnions = map[string]struct{}{}
+ 	this.droppedPropertiesOfUnions = map[string]struct{}{}
++	this.joinTypes = make([]*JSType, (2 << JSTypeRegistry_JOIN_MEMO_BITS))
++	this.joinResults = make([]*JSType, (1 << JSTypeRegistry_JOIN_MEMO_BITS))
++	this.joinEpochs = make([]int32, (1 << JSTypeRegistry_JOIN_MEMO_BITS))
+ 	this.eachRefTypeIndexedByProperty = SimpleSetMultimap_create[string, *ObjectType]()
+ }
+ 
+@@ -750,6 +761,82 @@ func JSTypeRegistry_isObjectLiteralThatCanBeSkipped(t *JSType) bool {
+ 	return (t.isRecordType() || t.isLiteralObject())
+ }
+ 
++const JSTypeRegistry_JOIN_MEMO_BITS int32 = 12
++
++func (this *JSTypeRegistry) startRememberingJoins() {
++	this.joinEpoch++
++	this.rememberJoins = true
++}
++
++func (this *JSTypeRegistry) stopRememberingJoins() {
++	this.rememberJoins = false
++}
++
++func JSTypeRegistry_joinIndex(a *JSType, b *JSType) int32 {
++	var hash uint32 = ((ptrHash_(unsafe.Pointer(a)) * 31) + ptrHash_(unsafe.Pointer(b)))
++	return int32(((hash * 0x9E3779B9) >> (32 - JSTypeRegistry_JOIN_MEMO_BITS)))
++}
++
++func (this *JSTypeRegistry) getRememberedJoin(a *JSType, b *JSType) *JSType {
++	if !this.rememberJoins {
++		return nil
++	}
++	var i int32 = JSTypeRegistry_joinIndex(a, b)
++	if ((this.joinEpochs[i] == this.joinEpoch) && (this.joinTypes[(2*i)] == a)) && (this.joinTypes[((2*i)+1)] == b) {
++		return this.joinResults[i]
++	}
++	return nil
++}
++
++func (this *JSTypeRegistry) rememberJoin(a *JSType, b *JSType, result *JSType) {
++	if ((!this.rememberJoins || !a.isResolved()) || !b.isResolved()) || !JSTypeRegistry_isJoinOfParts(a, b, result) {
++		return
++	}
++	var i int32 = JSTypeRegistry_joinIndex(a, b)
++	this.joinEpochs[i] = this.joinEpoch
++	this.joinTypes[(2 * i)] = a
++	this.joinTypes[((2 * i) + 1)] = b
++	this.joinResults[i] = result
++}
++
++func JSTypeRegistry_isJoinOfParts(a *JSType, b *JSType, result *JSType) bool {
++	union, ok := result.self_.(*UnionType)
++	if !ok {
++		return JSTypeRegistry_isPartOfJoin(a, b, result)
++	}
++	var alternates *TList[*JSType] = union.getAlternates()
++	for i := int32(0); i < alternates.size(); i++ {
++		if !JSTypeRegistry_isPartOfJoin(a, b, alternates.get(i)) {
++			return false
++		}
++	}
++	return true
++}
++
++func JSTypeRegistry_isPartOfJoin(a *JSType, b *JSType, part *JSType) bool {
++	switch part.self_.(type) {
++	case *UnknownType, *AllType:
++		return true
++	}
++	return (JSTypeRegistry_hasPart(a, part) || JSTypeRegistry_hasPart(b, part))
++}
++
++func JSTypeRegistry_hasPart(type_ *JSType, part *JSType) bool {
++	if type_ == part {
++		return true
++	}
++	if !type_.isUnionType() {
++		return false
++	}
++	var alternates *TList[*JSType] = type_.toMaybeUnionType().getAlternates()
++	for i := int32(0); i < alternates.size(); i++ {
++		if alternates.get(i) == part {
++			return true
++		}
++	}
++	return false
++}
++
+ func (this *JSTypeRegistry) registerDroppedPropertiesInUnion(subtype *RecordType, supertype *RecordType) {
+ 	var foundDroppedProperty bool = false
+ 	for pname := range elemsT_(subtype.getPropertyMap().getOwnPropertyNames()) {
+diff --git a/go/closure/g_JsMessageVisitor.go b/go/closure/g_JsMessageVisitor.go
+index c56316a41..63a950795 100644
+--- a/go/closure/g_JsMessageVisitor.go
++++ b/go/closure/g_JsMessageVisitor.go
+@@ -264,7 +264,7 @@ func (this *JsMessageVisitor) trackNormalMessage(message *JsMessage, msgName str
+ }
+ 
+ func (this *JsMessageVisitor) trackUnnamedMessage(t *NodeTraversal, message *JsMessage, msgNameInScope string) {
+-	var var_ *Var = t.getScope().getVar_String_rVar(msgNameInScope)
++	var var_ *Var = t.getVar(msgNameInScope)
+ 	if var_ != nil {
+ 		this.unnamedMessages[vkey_(var_)] = message
+ 	}
+@@ -290,7 +290,7 @@ func JsMessageVisitor_isLegalMessageVarAlias(msgNode Node) bool {
+ }
+ 
+ func (this *JsMessageVisitor) getTrackedUnnamedMessage(t *NodeTraversal, msgNameInScope string) *JsMessage {
+-	var var_ *Var = t.getScope().getVar_String_rVar(msgNameInScope)
++	var var_ *Var = t.getVar(msgNameInScope)
+ 	if var_ != nil {
+ 		return this.unnamedMessages[vkey_(var_)]
+ 	}
+diff --git a/go/closure/g_MakeDeclaredNamesUnique.go b/go/closure/g_MakeDeclaredNamesUnique.go
+index db71d913c..596f4d58f 100644
+--- a/go/closure/g_MakeDeclaredNamesUnique.go
++++ b/go/closure/g_MakeDeclaredNamesUnique.go
+@@ -122,6 +122,9 @@ func (this *MakeDeclaredNamesUnique) findDeclaredNames(t *NodeTraversal, n Node)
+ 	if !NodeUtil_createsScope(n) && !n.isScript() {
+ 		panic(new_IllegalStateException_String(tostr_(n)))
+ 	}
++	if t.isScopeEmpty() {
++		return
++	}
+ 	for v := range elemsT_(t.getScope().getVarIterable_rIterableOf_Var()) {
+ 		slicePeekTop_(tc_MakeDeclaredNamesUnique_Renamer, *this.renamerStack).addDeclaredName(v.getName(), false)
+ 	}
+diff --git a/go/closure/g_NodeTraversal.go b/go/closure/g_NodeTraversal.go
+index 0a037bc36..fcb434abb 100644
+--- a/go/closure/g_NodeTraversal.go
++++ b/go/closure/g_NodeTraversal.go
+@@ -8,6 +8,7 @@ type NodeTraversal struct {
+ 	scopeCallback                                  NodeTraversal_ScopedCallback
+ 	scopeCreator                                   ScopeCreator
+ 	scopes                                         *[]NodeTraversal_scope_
++	emptyScopes                                    int64
+ 	inputId                                        *InputId
+ 	compilerInput                                  *CompilerInput
+ 	sourceName_                                    string
+@@ -613,7 +614,11 @@ func (this *NodeTraversal) popScope_1(quietly bool) {
+ 	if !quietly && (this.scopeCallback != nil) {
+ 		this.scopeCallback.exitScope(this)
+ 	}
+-	sliceRemoveAt_(this.scopes, (int32(len(*this.scopes)) - 1))
++	var depth int32 = (int32(len(*this.scopes)) - 1)
++	sliceRemoveAt_(this.scopes, depth)
++	if depth < 64 {
++		this.emptyScopes &= (^(int64(1) << (uint32(depth) & 63)))
++	}
+ }
+ 
+ // NodeTraversal_scope_ is an element of scopes: the root of a scope not made yet, or the scope (post-flip).
+@@ -667,7 +672,12 @@ func (this *NodeTraversal) getAbstractScope_1(rootDepth int32) *AbstractScope {
+ 		} else {
+ 			parentScope = nil
+ 		}
+-		var scope *AbstractScope = this.scopeCreator.createScopeAbstractScope_Node_AbstractScope(node, parentScope)
++		var scope *AbstractScope
++		if this.isKnownEmpty(rootDepth) {
++			scope = Scope_createChildScope(parentScope.untyped(), node).up_AbstractScope()
++		} else {
++			scope = this.scopeCreator.createScopeAbstractScope_Node_AbstractScope(node, parentScope)
++		}
+ 		(*this.scopes)[rootDepth] = NodeTraversal_scope_{scope: scope}
+ 		return scope
+ 	} else {
+@@ -675,6 +685,43 @@ func (this *NodeTraversal) getAbstractScope_1(rootDepth int32) *AbstractScope {
+ 	}
+ }
+ 
++func (this *NodeTraversal) isKnownEmpty(depth int32) bool {
++	return ((depth < 64) && ((this.emptyScopes & (int64(1) << (uint32(depth) & 63))) != 0))
++}
++
++func (this *NodeTraversal) getInnermostNonEmptyDepth() int32 {
++	var depth int32 = (int32(len(*this.scopes)) - 1)
++	if _, ok := this.scopeCreator.(*SyntacticScopeCreator); ok {
++		for (depth > 0) && (depth < 64) {
++			var root Node = sliceAt_(*this.scopes, depth).node
++			if root == 0 {
++				break
++			}
++			if !this.isKnownEmpty(depth) {
++				if !SyntacticScopeCreator_declaresNothing(root) {
++					break
++				}
++				this.emptyScopes |= (int64(1) << (uint32(depth) & 63))
++			}
++			depth--
++		}
++	}
++	return depth
++}
++
++func (this *NodeTraversal) getVar(name string) *Var {
++	if AbstractScope_ImplicitVar_of(name) == 0 {
++		return this.getAbstractScope_1(this.getInnermostNonEmptyDepth()).untyped().getVar_String_rVar(name)
++	}
++	return this.getScope().getVar_String_rVar(name)
++}
++
++func (this *NodeTraversal) isScopeEmpty() bool {
++	var depth int32 = this.getInnermostNonEmptyDepth()
++	var scope *AbstractScope = this.getAbstractScope_1(depth)
++	return ((depth < (int32(len(*this.scopes)) - 1)) || (scope.getVarCount() == 0))
++}
++
+ func (this *NodeTraversal) isHoistScope() bool {
+ 	return NodeTraversal_isHoistScopeRootNode(this.getScopeRoot())
+ }
+@@ -689,6 +736,19 @@ func (this *NodeTraversal) getClosestHoistScopeRoot() Node {
+ 	return 0
+ }
+ 
++func (this *NodeTraversal) getContainerScopeRoot() Node {
++	for i := int32((int32(len(*this.scopes)) - 1)); i > 0; i-- {
++		var rootNode Node = this.getNodeRootFromScopeObj(sliceAt_(*this.scopes, i))
++		if NodeUtil_isFunctionBlock(rootNode) {
++			return rootNode.getParent()
++		}
++		if NodeTraversal_isHoistScopeRootNode(rootNode) || NodeUtil_isClassStaticBlock(rootNode) {
++			return rootNode
++		}
++	}
++	return this.getNodeRootFromScopeObj(sliceAt_(*this.scopes, 0))
++}
++
+ func (this *NodeTraversal) getClosestContainerScope() *AbstractScope {
+ 	for i := int32((int32(len(*this.scopes)) - 1)); i >= 0; i-- {
+ 		var rootNode Node = this.getNodeRootFromScopeObj(sliceAt_(*this.scopes, i))
+diff --git a/go/closure/g_NodeUtil.go b/go/closure/g_NodeUtil.go
+index cab3542d0..3dda5734e 100644
+--- a/go/closure/g_NodeUtil.go
++++ b/go/closure/g_NodeUtil.go
+@@ -4807,6 +4807,9 @@ func new_NodeUtil_2(cap_nameVarMap *TMap[string, *Var], cap_orderedVars *[]*Var,
+ }
+ 
+ func (this *NodeUtil_2) enterScope(t *NodeTraversal) {
++	if t.isScopeEmpty() {
++		return
++	}
+ 	var currentScope *Scope = t.getScope()
+ 	for v := range elemsT_(currentScope.getVarIterable_rIterableOf_Var()) {
+ 		this.cap_nameVarMap.Put(v.getName(), v)
+diff --git a/go/closure/g_Normalize.go b/go/closure/g_Normalize.go
+index bffd49ddc..085c001bb 100644
+--- a/go/closure/g_Normalize.go
++++ b/go/closure/g_Normalize.go
+@@ -101,7 +101,7 @@ func new_Normalize_PropagateConstantPropertyOverVars(compiler *AbstractCompiler,
+ }
+ 
+ func (this *Normalize_PropagateConstantPropertyOverVars) enterScope(t *NodeTraversal) {
+-	t.getScope()
++	t.isScopeEmpty()
+ }
+ 
+ func (this *Normalize_PropagateConstantPropertyOverVars) exitScope(t *NodeTraversal) {
+@@ -116,7 +116,7 @@ func (this *Normalize_PropagateConstantPropertyOverVars) visit(t *NodeTraversal,
+ 	if !n.isName() || n.getStringIs_(sidx_) {
+ 		return
+ 	}
+-	var var_ *Var = t.getScope().getVar_String_rVar(n.getString())
++	var var_ *Var = t.getVar(n.getString())
+ 	var info *JSDocInfo
+ 	if var_ != nil {
+ 		info = var_.getJSDocInfo()
+diff --git a/go/closure/g_PolyfillUsageFinder.go b/go/closure/g_PolyfillUsageFinder.go
+index 7156b7d66..11c93c098 100644
+--- a/go/closure/g_PolyfillUsageFinder.go
++++ b/go/closure/g_PolyfillUsageFinder.go
+@@ -91,7 +91,7 @@ func (this *PolyfillUsageFinder) maybeCreateStaticPolyfillUsageForGetPropChain(t
+ }
+ 
+ func (this *PolyfillUsageFinder) isPolyfillVisibleInScope(t *NodeTraversal, globalName string) bool {
+-	return ((this.compiler_.getLifeCycleStage() == AbstractCompiler_LifeCycleStage_NORMALIZED) || (t.getScope().getVar_String_rVar(globalName) == nil))
++	return ((this.compiler_.getLifeCycleStage() == AbstractCompiler_LifeCycleStage_NORMALIZED) || (t.getVar(globalName) == nil))
+ }
+ 
+ func PolyfillUsageFinder_findGlobalPrefix(qualifiedName string) string {
+diff --git a/go/closure/g_ProcessCommonJSModules.go b/go/closure/g_ProcessCommonJSModules.go
+index cfabf6f44..9b03b5607 100644
+--- a/go/closure/g_ProcessCommonJSModules.go
++++ b/go/closure/g_ProcessCommonJSModules.go
+@@ -162,12 +162,12 @@ func (this *ProcessCommonJSModules) getImportedModuleName_3(t *NodeTraversal, n
+ 
+ func ProcessCommonJSModules_isCommonJsExport(t *NodeTraversal, export Node, resolutionMode ModuleLoader_ResolutionMode) bool {
+ 	if export.matchesQualifiedName((sstr_(ProcessCommonJSModules_MODULE) + "." + sstr_(ProcessCommonJSModules_EXPORTS))) || (((export.isGetElem() && export.getFirstChild().matchesQualifiedName(ProcessCommonJSModules_MODULE)) && export.getSecondChild().isStringLit()) && (export.getSecondChild().getStringIs_(sid_exports))) {
+-		var v *Var = t.getScope().getVar_String_rVar(ProcessCommonJSModules_MODULE)
++		var v *Var = t.getVar(ProcessCommonJSModules_MODULE)
+ 		if (v == nil) || v.isExtern() {
+ 			return true
+ 		}
+ 	} else if export.isName() && (export.getStringIs_(sid_exports)) {
+-		var v *Var = t.getScope().getVar_String_rVar(export.getString())
++		var v *Var = t.getVar(export.getString())
+ 		if (v == nil) || v.isGlobal() {
+ 			return true
+ 		}
+@@ -521,7 +521,7 @@ func (this *ProcessCommonJSModules_FindImportsAndExports) visit(t *NodeTraversal
+ 		}
+ 	}
+ 	if n.isName() && (n.getStringIs_(sid_exports)) {
+-		var v *Var = t.getScope().getVar_String_rVar(ProcessCommonJSModules_EXPORTS)
++		var v *Var = t.getVar(ProcessCommonJSModules_EXPORTS)
+ 		if (v == nil) || v.isGlobal() {
+ 			var qNameRoot Node = this.outer_.getBaseQualifiedNameNode(n)
+ 			if ((qNameRoot != 0) && qNameRoot.matchesQualifiedName(ProcessCommonJSModules_EXPORTS)) && NodeUtil_isLValue(qNameRoot) {
+@@ -963,7 +963,7 @@ func (this *ProcessCommonJSModules_RewriteModule) visit_impl(t *NodeTraversal, n
+ 		if qName == "" {
+ 			break
+ 		}
+-		var nameDeclaration *Var = t.getScope().getVar_String_rVar(qName)
++		var nameDeclaration *Var = t.getVar(qName)
+ 		if nameDeclaration != nil {
+ 			if NodeUtil_isLhsByDestructuring(n) {
+ 				this.maybeUpdateName(t, n, nameDeclaration)
+@@ -982,19 +982,19 @@ func (this *ProcessCommonJSModules_RewriteModule) visit_impl(t *NodeTraversal, n
+ 		}
+ 	case tokOrd1_GETPROP:
+ 		if n.matchesQualifiedName((sstr_(ProcessCommonJSModules_MODULE) + ".id")) || n.matchesQualifiedName((sstr_(ProcessCommonJSModules_MODULE) + ".filename")) {
+-			var v *Var = t.getScope().getVar_String_rVar(ProcessCommonJSModules_MODULE)
++			var v *Var = t.getVar(ProcessCommonJSModules_MODULE)
+ 			if (v == nil) || v.isExtern() {
+ 				n.replaceWith(IR_string(t.getInput().getPath().toString()).srcref(n))
+ 			}
+ 		} else if ((this.allowFullRewrite && n.getFirstChild().isName()) && (n.getFirstChild().getStringIs_(sid_module))) && !n.matchesQualifiedName((sstr_(ProcessCommonJSModules_MODULE) + "." + sstr_(ProcessCommonJSModules_EXPORTS))) {
+-			var v *Var = t.getScope().getVar_String_rVar(ProcessCommonJSModules_MODULE)
++			var v *Var = t.getVar(ProcessCommonJSModules_MODULE)
+ 			if (v == nil) || v.isExtern() {
+ 				n.getFirstChild().replaceWith(IR_objectlit([]Node{}).srcref(n.getFirstChild()))
+ 			}
+ 		}
+ 	case tokOrd1_TYPEOF:
+ 		if (this.allowFullRewrite && n.getFirstChild().isName()) && ((n.getFirstChild().getStringIs_(sid_module)) || (n.getFirstChild().getStringIs_(sid_exports))) {
+-			var v *Var = t.getScope().getVar_String_rVar(n.getFirstChild().getString())
++			var v *Var = t.getVar(n.getFirstChild().getString())
+ 			if (v == nil) || v.isExtern() {
+ 				n.replaceWith(IR_string("object"))
+ 			}
+@@ -1031,7 +1031,7 @@ func (this *ProcessCommonJSModules_RewriteModule) visitExport(t *NodeTraversal,
+ 		}
+ 	}
+ 	var moduleName string = ProcessCommonJSModules_getModuleName(t.getInput())
+-	var moduleInitialization *Var = t.getScope().getVar_String_rVar(optstrGet_(moduleName))
++	var moduleInitialization *Var = t.getVar(optstrGet_(moduleName))
+ 	var rValueVar *Var = nil
+ 	if (rValue != 0) && rValue.isQualifiedName() {
+ 		rValueVar = export.scope_.getVar_String_rVar(rValue.getQualifiedName())
+@@ -1183,7 +1183,7 @@ func (this *ProcessCommonJSModules_RewriteModule) updateNameReference(t *NodeTra
+ 	}
+ 	var newNameIsQualified bool = (strings.Contains(newName, "."))
+ 	var newNameIsModuleExport bool = optstrOf_(newName) == this.outer_.getBasePropertyImport(ProcessCommonJSModules_getModuleName(t.getInput()))
+-	var newNameDeclaration *Var = t.getScope().getVar_String_rVar(newName)
++	var newNameDeclaration *Var = t.getVar(newName)
+ 	switch parent.ns_().token {
+ 	case tokOrd1_CLASS:
+ 		if (parent.getIndexOfChild(nameRef) == 0) && (newNameIsQualified || requireFunctionExpressions) {
+@@ -1259,7 +1259,7 @@ func (this *ProcessCommonJSModules_RewriteModule) updateNameReference(t *NodeTra
+ 		if parent.hasMoreThanOneChild() && !NodeUtil_isAnyFor(parent.getParent()) {
+ 			this.splitMultipleDeclarations(parent)
+ 			parent = nameRef.getParent()
+-			newNameDeclaration = t.getScope().getVar_String_rVar(newName)
++			newNameDeclaration = t.getVar(newName)
+ 		}
+ 		if newNameIsQualified {
+ 			if !nameRef.hasChildren() && (parent.getJSDocInfo() == nil) {
+@@ -1368,7 +1368,7 @@ func (this *ProcessCommonJSModules_RewriteModule) getExportedName(t *NodeTravers
+ 						if key.getFirstChild() == n {
+ 							return nullstr_
+ 						}
+-						var valVar *Var = t.getScope().getVar_String_rVar(key.getFirstChild().getQualifiedName())
++						var valVar *Var = t.getVar(key.getFirstChild().getQualifiedName())
+ 						if (valVar != nil) && (valVar.getNameNode() == var_.getNameNode()) {
+ 							keyIsExport = true
+ 							break
+@@ -1497,7 +1497,7 @@ func (this *ProcessCommonJSModules_RewriteModule) fixTypeNode(t *NodeTraversal,
+ 				} else {
+ 					suffix = ""
+ 				}
+-				var typeDeclaration *Var = t.getScope().getVar_String_rVar(baseName)
++				var typeDeclaration *Var = t.getVar(baseName)
+ 				if ((typeDeclaration != nil) && (typeDeclaration.getNode() != 0)) && (objequalsBy_(typeDeclaration.getNode().getInputId(), obj_(typeNode.getInputId()), (*InputId).equals)) {
+ 					var importedModuleName string = this.getModuleImportName(t, typeDeclaration.getNode())
+ 					if importedModuleName != nullstr_ {
+@@ -1522,7 +1522,7 @@ func (this *ProcessCommonJSModules_RewriteModule) fixTypeNode(t *NodeTraversal,
+ 					endIndex = int32(len(name))
+ 				}
+ 				var baseName string = name[:endIndex]
+-				var typeDeclaration *Var = t.getScope().getVar_String_rVar(baseName)
++				var typeDeclaration *Var = t.getVar(baseName)
+ 				if (typeDeclaration != nil) && typeDeclaration.isGlobal() {
+ 					var moduleName string = ProcessCommonJSModules_getModuleName(t.getInput())
+ 					var newName string = (sstr_(baseName) + "$$" + sstr_(optstrOr_(moduleName, "null")))
+diff --git a/go/closure/g_PureFunctionIdentifier.go b/go/closure/g_PureFunctionIdentifier.go
+index 767907d77..39acb0f3b 100644
+--- a/go/closure/g_PureFunctionIdentifier.go
++++ b/go/closure/g_PureFunctionIdentifier.go
+@@ -628,7 +628,7 @@ func (this *PureFunctionIdentifier_FunctionBodyAnalyzer) recordThrowsBasedOnCont
+ }
+ 
+ func (this *PureFunctionIdentifier_FunctionBodyAnalyzer) enterScope(t *NodeTraversal) {
+-	if !t.getScope().isFunctionScope() {
++	if !t.getScopeRoot().isFunction() {
+ 		return
+ 	}
+ 	var function Node = t.getScopeRoot()
+@@ -645,17 +645,20 @@ func (this *PureFunctionIdentifier_FunctionBodyAnalyzer) enterScope(t *NodeTrave
+ }
+ 
+ func (this *PureFunctionIdentifier_FunctionBodyAnalyzer) exitScope(t *NodeTraversal) {
+-	var functionScope *Scope = t.getScope().getClosestContainerScope_rScope()
+-	if !functionScope.isFunctionScope() {
++	var container Node = t.getContainerScopeRoot()
++	if !container.isFunction() {
+ 		return
+ 	}
+ 	var functionEntry *PureFunctionIdentifier_FunctionBodyAnalyzer_FunctionStackEntry = sliceTop_(tc_p_PureFunctionIdentifier_FunctionBodyAnalyzer_FunctionStackEntry, *this.functionScopeStack)
+-	if ok_, a1_ := equalsId_(functionScope.getRootNode(), functionEntry.root), functionScope.getRootNode(); !ok_ {
++	if ok_, a1_ := equalsId_(container, functionEntry.root), container; !ok_ {
+ 		panic(new_IllegalStateException_String(tostr_(a1_)))
+ 	}
+ 	if equalsId_(t.getScopeRoot(), functionEntry.root) {
+ 		slicePop_(tc_p_PureFunctionIdentifier_FunctionBodyAnalyzer_FunctionStackEntry, this.functionScopeStack)
+ 	}
++	if t.isScopeEmpty() {
++		return
++	}
+ 	for sideEffectInfo := range elemsT_(this.outer_.summariesForAllNamesOfFunctionByNode.get(functionEntry.root)) {
+ 		if v_, a1_ := sideEffectInfo, functionEntry.root; v_ == nil {
+ 			panic(new_NullPointerException_String(Strings_lenientFormat("%s has no side effect info.", a1_.box_())))
+diff --git a/go/closure/g_ReferenceCollector.go b/go/closure/g_ReferenceCollector.go
+index f709abcd4..078ebe4e1 100644
+--- a/go/closure/g_ReferenceCollector.go
++++ b/go/closure/g_ReferenceCollector.go
+@@ -229,7 +229,7 @@ func (this *ReferenceCollector_CollectorCallback) exitScope(t *NodeTraversal) {
+ func (this *ReferenceCollector_CollectorCallback) visit(t *NodeTraversal, n Node, parent Node) {
+ 	var addedReference *Reference = nil
+ 	if (n.isName() || n.isImportStar()) && !ReferenceCollector_isNonLocalModuleSpecifierName(n, parent) {
+-		var v *Var = t.getScope().getVar_String_rVar(n.getString())
++		var v *Var = t.getVar(n.getString())
+ 		if v != nil {
+ 			addedReference = this.outer_.addReference(v, n, t)
+ 			if this.outer_.collectHoistedFunctionsInReferenceOrder {
+diff --git a/go/closure/g_RenameVars.go b/go/closure/g_RenameVars.go
+index fb9afd8f8..b672b9a76 100644
+--- a/go/closure/g_RenameVars.go
++++ b/go/closure/g_RenameVars.go
+@@ -348,7 +348,7 @@ func (this *RenameVars_ProcessVars) visit_impl(t *NodeTraversal, n Node, parent
+ 	if (parent.isImportSpec() && parent.hasTwoChildren()) && (parent.getFirstChild() == n) {
+ 		return
+ 	}
+-	var var_ *Var = t.getScope().getVar_String_rVar(name)
++	var var_ *Var = t.getVar(name)
+ 	var local bool = (((var_ != nil) && var_.isLocal()) && (var_.getScope_rAbstractScope_rScope().getParent_rScope().isLocal() || !var_.isBleedingFunction()))
+ 	if (var_ != nil) && var_.isArguments() {
+ 		this.outer_.reservedNames.Add(name)
+diff --git a/go/closure/g_ReplaceIdGenerators.go b/go/closure/g_ReplaceIdGenerators.go
+index 6bace4cf7..01dd947d2 100644
+--- a/go/closure/g_ReplaceIdGenerators.go
++++ b/go/closure/g_ReplaceIdGenerators.go
+@@ -593,7 +593,7 @@ func (this *ReplaceIdGenerators_ReplaceGenerators) maybeReplaceCall(t *NodeTrave
+ 
+ func (this *ReplaceIdGenerators_ReplaceGenerators) findTtlVar(t *NodeTraversal, arg Node) Node {
+ 	var name string = arg.getString()
+-	var ttlVarName Node = t.getScope().getVar_String_rVar(name).getNode()
++	var ttlVarName Node = t.getVar(name).getNode()
+ 	var parent Node = ttlVarName.getParent()
+ 	if !parent.isVar() || !parent.getParent().isScript() {
+ 		return 0
+diff --git a/go/closure/g_ReplaceStrings.go b/go/closure/g_ReplaceStrings.go
+index ea92e3ab1..c66a0b84f 100644
+--- a/go/closure/g_ReplaceStrings.go
++++ b/go/closure/g_ReplaceStrings.go
+@@ -207,7 +207,7 @@ func (this *ReplaceStrings) buildReplacement(t *NodeTraversal, expr Node, prefix
+ 		keyBuilder.append(expr.getString())
+ 		return prefix
+ 	case Token_rhino_NAME:
+-		var var_ *Var = t.getScope().getVar_String_rVar(expr.getString())
++		var var_ *Var = t.getVar(expr.getString())
+ 		if (var_ != nil) && (var_.isDeclaredOrInferredConst() || var_.isConst()) {
+ 			var initialValue Node = var_.getInitialValue()
+ 			if initialValue != 0 {
+diff --git a/go/closure/g_RescopeGlobalSymbolsRewriteCallback.go b/go/closure/g_RescopeGlobalSymbolsRewriteCallback.go
+index 0335c6029..00e608364 100644
+--- a/go/closure/g_RescopeGlobalSymbolsRewriteCallback.go
++++ b/go/closure/g_RescopeGlobalSymbolsRewriteCallback.go
+@@ -44,7 +44,7 @@ func (this *RescopeGlobalSymbolsRewriteCallback) isExternVar(varname string, t *
+ 	if varname == "" {
+ 		return false
+ 	}
+-	var v *Var = t.getScope().getVar_String_rVar(varname)
++	var v *Var = t.getVar(varname)
+ 	return (((v == nil) || v.isExtern()) || (v.getScope_rAbstractScope_rScope().isGlobal() && this.symbolInfo.externNames().Has(varname)))
+ }
+ 
+@@ -68,7 +68,7 @@ func (this *RescopeGlobalSymbolsRewriteCallback) visitNameDeclaration(t *NodeTra
+ 		return
+ 	}
+ 	var hasImportantName bool = false
+-	var isGlobalDeclaration bool = t.getScope().getVar_String_rVar(allLhsNodes.get(0).getString()).isGlobal()
++	var isGlobalDeclaration bool = t.getVar(allLhsNodes.get(0).getString()).isGlobal()
+ 	for lhs := range allLhsNodes.All() {
+ 		if !lhs.isName() {
+ 			panic(new_IllegalStateException_String(Strings_lenientFormat("Unexpected lhs node %s, expected NAME", lhs.box_())))
+@@ -84,7 +84,7 @@ func (this *RescopeGlobalSymbolsRewriteCallback) visitNameDeclaration(t *NodeTra
+ }
+ 
+ func (this *RescopeGlobalSymbolsRewriteCallback) globalVarStaysLocalInDefiningChunk(name string, t *NodeTraversal) bool {
+-	if !t.getScope().getVar_String_rVar(name).isGlobal() {
++	if !t.getVar(name).isGlobal() {
+ 		panic(new_IllegalStateException_String(Strings_lenientFormat("Expected global variable: %s", name)))
+ 	}
+ 	if this.isExternVar(name, t) {
+@@ -205,7 +205,7 @@ func (this *RescopeGlobalSymbolsRewriteCallback) visitName(t *NodeTraversal, n N
+ 	if this.isExternVar(name, t) {
+ 		return
+ 	}
+-	var var_ *Var = t.getScope().getVar_String_rVar(name)
++	var var_ *Var = t.getVar(name)
+ 	this.renameHelper.maybeDisambiguateLocalVar(n, var_)
+ 	if !(var_.isGlobal() && this.isCrossChunkName(name)) {
+ 		return
+diff --git a/go/closure/g_RewriteCallerCodeLocation.go b/go/closure/g_RewriteCallerCodeLocation.go
+index 3552dce9f..6cd109eda 100644
+--- a/go/closure/g_RewriteCallerCodeLocation.go
++++ b/go/closure/g_RewriteCallerCodeLocation.go
+@@ -128,7 +128,7 @@ func (this *RewriteCallerCodeLocation_FindCallerLocationFunctions) visitParamLis
+ 					this.outer_.compiler_.report(JSError_make_Node_DiagnosticType_StringArr(n.getParent().getFirstChild(), RewriteCallerCodeLocation_JSC_ANONYMOUS_FUNCTION_CODE_LOCATION_ERROR, []string{}))
+ 					return
+ 				}
+-				var functionVarAndPosition *RewriteCallerCodeLocation_FunctionVarAndParamPosition = new_RewriteCallerCodeLocation_FunctionVarAndParamPosition(t.getScope().getVar_String_rVar(functionName), paramPosition)
++				var functionVarAndPosition *RewriteCallerCodeLocation_FunctionVarAndParamPosition = new_RewriteCallerCodeLocation_FunctionVarAndParamPosition(t.getVar(functionName), paramPosition)
+ 				this.outer_.callerLocationFunctionNames[functionName] = functionVarAndPosition
+ 			}
+ 		}
+@@ -177,7 +177,7 @@ func (this *RewriteCallerCodeLocation_RewriteCallerLocationFunctionCalls) visitC
+ 	}
+ 	var functionVarAndPosition *RewriteCallerCodeLocation_FunctionVarAndParamPosition = this.outer_.callerLocationFunctionNames[moduleContentsName]
+ 	var callerLocationFunction *Var = functionVarAndPosition.getFunctionVar()
+-	var calleeFunction *Var = t.getScope().getVar_String_rVar(moduleContentsName)
++	var calleeFunction *Var = t.getVar(moduleContentsName)
+ 	if ((callerLocationFunction == nil) || (calleeFunction == nil)) || !(callerLocationFunction.getNameNode() == calleeFunction.getNameNode()) {
+ 		return
+ 	}
+diff --git a/go/closure/g_RewriteDynamicImports.go b/go/closure/g_RewriteDynamicImports.go
+index 30a19040d..c9c40ff7e 100644
+--- a/go/closure/g_RewriteDynamicImports.go
++++ b/go/closure/g_RewriteDynamicImports.go
+@@ -93,7 +93,7 @@ func (this *RewriteDynamicImports) visit_impl(t *NodeTraversal, n Node, parent N
+ 		if targetModuleVarName == nullstr_ {
+ 			targetModuleNS = nil
+ 		} else {
+-			targetModuleNS = t.getScope().getVar_String_rVar(optstrGet_(targetModuleVarName))
++			targetModuleNS = t.getVar(optstrGet_(targetModuleVarName))
+ 		}
+ 		if targetModuleNS != nil {
+ 			var targetChunk *JSChunk = targetModuleNS.getInput().getChunk()
+@@ -265,7 +265,7 @@ func (this *RewriteDynamicImports_AliasInjectingTraversal) shouldTraverse_impl(t
+ 	if !this.outer_.aliasIsValid() {
+ 		panic(new_IllegalStateException_0())
+ 	}
+-	if NodeUtil_isValidSimpleName(optstrGet_(this.outer_.alias_)) && (t.getScope().getVar_String_rVar(optstrGet_(this.outer_.alias_)) != nil) {
++	if NodeUtil_isValidSimpleName(optstrGet_(this.outer_.alias_)) && (t.getVar(optstrGet_(this.outer_.alias_)) != nil) {
+ 		return false
+ 	}
+ 	var registry *JSTypeRegistry = this.outer_.compiler_.getTypeRegistry()
+@@ -280,7 +280,7 @@ func (this *RewriteDynamicImports_AliasInjectingTraversal) shouldTraverse_impl(t
+ 		externsRoot.addChildToBack(aliasNode)
+ 	} else {
+ 		var aliasRootName string = NodeUtil_getRootOfQualifiedNameString(optstrGet_(this.outer_.alias_))
+-		var aliasVar *Var = t.getScope().getVar_String_rVar(aliasRootName)
++		var aliasVar *Var = t.getVar(aliasRootName)
+ 		if aliasVar != nil {
+ 			return false
+ 		}
+diff --git a/go/closure/g_RewriteGoogJsImports.go b/go/closure/g_RewriteGoogJsImports.go
+index 8abca63f0..d28e7d37f 100644
+--- a/go/closure/g_RewriteGoogJsImports.go
++++ b/go/closure/g_RewriteGoogJsImports.go
+@@ -314,7 +314,7 @@ func (this *RewriteGoogJsImports_ReferenceReplacer) maybeRewriteBadGoogJsImportR
+ 	if !parent.isGetProp() || !(nameNode.getStringIs_(sid_goog)) {
+ 		return
+ 	}
+-	var var_ *Var = t.getScope().getVar_String_rVar(nameNode.getString())
++	var var_ *Var = t.getVar(nameNode.getString())
+ 	if ((var_ == nil) || (var_.getNameNode() == 0)) || (var_.getNameNode().getParent() != this.googImportNode) {
+ 		return
+ 	}
+diff --git a/go/closure/g_ScopedAliases.go b/go/closure/g_ScopedAliases.go
+index ac908bdb0..33de79268 100644
+--- a/go/closure/g_ScopedAliases.go
++++ b/go/closure/g_ScopedAliases.go
+@@ -724,7 +724,7 @@ func (this *ScopedAliases_Traversal) visit_impl(t *NodeTraversal, n Node, parent
+ 	var aliasVar *Var = nil
+ 	if type_ == Token_rhino_NAME {
+ 		var name string = n.getString()
+-		var lexicalVar *Var = t.getScope().getVar_String_rVar(name)
++		var lexicalVar *Var = t.getVar(name)
+ 		if (lexicalVar != nil) && lexicalVar.equals_ScopedName(this.aliases_[name].up_ScopedName()) {
+ 			aliasVar = lexicalVar
+ 			if this.outer_.compiler_.getOptions().preservesDetailedSourceInfo() && n.isName() {
+@@ -819,7 +819,7 @@ func new_ScopedAliases_Traversal_1(outer_ *ScopedAliases_Traversal, cap_name str
+ }
+ 
+ func (this *ScopedAliases_Traversal_1) visit_impl(t *NodeTraversal, n Node, parent Node) {
+-	if (n.isName() && (n.getString() == this.cap_name)) && (t.getScope().getVar_String_rVar(this.cap_name).getNode() == this.cap_fnName) {
++	if (n.isName() && (n.getString() == this.cap_name)) && (t.getVar(this.cap_name).getNode() == this.cap_fnName) {
+ 		n.setString((sstr_(this.cap_name) + "$jscomp$scopedAliases$" + sstr_(this.cap_suffix)))
+ 		this.outer_.outer_.compiler_.reportChangeToEnclosingScope(n)
+ 	}
+diff --git a/go/closure/g_StrictModeCheck.go b/go/closure/g_StrictModeCheck.go
+index b2cc7f8ba..3383620cd 100644
+--- a/go/closure/g_StrictModeCheck.go
++++ b/go/closure/g_StrictModeCheck.go
+@@ -80,7 +80,7 @@ func (this *StrictModeCheck) checkAssignment(n Node) {
+ 
+ func (this *StrictModeCheck) checkDelete(t *NodeTraversal, n Node) {
+ 	if n.getFirstChild().isName() {
+-		var v *Var = t.getScope().getVar_String_rVar(n.getFirstChild().getString())
++		var v *Var = t.getVar(n.getFirstChild().getString())
+ 		if v != nil {
+ 			this.report(n, StrictModeCheck_DELETE_VARIABLE, []string{})
+ 		}
+diff --git a/go/closure/g_SymbolTable.go b/go/closure/g_SymbolTable.go
+index fdf691656..cc5646aae 100644
+--- a/go/closure/g_SymbolTable.go
++++ b/go/closure/g_SymbolTable.go
+@@ -1755,7 +1755,7 @@ func (this *SymbolTable_VisibilityCollector) visitName(t *NodeTraversal, n Node)
+ 	if symbol.getVisibility() != 0 {
+ 		return
+ 	}
+-	var var_ *Var = t.getScope().getVar_String_rVar(n.getString())
++	var var_ *Var = t.getVar(n.getString())
+ 	if var_ == nil {
+ 		return
+ 	}
+diff --git a/go/closure/g_SyntacticScopeCreator.go b/go/closure/g_SyntacticScopeCreator.go
+index d759b1d04..7709ad417 100644
+--- a/go/closure/g_SyntacticScopeCreator.go
++++ b/go/closure/g_SyntacticScopeCreator.go
+@@ -158,6 +158,54 @@ func (this *SyntacticScopeCreator_ScopeScanner) declareLHS(s *Scope, n Node) {
+ 	}
+ }
+ 
++func SyntacticScopeCreator_declaresNothing(root Node) bool {
++	switch root.ns_().token {
++	case tokOrd1_FUNCTION:
++		var fnNameNode Node = root.getFirstChild()
++		return (!fnNameNode.getNext().hasChildren() && ((fnNameNode.getString() == "") || !NodeUtil_isFunctionExpression(root)))
++	case tokOrd1_CLASS:
++		return (root.getFirstChild().isEmpty() || !NodeUtil_isClassExpression(root))
++	case tokOrd1_FOR, tokOrd1_FOR_OF, tokOrd1_FOR_AWAIT_OF, tokOrd1_FOR_IN, tokOrd1_SWITCH_BODY:
++		return !SyntacticScopeCreator_mayDeclare(root, root, false, true)
++	case tokOrd1_BLOCK:
++		return !SyntacticScopeCreator_mayDeclare(root, root, (NodeUtil_isFunctionBlock(root) || NodeUtil_isClassStaticBlock(root)), true)
++	case tokOrd1_COMPUTED_FIELD_DEF, tokOrd1_MEMBER_FIELD_DEF:
++		return true
++	default:
++		return false
++	}
++}
++
++func SyntacticScopeCreator_mayDeclare(n Node, root Node, hoisted bool, blockLevel bool) bool {
++	switch n.ns_().token {
++	case tokOrd1_VAR:
++		return hoisted
++	case tokOrd1_LET, tokOrd1_CONST:
++		return blockLevel
++	case tokOrd1_FUNCTION:
++		return (blockLevel && !NodeUtil_isFunctionExpression(n))
++	case tokOrd1_CLASS:
++		return (blockLevel && !NodeUtil_isClassExpression(n))
++	case tokOrd1_CATCH:
++		return (blockLevel || SyntacticScopeCreator_mayDeclare(n.getSecondChild(), root, hoisted, false))
++	case tokOrd1_IMPORT, tokOrd1_EXPORT, tokOrd1_SCRIPT, tokOrd1_MODULE_BODY:
++		return true
++	default:
++	}
++	var enteringNewBlock bool = (!(blockLevel && (n == root)) && NodeUtil_createsBlockScope(n))
++	if enteringNewBlock && !hoisted {
++		return false
++	}
++	if NodeUtil_isShallowStatementTree(n) {
++		for child := n.getFirstChild(); child != 0; child = child.getNext() {
++			if SyntacticScopeCreator_mayDeclare(child, root, hoisted, (blockLevel && !enteringNewBlock)) {
++				return true
++			}
++		}
++	}
++	return false
++}
++
+ func (this *SyntacticScopeCreator_ScopeScanner) scanVars(n Node, hoistScope *Scope, blockScope *Scope) {
+ 	switch n.ns_().token {
+ 	case tokOrd1_VAR:
+diff --git a/go/closure/g_TypeInferencePass.go b/go/closure/g_TypeInferencePass.go
+index fc1f60e9c..bc799e21c 100644
+--- a/go/closure/g_TypeInferencePass.go
++++ b/go/closure/g_TypeInferencePass.go
+@@ -82,7 +82,9 @@ func (this *TypeInferencePass) inferAllScopes(inferenceRoot Node) *TypedScope {
+ func (this *TypeInferencePass) inferScope(n Node, scope *TypedScope) {
+ 	var cfg *ControlFlowGraph[Node] = this.computeCfg(n)
+ 	var typeInference *TypeInference = new_TypeInference(this.compiler_, cfg, this.reverseInterpreter, scope, this.scopeCreator, this.assertionFunctionLookup)
++	this.registry.startRememberingJoins()
+ 	typeInference.analyze()
++	this.registry.stopRememberingJoins()
+ 	if this.stepCountHistogram != nil {
+ 		for el_1 := range elemsT_(cfg.getNodes_rCollectionOf_DiGraphNode_rCollectionOf_LinkedDiGraphNode()) {
+ 			var node *LinkedDirectedGraph_LinkedDiGraphNode[Node, ControlFlowGraph_Branch] = el_1
+diff --git a/go/closure/g_UnionType.go b/go/closure/g_UnionType.go
+index bdf7d3092..1f14e938c 100644
+--- a/go/closure/g_UnionType.go
++++ b/go/closure/g_UnionType.go
+@@ -172,7 +172,7 @@ func (this *UnionType) isDict_impl() bool {
+ 	return JSTypeIterations_anyTypeMatches(Predicate[*JSType]((*JSType).isDict), this)
+ }
+ 
+-func (this *UnionType) getLeastSupertype_impl(that *JSType) *JSType {
++func (this *UnionType) computeLeastSupertype(that *JSType) *JSType {
+ 	if !that.isUnknownType() && !that.isUnionType() {
+ 		for i := int32(0); i < this.alternates.size(); i++ {
+ 			var alternate *JSType = this.alternates.get(i)
+@@ -776,14 +776,6 @@ func (this *UnionType) isDict() bool {
+ 	return this.self_.isDict_impl()
+ }
+ 
+-// getLeastSupertype: an object that is exactly a UnionType calls its getLeastSupertype_impl directly (post-flip); others dispatch.
+-func (this *UnionType) getLeastSupertype(p0 *JSType) *JSType {
+-	if p, _ := this.self_.(*UnionType); p == this {
+-		return this.getLeastSupertype_impl(p0)
+-	}
+-	return this.self_.getLeastSupertype_impl(p0)
+-}
+-
+ // getPropertyKind_2: an object that is exactly a UnionType calls its getPropertyKind_2_impl directly (post-flip); others dispatch.
+ func (this *UnionType) getPropertyKind_2(p0 Property_Key, p1 bool) JSType_HasPropertyKind {
+ 	if p, _ := this.self_.(*UnionType); p == this {
+diff --git a/go/closure/g_ValidityCheck.go b/go/closure/g_ValidityCheck.go
+index 7e59b8b6a..455bdf750 100644
+--- a/go/closure/g_ValidityCheck.go
++++ b/go/closure/g_ValidityCheck.go
+@@ -135,7 +135,7 @@ func (this *ValidityCheck_VerifyConstants) visit_impl(t *NodeTraversal, n Node,
+ 			} else {
+ 				expectedConst = false
+ 				var info *JSDocInfo = nil
+-				var var_ *Var = t.getScope().getVar_String_rVar(n.getString())
++				var var_ *Var = t.getVar(n.getString())
+ 				if var_ != nil {
+ 					info = var_.getJSDocInfo()
+ 				}
+diff --git a/go/closure/g_VarCheck.go b/go/closure/g_VarCheck.go
+index 85a51f6c2..465671445 100644
+--- a/go/closure/g_VarCheck.go
++++ b/go/closure/g_VarCheck.go
+@@ -78,8 +78,7 @@ func (this *VarCheck) checkName(t *NodeTraversal, n Node, parent Node) {
+ 		}
+ 		return
+ 	}
+-	var scope *Scope = t.getScope()
+-	var var_ *Var = scope.getVar_String_rVar(varName)
++	var var_ *Var = t.getVar(varName)
+ 	if var_ == nil {
+ 		if (NodeUtil_isFunctionExpression(parent) || NodeUtil_isClassExpression(parent)) && n.isFirstChildOf(parent) {
+ 			return
+@@ -88,7 +87,7 @@ func (this *VarCheck) checkName(t *NodeTraversal, n Node, parent Node) {
+ 			return
+ 		}
+ 		this.handleUndeclaredVariableRef(t, n)
+-		scope.getGlobalScope_rScope().declare(varName, n, this.compiler_.getSynthesizedExternsInput())
++		t.getScope().getGlobalScope_rScope().declare(varName, n, this.compiler_.getSynthesizedExternsInput())
+ 		return
+ 	}
+ 	if (var_.isImplicitGoogNamespace() && eqR_(var_.getImplicitGoogNamespaceStrength(), StaticSourceFile_SourceKind_WEAK)) && eqR_(VarCheck_strengthOf(n), StaticSourceFile_SourceKind_STRONG) {
+@@ -109,7 +108,7 @@ func (this *VarCheck) checkName(t *NodeTraversal, n Node, parent Node) {
+ 		}
+ 		if chunkGraph.dependsOn(currChunk, varChunk) {
+ 		} else {
+-			if scope.isGlobal() {
++			if t.inGlobalScope() {
+ 				if chunkGraph.dependsOn(varChunk, currChunk) {
+ 					t.report(n, VarCheck_VIOLATED_CHUNK_DEP_ERROR, []string{currChunk.getName(), varChunk.getName(), varName})
+ 				} else {
+diff --git a/go/closure/g_VariableReferenceCheck.go b/go/closure/g_VariableReferenceCheck.go
+index d2fbf4ac1..24ee22fa8 100644
+--- a/go/closure/g_VariableReferenceCheck.go
++++ b/go/closure/g_VariableReferenceCheck.go
+@@ -216,6 +216,12 @@ func new_VariableReferenceCheck_ReferenceCheckingBehavior(outer_ *VariableRefere
+ }
+ 
+ func (this *VariableReferenceCheck_ReferenceCheckingBehavior) afterExitScope(t *NodeTraversal, referenceMap ReferenceMap) {
++	if t.isScopeEmpty() && !t.getScopeRoot().isModuleBody() {
++		if NodeUtil_isFunctionBlock(t.getScopeRoot()) {
++			clear(this.varsInFunctionBody)
++		}
++		return
++	}
+ 	var scope *Scope = t.getScope()
+ 	if scope.isFunctionBlockScope() {
+ 		clear(this.varsInFunctionBody)
+diff --git a/go/closure/rt_joinmemo_test.go b/go/closure/rt_joinmemo_test.go
+new file mode 100644
+index 000000000..2b09b22a5
+--- /dev/null
++++ b/go/closure/rt_joinmemo_test.go
+@@ -0,0 +1,29 @@
++package closure
++
++import "testing"
++
++// TestRememberedJoins: a join is remembered from start to stop, in its own order, and not from one start to the next.
++func TestRememberedJoins(t *testing.T) {
++	r := &JSTypeRegistry{joinTypes: make([]*JSType, 2<<JSTypeRegistry_JOIN_MEMO_BITS), joinResults: make([]*JSType, 1<<JSTypeRegistry_JOIN_MEMO_BITS), joinEpochs: make([]int32, 1<<JSTypeRegistry_JOIN_MEMO_BITS)}
++	a, b, u := &JSType{}, &JSType{}, &JSType{}
++	put := func() {
++		i := JSTypeRegistry_joinIndex(a, b)
++		r.joinTypes[2*i], r.joinTypes[2*i+1], r.joinResults[i], r.joinEpochs[i] = a, b, u, r.joinEpoch
++	}
++	put()
++	if r.getRememberedJoin(a, b) != nil {
++		t.Error("remembered before start")
++	}
++	r.startRememberingJoins()
++	if r.getRememberedJoin(a, b) != nil {
++		t.Error("remembered from an earlier epoch")
++	}
++	put()
++	if r.getRememberedJoin(a, b) != u || r.getRememberedJoin(b, a) != nil {
++		t.Error("not remembered, or for the other order")
++	}
++	r.stopRememberingJoins()
++	if r.getRememberedJoin(a, b) != nil {
++		t.Error("remembered after stop")
++	}
++}
