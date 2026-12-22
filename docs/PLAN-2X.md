@@ -283,8 +283,8 @@ Milestone after step 600, 5 rounds, a slower hour of the same host, wall s (medi
 pre-flip Java with preps 1 to 35 59.6, this tree 40.8. Per round, stock / this tree: 1.47, 1.55, 1.58, 1.63, 1.61:
 **median 1.58**; pre-flip Java / this tree: 1.47, 1.48, 1.39, 1.48, 1.45: **median 1.47** (CHECKS 1.28,
 OPTIMIZATIONS 1.49, FINALIZATIONS 2.26). The ratios did not rise with step 600, though it was 7% faster than
-step 599 in direct rounds: prep 35 may speed up Java too (not measured on its own), and two milestones on
-this host differ by about 0.05 without any change. 2x against pre-flip Java needs 27% less wall time than this.
+step 599 in direct rounds: prep 35 may speed up Java too (not measured on its own), and the same
+binary (step 599) gave 1.52 and 1.55 in two runs. 2x against pre-flip Java needs 27% less wall time than this.
 
 **Where the time still is.** CPU ms of a run, this tree after step 597 against the hand port:
 
