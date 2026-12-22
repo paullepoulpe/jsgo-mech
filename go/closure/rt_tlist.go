@@ -405,12 +405,15 @@ func (it *tlistIter_[T]) next() any {
 // cursor is l.asList().iterator() as a typed pointer, without the view (post-flip step iters):
 // a function that only advances it keeps it on the stack. A null list throws
 // NullPointerException here, as asList().iterator() did.
-func (l *TList[T]) cursor() *tlistIter_[T] {
+func (l *TList[T]) cursor() *tlistIter_[T] { // inlined, so the iterator stays on the caller's stack
 	if l == nil {
-		panic(new_NullPointerException_0().self())
+		cursorNPE_()
 	}
 	return &tlistIter_[T]{l: l}
 }
+
+//go:noinline
+func cursorNPE_() { panic(new_NullPointerException_0().self()) }
 
 // nextT is next without boxing the element (the code unboxed it).
 func (it *tlistIter_[T]) nextT() T {

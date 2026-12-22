@@ -1685,6 +1685,8 @@ func (this Node) isEquivalentToBoolean(node Node, compareType bool, recurse bool
 	}())
 }
 
+var nodePropSet_ *TSet[*Node_Prop]
+
 func (this Node) isEquivalentTo_5(node Node, recursion Node_RecursionMode, typeConfig Node_TypeComparison, jsDocConfig Node_JsDocComparison, sideEffectConfig Node_SideEffectComparison) bool {
 	if ((Token_rhino(this.ns_().token) != Token_rhino(node.ns_().token)) || (this.getChildCount() != node.getChildCount())) || (Node_payloadClass(this.payload_get_()) != Node_payloadClass(node.payload_get_())) {
 		return false
@@ -1703,7 +1705,10 @@ func (this Node) isEquivalentTo_5(node Node, recursion Node_RecursionMode, typeC
 	} else if !thisDte.isEquivalentTo_5(thatDte, recursion, typeConfig, jsDocConfig, sideEffectConfig) {
 		return false
 	}
-	var propSet *TSet[*Node_Prop] = tenumSetNoneOf_(tc_p_Node_Prop, classOf_("com.google.javascript.rhino.Node.Prop"))
+	propSet := nodePropSet_ // an empty set, for this call until its loop is done (post-flip)
+	if nodePropSet_ = nil; propSet == nil {
+		propSet = tenumSetNoneOf_(tc_p_Node_Prop, classOf_("com.google.javascript.rhino.Node.Prop"))
+	}
 	{
 		var propListItem *Node_PropListItem = this.propListHead_get_()
 		for ; propListItem != nil; propListItem = propListItem.next_ {
@@ -1728,6 +1733,8 @@ func (this Node) isEquivalentTo_5(node Node, recursion Node_RecursionMode, typeC
 			}
 		}
 	}
+	propSet.Clear()
+	nodePropSet_ = propSet
 	if sideEffectConfig == Node_SideEffectComparison_COMPARE {
 		if this.getSideEffectFlags() != node.getSideEffectFlags() {
 			return false

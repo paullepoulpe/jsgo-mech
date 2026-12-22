@@ -464,9 +464,9 @@ func ExpressionDecomposer_isConditionalOp(n Node) bool {
 
 func ExpressionDecomposer_findExpressionRoot(subExpression Node) Node {
 	var child Node = subExpression
-	it_1 := foreach_(obj_(child.getAncestors()))
-	for it_1.next() {
-		var current Node = Node_of_(it_1.v)
+	for next_ := child.getParent(); next_ != 0; { // getAncestors(), without its iterator (post-flip)
+		var current Node = next_
+		next_ = current.getParent()
 		var parent Node = current.getParent()
 		switch current.ns_().token {
 		case tokOrd1_EXPR_RESULT, tokOrd1_IF, tokOrd1_SWITCH, tokOrd1_RETURN, tokOrd1_THROW:
@@ -508,9 +508,9 @@ func (this *ExpressionDecomposer) isSubexpressionMovable(expressionRoot Node, su
 		requiresDecomposition = true
 	}
 	var child Node = subExpression
-	it_1 := foreach_(obj_(child.getAncestors()))
-	for it_1.next() {
-		var parent Node = Node_of_(it_1.v)
+	for next_ := child.getParent(); next_ != 0; { // getAncestors(), without its iterator (post-flip)
+		var parent Node = next_
+		next_ = parent.getParent()
 		if NodeUtil_isNameDeclaration(parent) && !child.isFirstChildOf(parent) {
 			return ExpressionDecomposer_DecompositionType_UNDECOMPOSABLE
 		}

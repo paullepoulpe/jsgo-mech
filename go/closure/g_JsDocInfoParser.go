@@ -1602,18 +1602,17 @@ func (this *JsDocInfoParser) parseNameExpression(token JsDocToken) Node {
 	var startLineno int32 = this.stream.getLineno()
 	var startCharno int32 = this.stream.getCharno()
 	var startOffset int32 = (this.stream.getCursor() - String_length(this.stream.getString()))
-	var typeName strBuilder_
-	typeName.append(this.stream.getString())
+	typeName := sstr_(this.stream.getString())
 	var endOffset int32 = this.stream.getCursor()
-	for this.match(JsDocToken_EOL) && strings.HasSuffix(typeName.toString(), ".") {
+	for this.match(JsDocToken_EOL) && strings.HasSuffix(typeName, ".") {
 		this.skipEOLs()
 		if this.match(JsDocToken_STRING) {
 			this.next()
 			endOffset = this.stream.getCursor()
-			typeName.append(this.stream.getString())
+			typeName += sstr_(this.stream.getString())
 		}
 	}
-	var str Node = this.newStringNode(typeName.toString())
+	var str Node = this.newStringNode(typeName)
 	str.setLinenoCharno(startLineno, startCharno)
 	str.setLength((endOffset - startOffset))
 	return str

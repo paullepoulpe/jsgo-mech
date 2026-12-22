@@ -127,6 +127,7 @@ func (this *TypedAstSerializer) visit(n Node) *AstNode {
 	builder.setBooleanProperties(n.serializeProperties())
 	var sourceFile int32 = this.getSourceFilePointer(n)
 	builder.setSourceFile(sourceFile)
+	builder.roomForChildren_(n.getChildCount())
 	{
 		var child Node = n.getFirstChild()
 		for ; child != 0; child = child.getNext() {
@@ -499,7 +500,7 @@ func TypedAstSerializer_createJSTypeSerializer(compiler *AbstractCompiler, seria
 func (this *TypedAstSerializer) createColorTypeSerializer(compiler *AbstractCompiler, serializationMode SerializationOptions, stringPoolBuilder *StringPool_Builder) *TypedAstSerializer_ColorTypeSerializer {
 	var usedPropertyNames *TSet[string] = TypedAstSerializer_collectUsedPropertyNames(compiler)
 	var colorSerializer *ColorSerializer = new_ColorSerializer(serializationMode, Function[string, any](func(p0 string) any { return any(int32(stringPoolBuilder.put(p0))) }), Predicate[string](func(p0 string) bool {
-		return Collection_contains_s(Collection(Set_un_(usedPropertyNames.asSetT())), p0)
+		return usedPropertyNames.Has(p0)
 	}))
 	return new_TypedAstSerializer_ColorTypeSerializer(colorSerializer, compiler.getColorRegistry())
 }

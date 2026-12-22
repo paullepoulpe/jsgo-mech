@@ -201,9 +201,13 @@ func (this *RemoveUnusedCode) traverseNode(n Node, scope *Scope) {
 				panic(new_IllegalStateException_0())
 			}
 			if varInfo := this.traverseNameNode(n, scope); varInfo.isRemovable() { // else the call does nothing
-				varInfo.setIsExplicitlyNotRemovable(Supplier[string](func() string {
-					return ("reference found: " + sstr_(n.getLocation()))
-				}))
+				var reason Supplier[string] // asked for only when it is logged (post-flip)
+				if this.unremovableLog.isLogging() {
+					reason = func() string {
+						return ("reference found: " + sstr_(n.getLocation()))
+					}
+				}
+				varInfo.setIsExplicitlyNotRemovable(reason)
 			}
 		}
 	case Token_rhino_GETPROP, Token_rhino_OPTCHAIN_GETPROP:

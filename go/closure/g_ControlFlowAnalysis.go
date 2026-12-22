@@ -14,8 +14,10 @@ type ControlFlowAnalysis struct {
 	root                    Node
 	shouldTraverseFunctions bool
 	edgeAnnotations         bool
-	astPosition_            LinkedIdentityHashMap[Node, any] // what astPosition points to (post-flip)
-	exceptionHandler_       []Node                           // what exceptionHandler points to (post-flip)
+	astPosition_            LinkedIdentityHashMap[Node, any]                                               // what astPosition points to (post-flip)
+	exceptionHandler_       []Node                                                                         // what exceptionHandler points to (post-flip)
+	worklist_               TPQueue[*LinkedDirectedGraph_LinkedDiGraphNode[Node, ControlFlowGraph_Branch]] // of prioritizeFromEntryNode, empty between calls (post-flip)
+	work_                   [8]*LinkedDirectedGraph_LinkedDiGraphNode[Node, ControlFlowGraph_Branch]
 }
 
 // astPositionOf_ is the key of priorityComparator (post-flip).
@@ -27,12 +29,19 @@ func (this *ControlFlowAnalysis) astPositionOf_(digraphNode *LinkedDirectedGraph
 	return unbox_[int32](nn_)
 }
 
+// finallies_ is finallyMap, made at the first put (post-flip).
+func (this *ControlFlowAnalysis) finallies_() *SimpleSetMultimap[Node, Node] {
+	if this.finallyMap == nil {
+		this.finallyMap = SimpleSetMultimap_createInsertionOrdered[Node, Node]()
+	}
+	return this.finallyMap
+}
+
 func (this *ControlFlowAnalysis) finit_ControlFlowAnalysis() {
 	this.priorityComparator = func(a, b *LinkedDirectedGraph_LinkedDiGraphNode[Node, ControlFlowGraph_Branch]) int32 {
 		return Integer_compare(this.astPositionOf_(a), this.astPositionOf_(b))
 	}
 	this.exceptionHandler = &this.exceptionHandler_
-	this.finallyMap = SimpleSetMultimap_createInsertionOrdered[Node, Node]()
 }
 
 func (this *ControlFlowAnalysis) init_ControlFlowAnalysis(compiler *AbstractCompiler, shouldTraverseFunctions bool, edgeAnnotations bool) {
@@ -95,7 +104,10 @@ func (this *ControlFlowAnalysis) computeCfg(root Node) {
 }
 
 func (this *ControlFlowAnalysis) prioritizeFromEntryNode(entry *LinkedDirectedGraph_LinkedDiGraphNode[Node, ControlFlowGraph_Branch]) {
-	worklist := newTPQueue_(this.priorityComparator)
+	worklist := &this.worklist_
+	if worklist.cmp == nil {
+		worklist.cmp, worklist.es = this.priorityComparator, this.work_[:0]
+	}
 	worklist.add_t(entry)
 	for !worklist.isEmpty() {
 		var current *LinkedDirectedGraph_LinkedDiGraphNode[Node, ControlFlowGraph_Branch] = worklist.remove_0_t()
@@ -402,7 +414,7 @@ func (this *ControlFlowAnalysis) handleBreak(node Node) {
 				if lastJump == node {
 					this.createEdge(lastJump, ControlFlowGraph_Branch_UNCOND, ControlFlowAnalysis_computeFallThrough(cur.getLastChild()))
 				} else {
-					this.finallyMap.put(lastJump, ControlFlowAnalysis_computeFallThrough(cur.getLastChild()))
+					this.finallies_().put(lastJump, ControlFlowAnalysis_computeFallThrough(cur.getLastChild()))
 				}
 				lastJump = cur
 			}
@@ -419,7 +431,7 @@ func (this *ControlFlowAnalysis) handleBreak(node Node) {
 	if lastJump == node {
 		this.createEdge(lastJump, ControlFlowGraph_Branch_UNCOND, ControlFlowAnalysis_computeFollowNode_Node_ControlFlowAnalysis(cur, this))
 	} else {
-		this.finallyMap.put(lastJump, ControlFlowAnalysis_computeFollowNode_Node_ControlFlowAnalysis(cur, this))
+		this.finallies_().put(lastJump, ControlFlowAnalysis_computeFollowNode_Node_ControlFlowAnalysis(cur, this))
 	}
 }
 
@@ -439,7 +451,7 @@ func (this *ControlFlowAnalysis) handleContinue(node Node) {
 				if lastJump == node {
 					this.createEdge(lastJump, ControlFlowGraph_Branch_UNCOND, cur.getLastChild())
 				} else {
-					this.finallyMap.put(lastJump, ControlFlowAnalysis_computeFallThrough(cur.getLastChild()))
+					this.finallies_().put(lastJump, ControlFlowAnalysis_computeFallThrough(cur.getLastChild()))
 				}
 				lastJump = cur
 			}
@@ -456,7 +468,7 @@ func (this *ControlFlowAnalysis) handleContinue(node Node) {
 	if lastJump == node {
 		this.createEdge(node, ControlFlowGraph_Branch_UNCOND, iter)
 	} else {
-		this.finallyMap.put(lastJump, iter)
+		this.finallies_().put(lastJump, iter)
 	}
 }
 
@@ -470,7 +482,7 @@ func (this *ControlFlowAnalysis) handleReturn(node Node) {
 			if lastJump == 0 {
 				this.createEdge(node, ControlFlowGraph_Branch_UNCOND, curHandler.getLastChild())
 			} else {
-				this.finallyMap.put(lastJump, ControlFlowAnalysis_computeFallThrough(curHandler.getLastChild()))
+				this.finallies_().put(lastJump, ControlFlowAnalysis_computeFallThrough(curHandler.getLastChild()))
 			}
 			lastJump = curHandler
 		}
@@ -481,7 +493,7 @@ func (this *ControlFlowAnalysis) handleReturn(node Node) {
 	if lastJump == 0 {
 		this.createEdge(node, ControlFlowGraph_Branch_UNCOND, 0)
 	} else {
-		this.finallyMap.put(lastJump, 0)
+		this.finallies_().put(lastJump, 0)
 	}
 }
 
@@ -536,7 +548,7 @@ func ControlFlowAnalysis_computeFollowNode_Node_Node_ControlFlowAnalysis(fromNod
 				return ControlFlowAnalysis_computeFollowNode_Node_Node_ControlFlowAnalysis(fromNode, parent, cfa)
 			}
 		} else if parent.getLastChild() == node {
-			if cfa != nil {
+			if (cfa != nil) && (cfa.finallyMap != nil) {
 				for finallyNode := range elemsT_(cfa.finallyMap.get(parent)) {
 					cfa.createEdge(fromNode, ControlFlowGraph_Branch_ON_EX, finallyNode)
 				}
@@ -610,14 +622,14 @@ func (this *ControlFlowAnalysis) connectToPossibleExceptionHandlerUnconditionall
 			if lastJump == cfgNode {
 				this.createEdge(cfgNode, ControlFlowGraph_Branch_ON_EX, handler.getLastChild())
 			} else {
-				this.finallyMap.put(lastJump, handler.getLastChild())
+				this.finallies_().put(lastJump, handler.getLastChild())
 			}
 		} else {
 			if lastJump == cfgNode {
 				this.createEdge(cfgNode, ControlFlowGraph_Branch_ON_EX, catchBlock)
 				return
 			} else {
-				this.finallyMap.put(lastJump, catchBlock)
+				this.finallies_().put(lastJump, catchBlock)
 			}
 		}
 		lastJump = handler

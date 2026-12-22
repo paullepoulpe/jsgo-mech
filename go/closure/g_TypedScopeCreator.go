@@ -25,6 +25,7 @@ type TypedScopeCreator struct {
 	providedNamesFromCall        *SimpleSetMultimap[Node, *ProcessClosureProvidesAndRequires_ProvidedName]
 	stage                        TypedScopeCreator_Stage
 	processClosurePrimitives     bool
+	reservedNames_               *TSet[string] // of createScopeInternal, for a scope that copies it (post-flip)
 }
 
 func (this *TypedScopeCreator) finit_TypedScopeCreator() {
@@ -145,7 +146,11 @@ func (this *TypedScopeCreator) createScopeInternal(root Node, typedParent *Typed
 		jsRoot.setJSType(globalThis)
 		newScope = this.createInitialScope(root)
 	} else {
-		var reservedNames *TSet[string] = newTSet_(tc_string)
+		if this.reservedNames_ == nil {
+			this.reservedNames_ = newTSet_(tc_string)
+		}
+		reservedNames := this.reservedNames_
+		reservedNames.Clear()
 		tsetAddAllOfT_(reservedNames, Collection(List_un_(this.reservedNamesForScope.removeAll(root))))
 		if (module != nil) && module.metadata().isGoogModule() {
 			reservedNames.Add("exports")

@@ -55,7 +55,7 @@ func RescopeGlobalSymbolsInfo_collectWrappedCrossChunkNames(externNames *TSet[st
 	tsetAddAllOfT_(candidates, Collection(Set_un_(crossChunkNamesWithWriteFromOtherChunk.asSetT())))
 	tsetAddAllOfT_(candidates, Collection(Set_un_(crossChunkNamesUsedInNonDependentChunk.asSetT())))
 	for name := range globalNamesWithInnerScopeWriteInDefiningChunk.All() {
-		if Collection_contains_s(Collection(Set_un_(crossChunkNames.asSetT())), name) {
+		if crossChunkNames.Has(name) {
 			candidates.Add(name)
 		}
 	}

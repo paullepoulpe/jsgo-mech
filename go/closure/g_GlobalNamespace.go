@@ -1095,6 +1095,7 @@ type GlobalNamespace_Name struct {
 	deleteProps                                     int32
 	subclassingGets                                 int32
 	propertyBitSet                                  int32
+	oneRef_                                         *TSet[*GlobalNamespace_Ref] // what getRefs gave for a single ref (post-flip)
 }
 
 func (this *GlobalNamespace_Name) zero_GlobalNamespace_Name() {
@@ -1489,7 +1490,10 @@ func (this *GlobalNamespace_Name) getRefs() CollectionT[*GlobalNamespace_Ref] {
 		return tsetEmptyImm_(tc_p_GlobalNamespace_Ref).asCollT()
 	}
 	if ref, ok := this.refsForNode.(*GlobalNamespace_Ref); ok {
-		return immutableSetOf_[*GlobalNamespace_Ref](tc_p_GlobalNamespace_Ref, ref).asCollT()
+		if this.oneRef_ == nil || this.oneRef_.keys[0] != ref {
+			this.oneRef_ = immutableSetOf_[*GlobalNamespace_Ref](tc_p_GlobalNamespace_Ref, ref)
+		}
+		return this.oneRef_.asCollT()
 	}
 	return this.castRefsForNodeMap().values_t()
 }

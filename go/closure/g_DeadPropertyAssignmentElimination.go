@@ -127,6 +127,9 @@ func (this *DeadPropertyAssignmentElimination_Property) markLastWriteRead() {
 }
 
 func (this *DeadPropertyAssignmentElimination_Property) markChildrenRead() {
+	if this.children_.IsEmpty() { // nothing to mark (post-flip)
+		return
+	}
 	var propertiesSet *TSet[*DeadPropertyAssignmentElimination_Property] = tsetCopy_(tc_p_DeadPropertyAssignmentElimination_Property, &this.children_)
 	var propertyQueue []*DeadPropertyAssignmentElimination_Property = sliceFrom_(tc_p_DeadPropertyAssignmentElimination_Property, Collection(propertiesSet.asSet()))
 	propertiesSet.Add(this)

@@ -97,7 +97,12 @@ func (this *FeatureSet) containsAtLeastOneOf(other *FeatureSet) bool {
 }
 
 func (this *FeatureSet) containsFeatureSet(other *FeatureSet) bool {
-	return this.features_.asSetT().containsAll(Collection(other.features_.asSetT()))
+	for f := range other.features_.All() {
+		if !this.features_.Has(f) {
+			return false
+		}
+	}
+	return true
 }
 
 func (this *FeatureSet) contains(feature FeatureSet_Feature) bool {
@@ -129,7 +134,9 @@ func FeatureSet_union(features *TSet[FeatureSet_Feature], newFeatures SetT[Featu
 
 func FeatureSet_difference(features *TSet[FeatureSet_Feature], removedFeatures SetT[FeatureSet_Feature]) *TSet[FeatureSet_Feature] {
 	var result *TSet[FeatureSet_Feature] = FeatureSet_enumSetOf(features)
-	result.asSetT().removeAll(Collection(Set_un_(removedFeatures)))
+	for f := range elemsT_(removedFeatures) {
+		result.Delete(f)
+	}
 	return result
 }
 

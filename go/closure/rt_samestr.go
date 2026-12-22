@@ -11,7 +11,8 @@ import (
 // thread runs the compiler: no lock.)
 var (
 	strRoom_    []byte
-	recentStrs_ [8192]string
+	recentStrs_ [32768]string
+	joinRoom_   []byte // the builder of the last QualifiedName.join
 )
 
 // strRoomOf_ is strRoom_ with n bytes, whose content is anything.

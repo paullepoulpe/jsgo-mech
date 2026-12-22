@@ -79,8 +79,13 @@ func (this *QualifiedName) join_impl() string {
 
 func (this *QualifiedName) join_1(separator any) string {
 	var sb strBuilder_
+	sb.b, joinRoom_ = joinRoom_[:0], nil // (post-flip)
 	this.appendTo(&sb, separator)
-	return sb.toString()
+	if sb.slow != nil || sb.shared {
+		return sb.toString()
+	}
+	joinRoom_ = sb.b
+	return sameStr_(sb.b)
 }
 
 func (this *QualifiedName) getprop(propertyName string) *QualifiedName {

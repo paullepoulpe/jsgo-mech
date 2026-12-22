@@ -44,6 +44,12 @@ func Property_createFromKey(name Property_Key, type_ *JSType, inferred bool, pro
 	var nameObject any = func() any {
 		switch name.kind() {
 		case Property_KeyKind_STRING:
+			if k, ok := name.(*Property_StringKey); ok {
+				if k.boxed_ == nil {
+					k.boxed_ = strobj_(k.string_)
+				}
+				return k.boxed_
+			}
 			return strobj_(name.string())
 		case Property_KeyKind_SYMBOL:
 			return obj_(name.symbol())
@@ -240,6 +246,7 @@ func Property_Key_matches_default(this Property_Key, stringKey string) bool {
 
 type Property_StringKey struct {
 	string_   string
+	boxed_    any   // string_ as an object, once Property_createFromKey asked for it (post-flip)
 	hashMemo_ int32 // hashCode, once computed, when it is not 0 (post-flip step hashmemo)
 }
 

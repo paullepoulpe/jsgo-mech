@@ -206,3 +206,37 @@ func TestSameStr(t *testing.T) {
 		t.Errorf("joinStr_ of a recent string: %v allocations", n)
 	}
 }
+
+// A set kept between calls is empty again, in either mode; a list's cursor needs no heap.
+func TestReuse(t *testing.T) {
+	s := newTSortedSet_(tc_string)
+	for _, round := range [][]string{{"b", "a", "c"}, {"z"}, {}, {"d", "a"}} {
+		for _, x := range round {
+			s.Add(x)
+		}
+		if int(s.Len()) != len(round) || s.Has("b") != (len(round) == 3) {
+			t.Errorf("%v: %d elements", round, s.Len())
+		}
+		s.Clear()
+	}
+	l := newTList_(tc_string)
+	l.add("a")
+	l.add("b")
+	n := 0
+	if a := testing.AllocsPerRun(100, func() {
+		for it := l.cursor(); it.hasNext(); {
+			n += len(it.next_t())
+		}
+	}); a != 0 || n != 202 {
+		t.Errorf("cursor: %v allocations, %d", a, n)
+	}
+	m := new_LinkedIdentityHashMap[Node, any]()
+	for i := 1; i <= 40; i++ { // beyond the first room
+		m.put(Node(i), int32(i))
+	}
+	for i := 1; i <= 40; i++ {
+		if m.get(Node(i)) != any(int32(i)) {
+			t.Errorf("get(%d) = %v", i, m.get(Node(i)))
+		}
+	}
+}

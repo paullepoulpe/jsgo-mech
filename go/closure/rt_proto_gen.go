@@ -14873,8 +14873,19 @@ func (this *AstNode_Builder) up_GeneratedMessage_Builder() *GeneratedMessage_Bui
 // astNodes_ makes the nodes of a script being read, which are dropped together (post-flip).
 var astNodes_ slab_[AstNode]
 
+// astBuilders_ makes the builders of a script being written.
+var astBuilders_ slab_[AstNode_Builder]
+
+// roomForChildren_ makes the list of a builder without children for n of them.
+func (this *AstNode_Builder) roomForChildren_(n int32) {
+	if n > 1 && this.x_.child_ == nil {
+		this.own_()
+		this.x_.child_ = make([]*AstNode, 0, n)
+	}
+}
+
 var AstNode_desc_ = pbReg_(&pbDesc_{name: "jscomp.AstNode", oneofs: []string{"value"},
-	newM: func() *pbData_ { return &astNodes_.next().pbData_ }, newB: func() *pbData_ { return &new(AstNode_Builder).pbData_ },
+	newM: func() *pbData_ { return &astNodes_.next().pbData_ }, newB: func() *pbData_ { return &astBuilders_.next().pbData_ },
 	asM: func(p unsafe.Pointer) any { return (*AstNode)(p) }, asB: func(p unsafe.Pointer) any { return (*AstNode_Builder)(p) },
 	cp:   func(dst, src unsafe.Pointer) { (*AstNode)(dst).x_ = (*AstNode)(src).x_ },
 	xoff: unsafe.Offsetof(AstNode{}.x_), hoff: unsafe.Offsetof(AstNode{}.x_.pbHas_),

@@ -1137,7 +1137,7 @@ func (this *InlineAndCollapseProperties_CollapseProperties) flattenReferencesTo(
 	}
 	if n.props != nil {
 		for p := range sliceAll_(n.props) {
-			this.flattenPrefixes(alias, (sstr_(originalName) + sstr_(p.getBaseName())), p, 1, isConstantName)
+			this.flattenPrefixes(alias, joinStr_(sstr_(originalName), "", sstr_(p.getBaseName())), p, 1, isConstantName)
 		}
 	}
 }
@@ -1155,7 +1155,7 @@ func (this *InlineAndCollapseProperties_CollapseProperties) flattenPrefixes(alia
 	}
 	if n.props != nil {
 		for p := range sliceAll_(n.props) {
-			this.flattenPrefixes(alias, (sstr_(originalName) + sstr_(p.getBaseName())), p, (depth + 1), isConstantName)
+			this.flattenPrefixes(alias, joinStr_(sstr_(originalName), "", sstr_(p.getBaseName())), p, (depth + 1), isConstantName)
 		}
 	}
 }
@@ -1553,7 +1553,7 @@ func (this *InlineAndCollapseProperties_CollapseProperties) appendPropForAlias(r
 	if strings.Contains(prop, "$") {
 		prop = JString_replace_s(prop, "$", "$0")
 	}
-	var result string = (sstr_(root) + "$" + sstr_(prop))
+	var result string = joinStr_(sstr_(root), "$", sstr_(prop))
 	var id int32 = 1
 	for this.nameMap.Has(result) {
 		result = (sstr_(root) + "$" + sstr_(prop) + "$" + istr_(int64(id)))

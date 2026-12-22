@@ -32,7 +32,7 @@ func SerializeTypesToPointers_create(compiler *AbstractCompiler, stringPoolBuild
 	var invalidatingTypes InvalidatingTypes = new_InvalidatingTypes_Builder(compiler.getTypeRegistry()).addAllTypeMismatches(compiler.getTypeMismatches()).build()
 	var propertiesReferencedInAst *TSet[string] = newTSet_(tc_string)
 	var jsTypeReconserializer *JSTypeReconserializer = JSTypeReconserializer_create(compiler.getTypeRegistry(), invalidatingTypes, stringPoolBuilder, Predicate[string](func(p0 string) bool {
-		return Collection_contains_s(Collection(Set_un_(propertiesReferencedInAst.asSetT())), p0)
+		return propertiesReferencedInAst.Has(p0)
 	}), serializationOptions)
 	return new_SerializeTypesToPointers(compiler, jsTypeReconserializer, propertiesReferencedInAst)
 }

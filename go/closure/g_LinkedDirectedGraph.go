@@ -9,6 +9,8 @@ type LinkedDirectedGraph[N comparable, E comparable] struct {
 	useEdgeAnnotations               bool
 	slab_AnnotatedLinkedDiGraphEdge_ slab_[LinkedDirectedGraph_AnnotatedLinkedDiGraphEdge[N, E]]
 	slab_AnnotatedLinkedDiGraphNode_ slab_[LinkedDirectedGraph_AnnotatedLinkedDiGraphNode[N, E]]
+	keys8_                           [8]N // the first room of nodes_ (post-flip)
+	vals8_                           [8]*LinkedDirectedGraph_LinkedDiGraphNode[N, E]
 }
 
 func (this *LinkedDirectedGraph[N, E]) isa_LinkedDirectedGraph_() {}
@@ -53,6 +55,7 @@ func (this *LinkedDirectedGraph[N, E]) up_Graph() *Graph[N, E] {
 
 func (this *LinkedDirectedGraph[N, E]) finit_LinkedDirectedGraph() {
 	initTMap_(&this.nodes_, tchT_[N](), tc_p_LinkedDirectedGraph_LinkedDiGraphNode_N__E_[N, E]())
+	this.nodes_.keys, this.nodes_.vals = this.keys8_[:0], this.vals8_[:0]
 }
 
 func (this *LinkedDirectedGraph[N, E]) init_LinkedDirectedGraph(useNodeAnnotations bool, useEdgeAnnotations bool) {

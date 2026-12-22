@@ -405,7 +405,11 @@ func new_MustBeReachingVariableDef_MustDefJoin() *MustBeReachingVariableDef_Must
 }
 
 func (this *MustBeReachingVariableDef_MustDefJoin) joinFlow(input *MustBeReachingVariableDef_MustDef) {
-	Map_forEachT_[*Var, *MustBeReachingVariableDef_Definition](input.reachingDef.asMapT(), BiConsumer[*Var, *MustBeReachingVariableDef_Definition](func(p0 *Var, p1 *MustBeReachingVariableDef_Definition) { this.mergeVarDef(p0, p1) }))
+	for i, k := range input.reachingDef.keys {
+		if !input.reachingDef.isDead(i) {
+			this.mergeVarDef(k, input.reachingDef.vals[i])
+		}
+	}
 }
 
 func (this *MustBeReachingVariableDef_MustDefJoin) mergeVarDef(var_ *Var, def *MustBeReachingVariableDef_Definition) {

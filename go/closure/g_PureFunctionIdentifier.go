@@ -384,7 +384,7 @@ func PureFunctionIdentifier_nameForReference(nameRef Node) string {
 	case tokOrd1_NAME:
 		return optstrOf_(nameRef.getString())
 	case tokOrd1_GETPROP, tokOrd1_OPTCHAIN_GETPROP:
-		return optstrOf_((sstr_(PureFunctionIdentifier_PROP_NAME_PREFIX) + sstr_(nameRef.getString())))
+		return optstrOf_(joinStr_(sstr_(PureFunctionIdentifier_PROP_NAME_PREFIX), "", sstr_(nameRef.getString())))
 	default:
 		panic(new_IllegalStateException_String(("Unexpected name reference: " + tostrH_(nameRef))))
 	}

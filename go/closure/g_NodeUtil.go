@@ -1596,9 +1596,9 @@ func NodeUtil_getLoopCodeBlock(n Node) Node {
 }
 
 func NodeUtil_isWithinLoop(n Node) bool {
-	it_1 := foreach_(obj_(n.getAncestors()))
-	for it_1.next() {
-		var parent Node = Node_of_(it_1.v)
+	for next_ := n.getParent(); next_ != 0; { // getAncestors(), without its iterator (post-flip)
+		var parent Node = next_
+		next_ = parent.getParent()
 		if NodeUtil_isLoopStructure(parent) {
 			return true
 		}

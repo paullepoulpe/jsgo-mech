@@ -685,6 +685,10 @@ func (this *JSDocInfo) getTypeExpressions() CollectionT[*JSTypeExpression] {
 		var prop *JSDocInfo_Property = JSDocInfo_Property_values[low]
 		var propValue any = this.getPropertyValueByIndex(index)
 		index++
+		if _, ok := prop.self_.(*JSDocInfo_TypeProperty); ok { // its list of one is not made (post-flip)
+			builder.add(cast_[*JSTypeExpression](propValue))
+			continue
+		}
 		for type_ := range elemsT_(prop.getTypeExpressions_Object(propValue)) {
 			if type_ != nil {
 				builder.add(type_)

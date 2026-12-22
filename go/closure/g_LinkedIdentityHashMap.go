@@ -6,13 +6,17 @@ type LinkedIdentityHashMap[K comparable, V comparable] struct {
 	innerMap       TMap[K, *LinkedIdentityHashMap_Entry[K, V]]
 	iterationOrder TList[*LinkedIdentityHashMap_Entry[K, V]]
 	slab_Entry_    slab_[LinkedIdentityHashMap_Entry[K, V]]
+	keys8_         [8]K // the first room of innerMap and of iterationOrder (post-flip)
+	vals8_         [8]*LinkedIdentityHashMap_Entry[K, V]
+	order8_        [8]*LinkedIdentityHashMap_Entry[K, V]
 }
 
 func (this *LinkedIdentityHashMap[K, V]) isa_LinkedIdentityHashMap_() {}
 
 func (this *LinkedIdentityHashMap[K, V]) finit_LinkedIdentityHashMap() {
 	initTMap_(&this.innerMap, tconvIdT_[K](), tconvT_[*LinkedIdentityHashMap_Entry[K, V]]())
-	initTList_(&this.iterationOrder, tc_p_LinkedIdentityHashMap_Entry_K__V_[K, V]())
+	this.innerMap.keys, this.innerMap.vals = this.keys8_[:0], this.vals8_[:0]
+	initTListIn_(&this.iterationOrder, tc_p_LinkedIdentityHashMap_Entry_K__V_[K, V](), this.order8_[:0])
 }
 
 func (this *LinkedIdentityHashMap[K, V]) init_LinkedIdentityHashMap() {
