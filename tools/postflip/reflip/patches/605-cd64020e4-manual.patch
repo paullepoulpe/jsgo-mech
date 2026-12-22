@@ -1,0 +1,1365 @@
+diff --git a/go/closure/g_CheckMissingRequires.go b/go/closure/g_CheckMissingRequires.go
+index ad2bbf7f5..482ea428e 100644
+--- a/go/closure/g_CheckMissingRequires.go
++++ b/go/closure/g_CheckMissingRequires.go
+@@ -108,7 +108,7 @@ func (this *CheckMissingRequires) visitJsDocInfo(t *NodeTraversal, currentModule
+ 	if info.hasType() {
+ 		this.visitJsDocExpr(t, currentModule, info.getType(), CheckMissingRequires_Strength_WEAK_TYPE)
+ 	}
+-	for param := range info.getParameterNames().All() {
++	for param := range elemsT_(info.parameterNames_()) {
+ 		if info.hasParameterType(optstrOf_(param)) {
+ 			this.visitJsDocExpr(t, currentModule, info.getParameterType(optstrOf_(param)), CheckMissingRequires_Strength_WEAK_TYPE)
+ 		}
+diff --git a/go/closure/g_CheckNullabilityModifiers.go b/go/closure/g_CheckNullabilityModifiers.go
+index fa25cf270..41847a878 100644
+--- a/go/closure/g_CheckNullabilityModifiers.go
++++ b/go/closure/g_CheckNullabilityModifiers.go
+@@ -50,7 +50,7 @@ func (this *CheckNullabilityModifiers) visit_impl(t *NodeTraversal, n Node, pare
+ 		if info.hasType() {
+ 			this.handleHasType(info.getType(), n)
+ 		}
+-		for param := range info.getParameterNames().All() {
++		for param := range elemsT_(info.parameterNames_()) {
+ 			if info.hasParameterType(optstrOf_(param)) {
+ 				this.visitTypeExpression(info.getParameterType(optstrOf_(param)), false)
+ 			}
+diff --git a/go/closure/g_ClosureRewriteModule.go b/go/closure/g_ClosureRewriteModule.go
+index 48d8adde4..f28dd58ba 100644
+--- a/go/closure/g_ClosureRewriteModule.go
++++ b/go/closure/g_ClosureRewriteModule.go
+@@ -19,6 +19,7 @@ type ClosureRewriteModule struct {
+ 	googRequireDynamicCalls           TList[Node]
+ 	globalTypedScope                  *TypedScope
+ 	preserveSugar                     bool
++	jsDocRefs_                        *ClosureRewriteModule_ReplaceJsDocRefs
+ }
+ 
+ func (this *ClosureRewriteModule) finit_ClosureRewriteModule() {
+@@ -56,7 +57,12 @@ func ClosureRewriteModule_getBinaryModuleNamespace(namespaceId string) string {
+ }
+ 
+ func (this *ClosureRewriteModule) rewriteJsdoc(info *JSDocInfo, scope *Scope) {
+-	var replacer *ClosureRewriteModule_ReplaceJsDocRefs = new_ClosureRewriteModule_ReplaceJsDocRefs(this, scope)
++	var replacer *ClosureRewriteModule_ReplaceJsDocRefs = this.jsDocRefs_ // one for all (post-flip)
++	if replacer == nil {
++		replacer = new_ClosureRewriteModule_ReplaceJsDocRefs(this, scope)
++		this.jsDocRefs_ = replacer
++	}
++	replacer.scope_ = scope
+ 	for typeNode := range info.typeNodes_ {
+ 		NodeUtil_visitPreOrder_Node_Visitor(typeNode, ClosureRewriteModule_ReplaceJsDocRefs_as_NodeUtil_Visitor(replacer))
+ 	}
+diff --git a/go/closure/g_DevirtualizeMethods.go b/go/closure/g_DevirtualizeMethods.go
+index d33dda61b..e8d707542 100644
+--- a/go/closure/g_DevirtualizeMethods.go
++++ b/go/closure/g_DevirtualizeMethods.go
+@@ -45,11 +45,11 @@ func (this *DevirtualizeMethods) processReferenceList(name string, sites ListT[N
+ 	}
+ 	if !this.allEligibleDefinitionSites(name, functionsBySite.keySet()) {
+ 		return
+-	} else if !this.allEligibleDefinitionFunctions(functionsBySite.values()) {
++	} else if !this.allEligibleDefinitionFunctions(functionsBySite) {
+ 		return
+ 	} else if !this.allEligibleCallSites(callSites.asCollT(), canonicalDefinitionSite) {
+ 		return
+-	} else if !this.allDefinitionsEquivalent(functionsBySite.values()) {
++	} else if !this.allDefinitionsEquivalent(functionsBySite) {
+ 		return
+ 	}
+ 	var devirtualizedName string = DevirtualizeMethods_rewrittenMethodNameOf(name)
+@@ -137,10 +137,8 @@ func (this *DevirtualizeMethods) allEligibleDefinitionSites(name string, definit
+ 	return true
+ }
+ 
+-func (this *DevirtualizeMethods) allEligibleDefinitionFunctions(definitionFunctions CollectionT[Node]) bool {
+-	it_1 := jeachOf_(definitionFunctions)
+-	for it_1.next() {
+-		var f Node = it_1.v
++func (this *DevirtualizeMethods) allEligibleDefinitionFunctions(definitionFunctions *SimpleListMultimap[Node, Node]) bool {
++	for f := range definitionFunctions.values_ {
+ 		if !this.isEligibleDefinitionFunction(f) {
+ 			return false
+ 		}
+@@ -219,17 +217,19 @@ func (this *DevirtualizeMethods) isEligibleCallSite(access Node, definitionSite
+ 	return true
+ }
+ 
+-func (this *DevirtualizeMethods) allDefinitionsEquivalent(definitions CollectionT[Node]) bool {
++func (this *DevirtualizeMethods) allDefinitionsEquivalent(definitions *SimpleListMultimap[Node, Node]) bool {
+ 	if definitions.isEmpty() {
+ 		return true
+ 	}
+-	var definition Node = Iterables_getT_[Node](definitions, 0)
++	var definition Node
++	for d := range definitions.values_ {
++		definition = d
++		break
++	}
+ 	if !definition.isFunction() {
+ 		panic(new_IllegalArgumentException_String(tostr_(definition)))
+ 	}
+-	it_1 := jeachOf_(definitions)
+-	for it_1.next() {
+-		var d Node = it_1.v
++	for d := range definitions.values_ {
+ 		if !this.compiler_.areNodesEqualForInlining(d, definition) {
+ 			return false
+ 		}
+diff --git a/go/closure/g_Es6ConvertSuperConstructorCalls.go b/go/closure/g_Es6ConvertSuperConstructorCalls.go
+index 08862e7d2..9874d0059 100644
+--- a/go/closure/g_Es6ConvertSuperConstructorCalls.go
++++ b/go/closure/g_Es6ConvertSuperConstructorCalls.go
+@@ -226,7 +226,7 @@ func (this *Es6ConvertSuperConstructorCalls) isKnownToReturnOnlyUndefined(functi
+ 	}
+ 	var declarationRef *GlobalNamespace_Ref = globalName.getDeclaration_rRef()
+ 	if declarationRef == nil {
+-		for ref := range elemsT_(globalName.getRefs()) {
++		for ref := range globalName.refs_ {
+ 			if ref.isSet() {
+ 				declarationRef = ref
+ 			}
+diff --git a/go/closure/g_FunctionTypeBuilder.go b/go/closure/g_FunctionTypeBuilder.go
+index 7c1d9dd3c..ecfe12761 100644
+--- a/go/closure/g_FunctionTypeBuilder.go
++++ b/go/closure/g_FunctionTypeBuilder.go
+@@ -330,7 +330,7 @@ func (this *FunctionTypeBuilder) inferThisType(info *JSDocInfo) *FunctionTypeBui
+ 
+ func (this *FunctionTypeBuilder) inferParameterTypes(info *JSDocInfo) *FunctionTypeBuilder {
+ 	var lp Node = IR_paramList([]Node{})
+-	for name := range info.getParameterNames().All() {
++	for name := range elemsT_(info.parameterNames_()) {
+ 		lp.addChildToBack(IR_name(name))
+ 	}
+ 	return this.inferParameterTypes_2(lp, info)
+diff --git a/go/closure/g_GlobalNamespace.go b/go/closure/g_GlobalNamespace.go
+index 6663c5a0f..e16d2ea46 100644
+--- a/go/closure/g_GlobalNamespace.go
++++ b/go/closure/g_GlobalNamespace.go
+@@ -1243,7 +1243,7 @@ func (this *GlobalNamespace_Name) getParent() *GlobalNamespace_Name {
+ 
+ func (this *GlobalNamespace_Name) getDeepestCommonAncestorChunk(chunkGraph *JSChunkGraph) *JSChunk {
+ 	var commonAncestor *JSChunk = this.getDeclaration_rRef().getChunk()
+-	for r := range elemsT_(this.getRefs()) {
++	for r := range this.refs_ {
+ 		var rChunk *JSChunk = r.getChunk()
+ 		commonAncestor = chunkGraph.getDeepestCommonDependencyInclusive_2(rChunk, commonAncestor)
+ 	}
+@@ -1434,7 +1434,7 @@ func (this *GlobalNamespace_Name) removeRef(ref *GlobalNamespace_Ref) {
+ func (this *GlobalNamespace_Name) removeRefAndUpdateState(ref *GlobalNamespace_Ref) {
+ 	if ref == this.declaration_ {
+ 		this.declaration_ = nil
+-		for maybeNewDecl := range elemsT_(this.getRefs()) {
++		for maybeNewDecl := range this.refs_ {
+ 			if maybeNewDecl.type__ == GlobalNamespace_Ref_Type_SET_FROM_GLOBAL {
+ 				this.declaration_ = maybeNewDecl
+ 				break
+@@ -1511,6 +1511,22 @@ func (this *GlobalNamespace_Name) getRefs() CollectionT[*GlobalNamespace_Ref] {
+ 	return this.castRefsForNodeMap().values_t()
+ }
+ 
++// refs_ goes over getRefs() (post-flip).
++func (this *GlobalNamespace_Name) refs_(yield func(*GlobalNamespace_Ref) bool) {
++	if this.refsForNode == nil {
++		return
++	}
++	if ref, ok := this.refsForNode.(*GlobalNamespace_Ref); ok {
++		yield(ref)
++		return
++	}
++	for ref := range elemsT_(this.castRefsForNodeMap().values_t()) {
++		if !yield(ref) {
++			return
++		}
++	}
++}
++
+ func (this *GlobalNamespace_Name) getRefForNode(node Node) *GlobalNamespace_Ref {
+ 	if node == 0 {
+ 		panic(new_NullPointerException_0())
+@@ -1580,10 +1596,8 @@ func (this *GlobalNamespace_Name) calculateInlinability() GlobalNamespace_Inlina
+ 	} else {
+ 		initialChunk = this.getDeclaration_rRef().getChunk()
+ 	}
+-	it_1 := jeachOf_(this.getRefs())
+ L_2:
+-	for it_1.next() {
+-		var ref *GlobalNamespace_Ref = it_1.v
++	for ref := range this.refs_ {
+ 		switch ref.type__ {
+ 		case GlobalNamespace_Ref_Type_SET_FROM_GLOBAL, GlobalNamespace_Ref_Type_GET_AND_SET_FROM_GLOBAL:
+ 			if !ref.isUninitializedDeclaration() && !eqR_(ref.getChunk(), initialChunk) {
+diff --git a/go/closure/g_HamtPMap.go b/go/closure/g_HamtPMap.go
+index abdc49fa0..77abb2592 100644
+--- a/go/closure/g_HamtPMap.go
++++ b/go/closure/g_HamtPMap.go
+@@ -39,7 +39,7 @@ func (this *HamtPMap[K, V]) children() []*HamtPMap[K, V] {
+ }
+ 
+ func new_HamtPMap[K comparable, V comparable](key K, hash int32, value V, mask int32, children []*HamtPMap[K, V]) *HamtPMap[K, V] {
+-	this := &HamtPMap[K, V]{}
++	this := newHamtNode_[K, V]()
+ 	this.zero_HamtPMap()
+ 	this.init_HamtPMap(key, hash, value, mask, children)
+ 	return this
+diff --git a/go/closure/g_InlineAndCollapseProperties.go b/go/closure/g_InlineAndCollapseProperties.go
+index 5a2c6fcc9..d0684ef56 100644
+--- a/go/closure/g_InlineAndCollapseProperties.go
++++ b/go/closure/g_InlineAndCollapseProperties.go
+@@ -186,9 +186,7 @@ func InlineAndCollapseProperties_isUnsafelyReassigned(name *GlobalNamespace_Name
+ 		return false
+ 	}
+ 	var foundOriginalDefinition bool = false
+-	it_1 := jeachOf_(name.getRefs())
+-	for it_1.next() {
+-		var ref *GlobalNamespace_Ref = it_1.v
++	for ref := range name.refs_ {
+ 		if !ref.isSet() {
+ 			continue
+ 		}
+@@ -430,7 +428,7 @@ func (this *InlineAndCollapseProperties_AggressiveInlineAliases) rewriteAllSubcl
+ 	}
+ 	var subclassNameObj *GlobalNamespace_Name = namespace.getOwnSlot_String_rName(subclassName)
+ 	if (subclassNameObj != nil) && (subclassNameObj.subclassingGetCount() > 0) {
+-		for ref := range elemsT_(subclassNameObj.getRefs()) {
++		for ref := range subclassNameObj.refs_ {
+ 			if ref.isSubclassingGet() {
+ 				this.rewriteAllSubclassInheritedAccesses(superclassNameObj, ref, prop, namespace)
+ 			}
+@@ -1005,7 +1003,7 @@ func (this *InlineAndCollapseProperties_CollapseProperties) checkNamespaces() *T
+ 			continue
+ 		}
+ 		var initialized bool = (name.getDeclaration_rRef() != nil)
+-		for ref := range elemsT_(name.getRefs()) {
++		for ref := range name.refs_ {
+ 			if ref.isDeleteProp() {
+ 				if initialized {
+ 					this.warnAboutNamespaceRedefinition(name, ref)
+@@ -1122,7 +1120,7 @@ func (this *InlineAndCollapseProperties_CollapseProperties) flattenReferencesTo(
+ 		}
+ 		return 0
+ 	}(), alias)
+-	for r := range elemsT_(n.getRefs()) {
++	for r := range n.refs_ {
+ 		if r == n.getDeclaration_rRef() {
+ 			continue
+ 		}
+@@ -1150,7 +1148,7 @@ func (this *InlineAndCollapseProperties_CollapseProperties) flattenPrefixes(alia
+ 	if ((decl != nil) && (decl.getNode() != 0)) && decl.getNode().isGetProp() {
+ 		this.flattenNameRefAtDepth(alias, decl.getNode(), depth, originalName, n, &made, isConstantName)
+ 	}
+-	for r := range elemsT_(n.getRefs()) {
++	for r := range n.refs_ {
+ 		if r == decl {
+ 			continue
+ 		}
+diff --git a/go/closure/g_JSDocInfo.go b/go/closure/g_JSDocInfo.go
+index 3b5cf25f3..7a91f0da5 100644
+--- a/go/closure/g_JSDocInfo.go
++++ b/go/closure/g_JSDocInfo.go
+@@ -565,6 +565,11 @@ func (this *JSDocInfo) getSuppressions() *TSet[string] {
+ 		return tsetEmptyImm_(tc_string)
+ 	}
+ 	var nameSets ImmutableSetOf[SetT[string]] = cast_[*ErasedImmutableSet](suppressions.keySet())
++	if sets := immElems_(nameSets); len(sets) == 1 {
++		if only, ok := sets[0].(*ErasedImmutableSet); ok { // (post-flip)
++			return tsetImm_(tc_string, only)
++		}
++	}
+ 	var names *TSet[string] = newTSet_(tc_string)
+ 	for _, el_1 := range immElems_(nameSets) {
+ 		var nameSet SetT[string] = setAs_(tc_string, icast_Set(el_1))
+@@ -2857,7 +2862,20 @@ func (this *JSDocInfo_Builder) getPropWithDefault(prop *JSDocInfo_Property, supp
+ }
+ 
+ func (this *JSDocInfo_Builder) putPropEntry(prop *JSDocInfo_Property, key any, value any) bool {
+-	return (Map_putIfAbsent(icast_Map(this.getPropWithDefault(prop, Supplier[any](func() any { return any(new_LinkedHashMap()) }))), key, value) == nil)
++	return (Map_putIfAbsent(icast_Map(this.getPropWithDefault(prop, Supplier[any](func() any { return prop.newMap_() }))), key, value) == nil)
++}
++
++// newMap_ is a new LinkedHashMap of the types of the property (post-flip).
++func (prop *JSDocInfo_Property) newMap_() any {
++	switch prop {
++	case &JSDocInfo_PARAMETERS.JSDocInfo_Property, &JSDocInfo_TEMPLATE_TYPE_NAMES.JSDocInfo_Property:
++		return newTMap_(tc_string, tc_p_JSTypeExpression).asMap()
++	case &JSDocInfo_TYPE_TRANSFORMATIONS.JSDocInfo_Property:
++		return newTMap_(tc_string, tc_Node).asMap()
++	case JSDocInfo_PARAMETER_DESCRIPTIONS.JSDocInfo_Property:
++		return newTMap_(tc_string, tc_string).asMap()
++	}
++	return new_LinkedHashMap()
+ }
+ 
+ func (this *JSDocInfo_Builder) populatePropEntry(prop *JSDocInfo_Property, key string, value any) bool {
+diff --git a/go/closure/g_JSDocInfoPrinter.go b/go/closure/g_JSDocInfoPrinter.go
+index 2facc70a0..ffad0e552 100644
+--- a/go/closure/g_JSDocInfoPrinter.go
++++ b/go/closure/g_JSDocInfoPrinter.go
+@@ -153,7 +153,7 @@ func (this *JSDocInfoPrinter) print(info *JSDocInfo) string {
+ 	}
+ 	if info.getParameterCount() > 0 {
+ 		multiline = true
+-		for name := range info.getParameterNames().All() {
++		for name := range elemsT_(info.parameterNames_()) {
+ 			parts.add(("@param " + sstr_(this.buildParamType(info, name))))
+ 		}
+ 	}
+diff --git a/go/closure/g_JSTypeExpression.go b/go/closure/g_JSTypeExpression.go
+index 2e56c253a..e19f4a6a6 100644
+--- a/go/closure/g_JSTypeExpression.go
++++ b/go/closure/g_JSTypeExpression.go
+@@ -4,6 +4,8 @@ package closure
+ 
+ import "strings"
+ 
++var jsTypeExpressions_ slab_[JSTypeExpression] // those of a file live as long as its tree (post-flip)
++
+ type JSTypeExpression struct {
+ 	sourceName_ string
+ 	root        Node
+@@ -23,7 +25,7 @@ func (this *JSTypeExpression) init_JSTypeExpression(root Node, sourceName string
+ }
+ 
+ func new_JSTypeExpression(root Node, sourceName string) *JSTypeExpression {
+-	this := &JSTypeExpression{}
++	this := jsTypeExpressions_.next()
+ 	this.zero_JSTypeExpression()
+ 	this.init_JSTypeExpression(root, sourceName)
+ 	return this
+diff --git a/go/closure/g_JSTypeRegistry.go b/go/closure/g_JSTypeRegistry.go
+index ec4ff6a75..6cb5012ff 100644
+--- a/go/closure/g_JSTypeRegistry.go
++++ b/go/closure/g_JSTypeRegistry.go
+@@ -45,6 +45,7 @@ type JSTypeRegistry struct {
+ 	droppedPropertiesOfUnions       map[string]struct{}
+ 	eachRefTypeIndexedByProperty    *SimpleSetMultimap[string, *ObjectType]
+ 	emptyTemplateTypeMap            *TemplateTypeMap
++	unionBuilder_                   *UnionType_Builder    // (post-flip)
+ 	replacer_                       *TemplateTypeReplacer // of init_TemplateTypeMap, while it is not in use (post-flip)
+ 	resolver                        *JSTypeResolver
+ 	nameTableGlobalRoot             Node
+@@ -655,7 +656,7 @@ func (this *JSTypeRegistry) resolveViaClosureNamespace(reference string) *JSType
+ 			if namespace.isLegacy() {
+ 				return nil
+ 			} else {
+-				return this.resolveViaPropertyGivenSlot(namespace.type_(), namespace.definitionNode(), componentsAfter_(reference, prefix))
++				return this.resolveViaPropertyGivenSlot(namespace.type_(), namespace.definitionNode(), reference[len(prefix):])
+ 			}
+ 		}
+ 		var lastDot int32 = int32(strings.LastIndex(prefix, "."))
+@@ -666,14 +667,6 @@ func (this *JSTypeRegistry) resolveViaClosureNamespace(reference string) *JSType
+ 	}
+ }
+ 
+-// componentsAfter_ is the list of the components of name after those of its prefix (post-flip).
+-func componentsAfter_(name, prefix string) *TList[string] {
+-	if len(name) == len(prefix) {
+-		return tlistEmptyImm_(tc_string)
+-	}
+-	return immutableListOfRest_(tc_string, JSTypeRegistry_DOT_SPLITTER.splitStrs_(name[len(prefix)+1:]), 0)
+-}
+-
+ func (this *JSTypeRegistry) resolveViaProperties(declarationScope StaticTypedScope, qualifiedName string) *JSType {
+ 	if qualifiedName == "" {
+ 		panic(new_IllegalArgumentException_0())
+@@ -683,13 +676,13 @@ func (this *JSTypeRegistry) resolveViaProperties(declarationScope StaticTypedSco
+ 	if slot == nil {
+ 		return nil
+ 	}
+-	var componentNames *TList[string] = immutableListOfRest_(tc_string, JSTypeRegistry_DOT_SPLITTER.splitStrs_(qualifiedName), 1)
+ 	var slotType *JSType = slot.getType()
+-	return this.resolveViaPropertyGivenSlot(slotType, 0, componentNames)
++	return this.resolveViaPropertyGivenSlot(slotType, 0, qualifiedName[len(rootName):])
+ }
+ 
+-func (this *JSTypeRegistry) resolveViaPropertyGivenSlot(slotType *JSType, definitionNode Node, componentNames *TList[string]) *JSType {
+-	if componentNames.isEmpty() {
++// resolveViaPropertyGivenSlot: components is what follows the slot in the name, each part with its dot (post-flip).
++func (this *JSTypeRegistry) resolveViaPropertyGivenSlot(slotType *JSType, definitionNode Node, components string) *JSType {
++	if components == "" {
+ 		var typedefType *JSType = JSTypeRegistry_resolveTypeFromNodeIfTypedef(definitionNode)
+ 		if typedefType != nil {
+ 			return typedefType
+@@ -698,13 +691,17 @@ func (this *JSTypeRegistry) resolveViaPropertyGivenSlot(slotType *JSType, defini
+ 	if ((slotType == nil) || slotType.isAllType()) || slotType.isNoType() {
+ 		return nil
+ 	}
+-	for i := int32(0); i < componentNames.size(); i++ {
+-		var component string = componentNames.get(i)
++	for components != "" {
++		var component string = components[1:]
++		components = ""
++		if dot := strings.IndexByte(component, '.'); dot >= 0 {
++			component, components = component[:dot], component[dot:]
++		}
+ 		var parentObj *ObjectType = ObjectType_cast(slotType)
+ 		if ((parentObj == nil) || component == "") || !parentObj.hasOwnProperty(component) {
+ 			return nil
+ 		}
+-		if i == (componentNames.size() - 1) {
++		if components == "" {
+ 			var def Node = parentObj.getPropertyDefSite(component)
+ 			var typedefType *JSType = JSTypeRegistry_resolveTypeFromNodeIfTypedef(def)
+ 			if typedefType != nil {
+diff --git a/go/closure/g_LinkedFlowScope.go b/go/closure/g_LinkedFlowScope.go
+index c866f7925..8630e5e1e 100644
+--- a/go/closure/g_LinkedFlowScope.go
++++ b/go/closure/g_LinkedFlowScope.go
+@@ -19,7 +19,7 @@ func (this *LinkedFlowScope) init_LinkedFlowScope(inputProvider *AbstractCompile
+ }
+ 
+ func new_LinkedFlowScope(inputProvider *AbstractCompiler, scopes *HamtPMap[*TypedScope, *LinkedFlowScope_OverlayScope], syntacticScope *TypedScope, functionScope *TypedScope) *LinkedFlowScope {
+-	this := &LinkedFlowScope{}
++	this := flowScopes_.next()
+ 	this.init_LinkedFlowScope(inputProvider, scopes, syntacticScope, functionScope)
+ 	return this
+ }
+@@ -448,7 +448,7 @@ func (this *LinkedFlowScope_OverlayScope) init_LinkedFlowScope_OverlayScope_Type
+ }
+ 
+ func new_LinkedFlowScope_OverlayScope_TypedScope(scope *TypedScope) *LinkedFlowScope_OverlayScope {
+-	this := &LinkedFlowScope_OverlayScope{}
++	this := flowOverlays_.next()
+ 	this.init_LinkedFlowScope_OverlayScope_TypedScope(scope)
+ 	return this
+ }
+@@ -462,7 +462,7 @@ func (this *LinkedFlowScope_OverlayScope) init_LinkedFlowScope_OverlayScope_Type
+ }
+ 
+ func new_LinkedFlowScope_OverlayScope_TypedScope_PMap(scope *TypedScope, slots *HamtPMap[strId_, *LinkedFlowScope_OverlaySlot]) *LinkedFlowScope_OverlayScope {
+-	this := &LinkedFlowScope_OverlayScope{}
++	this := flowOverlays_.next()
+ 	this.init_LinkedFlowScope_OverlayScope_TypedScope_PMap(scope, slots)
+ 	return this
+ }
+@@ -494,7 +494,7 @@ func (this *LinkedFlowScope_OverlaySlot) init_LinkedFlowScope_OverlaySlot(name s
+ }
+ 
+ func new_LinkedFlowScope_OverlaySlot(name strId_, type_ *JSType) *LinkedFlowScope_OverlaySlot {
+-	this := &LinkedFlowScope_OverlaySlot{}
++	this := flowSlots_.next()
+ 	this.init_LinkedFlowScope_OverlaySlot(name, type_)
+ 	return this
+ }
+diff --git a/go/closure/g_MakeDeclaredNamesUnique.go b/go/closure/g_MakeDeclaredNamesUnique.go
+index 596f4d58f..9fe54727c 100644
+--- a/go/closure/g_MakeDeclaredNamesUnique.go
++++ b/go/closure/g_MakeDeclaredNamesUnique.go
+@@ -562,7 +562,7 @@ type MakeDeclaredNamesUnique_ContextualRenameInverter_VariableInfo interface {
+ type MakeDeclaredNamesUnique_ContextualRenamer struct {
+ 	self_        MakeDeclaredNamesUnique_ContextualRenamer_I
+ 	nameUsage    *SimpleMultiset[string]
+-	declarations TMap[string, Optional[string]]
++	declarations TMap[string, string] // null for a name that stays (post-flip)
+ 	hoistRenamer MakeDeclaredNamesUnique_Renamer
+ 	scopeRoot    Node
+ 	global       bool
+@@ -597,7 +597,7 @@ func (this *MakeDeclaredNamesUnique_ContextualRenamer) self() any {
+ }
+ 
+ func (this *MakeDeclaredNamesUnique_ContextualRenamer) finit_MakeDeclaredNamesUnique_ContextualRenamer() {
+-	initTMap_(&this.declarations, tc_string, tc_Optional_string_)
++	initTMap_(&this.declarations, tc_string, tc_string)
+ }
+ 
+ func (this *MakeDeclaredNamesUnique_ContextualRenamer) init_MakeDeclaredNamesUnique_ContextualRenamer_0() {
+@@ -675,7 +675,7 @@ func (this *MakeDeclaredNamesUnique_ContextualRenamer) addDeclaredName(name stri
+ 						}
+ 						this.reserveName(newName)
+ 					}
+-					this.declarations.Put(name, optOf_[string](optstrBox_(newName)))
++					this.declarations.Put(name, newName)
+ 				}
+ 			}
+ 		}
+@@ -686,7 +686,7 @@ func (this *MakeDeclaredNamesUnique_ContextualRenamer) getReplacementName(oldNam
+ 	if !this.declarations.Has(oldName) {
+ 		return nullstr_
+ 	}
+-	return optstr_(this.declarations.Get(oldName))
++	return this.declarations.Get(oldName)
+ }
+ 
+ func MakeDeclaredNamesUnique_ContextualRenamer_getUniqueName(name string, id int32) string {
+diff --git a/go/closure/g_MinimizedCondition.go b/go/closure/g_MinimizedCondition.go
+index 116123778..d2bf7c8b0 100644
+--- a/go/closure/g_MinimizedCondition.go
++++ b/go/closure/g_MinimizedCondition.go
+@@ -2,6 +2,8 @@
+ 
+ package closure
+ 
++var measuredNodes_ slab_[MinimizedCondition_MeasuredNode] // (post-flip)
++
+ type MinimizedCondition struct {
+ 	positive *MinimizedCondition_MeasuredNode
+ 	negative *MinimizedCondition_MeasuredNode
+@@ -42,10 +44,7 @@ func MinimizedCondition_unoptimized(n Node) MinimizedCondition {
+ 	if n.getParent() == 0 {
+ 		panic(new_NullPointerException_0())
+ 	}
+-	two := &struct {
+-		pos, neg MinimizedCondition_MeasuredNode
+-	}{} // (post-flip)
+-	pos, neg := &two.pos, &two.neg
++	pos, neg := measuredNodes_.next(), measuredNodes_.next() // (post-flip)
+ 	pos.init_MinimizedCondition_MeasuredNode(n, nil, 0, false)
+ 	neg.init_MinimizedCondition_MeasuredNode(0, nil, int32(2147483647), true)
+ 	return new_MinimizedCondition(pos, neg)
+@@ -187,7 +186,7 @@ func (this *MinimizedCondition_MeasuredNode) init_MinimizedCondition_MeasuredNod
+ }
+ 
+ func new_MinimizedCondition_MeasuredNode(n Node, children []*MinimizedCondition_MeasuredNode, len_ int32, ch bool) *MinimizedCondition_MeasuredNode {
+-	this := &MinimizedCondition_MeasuredNode{}
++	this := measuredNodes_.next()
+ 	this.init_MinimizedCondition_MeasuredNode(n, children, len_, ch)
+ 	return this
+ }
+diff --git a/go/closure/g_NodeIterators.go b/go/closure/g_NodeIterators.go
+index 1bc5a7756..a28f3adc0 100644
+--- a/go/closure/g_NodeIterators.go
++++ b/go/closure/g_NodeIterators.go
+@@ -20,7 +20,7 @@ type NodeIterators_FunctionlessLocalScope struct {
+ }
+ 
+ func (this *NodeIterators_FunctionlessLocalScope) finit_NodeIterators_FunctionlessLocalScope() {
+-	this.ancestors = newTDeque_(tc_Node)
++	this.ancestors = newTDequeRoom_(tc_Node)
+ }
+ 
+ func (this *NodeIterators_FunctionlessLocalScope) init_NodeIterators_FunctionlessLocalScope(ancestors []Node) {
+diff --git a/go/closure/g_OptimizeCalls.go b/go/closure/g_OptimizeCalls.go
+index bef98a606..3fdaa7195 100644
+--- a/go/closure/g_OptimizeCalls.go
++++ b/go/closure/g_OptimizeCalls.go
+@@ -204,7 +204,8 @@ func OptimizeCalls_ReferenceMap_getFunctionNodes(definitionSites ListT[Node]) *S
+ 	for def := range elemsT_(definitionSites) {
+ 		result.putAll(def, OptimizeCalls_ReferenceMap_definitionFunctionNodesFor(def).asIterable())
+ 	}
+-	return result.immutableCopy()
++	result.frozen = true // nobody else has it: not copied (post-flip)
++	return result
+ }
+ 
+ func OptimizeCalls_ReferenceMap_definitionFunctionNodesFor(definitionSite Node) *TList[Node] {
+@@ -215,6 +216,11 @@ func OptimizeCalls_ReferenceMap_definitionFunctionNodesFor(definitionSite Node)
+ 	if parent == 0 {
+ 		return tlistEmptyImm_(tc_Node)
+ 	}
++	switch parent.ns_().token {
++	case tokOrd1_CLASS, tokOrd1_FUNCTION, tokOrd1_CLASS_MEMBERS, tokOrd1_OBJECTLIT, tokOrd1_ASSIGN, tokOrd1_CONST, tokOrd1_LET, tokOrd1_VAR:
++	default:
++		return tlistEmptyImm_(tc_Node) // (post-flip)
++	}
+ 	var fns *ImmutableList_Builder[Node] = immutableListBuilder_(tc_Node)
+ 	switch parent.ns_().token {
+ 	case tokOrd1_CLASS:
+diff --git a/go/closure/g_OptimizeParameters.go b/go/closure/g_OptimizeParameters.go
+index f87e9acfd..b241a7c40 100644
+--- a/go/closure/g_OptimizeParameters.go
++++ b/go/closure/g_OptimizeParameters.go
+@@ -286,7 +286,7 @@ func (this *OptimizeParameters) tryEliminateOptionalArgs(refs ListT[Node]) {
+ 			}
+ 		}
+ 	}
+-	for fn := range elemsT_(OptimizeCalls_ReferenceMap_getFunctionNodes(refs).values()) {
++	for fn := range OptimizeCalls_ReferenceMap_getFunctionNodes(refs).values_ {
+ 		this.eliminateParamsAfterInt(fn, maxArgs)
+ 	}
+ }
+@@ -712,9 +712,7 @@ func (this *OptimizeParameters_UnusedParameterOptimizer) tryEliminateUnusedArgs(
+ 	var maxFormalsCount int32 = 0
+ 	var lowestUsedRest int32 = int32(2147483647)
+ 	var used *BitSet = new_BitSet()
+-	it_1 := jeachOf_(fns.values())
+-	for it_1.next() {
+-		var fn Node = it_1.v
++	for fn := range fns.values_ {
+ 		var paramList Node = NodeUtil_getFunctionParameters(fn)
+ 		var index int32 = -1
+ 		{
+@@ -782,7 +780,7 @@ func (this *OptimizeParameters_UnusedParameterOptimizer) tryEliminateUnusedArgs(
+ 			this.recordRemovalCallArguments(lowestUsedRest, removeAllAfterIndex, unused, unremovable, arg, 0)
+ 		}
+ 	}
+-	for fn := range elemsT_(fns.values()) {
++	for fn := range fns.values_ {
+ 		var paramList Node = NodeUtil_getFunctionParameters(fn)
+ 		var param Node = paramList.getFirstChild()
+ 		this.removeUnusedFunctionParameters(unremovable, param, 0)
+diff --git a/go/closure/g_OptimizeReturns.go b/go/closure/g_OptimizeReturns.go
+index 17d2b4556..e88046039 100644
+--- a/go/closure/g_OptimizeReturns.go
++++ b/go/closure/g_OptimizeReturns.go
+@@ -44,7 +44,7 @@ func (this *OptimizeReturns) process_3(externs Node, root Node, definitions *Opt
+ 		}
+ 	}
+ 	for _, refs := range toOptimize {
+-		for fn := range elemsT_(OptimizeCalls_ReferenceMap_getFunctionNodes(refs).values()) {
++		for fn := range OptimizeCalls_ReferenceMap_getFunctionNodes(refs).values_ {
+ 			this.rewriteReturns(fn)
+ 		}
+ 	}
+diff --git a/go/closure/g_Parser.go b/go/closure/g_Parser.go
+index 3c45d6931..87756a43a 100644
+--- a/go/closure/g_Parser.go
++++ b/go/closure/g_Parser.go
+@@ -2829,7 +2829,7 @@ func Parser_Config_Mode_clinit() {
+ type Parser_CommentRecorder struct {
+ 	outer_                 *Parser
+ 	comments               *ImmutableList_Builder[*Comment]
+-	lastCommentEndPosition *SourcePosition_util
++	lastCommentEndPosition int32 // the offset + 1; 0 for none (post-flip)
+ }
+ 
+ func (this *Parser_CommentRecorder) finit_Parser_CommentRecorder() {
+@@ -2853,13 +2853,13 @@ func place_new_Parser_CommentRecorder(this *Parser_CommentRecorder, outer_ *Pars
+ }
+ 
+ func (this *Parser_CommentRecorder) recordComment(type_ Comment_Type, range_ SourceRange, value string) {
+-	if (this.lastCommentEndPosition == nil) || (range_.endOffset > this.lastCommentEndPosition.offset) {
++	if (this.lastCommentEndPosition == 0) || (range_.endOffset > this.lastCommentEndPosition-1) {
+ 		value = strings.Trim(value, javaSpace_)
+ 		if strings.HasPrefix(value, Parser_SOURCE_MAPPING_URL_PREFIX) {
+ 			this.outer_.sourceMapURL = optstrOf_(value[len(Parser_SOURCE_MAPPING_URL_PREFIX):])
+ 		}
+ 		this.comments.add(new_Comment(value, range_, type_))
+-		this.lastCommentEndPosition = range_.end().ref_()
++		this.lastCommentEndPosition = range_.endOffset + 1
+ 	}
+ }
+ 
+diff --git a/go/closure/g_PolymerBehaviorExtractor.go b/go/closure/g_PolymerBehaviorExtractor.go
+index c6f1fa641..dd8fe931a 100644
+--- a/go/closure/g_PolymerBehaviorExtractor.go
++++ b/go/closure/g_PolymerBehaviorExtractor.go
+@@ -135,7 +135,7 @@ func (this *PolymerBehaviorExtractor) resolveBehaviorNameInternal(name string, m
+ 	var isGlobalDeclaration bool = (moduleLevelName == nil)
+ 	var declarationRef *GlobalNamespace_Ref = globalName.getDeclaration_rRef()
+ 	if declarationRef == nil {
+-		for ref := range elemsT_(globalName.getRefs()) {
++		for ref := range globalName.refs_ {
+ 			if ref.isSet() {
+ 				isGlobalDeclaration = false
+ 				declarationRef = ref
+diff --git a/go/closure/g_ProcessDefines.go b/go/closure/g_ProcessDefines.go
+index 0e1380537..a0bd6ab7a 100644
+--- a/go/closure/g_ProcessDefines.go
++++ b/go/closure/g_ProcessDefines.go
+@@ -196,7 +196,7 @@ func (this *ProcessDefines) collectDefines(root Node) {
+ 			totalSets += existingDefine.name_.getTotalSets()
+ 		}
+ 		if totalSets > 1 {
+-			for ref := range elemsT_(name.getRefs()) {
++			for ref := range name.refs_ {
+ 				if ref.isSet() && !eqR_(ref, declaration) {
+ 					this.compiler_.report(JSError_make_Node_DiagnosticType_StringArr(ref.getNode(), ProcessDefines_NON_CONST_DEFINE, []string{defineName, declaration.getNode().getLocation()}))
+ 				}
+@@ -207,9 +207,7 @@ func (this *ProcessDefines) collectDefines(root Node) {
+ }
+ 
+ func (this *ProcessDefines) selectDefineDeclaration(name *GlobalNamespace_Name) *GlobalNamespace_Ref {
+-	it_1 := jeachOf_(name.getRefs())
+-	for it_1.next() {
+-		var ref *GlobalNamespace_Ref = it_1.v
++	for ref := range name.refs_ {
+ 		if !ref.isSetFromGlobal() {
+ 			continue
+ 		}
+@@ -250,7 +248,7 @@ func (this *ProcessDefines) collectValidDefineValueExpressions() {
+ 	}
+ 	for define := range this.defineByDefineName.Values() {
+ 		namesToCheck.Delete(define.name_)
+-		for r := range elemsT_(define.name_.getRefs()) {
++		for r := range define.name_.refs_ {
+ 			if !r.isSet() {
+ 				this.validDefineValueExpressions[r.getNode()] = struct{}{}
+ 			}
+@@ -262,7 +260,7 @@ func (this *ProcessDefines) collectValidDefineValueExpressions() {
+ 			var declValue Node = ProcessDefines_getConstantDeclValue(name.getDeclaration_rRef().getNode())
+ 			switch this.isValidDefineValue(declValue) {
+ 			case Tri_TRUE:
+-				for ref := range elemsT_(name.getRefs()) {
++				for ref := range name.refs_ {
+ 					this.validDefineValueExpressions[ref.getNode()] = struct{}{}
+ 				}
+ 			case Tri_UNKNOWN:
+diff --git a/go/closure/g_QualifiedName.go b/go/closure/g_QualifiedName.go
+index 6d8804457..b4d046ded 100644
+--- a/go/closure/g_QualifiedName.go
++++ b/go/closure/g_QualifiedName.go
+@@ -2,6 +2,8 @@
+ 
+ package closure
+ 
++import "unsafe"
++
+ type QualifiedName struct {
+ 	self_ QualifiedName_I
+ }
+@@ -88,6 +90,22 @@ func (this *QualifiedName) join_1(separator any) string {
+ 	return sameStr_(sb.b)
+ }
+ 
++// joinDeclared_ is join(), or null if no scope or type has ever been asked for a name like it: then none
++// declares it, and the string is not made (post-flip).
++func (this *QualifiedName) joinDeclared_() string {
++	if _, ok := this.self_.(*QualifiedName_NodeQname); ok {
++		return optstrGet_(this.join())
++	}
++	var sb strBuilder_
++	sb.b, joinRoom_ = joinRoom_[:0], nil
++	this.appendTo(&sb, uint16('.'))
++	if sb.slow != nil || sb.shared || len(sb.b) == 0 {
++		return sb.toString()
++	}
++	joinRoom_ = sb.b
++	return strid_str_(strLookup_(unsafe.String(&sb.b[0], len(sb.b))))
++}
++
+ func (this *QualifiedName) getprop(propertyName string) *QualifiedName {
+ 	return new_QualifiedName_GetpropQname(this, propertyName).up_QualifiedName()
+ }
+diff --git a/go/closure/g_RemoveUnusedCode.go b/go/closure/g_RemoveUnusedCode.go
+index bed91b707..4d95a0a3d 100644
+--- a/go/closure/g_RemoveUnusedCode.go
++++ b/go/closure/g_RemoveUnusedCode.go
+@@ -34,8 +34,11 @@ type RemoveUnusedCode struct {
+ 		s []*RemoveUnusedCode_Continuation
+ 		a [2]*RemoveUnusedCode_Continuation
+ 	}]
+-	slab_Continuation_ slab_[RemoveUnusedCode_Continuation]
+-	slab_RealVarInfo_  slab_[RemoveUnusedCode_RealVarInfo]
++	slab_Continuation_             slab_[RemoveUnusedCode_Continuation]
++	slab_RealVarInfo_              slab_[RemoveUnusedCode_RealVarInfo]
++	slab_Assign_                   slab_[RemoveUnusedCode_Assign]
++	slab_IndirectAssign_           slab_[RemoveUnusedCode_IndirectAssign]
++	slab_NameDeclarationStatement_ slab_[RemoveUnusedCode_NameDeclarationStatement]
+ }
+ 
+ func (this *RemoveUnusedCode) finit_RemoveUnusedCode() {
+@@ -1862,7 +1865,6 @@ func (this *RemoveUnusedCode_RemovableBuilder) buildWeakUsageCall(weakUsageCall
+ 
+ type RemoveUnusedCode_UnusedReadReference struct {
+ 	RemoveUnusedCode_Removable
+-	outer_        *RemoveUnusedCode
+ 	referenceNode Node
+ }
+ 
+@@ -1874,7 +1876,6 @@ func (this *RemoveUnusedCode_UnusedReadReference) up_RemoveUnusedCode_Removable(
+ }
+ 
+ func (this *RemoveUnusedCode_UnusedReadReference) init_RemoveUnusedCode_UnusedReadReference(builder *RemoveUnusedCode_RemovableBuilder, referenceNode Node) {
+-	this.RemoveUnusedCode_Removable.outer_ = this.outer_
+ 	this.RemoveUnusedCode_Removable.init_RemoveUnusedCode_Removable(0, builder)
+ 	if !RemoveUnusedCode_isThisDotProperty(referenceNode) && !RemoveUnusedCode_isDotPrototypeDotProperty(referenceNode) {
+ 		panic(new_IllegalStateException_String(tostr_(referenceNode)))
+@@ -1914,7 +1915,6 @@ func (this *RemoveUnusedCode_UnusedReadReference) toString() string {
+ 
+ type RemoveUnusedCode_InstanceofName struct {
+ 	RemoveUnusedCode_Removable
+-	outer_         *RemoveUnusedCode
+ 	instanceofNode Node
+ }
+ 
+@@ -1926,7 +1926,6 @@ func (this *RemoveUnusedCode_InstanceofName) up_RemoveUnusedCode_Removable() *Re
+ }
+ 
+ func (this *RemoveUnusedCode_InstanceofName) init_RemoveUnusedCode_InstanceofName(builder *RemoveUnusedCode_RemovableBuilder, instanceofNode Node) {
+-	this.RemoveUnusedCode_Removable.outer_ = this.outer_
+ 	this.RemoveUnusedCode_Removable.init_RemoveUnusedCode_Removable(0, builder)
+ 	if !instanceofNode.isInstanceOf() {
+ 		panic(new_IllegalArgumentException_String(tostr_(instanceofNode)))
+@@ -1964,7 +1963,6 @@ func (this *RemoveUnusedCode_InstanceofName) toString() string {
+ 
+ type RemoveUnusedCode_WeakUsageCall struct {
+ 	RemoveUnusedCode_Removable
+-	outer_       *RemoveUnusedCode
+ 	weakCallNode Node
+ }
+ 
+@@ -1976,7 +1974,6 @@ func (this *RemoveUnusedCode_WeakUsageCall) up_RemoveUnusedCode_Removable() *Rem
+ }
+ 
+ func (this *RemoveUnusedCode_WeakUsageCall) init_RemoveUnusedCode_WeakUsageCall(builder *RemoveUnusedCode_RemovableBuilder, weakCallNode Node) {
+-	this.RemoveUnusedCode_Removable.outer_ = this.outer_
+ 	this.RemoveUnusedCode_Removable.init_RemoveUnusedCode_Removable(0, builder)
+ 	if !weakCallNode.isCall() {
+ 		panic(new_IllegalArgumentException_String(tostr_(weakCallNode)))
+@@ -2005,7 +2002,6 @@ func (this *RemoveUnusedCode_WeakUsageCall) toString() string {
+ 
+ type RemoveUnusedCode_IncOrDecOp struct {
+ 	RemoveUnusedCode_Removable
+-	outer_       *RemoveUnusedCode
+ 	incOrDecNode Node
+ 	toPreserve   Node
+ }
+@@ -2018,7 +2014,6 @@ func (this *RemoveUnusedCode_IncOrDecOp) up_RemoveUnusedCode_Removable() *Remove
+ }
+ 
+ func (this *RemoveUnusedCode_IncOrDecOp) init_RemoveUnusedCode_IncOrDecOp(builder *RemoveUnusedCode_RemovableBuilder, incOrDecNode Node, toPreserve Node) {
+-	this.RemoveUnusedCode_Removable.outer_ = this.outer_
+ 	this.RemoveUnusedCode_Removable.init_RemoveUnusedCode_Removable(incOrDecNode.getOnlyChild(), builder)
+ 	if !incOrDecNode.isInc() && !incOrDecNode.isDec() {
+ 		panic(new_IllegalArgumentException_String(tostr_(incOrDecNode)))
+@@ -2060,8 +2055,7 @@ func (this *RemoveUnusedCode_IncOrDecOp) toString() string {
+ 
+ type RemoveUnusedCode_IndirectAssign struct {
+ 	RemoveUnusedCode_Removable
+-	outer_ *RemoveUnusedCode
+-	root   Node
++	root Node
+ }
+ 
+ func (this *RemoveUnusedCode_IndirectAssign) up_RemoveUnusedCode_Removable() *RemoveUnusedCode_Removable {
+@@ -2072,7 +2066,6 @@ func (this *RemoveUnusedCode_IndirectAssign) up_RemoveUnusedCode_Removable() *Re
+ }
+ 
+ func (this *RemoveUnusedCode_IndirectAssign) init_RemoveUnusedCode_IndirectAssign(builder *RemoveUnusedCode_RemovableBuilder, root Node, targetNode Node) {
+-	this.RemoveUnusedCode_Removable.outer_ = this.outer_
+ 	this.RemoveUnusedCode_Removable.init_RemoveUnusedCode_Removable(targetNode, builder)
+ 	var rootParent Node = root.getParent()
+ 	if !rootParent.isDestructuringPattern() && !rootParent.isParamList() {
+@@ -2085,7 +2078,7 @@ func (this *RemoveUnusedCode_IndirectAssign) init_RemoveUnusedCode_IndirectAssig
+ }
+ 
+ func new_RemoveUnusedCode_IndirectAssign(outer_ *RemoveUnusedCode, builder *RemoveUnusedCode_RemovableBuilder, root Node, targetNode Node) *RemoveUnusedCode_IndirectAssign {
+-	this := &RemoveUnusedCode_IndirectAssign{}
++	this := outer_.slab_IndirectAssign_.next()
+ 	this.self_ = this
+ 	this.outer_ = outer_
+ 	this.init_RemoveUnusedCode_IndirectAssign(builder, root, targetNode)
+@@ -2166,7 +2159,6 @@ func (this *RemoveUnusedCode_IndirectAssign) removeRoot() {
+ 
+ type RemoveUnusedCode_Polyfill struct {
+ 	RemoveUnusedCode_Removable
+-	outer_       *RemoveUnusedCode
+ 	polyfillNode Node
+ 	isPatch      bool
+ }
+@@ -2179,7 +2171,6 @@ func (this *RemoveUnusedCode_Polyfill) up_RemoveUnusedCode_Removable() *RemoveUn
+ }
+ 
+ func (this *RemoveUnusedCode_Polyfill) init_RemoveUnusedCode_Polyfill(builder *RemoveUnusedCode_RemovableBuilder, polyfillNode Node) {
+-	this.RemoveUnusedCode_Removable.outer_ = this.outer_
+ 	this.RemoveUnusedCode_Removable.init_RemoveUnusedCode_Removable(0, builder)
+ 	this.polyfillNode = polyfillNode
+ 	this.isPatch = JString_contains_s(polyfillNode.getFirstFirstChild().getString(), "patch")
+@@ -2208,7 +2199,6 @@ func (this *RemoveUnusedCode_Polyfill) toString() string {
+ 
+ type RemoveUnusedCode_ClassDeclaration struct {
+ 	RemoveUnusedCode_Removable
+-	outer_               *RemoveUnusedCode
+ 	classDeclarationNode Node
+ }
+ 
+@@ -2220,7 +2210,6 @@ func (this *RemoveUnusedCode_ClassDeclaration) up_RemoveUnusedCode_Removable() *
+ }
+ 
+ func (this *RemoveUnusedCode_ClassDeclaration) init_RemoveUnusedCode_ClassDeclaration(builder *RemoveUnusedCode_RemovableBuilder, classDeclarationNode Node) {
+-	this.RemoveUnusedCode_Removable.outer_ = this.outer_
+ 	this.RemoveUnusedCode_Removable.init_RemoveUnusedCode_Removable(classDeclarationNode.getFirstChild(), builder)
+ 	this.classDeclarationNode = classDeclarationNode
+ }
+@@ -2255,7 +2244,6 @@ func (this *RemoveUnusedCode_ClassDeclaration) toString() string {
+ 
+ type RemoveUnusedCode_NamedClassExpression struct {
+ 	RemoveUnusedCode_Removable
+-	outer_    *RemoveUnusedCode
+ 	classNode Node
+ }
+ 
+@@ -2267,7 +2255,6 @@ func (this *RemoveUnusedCode_NamedClassExpression) up_RemoveUnusedCode_Removable
+ }
+ 
+ func (this *RemoveUnusedCode_NamedClassExpression) init_RemoveUnusedCode_NamedClassExpression(builder *RemoveUnusedCode_RemovableBuilder, classNode Node) {
+-	this.RemoveUnusedCode_Removable.outer_ = this.outer_
+ 	this.RemoveUnusedCode_Removable.init_RemoveUnusedCode_Removable(classNode.getFirstChild(), builder)
+ 	this.classNode = classNode
+ }
+@@ -2296,7 +2283,6 @@ func (this *RemoveUnusedCode_NamedClassExpression) toString() string {
+ 
+ type RemoveUnusedCode_ClassOrPrototypeNamedProperty struct {
+ 	RemoveUnusedCode_Removable
+-	outer_       *RemoveUnusedCode
+ 	propertyNode Node
+ }
+ 
+@@ -2308,7 +2294,6 @@ func (this *RemoveUnusedCode_ClassOrPrototypeNamedProperty) up_RemoveUnusedCode_
+ }
+ 
+ func (this *RemoveUnusedCode_ClassOrPrototypeNamedProperty) init_RemoveUnusedCode_ClassOrPrototypeNamedProperty(builder *RemoveUnusedCode_RemovableBuilder, propertyNode Node) {
+-	this.RemoveUnusedCode_Removable.outer_ = this.outer_
+ 	this.RemoveUnusedCode_Removable.init_RemoveUnusedCode_Removable(0, builder)
+ 	this.propertyNode = propertyNode
+ }
+@@ -2339,7 +2324,6 @@ func (this *RemoveUnusedCode_ClassOrPrototypeNamedProperty) toString() string {
+ 
+ type RemoveUnusedCode_ObjectDefinePropertiesDefinition struct {
+ 	RemoveUnusedCode_Removable
+-	outer_       *RemoveUnusedCode
+ 	propertyNode Node
+ }
+ 
+@@ -2351,7 +2335,6 @@ func (this *RemoveUnusedCode_ObjectDefinePropertiesDefinition) up_RemoveUnusedCo
+ }
+ 
+ func (this *RemoveUnusedCode_ObjectDefinePropertiesDefinition) init_RemoveUnusedCode_ObjectDefinePropertiesDefinition(builder *RemoveUnusedCode_RemovableBuilder, propertyNode Node) {
+-	this.RemoveUnusedCode_Removable.outer_ = this.outer_
+ 	this.RemoveUnusedCode_Removable.init_RemoveUnusedCode_Removable(0, builder)
+ 	this.propertyNode = propertyNode
+ }
+@@ -2374,7 +2357,6 @@ func (this *RemoveUnusedCode_ObjectDefinePropertiesDefinition) removeInternal_im
+ 
+ type RemoveUnusedCode_FunctionDeclaration struct {
+ 	RemoveUnusedCode_Removable
+-	outer_                  *RemoveUnusedCode
+ 	functionDeclarationNode Node
+ }
+ 
+@@ -2386,7 +2368,6 @@ func (this *RemoveUnusedCode_FunctionDeclaration) up_RemoveUnusedCode_Removable(
+ }
+ 
+ func (this *RemoveUnusedCode_FunctionDeclaration) init_RemoveUnusedCode_FunctionDeclaration(builder *RemoveUnusedCode_RemovableBuilder, functionDeclarationNode Node) {
+-	this.RemoveUnusedCode_Removable.outer_ = this.outer_
+ 	this.RemoveUnusedCode_Removable.init_RemoveUnusedCode_Removable(functionDeclarationNode.getFirstChild(), builder)
+ 	this.functionDeclarationNode = functionDeclarationNode
+ }
+@@ -2421,7 +2402,6 @@ func (this *RemoveUnusedCode_FunctionDeclaration) toString() string {
+ 
+ type RemoveUnusedCode_NameDeclarationStatement struct {
+ 	RemoveUnusedCode_Removable
+-	outer_               *RemoveUnusedCode
+ 	declarationStatement Node
+ }
+ 
+@@ -2433,7 +2413,6 @@ func (this *RemoveUnusedCode_NameDeclarationStatement) up_RemoveUnusedCode_Remov
+ }
+ 
+ func (this *RemoveUnusedCode_NameDeclarationStatement) init_RemoveUnusedCode_NameDeclarationStatement(builder *RemoveUnusedCode_RemovableBuilder, declarationStatement Node) {
+-	this.RemoveUnusedCode_Removable.outer_ = this.outer_
+ 	this.RemoveUnusedCode_Removable.init_RemoveUnusedCode_Removable(declarationStatement.getOnlyChild(), builder)
+ 	if !NodeUtil_isNameDeclaration(declarationStatement) {
+ 		panic(new_IllegalArgumentException_String(tostr_(declarationStatement)))
+@@ -2442,7 +2421,7 @@ func (this *RemoveUnusedCode_NameDeclarationStatement) init_RemoveUnusedCode_Nam
+ }
+ 
+ func new_RemoveUnusedCode_NameDeclarationStatement(outer_ *RemoveUnusedCode, builder *RemoveUnusedCode_RemovableBuilder, declarationStatement Node) *RemoveUnusedCode_NameDeclarationStatement {
+-	this := &RemoveUnusedCode_NameDeclarationStatement{}
++	this := outer_.slab_NameDeclarationStatement_.next()
+ 	this.self_ = this
+ 	this.outer_ = outer_
+ 	this.init_RemoveUnusedCode_NameDeclarationStatement(builder, declarationStatement)
+@@ -2559,7 +2538,6 @@ func RemoveUnusedCode_Kind_clinit() {
+ 
+ type RemoveUnusedCode_Assign struct {
+ 	RemoveUnusedCode_Removable
+-	outer_     *RemoveUnusedCode
+ 	kind_      RemoveUnusedCode_Kind
+ 	varInfo    RemoveUnusedCode_VarInfo
+ 	assignNode Node
+@@ -2573,7 +2551,6 @@ func (this *RemoveUnusedCode_Assign) up_RemoveUnusedCode_Removable() *RemoveUnus
+ }
+ 
+ func (this *RemoveUnusedCode_Assign) init_RemoveUnusedCode_Assign(builder *RemoveUnusedCode_RemovableBuilder, assignNode Node, kind RemoveUnusedCode_Kind, propertyNode Node, varInfo RemoveUnusedCode_VarInfo) {
+-	this.RemoveUnusedCode_Removable.outer_ = this.outer_
+ 	this.RemoveUnusedCode_Removable.init_RemoveUnusedCode_Removable(assignNode.getFirstChild(), builder)
+ 	if !NodeUtil_isAssignmentOp(assignNode) {
+ 		panic(new_IllegalArgumentException_String(tostr_(assignNode)))
+@@ -2601,7 +2578,7 @@ func (this *RemoveUnusedCode_Assign) init_RemoveUnusedCode_Assign(builder *Remov
+ }
+ 
+ func new_RemoveUnusedCode_Assign(outer_ *RemoveUnusedCode, builder *RemoveUnusedCode_RemovableBuilder, assignNode Node, kind RemoveUnusedCode_Kind, propertyNode Node, varInfo RemoveUnusedCode_VarInfo) *RemoveUnusedCode_Assign {
+-	this := &RemoveUnusedCode_Assign{}
++	this := outer_.slab_Assign_.next()
+ 	this.self_ = this
+ 	this.outer_ = outer_
+ 	this.init_RemoveUnusedCode_Assign(builder, assignNode, kind, propertyNode, varInfo)
+@@ -2677,7 +2654,6 @@ func (this *RemoveUnusedCode_Assign) toString() string {
+ 
+ type RemoveUnusedCode_AnonymousPrototypeNamedPropertyAssign struct {
+ 	RemoveUnusedCode_Removable
+-	outer_     *RemoveUnusedCode
+ 	assignNode Node
+ }
+ 
+@@ -2689,7 +2665,6 @@ func (this *RemoveUnusedCode_AnonymousPrototypeNamedPropertyAssign) up_RemoveUnu
+ }
+ 
+ func (this *RemoveUnusedCode_AnonymousPrototypeNamedPropertyAssign) init_RemoveUnusedCode_AnonymousPrototypeNamedPropertyAssign(builder *RemoveUnusedCode_RemovableBuilder, assignNode Node) {
+-	this.RemoveUnusedCode_Removable.outer_ = this.outer_
+ 	this.RemoveUnusedCode_Removable.init_RemoveUnusedCode_Removable(assignNode.getFirstChild(), builder)
+ 	if builder.propertyName_ == nullstr_ {
+ 		panic(new_IllegalStateException_0())
+@@ -2751,7 +2726,6 @@ func (this *RemoveUnusedCode_AnonymousPrototypeNamedPropertyAssign) toString() s
+ 
+ type RemoveUnusedCode_ClassSetupCall struct {
+ 	RemoveUnusedCode_Removable
+-	outer_            *RemoveUnusedCode
+ 	callNode_         Node
+ 	classDefiningCall bool
+ }
+@@ -2764,7 +2738,6 @@ func (this *RemoveUnusedCode_ClassSetupCall) up_RemoveUnusedCode_Removable() *Re
+ }
+ 
+ func (this *RemoveUnusedCode_ClassSetupCall) init_RemoveUnusedCode_ClassSetupCall(builder *RemoveUnusedCode_RemovableBuilder, callNode Node, classDefiningCall bool) {
+-	this.RemoveUnusedCode_Removable.outer_ = this.outer_
+ 	this.RemoveUnusedCode_Removable.init_RemoveUnusedCode_Removable(0, builder)
+ 	this.callNode_ = callNode
+ 	this.classDefiningCall = classDefiningCall
+@@ -3177,7 +3150,6 @@ func (this *RemoveUnusedCode_PrototypePropertyPolyfillInfo) considerPossibleRefe
+ 
+ type RemoveUnusedCode_VanillaForNameDeclaration struct {
+ 	RemoveUnusedCode_Removable
+-	outer_    *RemoveUnusedCode
+ 	nameNode_ Node
+ }
+ 
+@@ -3189,7 +3161,6 @@ func (this *RemoveUnusedCode_VanillaForNameDeclaration) up_RemoveUnusedCode_Remo
+ }
+ 
+ func (this *RemoveUnusedCode_VanillaForNameDeclaration) init_RemoveUnusedCode_VanillaForNameDeclaration(builder *RemoveUnusedCode_RemovableBuilder, nameNode Node) {
+-	this.RemoveUnusedCode_Removable.outer_ = this.outer_
+ 	this.RemoveUnusedCode_Removable.init_RemoveUnusedCode_Removable(nameNode, builder)
+ 	this.nameNode_ = nameNode
+ }
+diff --git a/go/closure/g_SimpleListMultimap.go b/go/closure/g_SimpleListMultimap.go
+index 387d67050..6cfd9a316 100644
+--- a/go/closure/g_SimpleListMultimap.go
++++ b/go/closure/g_SimpleListMultimap.go
+@@ -121,6 +121,17 @@ func (this *SimpleListMultimap[K, V]) values() CollectionT[V] {
+ 	return collectionAs_(tcT_[V](), iup_Collection(new_SimpleListMultimap_1[K, V](this)))
+ }
+ 
++// values_ goes over values() (post-flip).
++func (this *SimpleListMultimap[K, V]) values_(yield func(V) bool) {
++	for l := range this.map__.Values() {
++		for i := int32(0); i < l.size(); i++ {
++			if !yield(l.get_t(i)) {
++				return
++			}
++		}
++	}
++}
++
+ func (this *SimpleListMultimap[K, V]) asMap() MapT[K, ListT[V]] {
+ 	return this.map__.asMapT()
+ }
+diff --git a/go/closure/g_StaticTypedScope.go b/go/closure/g_StaticTypedScope.go
+index 167a25f02..f27d35d0d 100644
+--- a/go/closure/g_StaticTypedScope.go
++++ b/go/closure/g_StaticTypedScope.go
+@@ -12,7 +12,12 @@ type StaticTypedScope interface {
+ }
+ 
+ func StaticTypedScope_lookupQualifiedName_default(this StaticTypedScope, qname *QualifiedName) *JSType {
+-	var slot StaticTypedSlot = this.getSlot_String_rStaticTypedSlot(optstrGet_(qname.join()))
++	var slot StaticTypedSlot
++	if scope, ok := this.(*TypedScope); !ok {
++		slot = this.getSlot_String_rStaticTypedSlot(optstrGet_(qname.join()))
++	} else if name := qname.joinDeclared_(); name != nullstr_ { // (post-flip)
++		slot = scope.getSlot_String_rStaticTypedSlot(name)
++	}
+ 	if (slot != nil) && !slot.isTypeInferred() {
+ 		return slot.getType()
+ 	} else if !qname.isSimple() {
+diff --git a/go/closure/g_StringPool.go b/go/closure/g_StringPool.go
+index 98925866f..6a4f4d185 100644
+--- a/go/closure/g_StringPool.go
++++ b/go/closure/g_StringPool.go
+@@ -25,10 +25,11 @@ func StringPool_fromProto(proto *StringPoolProto) *StringPool {
+ 	var decoder Wtf8_Decoder = Wtf8_decoder(proto.getMaxLength())
+ 	var pool *TList[string] = newTList_(tc_string)
+ 	pool.add("")
++	var room strBlocks_ // (post-flip)
+ 	var stringsList ListT[*ByteString] = listAs_(tc_p_ByteString, proto.getStringsList())
+ 	for i := int32(0); i < stringsList.size(); i++ {
+ 		var s *ByteString = stringsList.get_t(i)
+-		pool.add(decoder.decode(s))
++		pool.add(decoder.decode(s, &room))
+ 	}
+ 	return new_StringPool(proto.getMaxLength(), pool)
+ }
+diff --git a/go/closure/g_TypeCheck.go b/go/closure/g_TypeCheck.go
+index 2ff3c9f37..9b98a0816 100644
+--- a/go/closure/g_TypeCheck.go
++++ b/go/closure/g_TypeCheck.go
+@@ -1787,7 +1787,7 @@ func (this *TypeCheck) checkJsdocInfoContainsObjectWithBadKey(n Node) {
+ 		this.checkTypeContainsObjectWithBadKey(n, info.getType())
+ 		this.checkTypeContainsObjectWithBadKey(n, info.getReturnType())
+ 		this.checkTypeContainsObjectWithBadKey(n, info.getTypedefType())
+-		for param := range info.getParameterNames().All() {
++		for param := range elemsT_(info.parameterNames_()) {
+ 			this.checkTypeContainsObjectWithBadKey(n, info.getParameterType(optstrOf_(param)))
+ 		}
+ 	}
+diff --git a/go/closure/g_TypeInference.go b/go/closure/g_TypeInference.go
+index ba972da84..4c60435e8 100644
+--- a/go/closure/g_TypeInference.go
++++ b/go/closure/g_TypeInference.go
+@@ -1458,12 +1458,12 @@ func (this *TypeInference) inferTemplatedTypesForCall(n Node, fnType *FunctionTy
+ 	for key := range keys.All() {
+ 		inferred.Put(key, bindings.GetOr(key, this.unknownType.up_JSType()))
+ 	}
+-	Map_replaceAllT_[*TemplateType, *JSType](inferred.asMapT(), BiFunction[*TemplateType, *JSType, *JSType](func(k *TemplateType, v *JSType) *JSType {
++	inferred.replaceAll_(func(k *TemplateType, v *JSType) *JSType {
+ 		if v.isSubtypeOf(k.getBound()) {
+ 			return v
+ 		}
+ 		return k.getBound()
+-	}))
++	})
+ 	var typeTransformations *TMap[*TemplateType, *JSType] = this.evaluateTypeTransformations(keys, inferred, scope)
+ 	if typeTransformations != nil {
+ 		inferred.asMapT().putAll(typeTransformations.asMapT())
+diff --git a/go/closure/g_UnionType.go b/go/closure/g_UnionType.go
+index cc2321716..40d7ed8b8 100644
+--- a/go/closure/g_UnionType.go
++++ b/go/closure/g_UnionType.go
+@@ -446,7 +446,13 @@ func (this *UnionType_Builder) init_UnionType_Builder(rebuildTarget *UnionType,
+ }
+ 
+ func new_UnionType_Builder(rebuildTarget *UnionType, registry *JSTypeRegistry) *UnionType_Builder {
+-	this := &UnionType_Builder{}
++	this := registry.unionBuilder_ // one that has built (post-flip)
++	if this != nil {
++		registry.unionBuilder_ = nil
++		*this = UnionType_Builder{}
++	} else {
++		this = &UnionType_Builder{}
++	}
+ 	this.init_UnionType_Builder(rebuildTarget, registry)
+ 	return this
+ }
+@@ -578,7 +584,14 @@ func (this *UnionType_Builder) mayRegisterDroppedProperties(subtype *JSType, sup
+ }
+ 
+ func (this *UnionType_Builder) build() *JSType {
++	if this.rebuildTarget == nil && this.finalAlternates == nil && this.alternates.size() == 1 && this.getNativeWildcardType() == nil {
++		only := this.alternates.get(0) // without a list of it (post-flip)
++		this.finalAlternates = tlistEmptyImm_(tc_p_JSType)
++		this.registry.unionBuilder_ = this
++		return only
++	}
+ 	this.buildInternal()
++	defer this.giveBack_()
+ 	if this.rebuildTarget != nil {
+ 		this.rebuildTarget.fillFromBuilder(this)
+ 	}
+@@ -591,6 +604,9 @@ func (this *UnionType_Builder) build() *JSType {
+ 	}
+ }
+ 
++// giveBack_: nothing but its result is read from a builder that has built (post-flip).
++func (this *UnionType_Builder) giveBack_() { this.registry.unionBuilder_ = this }
++
+ func (this *UnionType_Builder) buildInternal() *UnionType_Builder {
+ 	this.checkHasNotBuilt()
+ 	var wildcard *JSType = this.getNativeWildcardType()
+diff --git a/go/closure/g_Wtf8.go b/go/closure/g_Wtf8.go
+index 400243601..1c6e38e87 100644
+--- a/go/closure/g_Wtf8.go
++++ b/go/closure/g_Wtf8.go
+@@ -61,7 +61,7 @@ func new_Wtf8_Decoder(maxLength int32) Wtf8_Decoder {
+ 	return this
+ }
+ 
+-func (this Wtf8_Decoder) decode(encoded *ByteString) string {
++func (this Wtf8_Decoder) decode(encoded *ByteString, room *strBlocks_) string {
+ 	var encodedByteCount int32 = encoded.size()
+ 	var codepointCount int32 = 0
+ 	for i := int32(0); i < encodedByteCount; i++ {
+@@ -96,5 +96,5 @@ func (this Wtf8_Decoder) decode(encoded *ByteString) string {
+ 		this.codepointBuffer[codepointCount] = codepoint
+ 		codepointCount++
+ 	}
+-	return new_String_intArr_int_int(this.codepointBuffer, 0, codepointCount)
++	return room.ofCodePoints(this.codepointBuffer[:codepointCount])
+ }
+diff --git a/go/closure/rt_flowslabs.go b/go/closure/rt_flowslabs.go
+new file mode 100644
+index 000000000..e0a4ff4f8
+--- /dev/null
++++ b/go/closure/rt_flowslabs.go
+@@ -0,0 +1,25 @@
++package closure
++
++// The parts of flow scopes come from blocks: those made together, for one function, are dropped together
++// (post-flip).
++var (
++	flowScopes_     slab_[LinkedFlowScope]
++	flowOverlays_   slab_[LinkedFlowScope_OverlayScope]
++	flowSlots_      slab_[LinkedFlowScope_OverlaySlot]
++	flowScopeNodes_ slab_[HamtPMap[*TypedScope, *LinkedFlowScope_OverlayScope]]
++	flowSlotNodes_  slab_[HamtPMap[strId_, *LinkedFlowScope_OverlaySlot]]
++)
++
++// newHamtNode_ is a zero HamtPMap: the two maps of flow scopes have blocks for their nodes.
++func newHamtNode_[K comparable, V comparable]() *HamtPMap[K, V] {
++	var n *HamtPMap[K, V]
++	switch p := any(&n).(type) {
++	case **HamtPMap[*TypedScope, *LinkedFlowScope_OverlayScope]:
++		*p = flowScopeNodes_.next()
++	case **HamtPMap[strId_, *LinkedFlowScope_OverlaySlot]:
++		*p = flowSlotNodes_.next()
++	default:
++		n = &HamtPMap[K, V]{}
++	}
++	return n
++}
+diff --git a/go/closure/rt_ids.go b/go/closure/rt_ids.go
+index 5635dcda8..710b27e3a 100644
+--- a/go/closure/rt_ids.go
++++ b/go/closure/rt_ids.go
+@@ -139,6 +139,18 @@ func strFind_(s string) uint32 {
+ 	return id
+ }
+ 
++// strLookup_ is the id of s if the table has it, else 0. s may be overwritten later.
++func strLookup_(s string) uint32 {
++	h := maphash.String(strSeed_, s)
++	mask := uint32(len(strSlots_) - 1)
++	for j := uint32(h>>32) & mask; strSlots_[j] != 0; j = (j + 1) & mask {
++		if sl := strSlots_[j]; sl>>32 == h>>32 && strTab_.at(uint32(sl)) == s {
++			return uint32(sl)
++		}
++	}
++	return 0
++}
++
+ var strBlock_ []byte // of strIdJoin_
+ 
+ // strIdJoin_ is the id of left + "." + prop. The table holds a string for good, so those it adds are cut
+diff --git a/go/closure/rt_node_props.go b/go/closure/rt_node_props.go
+index f206a7a2e..b80fb5b4d 100644
+--- a/go/closure/rt_node_props.go
++++ b/go/closure/rt_node_props.go
+@@ -87,6 +87,30 @@ type nodePropExt_ struct {
+ 	raw   *Node_PropListItem
+ }
+ 
++// room_ cuts short slices from blocks, for lists that live as long as the tree (post-flip).
++type room_[T any] struct{ block []T }
++
++func (r *room_[T]) cut(n int) []T {
++	if len(r.block) < n {
++		r.block = make([]T, 512)
++	}
++	s := r.block[:0:n]
++	r.block = r.block[n:]
++	return s
++}
++
++var (
++	nodePropOrderRoom_ room_[uint8]
++	nodePropValRoom_   room_[nodePropVal_]
++)
++
++func (e *nodePropExt_) add(v nodePropVal_) {
++	if e.vals == nil {
++		e.vals = nodePropValRoom_.cut(1)
++	}
++	e.vals = append(e.vals, v)
++}
++
+ var (
+ 	nodePropExts_  idTable_[nodePropExt_]
+ 	nodePropExts0_ = nodePropExts_.reserve0()
+@@ -158,6 +182,9 @@ func (r *Node_props_) toExt() *nodePropExt_ {
+ 		}
+ 	}
+ 	e := nodePropExts_.ptr(idx)
++	if e.order == nil {
++		e.order = nodePropOrderRoom_.cut(8)
++	}
+ 	for i := int(r.inlineCount()) - 1; i >= 0; i-- {
+ 		e.order = append(e.order, r.inlineAt(uint32(i)))
+ 	}
+@@ -391,7 +418,7 @@ func (r *Node_props_) putInt(o uint8, value int32) {
+ 		return
+ 	}
+ 	e := r.pushFront(o, true)
+-	e.vals = append(e.vals, nodePropVal_{i: value, prop: o})
++	e.add(nodePropVal_{i: value, prop: o})
+ }
+ 
+ func (this Node) putProp(prop *Node_Prop, value any) {
+@@ -420,7 +447,7 @@ func (r *Node_props_) putObj(o uint8, value any) {
+ 		return
+ 	}
+ 	e := r.pushFront(o, true)
+-	e.vals = append(e.vals, nodePropVal_{obj: value, prop: o})
++	e.add(nodePropVal_{obj: value, prop: o})
+ }
+ 
+ func (this Node) removeProp(prop *Node_Prop) {
+diff --git a/go/closure/rt_proto.go b/go/closure/rt_proto.go
+index c49804464..6499eb484 100644
+--- a/go/closure/rt_proto.go
++++ b/go/closure/rt_proto.go
+@@ -1491,6 +1491,8 @@ func pbSkip_(data []byte, pos int, wt int, num int32) int {
+ type pbParser_ struct {
+ 	limit int32 // recursion limit
+ 	alias bool  // bytes fields may share the input buffer
++
++	byteStrings_ slab_[ByteString] // (post-flip)
+ }
+ 
+ func (p *pbParser_) merge_(d *pbData_, data []byte, depth int32) {
+@@ -1609,7 +1611,9 @@ func (p *pbParser_) readField_(d *pbData_, f *pbField_, data []byte, pos int, de
+ 		if n == 0 {
+ 			d.stBytes_(f, ByteString_EMPTY)
+ 		} else if p.alias {
+-			d.stBytes_(f, &ByteString{b_: b})
++			x := p.byteStrings_.next()
++			x.b_ = b
++			d.stBytes_(f, x)
+ 		} else {
+ 			d.stBytes_(f, &ByteString{b_: append([]byte(nil), b...)})
+ 		}
+diff --git a/go/closure/rt_strblocks.go b/go/closure/rt_strblocks.go
+new file mode 100644
+index 000000000..9c0040396
+--- /dev/null
++++ b/go/closure/rt_strblocks.go
+@@ -0,0 +1,23 @@
++package closure
++
++import "unsafe"
++
++// strBlocks_ makes strings that live equally long: their bytes are cut from blocks (post-flip).
++type strBlocks_ struct{ b []byte }
++
++func (r *strBlocks_) ofCodePoints(cps []int32) string {
++	if len(cps) == 0 {
++		return ""
++	}
++	if need := 4 * len(cps); cap(r.b)-len(r.b) < need {
++		if need > 1024 {
++			return new_String_intArr_int_int(cps, 0, int32(len(cps)))
++		}
++		r.b = make([]byte, 0, 16384)
++	}
++	at := len(r.b)
++	for _, cp := range cps {
++		r.b = appendCP_(r.b, cp)
++	}
++	return unsafe.String(&r.b[at], len(r.b)-at)
++}
+diff --git a/go/closure/rt_tmap.go b/go/closure/rt_tmap.go
+index dac95119c..9f594db72 100644
+--- a/go/closure/rt_tmap.go
++++ b/go/closure/rt_tmap.go
+@@ -1312,3 +1312,12 @@ func (v *tmapView_[K, V]) forEachIn_(f func(K, V)) bool {
+ 	}
+ 	return true
+ }
++
++// replaceAll_ is Map.replaceAll.
++func (m *TMap[K, V]) replaceAll_(f func(K, V) V) {
++	for i := m.first(); i < len(m.keys); i++ {
++		if !m.isDead(i) {
++			m.vals[i] = f(m.keys[i], m.vals[i])
++		}
++	}
++}

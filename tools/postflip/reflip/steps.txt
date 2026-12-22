@@ -1159,3 +1159,5 @@ ef7487f1a patch 602-ef7487f1a-manual.patch
 f42355fd6 patch 603-f42355fd6-manual.patch
 # 604. postflip (runtime and manual): Trees and tokens without self_, plain tokens recycled, one traversal reused, traversal contexts as values, lattices and union-find nodes in slabs, template maps and type nodes without lists
 13c8df3ac patch 604-13c8df3ac-manual.patch
+# 605. postflip (runtime and manual): Flow scopes, type expressions, removables, measured conditions and property lists in blocks; union builders used again; name components, references of names and functions of references read in place
+cd64020e4 patch 605-cd64020e4-manual.patch
