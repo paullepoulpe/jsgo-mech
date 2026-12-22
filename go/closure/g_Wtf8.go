@@ -41,7 +41,7 @@ func Wtf8_encodeToWtf8(s string) *ByteString {
 	return output.toByteString()
 }
 
-func Wtf8_decoder(maxLength int32) *Wtf8_Decoder {
+func Wtf8_decoder(maxLength int32) Wtf8_Decoder {
 	return new_Wtf8_Decoder(maxLength)
 }
 
@@ -55,13 +55,13 @@ func (this *Wtf8_Decoder) init_Wtf8_Decoder(maxLength int32) {
 	this.codepointBuffer = make([]int32, maxLength)
 }
 
-func new_Wtf8_Decoder(maxLength int32) *Wtf8_Decoder {
-	this := &Wtf8_Decoder{}
+func new_Wtf8_Decoder(maxLength int32) Wtf8_Decoder {
+	this := Wtf8_Decoder{}
 	this.init_Wtf8_Decoder(maxLength)
 	return this
 }
 
-func (this *Wtf8_Decoder) decode(encoded *ByteString) string {
+func (this Wtf8_Decoder) decode(encoded *ByteString) string {
 	var encodedByteCount int32 = encoded.size()
 	var codepointCount int32 = 0
 	for i := int32(0); i < encodedByteCount; i++ {

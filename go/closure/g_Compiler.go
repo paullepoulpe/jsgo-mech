@@ -28,7 +28,7 @@ type Compiler struct {
 	inputSourceMaps                MapT[string, *SourceMapInput]
 	commentsPerFile                MapT[string, ListT[*Comment]]
 	sourceMap_                     *SourceMap
-	uniqueIdSupplier               *UniqueIdSupplier
+	uniqueIdSupplier               UniqueIdSupplier
 	defaultCodingConvention        CodingConvention
 	typeRegistry                   *JSTypeRegistry
 	colorRegistry                  *ColorRegistry
@@ -227,7 +227,7 @@ func (this *Compiler) initOptions(options *CompilerOptions) {
 	this.reconcileOptionsWithGuards()
 	switch options.getShouldValidateRequiredInlinings() {
 	case Tri_TRUE:
-		var sufficientOptimizations *InlineFunctions_ShouldRequireInlining = InlineFunctions_checkOptimizationLevelSupportsRequireInlining(options)
+		var sufficientOptimizations InlineFunctions_ShouldRequireInlining = InlineFunctions_checkOptimizationLevelSupportsRequireInlining(options)
 		if ok_, a1_ := sufficientOptimizations.shouldValidate(), sufficientOptimizations.optMessage(); !ok_ {
 			panic(new_IllegalStateException_String(Strings_lenientFormat("shouldValidateRequiredInlinings cannot be set unless CompilerOptions enables sufficient optimization, but found: %s", a1_)))
 		}
@@ -946,7 +946,7 @@ func (this *Compiler) createAstFactoryWithoutTypes_impl() *AstFactory {
 
 func (this *Compiler) getAstAnalyzer_impl() *AstAnalyzer {
 	var options *CompilerOptions = this.getOptions()
-	var analysisSettings *AstAnalyzer_Options = AstAnalyzer_Options_builder().setUseTypesForLocalOptimization(options.shouldUseTypesForLocalOptimization()).setAssumeGettersArePure(options.getAssumeGettersArePure()).setHasRegexpGlobalReferences(this.hasRegExpGlobalReferences()).setAssumeKnownBuiltinsArePure(options.getAssumePropertiesAreStaticallyAnalyzable()).build()
+	var analysisSettings AstAnalyzer_Options = AstAnalyzer_Options_builder().setUseTypesForLocalOptimization(options.shouldUseTypesForLocalOptimization()).setAssumeGettersArePure(options.getAssumeGettersArePure()).setHasRegexpGlobalReferences(this.hasRegExpGlobalReferences()).setAssumeKnownBuiltinsArePure(options.getAssumePropertiesAreStaticallyAnalyzable()).build()
 	return new_AstAnalyzer(analysisSettings, this.typeRegistry, this.getAccessorSummary())
 }
 
@@ -1214,7 +1214,7 @@ func (this *Compiler) markFeatureSetNotAllowed_impl(featureSet *FeatureSet) {
 	this.allowableFeatures = this.allowableFeatures.without(featureSet)
 }
 
-func (this *Compiler) getUniqueIdSupplier_impl() *UniqueIdSupplier {
+func (this *Compiler) getUniqueIdSupplier_impl() UniqueIdSupplier {
 	return this.uniqueIdSupplier
 }
 
@@ -3266,8 +3266,8 @@ func (this *Compiler) maybeLogPruningAnalysis(result *JSChunkGraph_DependencyMan
 	if (this.tracker == nil) || !this.options_.getTracerMode().doPruningAnalysis() {
 		return
 	}
-	var analysis *PruningAnalysis = PruningAnalysis_create(result.sorter(), result.entryPointInputs().asCollT())
-	var pruningResult *PruningAnalysis_Result = analysis.analyze()
+	var analysis PruningAnalysis = PruningAnalysis_create(result.sorter(), result.entryPointInputs().asCollT())
+	var pruningResult PruningAnalysis_Result = analysis.analyze()
 	this.tracker.setPruningAnalysisSummary(("\nTransitive dependency count per entry point:\n" + objstr_(pruningResult.entryPointDependencyCount().asMap()) + "\n\nTop bottleneck dependencies:\n" + objstr_(pruningResult.bottleneckBlame().asMap())))
 }
 
@@ -3942,7 +3942,7 @@ func (this *Compiler) markFeatureSetNotAllowed(p0 *FeatureSet) {
 }
 
 // getUniqueIdSupplier: an object that is exactly a Compiler calls its getUniqueIdSupplier_impl directly (post-flip); others dispatch.
-func (this *Compiler) getUniqueIdSupplier() *UniqueIdSupplier {
+func (this *Compiler) getUniqueIdSupplier() UniqueIdSupplier {
 	if p, _ := this.self_.(*Compiler); p == this {
 		return this.getUniqueIdSupplier_impl()
 	}

@@ -12,23 +12,23 @@ func (this *PruningAnalysis) init_PruningAnalysis(sorter *SortedDependencies[*Co
 	this.entryPoints_ = immutableSetCopyOf_(tc_p_CompilerInput, Collection_un_(entryPoints))
 }
 
-func new_PruningAnalysis(sorter *SortedDependencies[*CompilerInput], entryPoints CollectionT[*CompilerInput]) *PruningAnalysis {
-	this := &PruningAnalysis{}
+func new_PruningAnalysis(sorter *SortedDependencies[*CompilerInput], entryPoints CollectionT[*CompilerInput]) PruningAnalysis {
+	this := PruningAnalysis{}
 	this.init_PruningAnalysis(sorter, entryPoints)
 	return this
 }
 
-func PruningAnalysis_create(sorter *SortedDependencies[*CompilerInput], entryPoints CollectionT[*CompilerInput]) *PruningAnalysis {
+func PruningAnalysis_create(sorter *SortedDependencies[*CompilerInput], entryPoints CollectionT[*CompilerInput]) PruningAnalysis {
 	return new_PruningAnalysis(sorter, entryPoints)
 }
 
-func (this *PruningAnalysis) analyze() *PruningAnalysis_Result {
+func (this PruningAnalysis) analyze() PruningAnalysis_Result {
 	var total *TMap[string, any] = this.calculateTotalBlame()
 	var bottlenecks *TMap[string, any] = this.calculateBottlenecks()
 	return new_PruningAnalysis_Result(total, bottlenecks)
 }
 
-func (this *PruningAnalysis) calculateTotalBlame() *TMap[string, any] {
+func (this PruningAnalysis) calculateTotalBlame() *TMap[string, any] {
 	var reachabilityPerEntryPoint *ImmutableMap_Builder[string, any] = immutableMapBuilder_(tc_string, tc_Integer)
 	for provider := range this.entryPoints_.All() {
 		var transitiveClosure *TSet[*CompilerInput] = immutableSetBuilder_(tc_p_CompilerInput).addAll(this.sorter_.getStrongDependenciesOf(immutableListOf_[*CompilerInput](tc_p_CompilerInput, provider).asListT(), false)).addAll(this.sorter_.getSortedWeakDependenciesOf(immutableListOf_[*CompilerInput](tc_p_CompilerInput, provider).asListT())).build()
@@ -37,7 +37,7 @@ func (this *PruningAnalysis) calculateTotalBlame() *TMap[string, any] {
 	return reachabilityPerEntryPoint.buildOrThrow()
 }
 
-func (this *PruningAnalysis) calculateBottlenecks() *TMap[string, any] {
+func (this PruningAnalysis) calculateBottlenecks() *TMap[string, any] {
 	var graph *DiGraph[string, string] = this.buildGraph()
 	var dominatorTree *DominatorTree[string] = DominatorTree_compute[string, string](graph, PruningAnalysis_VIRTUAL_ROOT)
 	var bottleneckBlame *TMap[string, any] = newTMap_(tc_string, tc_Integer)
@@ -60,7 +60,7 @@ func (this *PruningAnalysis) calculateBottlenecks() *TMap[string, any] {
 	return result.buildOrThrow()
 }
 
-func (this *PruningAnalysis) buildGraph() *DiGraph[string, string] {
+func (this PruningAnalysis) buildGraph() *DiGraph[string, string] {
 	var graph *DiGraph[string, string] = LinkedDirectedGraph_create[string, string]().up_DiGraph()
 	graph.createNode_Object_rDiGraphNode(PruningAnalysis_VIRTUAL_ROOT)
 	for input := range elemsT_(this.sorter_.getSortedList()) {
@@ -103,20 +103,20 @@ func (this *PruningAnalysis_Result) init_PruningAnalysis_Result(entryPointDepend
 	this.bottleneckBlame_ = bottleneckBlame
 }
 
-func new_PruningAnalysis_Result(entryPointDependencyCount *TMap[string, any], bottleneckBlame *TMap[string, any]) *PruningAnalysis_Result {
-	this := &PruningAnalysis_Result{}
+func new_PruningAnalysis_Result(entryPointDependencyCount *TMap[string, any], bottleneckBlame *TMap[string, any]) PruningAnalysis_Result {
+	this := PruningAnalysis_Result{}
 	this.init_PruningAnalysis_Result(entryPointDependencyCount, bottleneckBlame)
 	return this
 }
 
-func (this *PruningAnalysis_Result) entryPointDependencyCount() *TMap[string, any] {
+func (this PruningAnalysis_Result) entryPointDependencyCount() *TMap[string, any] {
 	return this.entryPointDependencyCount_
 }
 
-func (this *PruningAnalysis_Result) bottleneckBlame() *TMap[string, any] {
+func (this PruningAnalysis_Result) bottleneckBlame() *TMap[string, any] {
 	return this.bottleneckBlame_
 }
 
-func (this *PruningAnalysis_Result) toString() string {
+func (this PruningAnalysis_Result) toString() string {
 	return "Result[" + "entryPointDependencyCount=" + objstr_(this.entryPointDependencyCount_.asMap()) + ", bottleneckBlame=" + objstr_(this.bottleneckBlame_.asMap()) + "]"
 }

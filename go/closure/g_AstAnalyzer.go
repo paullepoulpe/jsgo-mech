@@ -11,7 +11,7 @@ type AstAnalyzer struct {
 	hasRegexpGlobalReferences_    bool
 }
 
-func (this *AstAnalyzer) init_AstAnalyzer(options *AstAnalyzer_Options, typeRegistry *JSTypeRegistry, accessorSummary *AccessorSummary) {
+func (this *AstAnalyzer) init_AstAnalyzer(options AstAnalyzer_Options, typeRegistry *JSTypeRegistry, accessorSummary *AccessorSummary) {
 	if !options.assumeGettersArePure_ && accessorSummary == nil {
 		panic(new_IllegalArgumentException_String(objstr_("accessorSummary must be provided if assumeGettersArePure is false")))
 	}
@@ -23,7 +23,7 @@ func (this *AstAnalyzer) init_AstAnalyzer(options *AstAnalyzer_Options, typeRegi
 	this.assumeKnownBuiltinsArePure_ = options.assumeKnownBuiltinsArePure_
 }
 
-func new_AstAnalyzer(options *AstAnalyzer_Options, typeRegistry *JSTypeRegistry, accessorSummary *AccessorSummary) *AstAnalyzer {
+func new_AstAnalyzer(options AstAnalyzer_Options, typeRegistry *JSTypeRegistry, accessorSummary *AccessorSummary) *AstAnalyzer {
 	this := &AstAnalyzer{}
 	this.init_AstAnalyzer(options, typeRegistry, accessorSummary)
 	return this
@@ -314,8 +314,8 @@ func (this *AstAnalyzer_Options) init_AstAnalyzer_Options(useTypesForLocalOptimi
 	this.assumeKnownBuiltinsArePure_ = assumeKnownBuiltinsArePure
 }
 
-func new_AstAnalyzer_Options(useTypesForLocalOptimization bool, assumeGettersArePure bool, hasRegexpGlobalReferences bool, assumeKnownBuiltinsArePure bool) *AstAnalyzer_Options {
-	this := &AstAnalyzer_Options{}
+func new_AstAnalyzer_Options(useTypesForLocalOptimization bool, assumeGettersArePure bool, hasRegexpGlobalReferences bool, assumeKnownBuiltinsArePure bool) AstAnalyzer_Options {
+	this := AstAnalyzer_Options{}
 	this.init_AstAnalyzer_Options(useTypesForLocalOptimization, assumeGettersArePure, hasRegexpGlobalReferences, assumeKnownBuiltinsArePure)
 	return this
 }
@@ -324,23 +324,23 @@ func AstAnalyzer_Options_builder() *AstAnalyzer_Options_Builder {
 	return new_AstAnalyzer_Options_Builder()
 }
 
-func (this *AstAnalyzer_Options) useTypesForLocalOptimization() bool {
+func (this AstAnalyzer_Options) useTypesForLocalOptimization() bool {
 	return this.useTypesForLocalOptimization_
 }
 
-func (this *AstAnalyzer_Options) assumeGettersArePure() bool {
+func (this AstAnalyzer_Options) assumeGettersArePure() bool {
 	return this.assumeGettersArePure_
 }
 
-func (this *AstAnalyzer_Options) hasRegexpGlobalReferences() bool {
+func (this AstAnalyzer_Options) hasRegexpGlobalReferences() bool {
 	return this.hasRegexpGlobalReferences_
 }
 
-func (this *AstAnalyzer_Options) assumeKnownBuiltinsArePure() bool {
+func (this AstAnalyzer_Options) assumeKnownBuiltinsArePure() bool {
 	return this.assumeKnownBuiltinsArePure_
 }
 
-func (this *AstAnalyzer_Options) toString() string {
+func (this AstAnalyzer_Options) toString() string {
 	return "Options[" + "useTypesForLocalOptimization=" + boolstr_(this.useTypesForLocalOptimization_) + ", assumeGettersArePure=" + boolstr_(this.assumeGettersArePure_) + ", hasRegexpGlobalReferences=" + boolstr_(this.hasRegexpGlobalReferences_) + ", assumeKnownBuiltinsArePure=" + boolstr_(this.assumeKnownBuiltinsArePure_) + "]"
 }
 
@@ -386,7 +386,7 @@ func (this *AstAnalyzer_Options_Builder) setAssumeKnownBuiltinsArePure(value boo
 	return this
 }
 
-func (this *AstAnalyzer_Options_Builder) build() *AstAnalyzer_Options {
+func (this *AstAnalyzer_Options_Builder) build() AstAnalyzer_Options {
 	if int32(this.set0) != 15 {
 		var missing strBuilder_
 		if (int32(this.set0) & 1) == 0 {

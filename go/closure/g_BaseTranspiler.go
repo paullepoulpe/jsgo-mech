@@ -27,7 +27,7 @@ func new_BaseTranspiler(compilerSupplier *BaseTranspiler_CompilerSupplier, runti
 }
 
 func (this *BaseTranspiler) transpile(path string, code string) *TranspileResult {
-	var result *BaseTranspiler_CompileResult = this.compilerSupplier.compile(path, code)
+	var result BaseTranspiler_CompileResult = this.compilerSupplier.compile(path, code)
 	if !result.transpiled_ {
 		return new_TranspileResult(path, code, code, "")
 	}
@@ -106,7 +106,7 @@ func new_BaseTranspiler_CompilerSupplier_FeatureSet_ResolutionMode_ImmutableList
 	return this
 }
 
-func (this *BaseTranspiler_CompilerSupplier) compile(path string, code string) *BaseTranspiler_CompileResult {
+func (this *BaseTranspiler_CompilerSupplier) compile(path string, code string) BaseTranspiler_CompileResult {
 	var compiler *Compiler = this.compiler()
 	var result *Result = compiler.compileSourceFile(this.createTrivialExterns(), SourceFile_jscomp_fromCode_String_String(path, code), this.options())
 	var source string = compiler.toSource()
@@ -201,8 +201,8 @@ func (this *BaseTranspiler_CompileResult) init_BaseTranspiler_CompileResult(sour
 	this.sourceMap_ = sourceMap
 }
 
-func new_BaseTranspiler_CompileResult(source string, transpiled bool, sourceMap string) *BaseTranspiler_CompileResult {
-	this := &BaseTranspiler_CompileResult{}
+func new_BaseTranspiler_CompileResult(source string, transpiled bool, sourceMap string) BaseTranspiler_CompileResult {
+	this := BaseTranspiler_CompileResult{}
 	this.zero_BaseTranspiler_CompileResult()
 	this.init_BaseTranspiler_CompileResult(source, transpiled, sourceMap)
 	return this

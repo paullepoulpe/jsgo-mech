@@ -550,7 +550,7 @@ func (this *GlobalNamespace_BuildGlobalNamespace) collect(scope *Scope, chunk *J
 	case Token_rhino_STRING_KEY:
 		name = nullstr_
 		if parent.isObjectLit() {
-			var analysis *GlobalNamespace_ObjLitStringKeyAnalysis = this.createObjLitStringKeyAnalysis(n)
+			var analysis GlobalNamespace_ObjLitStringKeyAnalysis = this.createObjLitStringKeyAnalysis(n)
 			name = analysis.nameString()
 			type_ = analysis.nameType()
 			isSet = true
@@ -654,7 +654,7 @@ func (this *GlobalNamespace_BuildGlobalNamespace) collect(scope *Scope, chunk *J
 	}
 }
 
-func (this *GlobalNamespace_BuildGlobalNamespace) createObjLitStringKeyAnalysis(stringKeyNode Node) *GlobalNamespace_ObjLitStringKeyAnalysis {
+func (this *GlobalNamespace_BuildGlobalNamespace) createObjLitStringKeyAnalysis(stringKeyNode Node) GlobalNamespace_ObjLitStringKeyAnalysis {
 	var nameString string = NodeUtil_getBestLValueName(stringKeyNode)
 	if nameString != nullstr_ {
 		return GlobalNamespace_ObjLitStringKeyAnalysis_forObjLitAssignment(optstrGet_(nameString), this.getValueType(stringKeyNode.getOnlyChild()))
@@ -2288,33 +2288,33 @@ func (this *GlobalNamespace_ObjLitStringKeyAnalysis) init_GlobalNamespace_ObjLit
 	this.nameType_ = nameType
 }
 
-func new_GlobalNamespace_ObjLitStringKeyAnalysis(nameString string, nameType GlobalNamespace_NameProp) *GlobalNamespace_ObjLitStringKeyAnalysis {
-	this := &GlobalNamespace_ObjLitStringKeyAnalysis{}
+func new_GlobalNamespace_ObjLitStringKeyAnalysis(nameString string, nameType GlobalNamespace_NameProp) GlobalNamespace_ObjLitStringKeyAnalysis {
+	this := GlobalNamespace_ObjLitStringKeyAnalysis{}
 	this.init_GlobalNamespace_ObjLitStringKeyAnalysis(nameString, nameType)
 	return this
 }
 
-func GlobalNamespace_ObjLitStringKeyAnalysis_forObjectDefineProperty(nameString string) *GlobalNamespace_ObjLitStringKeyAnalysis {
+func GlobalNamespace_ObjLitStringKeyAnalysis_forObjectDefineProperty(nameString string) GlobalNamespace_ObjLitStringKeyAnalysis {
 	return new_GlobalNamespace_ObjLitStringKeyAnalysis(optstrOf_(nameString), GlobalNamespace_NameProp_GET_SET)
 }
 
-func GlobalNamespace_ObjLitStringKeyAnalysis_forObjLitAssignment(nameString string, nameType GlobalNamespace_NameProp) *GlobalNamespace_ObjLitStringKeyAnalysis {
+func GlobalNamespace_ObjLitStringKeyAnalysis_forObjLitAssignment(nameString string, nameType GlobalNamespace_NameProp) GlobalNamespace_ObjLitStringKeyAnalysis {
 	return new_GlobalNamespace_ObjLitStringKeyAnalysis(optstrOf_(nameString), nameType)
 }
 
-func GlobalNamespace_ObjLitStringKeyAnalysis_forNonReference() *GlobalNamespace_ObjLitStringKeyAnalysis {
+func GlobalNamespace_ObjLitStringKeyAnalysis_forNonReference() GlobalNamespace_ObjLitStringKeyAnalysis {
 	return new_GlobalNamespace_ObjLitStringKeyAnalysis(nullstr_, GlobalNamespace_NameProp_OTHER_OBJECT)
 }
 
-func (this *GlobalNamespace_ObjLitStringKeyAnalysis) nameString() string {
+func (this GlobalNamespace_ObjLitStringKeyAnalysis) nameString() string {
 	return this.nameString_
 }
 
-func (this *GlobalNamespace_ObjLitStringKeyAnalysis) nameType() GlobalNamespace_NameProp {
+func (this GlobalNamespace_ObjLitStringKeyAnalysis) nameType() GlobalNamespace_NameProp {
 	return this.nameType_
 }
 
-func (this *GlobalNamespace_ObjLitStringKeyAnalysis) toString() string {
+func (this GlobalNamespace_ObjLitStringKeyAnalysis) toString() string {
 	return "ObjLitStringKeyAnalysis[" + "nameString=" + objstr_(optstrBox_(this.nameString_)) + ", nameType=" + jtostr_(this.nameType_) + "]"
 }
 

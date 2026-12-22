@@ -10,13 +10,13 @@ func (this *InvalidatingTypes) init_InvalidatingTypes(typeToLocation *SimpleSetM
 	this.typeToLocation = typeToLocation
 }
 
-func new_InvalidatingTypes(typeToLocation *SimpleSetMultimap[*JSType, Node]) *InvalidatingTypes {
-	this := &InvalidatingTypes{}
+func new_InvalidatingTypes(typeToLocation *SimpleSetMultimap[*JSType, Node]) InvalidatingTypes {
+	this := InvalidatingTypes{}
 	this.init_InvalidatingTypes(typeToLocation)
 	return this
 }
 
-func (this *InvalidatingTypes) isInvalidating(type_ *JSType) bool {
+func (this InvalidatingTypes) isInvalidating(type_ *JSType) bool {
 	if ((type_ == nil) || type_.isUnknownType()) || type_.isEmptyType() {
 		return true
 	}
@@ -43,7 +43,7 @@ func (this *InvalidatingTypes) isInvalidating(type_ *JSType) bool {
 	return (this.typeToLocation.containsKey(objType.up_JSType()) || InvalidatingTypes_isAmbiguousOrStructuralType(objType))
 }
 
-func (this *InvalidatingTypes) getMismatchLocations() *SimpleSetMultimap[*JSType, Node] {
+func (this InvalidatingTypes) getMismatchLocations() *SimpleSetMultimap[*JSType, Node] {
 	return this.typeToLocation
 }
 
@@ -94,20 +94,20 @@ func (this *InvalidatingTypes_Builder) init_InvalidatingTypes_Builder(registry *
 	this.registry = registry
 }
 
-func new_InvalidatingTypes_Builder(registry *JSTypeRegistry) *InvalidatingTypes_Builder {
-	this := &InvalidatingTypes_Builder{}
+func new_InvalidatingTypes_Builder(registry *JSTypeRegistry) InvalidatingTypes_Builder {
+	this := InvalidatingTypes_Builder{}
 	this.init_InvalidatingTypes_Builder(registry)
 	return this
 }
 
-func (this *InvalidatingTypes_Builder) build() *InvalidatingTypes {
+func (this InvalidatingTypes_Builder) build() InvalidatingTypes {
 	for t := range InvalidatingTypes_ALWAYS_INVALIDATING_TYPES.All() {
 		this.typeToLocation.put(this.registry.getNativeType(t), InvalidatingTypes_ALWAYS_INVALIDATING_LOCATION)
 	}
 	return new_InvalidatingTypes(this.typeToLocation.immutableCopy())
 }
 
-func (this *InvalidatingTypes_Builder) addAllTypeMismatches(mismatches IterableT[*TypeMismatch]) *InvalidatingTypes_Builder {
+func (this InvalidatingTypes_Builder) addAllTypeMismatches(mismatches IterableT[*TypeMismatch]) InvalidatingTypes_Builder {
 	for mismatch := range elemsT_(mismatches) {
 		this.addTypeWithReason(mismatch.found(), mismatch.location())
 		this.addTypeWithReason(mismatch.required(), mismatch.location())
@@ -115,7 +115,7 @@ func (this *InvalidatingTypes_Builder) addAllTypeMismatches(mismatches IterableT
 	return this
 }
 
-func (this *InvalidatingTypes_Builder) addTypeWithReason(type_ *JSType, location Node) {
+func (this InvalidatingTypes_Builder) addTypeWithReason(type_ *JSType, location Node) {
 	type_ = type_.restrictByNotNullOrUndefined()
 	if type_.isUnionType() {
 		for alt := range elemsT_(type_.getUnionMembers()) {
@@ -141,7 +141,7 @@ func (this *InvalidatingTypes_Builder) addTypeWithReason(type_ *JSType, location
 	}
 }
 
-func (this *InvalidatingTypes_Builder) recordTypeWithReason(type_ *ObjectType, location Node) {
+func (this InvalidatingTypes_Builder) recordTypeWithReason(type_ *ObjectType, location Node) {
 	if type_ == nil {
 		return
 	}

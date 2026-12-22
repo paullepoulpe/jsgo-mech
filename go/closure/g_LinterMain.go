@@ -51,7 +51,7 @@ func (this *LinterMain) run(args []string) *Outcome_base[any] {
 		this.files = v
 	}))
 	parser.parseArgument(args).get()
-	var linter *Linter = Linter_builder().withModuleResolutionMode(this.resolutionMode).build()
+	var linter Linter = Linter_builder().withModuleResolutionMode(this.resolutionMode).build()
 	it_1 := jeachOf_(this.files)
 	for it_1.next() {
 		var filename string = it_1.v

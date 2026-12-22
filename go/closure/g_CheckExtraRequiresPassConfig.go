@@ -31,20 +31,20 @@ func new_CheckExtraRequiresPassConfig(options *CompilerOptions) *CheckExtraRequi
 	return this
 }
 
-func (this *CheckExtraRequiresPassConfig) getChecks_impl() *PassListBuilder {
-	var passes *PassListBuilder = new_PassListBuilder(this.options_)
+func (this *CheckExtraRequiresPassConfig) getChecks_impl() PassListBuilder {
+	var passes PassListBuilder = new_PassListBuilder(this.options_)
 	passes.maybeAdd(PassFactory_builder().setName("removeUnusedImport").setInternalFactory(Function[*AbstractCompiler, CompilerPass](func(compiler *AbstractCompiler) CompilerPass {
 		return CompilerPass(new_CombinedCompilerPass(compiler, immutableListOf_[NodeTraversal_Callback](tc_NodeTraversal_Callback, NodeTraversal_Callback(new_CheckExtraRequires(compiler, this.options_.getUnusedImportsToRemove())))))
 	})).build())
 	return passes
 }
 
-func (this *CheckExtraRequiresPassConfig) getOptimizations_impl() *PassListBuilder {
+func (this *CheckExtraRequiresPassConfig) getOptimizations_impl() PassListBuilder {
 	return new_PassListBuilder(this.options_)
 }
 
 // getChecks: an object that is exactly a CheckExtraRequiresPassConfig calls its getChecks_impl directly (post-flip); others dispatch.
-func (this *CheckExtraRequiresPassConfig) getChecks() *PassListBuilder {
+func (this *CheckExtraRequiresPassConfig) getChecks() PassListBuilder {
 	if p, _ := this.self_.(*CheckExtraRequiresPassConfig); p == this {
 		return this.getChecks_impl()
 	}
@@ -52,7 +52,7 @@ func (this *CheckExtraRequiresPassConfig) getChecks() *PassListBuilder {
 }
 
 // getOptimizations: an object that is exactly a CheckExtraRequiresPassConfig calls its getOptimizations_impl directly (post-flip); others dispatch.
-func (this *CheckExtraRequiresPassConfig) getOptimizations() *PassListBuilder {
+func (this *CheckExtraRequiresPassConfig) getOptimizations() PassListBuilder {
 	if p, _ := this.self_.(*CheckExtraRequiresPassConfig); p == this {
 		return this.getOptimizations_impl()
 	}

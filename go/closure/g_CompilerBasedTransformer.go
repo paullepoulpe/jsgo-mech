@@ -33,7 +33,7 @@ func (this *CompilerBasedTransformer) init_CompilerBasedTransformer(compilerSupp
 }
 
 func (this *CompilerBasedTransformer) transform(input *Source) *Source {
-	var result *CompilerBasedTransformer_CompileResult = this.compilerSupplierField.compile(input.path(), input.code())
+	var result CompilerBasedTransformer_CompileResult = this.compilerSupplierField.compile(input.path(), input.code())
 	if !result.errors_.isEmpty() {
 		var formatter MessageFormatter = ErrorFormat_SOURCELESS.toFormatter(nil, false)
 		var message *strBuilder_ = (&strBuilder_{}).append(this.getTranformationName()).append(" failed.\n")
@@ -105,7 +105,7 @@ func new_CompilerBasedTransformer_CompilerSupplier() *CompilerBasedTransformer_C
 	return this
 }
 
-func (this *CompilerBasedTransformer_CompilerSupplier) compile(path string, code string) *CompilerBasedTransformer_CompileResult {
+func (this *CompilerBasedTransformer_CompilerSupplier) compile(path string, code string) CompilerBasedTransformer_CompileResult {
 	var compiler *Compiler = this.compiler()
 	var result *Result = compiler.compileSourceFile(CompilerBasedTransformer_CompilerSupplier_EXTERNS, SourceFile_jscomp_fromCode_String_String(path, code), this.options())
 	var source string = compiler.toSource()
@@ -204,8 +204,8 @@ func (this *CompilerBasedTransformer_CompileResult) init_CompilerBasedTransforme
 	this.sourceMap_ = sourceMap
 }
 
-func new_CompilerBasedTransformer_CompileResult(source string, errors *TList[*JSError], transformed bool, sourceMap string) *CompilerBasedTransformer_CompileResult {
-	this := &CompilerBasedTransformer_CompileResult{}
+func new_CompilerBasedTransformer_CompileResult(source string, errors *TList[*JSError], transformed bool, sourceMap string) CompilerBasedTransformer_CompileResult {
+	this := CompilerBasedTransformer_CompileResult{}
 	this.zero_CompilerBasedTransformer_CompileResult()
 	this.init_CompilerBasedTransformer_CompileResult(source, errors, transformed, sourceMap)
 	return this

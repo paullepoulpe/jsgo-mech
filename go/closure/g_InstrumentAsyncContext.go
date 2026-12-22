@@ -8,7 +8,7 @@ type InstrumentAsyncContext struct {
 	start_                RuntimeJsLibManager_JsLibField
 	compiler_             *AbstractCompiler
 	astFactory_           *AstFactory
-	uniqueIdSupplier      *UniqueIdSupplier
+	uniqueIdSupplier      UniqueIdSupplier
 	tryFunctionStack      *[]Node
 	needsInstrumentation  map[Node]*InstrumentAsyncContext_FunctionContext
 	alreadyInstrumented   map[Node]struct{}
@@ -233,7 +233,7 @@ func (this *InstrumentAsyncContext) instrumentGeneratorMethod(t *NodeTraversal, 
 	{
 		var outerParam Node = outerParams.getFirstChild()
 		for ; outerParam != 0; outerParam = outerParam.getNext() {
-			var argParamPair *InstrumentAsyncContext_ArgParamPair = this.simplifyParameter(outerParam.cloneTree(), t)
+			var argParamPair InstrumentAsyncContext_ArgParamPair = this.simplifyParameter(outerParam.cloneTree(), t)
 			var newOuterParam Node = argParamPair.parameter
 			outerParam.replaceWith(newOuterParam)
 			outerParam = newOuterParam
@@ -273,11 +273,11 @@ func (this *InstrumentAsyncContext) instrumentGeneratorMethod(t *NodeTraversal, 
 	NodeUtil_addFeatureToScript(t.getCurrentScript(), FeatureSet_Feature_BLOCK_SCOPED_FUNCTION_DECLARATION, this.compiler_)
 }
 
-func (this *InstrumentAsyncContext) simplifyParameter(param Node, t *NodeTraversal) *InstrumentAsyncContext_ArgParamPair {
+func (this *InstrumentAsyncContext) simplifyParameter(param Node, t *NodeTraversal) InstrumentAsyncContext_ArgParamPair {
 	if param.isRest() {
 		NodeUtil_addFeatureToScript(t.getCurrentScript(), FeatureSet_Feature_SPREAD_EXPRESSIONS, this.compiler_)
 		var paramElement Node = param.removeFirstChild()
-		var simplified *InstrumentAsyncContext_ArgParamPair = this.simplifyParameter(paramElement, t)
+		var simplified InstrumentAsyncContext_ArgParamPair = this.simplifyParameter(paramElement, t)
 		return new_InstrumentAsyncContext_ArgParamPair(IR_iterSpread(simplified.argument_).srcrefTreeIfMissing(param), IR_iterRest(simplified.parameter).srcrefTreeIfMissing(param))
 	} else if param.isDefaultValue() {
 		return this.simplifyParameter(param.removeFirstChild(), t)
@@ -357,8 +357,8 @@ func (this *InstrumentAsyncContext_ArgParamPair) init_InstrumentAsyncContext_Arg
 	this.parameter = parameter
 }
 
-func new_InstrumentAsyncContext_ArgParamPair(argument Node, parameter Node) *InstrumentAsyncContext_ArgParamPair {
-	this := &InstrumentAsyncContext_ArgParamPair{}
+func new_InstrumentAsyncContext_ArgParamPair(argument Node, parameter Node) InstrumentAsyncContext_ArgParamPair {
+	this := InstrumentAsyncContext_ArgParamPair{}
 	this.init_InstrumentAsyncContext_ArgParamPair(argument, parameter)
 	return this
 }

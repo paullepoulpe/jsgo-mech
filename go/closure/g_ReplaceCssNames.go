@@ -260,7 +260,7 @@ func new_ReplaceCssNames_GatherCssNamesTraversal(outer_ *ReplaceCssNames) *Repla
 }
 
 func (this *ReplaceCssNames_GatherCssNamesTraversal) shouldTraverse(t *NodeTraversal, n Node, parent Node) bool {
-	var sassGeneratedCssTsExpert *ReplaceCssNames_GatherCssNamesTraversal_SassGeneratedCssTsExpert = this.createSassGeneratedCssTsExpert(n)
+	var sassGeneratedCssTsExpert ReplaceCssNames_GatherCssNamesTraversal_SassGeneratedCssTsExpert = this.createSassGeneratedCssTsExpert(n)
 	if sassGeneratedCssTsExpert.sassGeneratedCssTsValidationError != nil {
 		this.outer_.compiler_.report(sassGeneratedCssTsExpert.sassGeneratedCssTsValidationError)
 		return false
@@ -285,7 +285,7 @@ func (this *ReplaceCssNames_GatherCssNamesTraversal) visit(t *NodeTraversal, n N
 	}
 }
 
-func (this *ReplaceCssNames_GatherCssNamesTraversal) createSassGeneratedCssTsExpert(n Node) *ReplaceCssNames_GatherCssNamesTraversal_SassGeneratedCssTsExpert {
+func (this *ReplaceCssNames_GatherCssNamesTraversal) createSassGeneratedCssTsExpert(n Node) ReplaceCssNames_GatherCssNamesTraversal_SassGeneratedCssTsExpert {
 	var hasSassGeneratedCssTsJsDoc bool = ((n.getJSDocInfo() != nil) && n.getJSDocInfo().isSassGeneratedCssTs())
 	var sassGeneratedCssTsValidationError *JSError = nil
 	var isInvalidSassGeneratedCssTsJsDoc bool = (!n.isScript() || this.outer_.isNotInCssClosureFile(n))
@@ -319,8 +319,8 @@ func (this *ReplaceCssNames_GatherCssNamesTraversal_SassGeneratedCssTsExpert) in
 	this.cssClosureClassesQualifiedName = cssClosureClassesQualifiedName
 }
 
-func new_ReplaceCssNames_GatherCssNamesTraversal_SassGeneratedCssTsExpert(hasSassGeneratedCssTsJsDoc bool, sassGeneratedCssTsValidationError *JSError, isCssClosureClassesAssignment bool, cssClosureClassesQualifiedName string) *ReplaceCssNames_GatherCssNamesTraversal_SassGeneratedCssTsExpert {
-	this := &ReplaceCssNames_GatherCssNamesTraversal_SassGeneratedCssTsExpert{}
+func new_ReplaceCssNames_GatherCssNamesTraversal_SassGeneratedCssTsExpert(hasSassGeneratedCssTsJsDoc bool, sassGeneratedCssTsValidationError *JSError, isCssClosureClassesAssignment bool, cssClosureClassesQualifiedName string) ReplaceCssNames_GatherCssNamesTraversal_SassGeneratedCssTsExpert {
+	this := ReplaceCssNames_GatherCssNamesTraversal_SassGeneratedCssTsExpert{}
 	this.zero_ReplaceCssNames_GatherCssNamesTraversal_SassGeneratedCssTsExpert()
 	this.init_ReplaceCssNames_GatherCssNamesTraversal_SassGeneratedCssTsExpert(hasSassGeneratedCssTsJsDoc, sassGeneratedCssTsValidationError, isCssClosureClassesAssignment, cssClosureClassesQualifiedName)
 	return this

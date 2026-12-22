@@ -101,7 +101,7 @@ func (this *ChangeVerifier) verifyNodeChange(passNameMsg string, n Node, snapsho
 	if n.isRoot() {
 		return
 	}
-	var result *ChangeVerifier_EqualsResult = ChangeVerifier_getInequivalenceReasonExcludingFunctions(n, snapshot)
+	var result ChangeVerifier_EqualsResult = ChangeVerifier_getInequivalenceReasonExcludingFunctions(n, snapshot)
 	if n.getChangeTime() > snapshot.getChangeTime() {
 		if result.equals_0() {
 			panic(new_IllegalStateException_String((sstr_(passNameMsg) + "unchanged scope marked as changed: " + sstr_(this.getNameForNode(n)))))
@@ -150,7 +150,7 @@ func (this *ChangeVerifier) path(ancestor Node, child Node) string {
 	return result.toString()
 }
 
-func ChangeVerifier_getInequivalenceReasonExcludingFunctions(thisNode Node, thatNode Node) *ChangeVerifier_EqualsResult {
+func ChangeVerifier_getInequivalenceReasonExcludingFunctions(thisNode Node, thatNode Node) ChangeVerifier_EqualsResult {
 	if thisNode == 0 {
 		panic(new_NullPointerException_0())
 	}
@@ -183,7 +183,7 @@ func ChangeVerifier_getInequivalenceReasonExcludingFunctions(thisNode Node, that
 				}
 			}
 		} else {
-			var result *ChangeVerifier_EqualsResult = ChangeVerifier_getInequivalenceReasonExcludingFunctions(thisChild, thatChild)
+			var result ChangeVerifier_EqualsResult = ChangeVerifier_getInequivalenceReasonExcludingFunctions(thisChild, thatChild)
 			if !result.equals_0() {
 				return result
 			}
@@ -206,37 +206,37 @@ func (this *ChangeVerifier_EqualsResult) init_ChangeVerifier_EqualsResult(equals
 	this.errorMessage_ = errorMessage
 }
 
-func new_ChangeVerifier_EqualsResult(equals bool, errorNode Node, errorMessage Supplier[string]) *ChangeVerifier_EqualsResult {
-	this := &ChangeVerifier_EqualsResult{}
+func new_ChangeVerifier_EqualsResult(equals bool, errorNode Node, errorMessage Supplier[string]) ChangeVerifier_EqualsResult {
+	this := ChangeVerifier_EqualsResult{}
 	this.init_ChangeVerifier_EqualsResult(equals, errorNode, errorMessage)
 	return this
 }
 
-func ChangeVerifier_EqualsResult_equal() *ChangeVerifier_EqualsResult {
+func ChangeVerifier_EqualsResult_equal() ChangeVerifier_EqualsResult {
 	return new_ChangeVerifier_EqualsResult(true, 0, Supplier[string](func() string {
 		return nullstr_
 	}))
 }
 
-func ChangeVerifier_EqualsResult_notEqual(errorNode Node, error_ string, after any, before any) *ChangeVerifier_EqualsResult {
+func ChangeVerifier_EqualsResult_notEqual(errorNode Node, error_ string, after any, before any) ChangeVerifier_EqualsResult {
 	return new_ChangeVerifier_EqualsResult(false, errorNode, Supplier[string](func() string {
 		return (sstr_(error_) + "\nBefore: " + objstr_(before) + "\nAfter:  " + objstr_(after) + "\n")
 	}))
 }
 
-func (this *ChangeVerifier_EqualsResult) equals_0() bool {
+func (this ChangeVerifier_EqualsResult) equals_0() bool {
 	return this.equals_
 }
 
-func (this *ChangeVerifier_EqualsResult) errorNode() Node {
+func (this ChangeVerifier_EqualsResult) errorNode() Node {
 	return this.errorNode_
 }
 
-func (this *ChangeVerifier_EqualsResult) errorMessage() Supplier[string] {
+func (this ChangeVerifier_EqualsResult) errorMessage() Supplier[string] {
 	return this.errorMessage_
 }
 
-func (this *ChangeVerifier_EqualsResult) toString() string {
+func (this ChangeVerifier_EqualsResult) toString() string {
 	return "EqualsResult[" + "equals=" + boolstr_(this.equals_) + ", errorNode=" + tostrH_(this.errorNode_) + ", errorMessage=" + fnStr_(this.errorMessage_) + "]"
 }
 

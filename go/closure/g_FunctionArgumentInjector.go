@@ -185,7 +185,7 @@ func (this *FunctionArgumentInjector) gatherCallArgumentsNeedingTemps(compiler *
 	var argCount int32 = argMap.Len()
 	var isTrivialBody bool = (!block.hasChildren() || (block.hasOneChild() && !this.bodyMayHaveConditionalCode(block.getLastChild())))
 	var hasMinimalParameters bool = ((NodeUtil_isUndefined(argMap.Get(FunctionArgumentInjector_THIS_MARKER).arg()) || (fnNode.isArrowFunction() && argMap.Get(FunctionArgumentInjector_THIS_MARKER).arg().isThis())) && (argCount <= 2))
-	var parametersThatMayNeedTemps *FunctionArgumentInjector_SetContainer = this.findParametersReferencedAfterSideEffect(argMap.keySetImm(), block)
+	var parametersThatMayNeedTemps FunctionArgumentInjector_SetContainer = this.findParametersReferencedAfterSideEffect(argMap.keySetImm(), block)
 	var namesAfterSideEffects *TSet[string] = parametersThatMayNeedTemps.parametersReferencedAfterSideEffect()
 	var parametersWithNamesReferencedBefore *TSet[string] = parametersThatMayNeedTemps.parametersWithNamesReferencedBeforeParameter()
 	it_1 := argMap.eachEntry()
@@ -271,7 +271,7 @@ func (this *FunctionArgumentInjector) mayHaveConditionalCode(n Node) bool {
 	return false
 }
 
-func (this *FunctionArgumentInjector) findParametersReferencedAfterSideEffect(parameters *TSet[string], root Node) *FunctionArgumentInjector_SetContainer {
+func (this *FunctionArgumentInjector) findParametersReferencedAfterSideEffect(parameters *TSet[string], root Node) FunctionArgumentInjector_SetContainer {
 	var locals *TSet[string] = tsetCopy_(tc_string, parameters)
 	FunctionArgumentInjector_gatherLocalNames(root, locals)
 	var collector *FunctionArgumentInjector_ReferencedAfterSideEffect = new_FunctionArgumentInjector_ReferencedAfterSideEffect(this, parameters, immutableSetCopyOfT_(tc_string, locals))
@@ -350,21 +350,21 @@ func (this *FunctionArgumentInjector_SetContainer) init_FunctionArgumentInjector
 	this.parametersWithNamesReferencedBeforeParameter_ = parametersWithNamesReferencedBeforeParameter
 }
 
-func new_FunctionArgumentInjector_SetContainer(parametersReferencedAfterSideEffect *TSet[string], parametersWithNamesReferencedBeforeParameter *TSet[string]) *FunctionArgumentInjector_SetContainer {
-	this := &FunctionArgumentInjector_SetContainer{}
+func new_FunctionArgumentInjector_SetContainer(parametersReferencedAfterSideEffect *TSet[string], parametersWithNamesReferencedBeforeParameter *TSet[string]) FunctionArgumentInjector_SetContainer {
+	this := FunctionArgumentInjector_SetContainer{}
 	this.init_FunctionArgumentInjector_SetContainer(parametersReferencedAfterSideEffect, parametersWithNamesReferencedBeforeParameter)
 	return this
 }
 
-func (this *FunctionArgumentInjector_SetContainer) parametersReferencedAfterSideEffect() *TSet[string] {
+func (this FunctionArgumentInjector_SetContainer) parametersReferencedAfterSideEffect() *TSet[string] {
 	return this.parametersReferencedAfterSideEffect_
 }
 
-func (this *FunctionArgumentInjector_SetContainer) parametersWithNamesReferencedBeforeParameter() *TSet[string] {
+func (this FunctionArgumentInjector_SetContainer) parametersWithNamesReferencedBeforeParameter() *TSet[string] {
 	return this.parametersWithNamesReferencedBeforeParameter_
 }
 
-func (this *FunctionArgumentInjector_SetContainer) toString() string {
+func (this FunctionArgumentInjector_SetContainer) toString() string {
 	return "SetContainer[" + "parametersReferencedAfterSideEffect=" + objstr_(this.parametersReferencedAfterSideEffect_.asSet()) + ", parametersWithNamesReferencedBeforeParameter=" + objstr_(this.parametersWithNamesReferencedBeforeParameter_.asSet()) + "]"
 }
 

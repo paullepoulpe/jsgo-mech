@@ -163,7 +163,7 @@ func new_SuggestedFix_Builder() *SuggestedFix_Builder {
 }
 
 func (this *SuggestedFix_Builder) attachMatchedNodeInfo(node Node, compiler *AbstractCompiler) *SuggestedFix_Builder {
-	this.matchedNodeInfo = SuggestedFix_MatchedNodeInfo_create(node, RefactoringUtils_isInClosurizedFile(node, new_NodeMetadata_AbstractCompiler(compiler)))
+	this.matchedNodeInfo = SuggestedFix_MatchedNodeInfo_create(node, RefactoringUtils_isInClosurizedFile(node, new_NodeMetadata_AbstractCompiler(compiler))).ref_()
 	return this
 }
 
@@ -693,49 +693,52 @@ func (this *SuggestedFix_MatchedNodeInfo) init_SuggestedFix_MatchedNodeInfo(sour
 	this.inClosurizedFile_ = inClosurizedFile
 }
 
-func new_SuggestedFix_MatchedNodeInfo(sourceFilename string, lineno int32, charno int32, inClosurizedFile bool) *SuggestedFix_MatchedNodeInfo {
-	this := &SuggestedFix_MatchedNodeInfo{}
+func new_SuggestedFix_MatchedNodeInfo(sourceFilename string, lineno int32, charno int32, inClosurizedFile bool) SuggestedFix_MatchedNodeInfo {
+	this := SuggestedFix_MatchedNodeInfo{}
 	this.zero_SuggestedFix_MatchedNodeInfo()
 	this.init_SuggestedFix_MatchedNodeInfo(sourceFilename, lineno, charno, inClosurizedFile)
 	return this
 }
 
-func (this *SuggestedFix_MatchedNodeInfo) getSourceFilename() string {
+// ref_ is a pointer to a copy of the value, for the places that hold a nullable SuggestedFix_MatchedNodeInfo (post-flip).
+func (this SuggestedFix_MatchedNodeInfo) ref_() *SuggestedFix_MatchedNodeInfo { return &this }
+
+func (this SuggestedFix_MatchedNodeInfo) getSourceFilename() string {
 	return this.sourceFilename()
 }
 
-func (this *SuggestedFix_MatchedNodeInfo) getLineno() int32 {
+func (this SuggestedFix_MatchedNodeInfo) getLineno() int32 {
 	return this.lineno()
 }
 
-func (this *SuggestedFix_MatchedNodeInfo) getCharno() int32 {
+func (this SuggestedFix_MatchedNodeInfo) getCharno() int32 {
 	return this.charno()
 }
 
-func (this *SuggestedFix_MatchedNodeInfo) isInClosurizedFile() bool {
+func (this SuggestedFix_MatchedNodeInfo) isInClosurizedFile() bool {
 	return this.inClosurizedFile()
 }
 
-func SuggestedFix_MatchedNodeInfo_create(node Node, closurized bool) *SuggestedFix_MatchedNodeInfo {
+func SuggestedFix_MatchedNodeInfo_create(node Node, closurized bool) SuggestedFix_MatchedNodeInfo {
 	return new_SuggestedFix_MatchedNodeInfo(NodeUtil_getSourceName(node), node.getLineno(), node.getCharno(), closurized)
 }
 
-func (this *SuggestedFix_MatchedNodeInfo) sourceFilename() string {
+func (this SuggestedFix_MatchedNodeInfo) sourceFilename() string {
 	return this.sourceFilename_
 }
 
-func (this *SuggestedFix_MatchedNodeInfo) lineno() int32 {
+func (this SuggestedFix_MatchedNodeInfo) lineno() int32 {
 	return this.lineno_
 }
 
-func (this *SuggestedFix_MatchedNodeInfo) charno() int32 {
+func (this SuggestedFix_MatchedNodeInfo) charno() int32 {
 	return this.charno_
 }
 
-func (this *SuggestedFix_MatchedNodeInfo) inClosurizedFile() bool {
+func (this SuggestedFix_MatchedNodeInfo) inClosurizedFile() bool {
 	return this.inClosurizedFile_
 }
 
-func (this *SuggestedFix_MatchedNodeInfo) toString() string {
+func (this SuggestedFix_MatchedNodeInfo) toString() string {
 	return "MatchedNodeInfo[" + "sourceFilename=" + sstr_(this.sourceFilename_) + ", lineno=" + istr_(int64(this.lineno_)) + ", charno=" + istr_(int64(this.charno_)) + ", inClosurizedFile=" + boolstr_(this.inClosurizedFile_) + "]"
 }

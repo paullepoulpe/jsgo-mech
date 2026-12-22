@@ -217,20 +217,20 @@ func new_TranspileAndOptimizeClosureUnaware_RuntimeLibInjectionPassConfig(option
 	return this
 }
 
-func (this *TranspileAndOptimizeClosureUnaware_RuntimeLibInjectionPassConfig) getTranspileOnlyPasses_impl() *PassListBuilder {
-	var passes *PassListBuilder = this.PassConfig_PassConfigDelegate.getTranspileOnlyPasses_impl()
+func (this *TranspileAndOptimizeClosureUnaware_RuntimeLibInjectionPassConfig) getTranspileOnlyPasses_impl() PassListBuilder {
+	var passes PassListBuilder = this.PassConfig_PassConfigDelegate.getTranspileOnlyPasses_impl()
 	passes.addAfter(this.injectRuntimeLibs, PassNames_MARK_UNNORMALIZED)
 	return passes
 }
 
-func (this *TranspileAndOptimizeClosureUnaware_RuntimeLibInjectionPassConfig) getFinalizations_impl() *PassListBuilder {
-	var passes *PassListBuilder = this.PassConfig_PassConfigDelegate.getFinalizations_impl()
+func (this *TranspileAndOptimizeClosureUnaware_RuntimeLibInjectionPassConfig) getFinalizations_impl() PassListBuilder {
+	var passes PassListBuilder = this.PassConfig_PassConfigDelegate.getFinalizations_impl()
 	passes.addAfter(this.injectRuntimeLibs, PassNames_MARK_UNNORMALIZED)
 	return passes
 }
 
 // getTranspileOnlyPasses: an object that is exactly a TranspileAndOptimizeClosureUnaware_RuntimeLibInjectionPassConfig calls its getTranspileOnlyPasses_impl directly (post-flip); others dispatch.
-func (this *TranspileAndOptimizeClosureUnaware_RuntimeLibInjectionPassConfig) getTranspileOnlyPasses() *PassListBuilder {
+func (this *TranspileAndOptimizeClosureUnaware_RuntimeLibInjectionPassConfig) getTranspileOnlyPasses() PassListBuilder {
 	if p, _ := this.self_.(*TranspileAndOptimizeClosureUnaware_RuntimeLibInjectionPassConfig); p == this {
 		return this.getTranspileOnlyPasses_impl()
 	}
@@ -238,7 +238,7 @@ func (this *TranspileAndOptimizeClosureUnaware_RuntimeLibInjectionPassConfig) ge
 }
 
 // getFinalizations: an object that is exactly a TranspileAndOptimizeClosureUnaware_RuntimeLibInjectionPassConfig calls its getFinalizations_impl directly (post-flip); others dispatch.
-func (this *TranspileAndOptimizeClosureUnaware_RuntimeLibInjectionPassConfig) getFinalizations() *PassListBuilder {
+func (this *TranspileAndOptimizeClosureUnaware_RuntimeLibInjectionPassConfig) getFinalizations() PassListBuilder {
 	if p, _ := this.self_.(*TranspileAndOptimizeClosureUnaware_RuntimeLibInjectionPassConfig); p == this {
 		return this.getFinalizations_impl()
 	}

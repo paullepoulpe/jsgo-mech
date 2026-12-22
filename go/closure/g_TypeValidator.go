@@ -12,7 +12,7 @@ type TypeValidator struct {
 	promiseOfUnknownType    *JSType
 	iterableOrAsyncIterable *JSType
 	subtypingMode           JSType_SubtypingMode
-	mismatches              *TypeMismatch_Accumulator
+	mismatches              TypeMismatch_Accumulator
 }
 
 func (this *TypeValidator) finit_TypeValidator() {
@@ -112,7 +112,7 @@ func (this *TypeValidator) expectAutoboxesToIterable(n Node, type_ *JSType, msg 
 }
 
 func (this *TypeValidator) expectAutoboxesToIterableOrAsyncIterable(n Node, type_ *JSType, msg string) Optional[*JSType] {
-	var maybeBoxed *JsIterables_MaybeBoxedType = JsIterables_maybeBoxIterableOrAsyncIterable(type_, this.typeRegistry)
+	var maybeBoxed JsIterables_MaybeBoxedType = JsIterables_maybeBoxIterableOrAsyncIterable(type_, this.typeRegistry)
 	if maybeBoxed.isMatch() {
 		return Optional_of[*JSType](maybeBoxed.getTemplatedType())
 	}

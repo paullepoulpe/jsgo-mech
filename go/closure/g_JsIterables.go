@@ -61,15 +61,15 @@ func JsIterables_createIterableTypeOf(elementType *JSType, typeRegistry *JSTypeR
 	return typeRegistry.createTemplatizedType(typeRegistry.getNativeObjectType(JSTypeNative_ITERABLE_TYPE), []*JSType{elementType}).up_JSType()
 }
 
-func JsIterables_maybeBoxIterable(type_ *JSType, typeRegistry *JSTypeRegistry) *JsIterables_MaybeBoxedType {
+func JsIterables_maybeBoxIterable(type_ *JSType, typeRegistry *JSTypeRegistry) JsIterables_MaybeBoxedType {
 	return JsIterables_maybeBoxIterableAndPossiblyAsyncIterable(type_, typeRegistry, false)
 }
 
-func JsIterables_maybeBoxIterableOrAsyncIterable(type_ *JSType, typeRegistry *JSTypeRegistry) *JsIterables_MaybeBoxedType {
+func JsIterables_maybeBoxIterableOrAsyncIterable(type_ *JSType, typeRegistry *JSTypeRegistry) JsIterables_MaybeBoxedType {
 	return JsIterables_maybeBoxIterableAndPossiblyAsyncIterable(type_, typeRegistry, true)
 }
 
-func JsIterables_maybeBoxIterableAndPossiblyAsyncIterable(type_ *JSType, typeRegistry *JSTypeRegistry, includeAsyncIterable bool) *JsIterables_MaybeBoxedType {
+func JsIterables_maybeBoxIterableAndPossiblyAsyncIterable(type_ *JSType, typeRegistry *JSTypeRegistry, includeAsyncIterable bool) JsIterables_MaybeBoxedType {
 	var templatedTypes *TList[*JSType] = newTList_(tc_p_JSType)
 	if type_.isUnionType() {
 		l_1 := type_.toMaybeUnionType().getAlternates()
@@ -127,30 +127,30 @@ func (this *JsIterables_MaybeBoxedType) init_JsIterables_MaybeBoxedType(template
 	this.mismatchType = mismatchType
 }
 
-func new_JsIterables_MaybeBoxedType(templatedType *JSType, mismatchType *JSType) *JsIterables_MaybeBoxedType {
-	this := &JsIterables_MaybeBoxedType{}
+func new_JsIterables_MaybeBoxedType(templatedType *JSType, mismatchType *JSType) JsIterables_MaybeBoxedType {
+	this := JsIterables_MaybeBoxedType{}
 	this.init_JsIterables_MaybeBoxedType(templatedType, mismatchType)
 	return this
 }
 
-func (this *JsIterables_MaybeBoxedType) getTemplatedType() *JSType {
+func (this JsIterables_MaybeBoxedType) getTemplatedType() *JSType {
 	if !this.isMatch() {
 		panic(new_IllegalStateException_String("Type was not boxable to iterable or async iterable!"))
 	}
 	return this.templatedType
 }
 
-func (this *JsIterables_MaybeBoxedType) getMismatchType() *JSType {
+func (this JsIterables_MaybeBoxedType) getMismatchType() *JSType {
 	return this.mismatchType
 }
 
-func (this *JsIterables_MaybeBoxedType) orElse(type_ *JSType) *JSType {
+func (this JsIterables_MaybeBoxedType) orElse(type_ *JSType) *JSType {
 	if this.isMatch() {
 		return this.templatedType
 	}
 	return type_
 }
 
-func (this *JsIterables_MaybeBoxedType) isMatch() bool {
+func (this JsIterables_MaybeBoxedType) isMatch() bool {
 	return (this.templatedType != nil)
 }

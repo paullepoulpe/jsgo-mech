@@ -16,35 +16,35 @@ func (this *PassListBuilder) init_PassListBuilder(options *CompilerOptions) {
 	this.options_ = options
 }
 
-func new_PassListBuilder(options *CompilerOptions) *PassListBuilder {
-	this := &PassListBuilder{}
+func new_PassListBuilder(options *CompilerOptions) PassListBuilder {
+	this := PassListBuilder{}
 	this.init_PassListBuilder(options)
 	return this
 }
 
-func (this *PassListBuilder) build() *TList[*PassFactory] {
+func (this PassListBuilder) build() *TList[*PassFactory] {
 	return immutableListCopyOfT_(tc_p_PassFactory, this.passes)
 }
 
-func (this *PassListBuilder) addAll(other *PassListBuilder) {
+func (this PassListBuilder) addAll(other PassListBuilder) {
 	this.passes.asListT().addAll(Collection(other.build().asList()))
 }
 
-func (this *PassListBuilder) maybeAdd(factory *PassFactory) {
+func (this PassListBuilder) maybeAdd(factory *PassFactory) {
 	if unbox_[bool](factory.getCondition().apply(this.options_)) {
 		this.passes.add(factory)
 	}
 }
 
-func (this *PassListBuilder) addBefore(factory *PassFactory, passName string) {
+func (this PassListBuilder) addBefore(factory *PassFactory, passName string) {
 	this.passes.insert(this.findIndexByName(passName), factory)
 }
 
-func (this *PassListBuilder) addAfter(factory *PassFactory, passName string) {
+func (this PassListBuilder) addAfter(factory *PassFactory, passName string) {
 	this.passes.insert((this.findIndexByName(passName) + 1), factory)
 }
 
-func (this *PassListBuilder) addAllUpTo(other *PassListBuilder, passName string) {
+func (this PassListBuilder) addAllUpTo(other PassListBuilder, passName string) {
 	var otherPasses *TList[*PassFactory] = other.build()
 	var index int32 = -1
 	for i := int32(0); i < otherPasses.size(); i++ {
@@ -56,7 +56,7 @@ func (this *PassListBuilder) addAllUpTo(other *PassListBuilder, passName string)
 	this.passes.asListT().addAll(Collection(otherPasses.asImm().subList(0, (index + 1))))
 }
 
-func (this *PassListBuilder) findByName(name string) *PassFactory {
+func (this PassListBuilder) findByName(name string) *PassFactory {
 	l_1 := this.passes
 	for i_1 := 0; i_1 < len(l_1.items); i_1++ {
 		var pass *PassFactory = l_1.items[i_1]
@@ -67,7 +67,7 @@ func (this *PassListBuilder) findByName(name string) *PassFactory {
 	panic(new_IllegalArgumentException_String(("No factory named '" + sstr_(name) + "' in the factory list")))
 }
 
-func (this *PassListBuilder) removeByName(name string) {
+func (this PassListBuilder) removeByName(name string) {
 	for i := int32(0); i < this.passes.size(); i++ {
 		if this.passes.get(i).getName() == name {
 			this.passes.removeAt(i)
@@ -76,7 +76,7 @@ func (this *PassListBuilder) removeByName(name string) {
 	}
 }
 
-func (this *PassListBuilder) findIndexByName(name string) int32 {
+func (this PassListBuilder) findIndexByName(name string) int32 {
 	for i := int32(0); i < this.passes.size(); i++ {
 		if this.passes.get(i).getName() == name {
 			return i
@@ -85,11 +85,11 @@ func (this *PassListBuilder) findIndexByName(name string) int32 {
 	panic(new_IllegalArgumentException_String(("No factory named '" + sstr_(name) + "' in the factory list")))
 }
 
-func (this *PassListBuilder) contains(factory *PassFactory) bool {
+func (this PassListBuilder) contains(factory *PassFactory) bool {
 	return this.passes.asListT().contains(obj_(factory))
 }
 
-func (this *PassListBuilder) assertAllOneTimePasses() {
+func (this PassListBuilder) assertAllOneTimePasses() {
 	for pass := range this.passes.All() {
 		if pass.isRunInFixedPointLoop() {
 			panic(new_IllegalStateException_0())
@@ -97,7 +97,7 @@ func (this *PassListBuilder) assertAllOneTimePasses() {
 	}
 }
 
-func (this *PassListBuilder) assertAllLoopablePasses() {
+func (this PassListBuilder) assertAllLoopablePasses() {
 	for pass := range this.passes.All() {
 		if !pass.isRunInFixedPointLoop() {
 			panic(new_IllegalStateException_0())
@@ -105,7 +105,7 @@ func (this *PassListBuilder) assertAllLoopablePasses() {
 	}
 }
 
-func (this *PassListBuilder) assertPassOrder(pass1 *PassFactory, pass2 *PassFactory, msg string) {
+func (this PassListBuilder) assertPassOrder(pass1 *PassFactory, pass2 *PassFactory, msg string) {
 	var pass1Index int32 = this.passes.asListT().indexOf(obj_(pass1))
 	var pass2Index int32 = this.passes.asListT().indexOf(obj_(pass2))
 	if (pass1Index != -1) && (pass2Index != -1) {

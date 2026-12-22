@@ -3,7 +3,7 @@
 package closure
 
 type StringPool struct {
-	pool      *RhinoStringPool_LazyInternedStringList
+	pool      RhinoStringPool_LazyInternedStringList
 	maxLength int32
 }
 
@@ -22,7 +22,7 @@ func new_StringPool(maxLength int32, pool *TList[string]) *StringPool {
 }
 
 func StringPool_fromProto(proto *StringPoolProto) *StringPool {
-	var decoder *Wtf8_Decoder = Wtf8_decoder(proto.getMaxLength())
+	var decoder Wtf8_Decoder = Wtf8_decoder(proto.getMaxLength())
 	var pool *TList[string] = newTList_(tc_string)
 	pool.add("")
 	var stringsList ListT[*ByteString] = listAs_(tc_p_ByteString, proto.getStringsList())
@@ -41,7 +41,7 @@ func (this *StringPool) get(offset int32) string {
 	return this.pool.get(offset)
 }
 
-func (this *StringPool) getInternedStrings() *RhinoStringPool_LazyInternedStringList {
+func (this *StringPool) getInternedStrings() RhinoStringPool_LazyInternedStringList {
 	return this.pool
 }
 

@@ -10,17 +10,17 @@ func (this *ManageClosureUnawareCode) init_ManageClosureUnawareCode(compiler *Ab
 	this.compiler_ = compiler
 }
 
-func new_ManageClosureUnawareCode(compiler *AbstractCompiler) *ManageClosureUnawareCode {
-	this := &ManageClosureUnawareCode{}
+func new_ManageClosureUnawareCode(compiler *AbstractCompiler) ManageClosureUnawareCode {
+	this := ManageClosureUnawareCode{}
 	this.init_ManageClosureUnawareCode(compiler)
 	return this
 }
 
-func ManageClosureUnawareCode_unwrap(compiler *AbstractCompiler) *ManageClosureUnawareCode {
+func ManageClosureUnawareCode_unwrap(compiler *AbstractCompiler) ManageClosureUnawareCode {
 	return new_ManageClosureUnawareCode(compiler)
 }
 
-func (this *ManageClosureUnawareCode) process_2(externs Node, root Node) {
+func (this ManageClosureUnawareCode) process_2(externs Node, root Node) {
 	NodeTraversal_traverse(this.compiler_, root, NodeTraversal_Callback(new_ManageClosureUnawareCode_UnwrapConcealedClosureUnawareCode()))
 }
 

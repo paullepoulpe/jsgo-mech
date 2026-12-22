@@ -10,21 +10,21 @@ func (this *Linter) init_Linter(options *CompilerOptions) {
 	this.options_ = options
 }
 
-func new_Linter(options *CompilerOptions) *Linter {
-	this := &Linter{}
+func new_Linter(options *CompilerOptions) Linter {
+	this := Linter{}
 	this.init_Linter(options)
 	return this
 }
 
-func Linter_builder() *Linter_Builder {
+func Linter_builder() Linter_Builder {
 	return new_Linter_Builder()
 }
 
-func (this *Linter) lint(filename string) {
+func (this Linter) lint(filename string) {
 	this.lint_2(FilePaths_clean(filename), new_Compiler_Output(Output_stdout()))
 }
 
-func (this *Linter) lint_2(path string, compiler *Compiler) {
+func (this Linter) lint_2(path string, compiler *Compiler) {
 	var file *SourceFile_jscomp = SourceFile_jscomp_fromFile_String(path)
 	compiler.setPassConfig(new_LintPassConfig(this.options_).up_PassConfig())
 	compiler.disableThreads()
@@ -32,11 +32,11 @@ func (this *Linter) lint_2(path string, compiler *Compiler) {
 	compiler.compile(immutableListOf_[*SourceFile_jscomp](tc_p_SourceFile_jscomp, externs), immutableListOf_[*SourceFile_jscomp](tc_p_SourceFile_jscomp, file), this.options_)
 }
 
-func (this *Linter) fixRepeatedly(filename string) *Outcome_base[any] {
+func (this Linter) fixRepeatedly(filename string) *Outcome_base[any] {
 	return this.fixRepeatedly_2(filename, tsetEmptyImm_(tch_p_DiagnosticType))
 }
 
-func (this *Linter) fixRepeatedly_2(filename string, unfixableErrors *TSet[*DiagnosticType]) *Outcome_base[any] {
+func (this Linter) fixRepeatedly_2(filename string, unfixableErrors *TSet[*DiagnosticType]) *Outcome_base[any] {
 	for i := int32(0); i < Linter_MAX_FIXES; i++ {
 		var fixed *Outcome_base[any] = this.fix(filename, unfixableErrors)
 		if fixed.isErr() {
@@ -49,7 +49,7 @@ func (this *Linter) fixRepeatedly_2(filename string, unfixableErrors *TSet[*Diag
 	return Outcome_base_ok_0()
 }
 
-func (this *Linter) fix(filename string, unfixableErrors *TSet[*DiagnosticType]) *Outcome_base[any] {
+func (this Linter) fix(filename string, unfixableErrors *TSet[*DiagnosticType]) *Outcome_base[any] {
 	var compiler *Compiler = new_Compiler_Output(Output_stdout())
 	var errorManager *FixingErrorManager = new_FixingErrorManager_ImmutableSet(unfixableErrors)
 	compiler.setErrorManager(FixingErrorManager_as_ErrorManager(errorManager))
@@ -96,22 +96,22 @@ func (this *Linter_Builder) init_Linter_Builder() {
 	this.options_.setSummaryDetailLevel(0)
 }
 
-func new_Linter_Builder() *Linter_Builder {
-	this := &Linter_Builder{}
+func new_Linter_Builder() Linter_Builder {
+	this := Linter_Builder{}
 	this.init_Linter_Builder()
 	return this
 }
 
-func (this *Linter_Builder) withModuleResolutionMode(moduleResolutionMode ModuleLoader_ResolutionMode) *Linter_Builder {
+func (this Linter_Builder) withModuleResolutionMode(moduleResolutionMode ModuleLoader_ResolutionMode) Linter_Builder {
 	this.options_.setModuleResolutionMode(moduleResolutionMode)
 	return this
 }
 
-func (this *Linter_Builder) withBrowserResolverPrefixReplacements(replacements *TMap[string, string]) *Linter_Builder {
+func (this Linter_Builder) withBrowserResolverPrefixReplacements(replacements *TMap[string, string]) Linter_Builder {
 	this.options_.setBrowserResolverPrefixReplacements(replacements)
 	return this
 }
 
-func (this *Linter_Builder) build() *Linter {
+func (this Linter_Builder) build() Linter {
 	return new_Linter(this.options_)
 }

@@ -33,19 +33,19 @@ func new_ConformancePassConfig(delegate *PassConfig) *ConformancePassConfig {
 	return this
 }
 
-func (this *ConformancePassConfig) getChecks_impl() *PassListBuilder {
-	var fromDelegate *PassListBuilder = this.delegateField.getChecks()
-	var passes *PassListBuilder = new_PassListBuilder(this.options_)
+func (this *ConformancePassConfig) getChecks_impl() PassListBuilder {
+	var fromDelegate PassListBuilder = this.delegateField.getChecks()
+	var passes PassListBuilder = new_PassListBuilder(this.options_)
 	passes.addAllUpTo(fromDelegate, PassNames_CHECK_CONFORMANCE)
 	return passes
 }
 
-func (this *ConformancePassConfig) getOptimizations_impl() *PassListBuilder {
+func (this *ConformancePassConfig) getOptimizations_impl() PassListBuilder {
 	return new_PassListBuilder(this.options_)
 }
 
 // getChecks: an object that is exactly a ConformancePassConfig calls its getChecks_impl directly (post-flip); others dispatch.
-func (this *ConformancePassConfig) getChecks() *PassListBuilder {
+func (this *ConformancePassConfig) getChecks() PassListBuilder {
 	if p, _ := this.self_.(*ConformancePassConfig); p == this {
 		return this.getChecks_impl()
 	}
@@ -53,7 +53,7 @@ func (this *ConformancePassConfig) getChecks() *PassListBuilder {
 }
 
 // getOptimizations: an object that is exactly a ConformancePassConfig calls its getOptimizations_impl directly (post-flip); others dispatch.
-func (this *ConformancePassConfig) getOptimizations() *PassListBuilder {
+func (this *ConformancePassConfig) getOptimizations() PassListBuilder {
 	if p, _ := this.self_.(*ConformancePassConfig); p == this {
 		return this.getOptimizations_impl()
 	}

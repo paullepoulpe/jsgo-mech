@@ -603,8 +603,8 @@ func (this *DefaultPassConfig) getPreprocessorSymbolTable() *PreprocessorSymbolT
 	return this.preprocessorSymbolTableFactory.getInstanceOrNull()
 }
 
-func (this *DefaultPassConfig) getTranspileOnlyPasses_impl() *PassListBuilder {
-	var passes *PassListBuilder = new_PassListBuilder(this.options_)
+func (this *DefaultPassConfig) getTranspileOnlyPasses_impl() PassListBuilder {
+	var passes PassListBuilder = new_PassListBuilder(this.options_)
 	passes.maybeAdd(this.checkVariableReferences)
 	passes.maybeAdd(this.checkVars_)
 	passes.maybeAdd(this.gatherModuleMetadataPass)
@@ -644,8 +644,8 @@ func (this *DefaultPassConfig) getTranspileOnlyPasses_impl() *PassListBuilder {
 	return passes
 }
 
-func (this *DefaultPassConfig) getWhitespaceOnlyPasses_impl() *PassListBuilder {
-	var passes *PassListBuilder = new_PassListBuilder(this.options_)
+func (this *DefaultPassConfig) getWhitespaceOnlyPasses_impl() PassListBuilder {
+	var passes PassListBuilder = new_PassListBuilder(this.options_)
 	if this.options_.getProcessCommonJSModules() {
 		passes.maybeAdd(this.rewriteCommonJsModules)
 	} else if this.options_.getLanguageIn().toFeatureSet().has(FeatureSet_Feature_MODULES) {
@@ -657,7 +657,7 @@ func (this *DefaultPassConfig) getWhitespaceOnlyPasses_impl() *PassListBuilder {
 	return passes
 }
 
-func (this *DefaultPassConfig) addModuleRewritingPasses(checks *PassListBuilder, options *CompilerOptions) {
+func (this *DefaultPassConfig) addModuleRewritingPasses(checks PassListBuilder, options *CompilerOptions) {
 	if options.getLanguageIn().toFeatureSet().has(FeatureSet_Feature_MODULES) {
 		checks.maybeAdd(this.rewriteGoogJsImports)
 		TranspilationPasses_addEs6ModulePass(checks, this.preprocessorSymbolTableFactory)
@@ -667,8 +667,8 @@ func (this *DefaultPassConfig) addModuleRewritingPasses(checks *PassListBuilder,
 	}
 }
 
-func (this *DefaultPassConfig) getChecks_impl() *PassListBuilder {
-	var checks *PassListBuilder = new_PassListBuilder(this.options_)
+func (this *DefaultPassConfig) getChecks_impl() PassListBuilder {
+	var checks PassListBuilder = new_PassListBuilder(this.options_)
 	if this.options_.getSkipNonTranspilationPasses() {
 		panic(new_IllegalStateException_String(objstr_("options.getSkipNonTranspilationPasses() cannot be mixed with PassConfig::getChecks. Call PassConfig::getTranspileOnlyPasses instead.")))
 	}
@@ -842,8 +842,8 @@ func (this *DefaultPassConfig) getChecks_impl() *PassListBuilder {
 	return checks
 }
 
-func (this *DefaultPassConfig) getOptimizations_impl() *PassListBuilder {
-	var passes *PassListBuilder = new_PassListBuilder(this.options_)
+func (this *DefaultPassConfig) getOptimizations_impl() PassListBuilder {
+	var passes PassListBuilder = new_PassListBuilder(this.options_)
 	if this.options_.isPropertyRenamingOnlyCompilationMode() {
 		passes.maybeAdd(this.removeUnnecessarySyntheticExterns)
 		TranspilationPasses_addTranspilationRuntimeLibraries(passes)
@@ -868,8 +868,8 @@ func (this *DefaultPassConfig) getOptimizations_impl() *PassListBuilder {
 	return passes
 }
 
-func (this *DefaultPassConfig) getFinalizations_impl() *PassListBuilder {
-	var passes *PassListBuilder = new_PassListBuilder(this.options_)
+func (this *DefaultPassConfig) getFinalizations_impl() PassListBuilder {
+	var passes PassListBuilder = new_PassListBuilder(this.options_)
 	if this.options_.isPropertyRenamingOnlyCompilationMode() {
 		if this.options_.shouldRewriteGlobalDeclarationsForTryCatchWrapping() || this.options_.getRenamePrefixNamespace() != nullstr_ {
 			passes.maybeAdd(this.rewriteGlobalDeclarationsForTryCatchWrapping)
@@ -991,8 +991,8 @@ func (this *DefaultPassConfig) getFinalizations_impl() *PassListBuilder {
 	return passes
 }
 
-func (this *DefaultPassConfig) getEarlyOptimizationLoopPasses() *PassListBuilder {
-	var earlyLoopPasses *PassListBuilder = new_PassListBuilder(this.options_)
+func (this *DefaultPassConfig) getEarlyOptimizationLoopPasses() PassListBuilder {
+	var earlyLoopPasses PassListBuilder = new_PassListBuilder(this.options_)
 	if this.options_.shouldInlineVariables() || this.options_.shouldInlineLocalVariables() {
 		earlyLoopPasses.maybeAdd(this.inlineVariables)
 	} else if this.options_.shouldInlineConstantVars() {
@@ -1011,8 +1011,8 @@ func (this *DefaultPassConfig) getEarlyOptimizationLoopPasses() *PassListBuilder
 	return earlyLoopPasses
 }
 
-func (this *DefaultPassConfig) getPostL10nOptimizations() *PassListBuilder {
-	var loopPasses *PassListBuilder = new_PassListBuilder(this.options_)
+func (this *DefaultPassConfig) getPostL10nOptimizations() PassListBuilder {
+	var loopPasses PassListBuilder = new_PassListBuilder(this.options_)
 	if this.options_.shouldOptimizeCalls() {
 		loopPasses.maybeAdd(this.optimizeCalls)
 	}
@@ -1038,8 +1038,8 @@ func (this *DefaultPassConfig) getPostL10nOptimizations() *PassListBuilder {
 	return loopPasses
 }
 
-func (this *DefaultPassConfig) getEarlyOptimizationPasses() *PassListBuilder {
-	var passes *PassListBuilder = new_PassListBuilder(this.options_)
+func (this *DefaultPassConfig) getEarlyOptimizationPasses() PassListBuilder {
+	var passes PassListBuilder = new_PassListBuilder(this.options_)
 	if this.options_.shouldExportTestFunctions() {
 		passes.maybeAdd(this.exportTestFunctions)
 	}
@@ -1134,8 +1134,8 @@ func (this *DefaultPassConfig) getEarlyOptimizationPasses() *PassListBuilder {
 	return passes
 }
 
-func (this *DefaultPassConfig) getLateOptimizationPasses() *PassListBuilder {
-	var passes *PassListBuilder = new_PassListBuilder(this.options_)
+func (this *DefaultPassConfig) getLateOptimizationPasses() PassListBuilder {
+	var passes PassListBuilder = new_PassListBuilder(this.options_)
 	if this.options_.getSmartNameRemoval() {
 		passes.maybeAdd(PassFactory_createEmptyPass(PassNames_BEFORE_EARLY_OPTIMIZATION_LOOP))
 		passes.addAll(this.getEarlyOptimizationLoopPasses())
@@ -1165,8 +1165,8 @@ func (this *DefaultPassConfig) getLateOptimizationPasses() *PassListBuilder {
 	return passes
 }
 
-func (this *DefaultPassConfig) getMainOptimizationLoop() *PassListBuilder {
-	var passes *PassListBuilder = new_PassListBuilder(this.options_)
+func (this *DefaultPassConfig) getMainOptimizationLoop() PassListBuilder {
+	var passes PassListBuilder = new_PassListBuilder(this.options_)
 	if this.options_.shouldInlineGetters() {
 		passes.maybeAdd(this.inlineSimpleMethods)
 	}
@@ -1207,7 +1207,7 @@ func (this *DefaultPassConfig) getMainOptimizationLoop() *PassListBuilder {
 	return passes
 }
 
-func (this *DefaultPassConfig) addNonTypedAstNormalizationPasses(passes *PassListBuilder) {
+func (this *DefaultPassConfig) addNonTypedAstNormalizationPasses(passes PassListBuilder) {
 	passes.maybeAdd(this.removeCastNodes)
 	passes.maybeAdd(this.typesToColors)
 }
@@ -1216,7 +1216,7 @@ func (this *DefaultPassConfig) shouldRunRemoveUnusedCode() bool {
 	return ((((this.options_.shouldRemoveUnusedVariables() || this.options_.shouldRemoveUnusedLocalVariables()) || this.options_.shouldRemoveUnusedPrototypeProperties()) || this.options_.isRemoveUnusedClassProperties()) || this.options_.getRewritePolyfills())
 }
 
-func (this *DefaultPassConfig) assertValidOrderForChecks(checks *PassListBuilder) {
+func (this *DefaultPassConfig) assertValidOrderForChecks(checks PassListBuilder) {
 	checks.assertPassOrder(this.declaredGlobalExternsOnWindow, this.checkVars_, "declaredGlobalExternsOnWindow must happen before VarCheck, which adds synthetic externs")
 	checks.assertPassOrder(this.chromePass, this.checkJsDocAndEs6Modules, "The ChromePass must run before after JsDoc and Es6 module checking.")
 	checks.assertPassOrder(this.closureRewriteModule, this.processDefinesCheck, "Must rewrite goog.module before processing @define's, so that @defines in modules work.")
@@ -1240,7 +1240,7 @@ func (this *DefaultPassConfig) assertValidOrderForChecks(checks *PassListBuilder
 	checks.assertPassOrder(this.gatherModuleMetadataPass, this.checkMissingRequires, "Need to gather module information before checking for missing requires.")
 }
 
-func (this *DefaultPassConfig) assertValidOrderForOptimizations(optimizations *PassListBuilder) {
+func (this *DefaultPassConfig) assertValidOrderForOptimizations(optimizations PassListBuilder) {
 	optimizations.assertPassOrder(this.j2clPass, TranspilationPasses_rewriteGenerators, "J2CL normalization should be done before generator re-writing.")
 	optimizations.assertPassOrder(TranspilationPasses_rewritePolyfills, this.processDefinesOptimize, "Polyfill injection must be done before processDefines as some polyfills reference goog.defines.")
 	optimizations.assertPassOrder(TranspilationPasses_injectTranspilationRuntimeLibraries, this.processDefinesOptimize, "Runtime library injection must be done before processDefines some runtime libraries reference goog.defines.")
@@ -1710,7 +1710,7 @@ func (this *DefaultPassConfig_13) process_2(externs Node, root Node) {
 }
 
 // getTranspileOnlyPasses: an object that is exactly a DefaultPassConfig calls its getTranspileOnlyPasses_impl directly (post-flip); others dispatch.
-func (this *DefaultPassConfig) getTranspileOnlyPasses() *PassListBuilder {
+func (this *DefaultPassConfig) getTranspileOnlyPasses() PassListBuilder {
 	if p, _ := this.self_.(*DefaultPassConfig); p == this {
 		return this.getTranspileOnlyPasses_impl()
 	}
@@ -1718,7 +1718,7 @@ func (this *DefaultPassConfig) getTranspileOnlyPasses() *PassListBuilder {
 }
 
 // getWhitespaceOnlyPasses: an object that is exactly a DefaultPassConfig calls its getWhitespaceOnlyPasses_impl directly (post-flip); others dispatch.
-func (this *DefaultPassConfig) getWhitespaceOnlyPasses() *PassListBuilder {
+func (this *DefaultPassConfig) getWhitespaceOnlyPasses() PassListBuilder {
 	if p, _ := this.self_.(*DefaultPassConfig); p == this {
 		return this.getWhitespaceOnlyPasses_impl()
 	}
@@ -1726,7 +1726,7 @@ func (this *DefaultPassConfig) getWhitespaceOnlyPasses() *PassListBuilder {
 }
 
 // getChecks: an object that is exactly a DefaultPassConfig calls its getChecks_impl directly (post-flip); others dispatch.
-func (this *DefaultPassConfig) getChecks() *PassListBuilder {
+func (this *DefaultPassConfig) getChecks() PassListBuilder {
 	if p, _ := this.self_.(*DefaultPassConfig); p == this {
 		return this.getChecks_impl()
 	}
@@ -1734,7 +1734,7 @@ func (this *DefaultPassConfig) getChecks() *PassListBuilder {
 }
 
 // getOptimizations: an object that is exactly a DefaultPassConfig calls its getOptimizations_impl directly (post-flip); others dispatch.
-func (this *DefaultPassConfig) getOptimizations() *PassListBuilder {
+func (this *DefaultPassConfig) getOptimizations() PassListBuilder {
 	if p, _ := this.self_.(*DefaultPassConfig); p == this {
 		return this.getOptimizations_impl()
 	}
@@ -1742,7 +1742,7 @@ func (this *DefaultPassConfig) getOptimizations() *PassListBuilder {
 }
 
 // getFinalizations: an object that is exactly a DefaultPassConfig calls its getFinalizations_impl directly (post-flip); others dispatch.
-func (this *DefaultPassConfig) getFinalizations() *PassListBuilder {
+func (this *DefaultPassConfig) getFinalizations() PassListBuilder {
 	if p, _ := this.self_.(*DefaultPassConfig); p == this {
 		return this.getFinalizations_impl()
 	}

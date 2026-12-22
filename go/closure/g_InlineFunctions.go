@@ -385,7 +385,7 @@ func (this *InlineFunctions) verifyAllReferencesInlined(name string, functionSta
 	}
 }
 
-func InlineFunctions_checkOptimizationLevelSupportsRequireInlining(options *CompilerOptions) *InlineFunctions_ShouldRequireInlining {
+func InlineFunctions_checkOptimizationLevelSupportsRequireInlining(options *CompilerOptions) InlineFunctions_ShouldRequireInlining {
 	var problems *TList[string] = newTList_(tc_string)
 	if !options.shouldOptimize() {
 		problems.add("non-optimized code")
@@ -1364,22 +1364,22 @@ func (this *InlineFunctions_ShouldRequireInlining) init_InlineFunctions_ShouldRe
 	this.optMessage_ = optMessage
 }
 
-func new_InlineFunctions_ShouldRequireInlining(shouldValidate bool, optMessage string) *InlineFunctions_ShouldRequireInlining {
-	this := &InlineFunctions_ShouldRequireInlining{}
+func new_InlineFunctions_ShouldRequireInlining(shouldValidate bool, optMessage string) InlineFunctions_ShouldRequireInlining {
+	this := InlineFunctions_ShouldRequireInlining{}
 	this.zero_InlineFunctions_ShouldRequireInlining()
 	this.init_InlineFunctions_ShouldRequireInlining(shouldValidate, optMessage)
 	return this
 }
 
-func (this *InlineFunctions_ShouldRequireInlining) shouldValidate() bool {
+func (this InlineFunctions_ShouldRequireInlining) shouldValidate() bool {
 	return this.shouldValidate_
 }
 
-func (this *InlineFunctions_ShouldRequireInlining) optMessage() string {
+func (this InlineFunctions_ShouldRequireInlining) optMessage() string {
 	return this.optMessage_
 }
 
-func (this *InlineFunctions_ShouldRequireInlining) toString() string {
+func (this InlineFunctions_ShouldRequireInlining) toString() string {
 	return "ShouldRequireInlining[" + "shouldValidate=" + boolstr_(this.shouldValidate_) + ", optMessage=" + sstr_(this.optMessage_) + "]"
 }
 

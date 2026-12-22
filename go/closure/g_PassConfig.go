@@ -10,11 +10,11 @@ type PassConfig struct {
 // PassConfig_I holds the methods the dispatchers of PassConfig's hierarchy call on the most derived
 // object (self_); every class of the hierarchy implements them (post-flip).
 type PassConfig_I interface {
-	getChecks_impl() *PassListBuilder
-	getFinalizations_impl() *PassListBuilder
-	getOptimizations_impl() *PassListBuilder
-	getTranspileOnlyPasses_impl() *PassListBuilder
-	getWhitespaceOnlyPasses_impl() *PassListBuilder
+	getChecks_impl() PassListBuilder
+	getFinalizations_impl() PassListBuilder
+	getOptimizations_impl() PassListBuilder
+	getTranspileOnlyPasses_impl() PassListBuilder
+	getWhitespaceOnlyPasses_impl() PassListBuilder
 }
 
 func (this *PassConfig) as_PassConfig() *PassConfig { return this }
@@ -30,11 +30,11 @@ func (this *PassConfig) init_PassConfig(options *CompilerOptions) {
 	this.options_ = options
 }
 
-func (this *PassConfig) getWhitespaceOnlyPasses_impl() *PassListBuilder {
+func (this *PassConfig) getWhitespaceOnlyPasses_impl() PassListBuilder {
 	return new_PassListBuilder(this.options_)
 }
 
-func (this *PassConfig) getTranspileOnlyPasses_impl() *PassListBuilder {
+func (this *PassConfig) getTranspileOnlyPasses_impl() PassListBuilder {
 	return new_PassListBuilder(this.options_)
 }
 
@@ -73,23 +73,23 @@ func (this *PassConfig) getBasePassConfig() *PassConfig {
 	return current
 }
 
-func (this *PassConfig) getChecks() *PassListBuilder {
+func (this *PassConfig) getChecks() PassListBuilder {
 	return this.self_.getChecks_impl()
 }
 
-func (this *PassConfig) getOptimizations() *PassListBuilder {
+func (this *PassConfig) getOptimizations() PassListBuilder {
 	return this.self_.getOptimizations_impl()
 }
 
-func (this *PassConfig) getTranspileOnlyPasses() *PassListBuilder {
+func (this *PassConfig) getTranspileOnlyPasses() PassListBuilder {
 	return this.self_.getTranspileOnlyPasses_impl()
 }
 
-func (this *PassConfig) getWhitespaceOnlyPasses() *PassListBuilder {
+func (this *PassConfig) getWhitespaceOnlyPasses() PassListBuilder {
 	return this.self_.getWhitespaceOnlyPasses_impl()
 }
 
-func (this *PassConfig) getFinalizations() *PassListBuilder {
+func (this *PassConfig) getFinalizations() PassListBuilder {
 	return this.self_.getFinalizations_impl()
 }
 
@@ -151,28 +151,28 @@ func new_PassConfig_PassConfigDelegate(delegate *PassConfig) *PassConfig_PassCon
 	return this
 }
 
-func (this *PassConfig_PassConfigDelegate) getWhitespaceOnlyPasses_impl() *PassListBuilder {
+func (this *PassConfig_PassConfigDelegate) getWhitespaceOnlyPasses_impl() PassListBuilder {
 	return this.delegate.getWhitespaceOnlyPasses()
 }
 
-func (this *PassConfig_PassConfigDelegate) getChecks_impl() *PassListBuilder {
+func (this *PassConfig_PassConfigDelegate) getChecks_impl() PassListBuilder {
 	return this.delegate.getChecks()
 }
 
-func (this *PassConfig_PassConfigDelegate) getOptimizations_impl() *PassListBuilder {
+func (this *PassConfig_PassConfigDelegate) getOptimizations_impl() PassListBuilder {
 	return this.delegate.getOptimizations()
 }
 
-func (this *PassConfig_PassConfigDelegate) getFinalizations_impl() *PassListBuilder {
+func (this *PassConfig_PassConfigDelegate) getFinalizations_impl() PassListBuilder {
 	return this.delegate.getFinalizations()
 }
 
-func (this *PassConfig_PassConfigDelegate) getTranspileOnlyPasses_impl() *PassListBuilder {
+func (this *PassConfig_PassConfigDelegate) getTranspileOnlyPasses_impl() PassListBuilder {
 	return this.delegate.getTranspileOnlyPasses()
 }
 
 // getWhitespaceOnlyPasses: an object that is exactly a PassConfig_PassConfigDelegate calls its getWhitespaceOnlyPasses_impl directly (post-flip); others dispatch.
-func (this *PassConfig_PassConfigDelegate) getWhitespaceOnlyPasses() *PassListBuilder {
+func (this *PassConfig_PassConfigDelegate) getWhitespaceOnlyPasses() PassListBuilder {
 	if p, _ := this.self_.(*PassConfig_PassConfigDelegate); p == this {
 		return this.getWhitespaceOnlyPasses_impl()
 	}
@@ -180,7 +180,7 @@ func (this *PassConfig_PassConfigDelegate) getWhitespaceOnlyPasses() *PassListBu
 }
 
 // getChecks: an object that is exactly a PassConfig_PassConfigDelegate calls its getChecks_impl directly (post-flip); others dispatch.
-func (this *PassConfig_PassConfigDelegate) getChecks() *PassListBuilder {
+func (this *PassConfig_PassConfigDelegate) getChecks() PassListBuilder {
 	if p, _ := this.self_.(*PassConfig_PassConfigDelegate); p == this {
 		return this.getChecks_impl()
 	}
@@ -188,7 +188,7 @@ func (this *PassConfig_PassConfigDelegate) getChecks() *PassListBuilder {
 }
 
 // getOptimizations: an object that is exactly a PassConfig_PassConfigDelegate calls its getOptimizations_impl directly (post-flip); others dispatch.
-func (this *PassConfig_PassConfigDelegate) getOptimizations() *PassListBuilder {
+func (this *PassConfig_PassConfigDelegate) getOptimizations() PassListBuilder {
 	if p, _ := this.self_.(*PassConfig_PassConfigDelegate); p == this {
 		return this.getOptimizations_impl()
 	}
@@ -196,7 +196,7 @@ func (this *PassConfig_PassConfigDelegate) getOptimizations() *PassListBuilder {
 }
 
 // getFinalizations: an object that is exactly a PassConfig_PassConfigDelegate calls its getFinalizations_impl directly (post-flip); others dispatch.
-func (this *PassConfig_PassConfigDelegate) getFinalizations() *PassListBuilder {
+func (this *PassConfig_PassConfigDelegate) getFinalizations() PassListBuilder {
 	if p, _ := this.self_.(*PassConfig_PassConfigDelegate); p == this {
 		return this.getFinalizations_impl()
 	}
@@ -204,7 +204,7 @@ func (this *PassConfig_PassConfigDelegate) getFinalizations() *PassListBuilder {
 }
 
 // getTranspileOnlyPasses: an object that is exactly a PassConfig_PassConfigDelegate calls its getTranspileOnlyPasses_impl directly (post-flip); others dispatch.
-func (this *PassConfig_PassConfigDelegate) getTranspileOnlyPasses() *PassListBuilder {
+func (this *PassConfig_PassConfigDelegate) getTranspileOnlyPasses() PassListBuilder {
 	if p, _ := this.self_.(*PassConfig_PassConfigDelegate); p == this {
 		return this.getTranspileOnlyPasses_impl()
 	}

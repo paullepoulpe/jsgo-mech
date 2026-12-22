@@ -284,7 +284,7 @@ func (this *PeepholeMinimizeConditions) tryMinimizeNot(n Node) Node {
 
 func (this *PeepholeMinimizeConditions) tryMinimizeExprResult(n Node) Node {
 	var originalExpr Node = n.getFirstChild()
-	var minCond *MinimizedCondition = MinimizedCondition_fromConditionNode(originalExpr)
+	var minCond MinimizedCondition = MinimizedCondition_fromConditionNode(originalExpr)
 	var mNode *MinimizedCondition_MeasuredNode = minCond.getMinimized(MinimizedCondition_MinimizationStyle_ALLOW_LEADING_NOT)
 	if mNode.isNot() {
 		this.replaceNode(originalExpr, mNode.withoutNot())
@@ -326,7 +326,7 @@ func (this *PeepholeMinimizeConditions) tryMinimizeHook(n Node) Node {
 			}()
 		}
 	}
-	var minCond *MinimizedCondition = MinimizedCondition_fromConditionNode(originalCond)
+	var minCond MinimizedCondition = MinimizedCondition_fromConditionNode(originalCond)
 	var mNode *MinimizedCondition_MeasuredNode = minCond.getMinimized(MinimizedCondition_MinimizationStyle_ALLOW_LEADING_NOT)
 	if mNode.isNot() {
 		this.replaceNode(originalCond, mNode.withoutNot())
@@ -347,7 +347,7 @@ func (this *PeepholeMinimizeConditions) tryMinimizeIf(n Node) Node {
 	}
 	var thenBranch Node = originalCond.getNext()
 	var elseBranch Node = thenBranch.getNext()
-	var minCond *MinimizedCondition = MinimizedCondition_fromConditionNode(originalCond)
+	var minCond MinimizedCondition = MinimizedCondition_fromConditionNode(originalCond)
 	var unnegatedCond *MinimizedCondition_MeasuredNode = minCond.getMinimized(MinimizedCondition_MinimizationStyle_PREFER_UNNEGATED)
 	var shortCond *MinimizedCondition_MeasuredNode = minCond.getMinimized(MinimizedCondition_MinimizationStyle_ALLOW_LEADING_NOT)
 	if elseBranch == 0 {
@@ -645,7 +645,7 @@ func PeepholeMinimizeConditions_isPropertyAssignmentInExpression(n Node) bool {
 
 func (this *PeepholeMinimizeConditions) tryMinimizeCondition(n Node) Node {
 	n = this.performConditionSubstitutions(n)
-	var minCond *MinimizedCondition = MinimizedCondition_fromConditionNode(n)
+	var minCond MinimizedCondition = MinimizedCondition_fromConditionNode(n)
 	return this.replaceNode(n, minCond.getMinimized(MinimizedCondition_MinimizationStyle_PREFER_UNNEGATED))
 }
 

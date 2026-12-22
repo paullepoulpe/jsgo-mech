@@ -178,7 +178,7 @@ func (this *JsDocInfoParser) parse() bool {
 	this.skipEOLs()
 	var token JsDocToken = this.next()
 	if this.jsdocBuilder.shouldParseDocumentation() {
-		var blockInfo *JsDocInfoParser_ExtractionInfo = this.extractBlockComment(token)
+		var blockInfo JsDocInfoParser_ExtractionInfo = this.extractBlockComment(token)
 		token = blockInfo.token
 		if blockInfo.string_ != "" {
 			this.jsdocBuilder.recordBlockDescription(blockInfo.string_)
@@ -195,7 +195,7 @@ func (this *JsDocInfoParser) parseImportantComment() {
 	this.state = JsDocInfoParser_State_SEARCHING_ANNOTATION
 	this.skipEOLs()
 	var token JsDocToken = this.next()
-	var info *JsDocInfoParser_ExtractionInfo = this.extractMultilineComment(token, JsDocInfoParser_WhitespaceOption_PRESERVE, false, true)
+	var info JsDocInfoParser_ExtractionInfo = this.extractMultilineComment(token, JsDocInfoParser_WhitespaceOption_PRESERVE, false, true)
 	var license string = (" " + sstr_(info.string_))
 	this.setLicenseTextMonotonic(license)
 	if this.jsdocBuilder.shouldParseDocumentation() {
@@ -279,7 +279,7 @@ func (this *JsDocInfoParser) parseAnnotation(token JsDocToken, extendedTypes *[]
 			return this.eatUntilEOLIfNotAnnotation()
 		case Annotation_parsing_AUTHOR:
 			if this.jsdocBuilder.shouldParseDocumentation() {
-				var authorInfo *JsDocInfoParser_ExtractionInfo = this.extractSingleLineBlock()
+				var authorInfo JsDocInfoParser_ExtractionInfo = this.extractSingleLineBlock()
 				var author string = authorInfo.string_
 				if author == "" {
 					this.addParserWarning(Msg_JSDOC_AUTHORMISSING)
@@ -329,7 +329,7 @@ func (this *JsDocInfoParser) parseAnnotation(token JsDocToken, extendedTypes *[]
 			if !this.jsdocBuilder.recordDeprecated() {
 				this.addParserWarning(Msg_JSDOC_DEPRECATED)
 			}
-			var reasonInfo *JsDocInfoParser_ExtractionInfo = this.extractMultilineTextualBlock(token)
+			var reasonInfo JsDocInfoParser_ExtractionInfo = this.extractMultilineTextualBlock(token)
 			var reason string = reasonInfo.string_
 			if len(reason) != 0 {
 				this.jsdocBuilder.recordDeprecationReason(reason)
@@ -350,14 +350,14 @@ func (this *JsDocInfoParser) parseAnnotation(token JsDocToken, extendedTypes *[]
 				this.addParserWarning(Msg_JSDOC_DESC_EXTRA)
 				return this.eatUntilEOLIfNotAnnotation()
 			} else {
-				var descriptionInfo *JsDocInfoParser_ExtractionInfo = this.extractMultilineTextualBlock(token)
+				var descriptionInfo JsDocInfoParser_ExtractionInfo = this.extractMultilineTextualBlock(token)
 				var description string = descriptionInfo.string_
 				this.jsdocBuilder.recordDescription(description)
 				token = descriptionInfo.token
 				return token
 			}
 		case Annotation_parsing_TS_TYPE:
-			var tsTypeInfo *JsDocInfoParser_ExtractionInfo = this.extractMultilineTextualBlock(token)
+			var tsTypeInfo JsDocInfoParser_ExtractionInfo = this.extractMultilineTextualBlock(token)
 			var tsType string = tsTypeInfo.string_
 			if this.recordTsType_ {
 				this.jsdocBuilder.recordTsType(tsType)
@@ -369,7 +369,7 @@ func (this *JsDocInfoParser) parseAnnotation(token JsDocToken, extendedTypes *[]
 		case Annotation_parsing_FILE_OVERVIEW:
 			var fileOverview string = ""
 			if this.jsdocBuilder.shouldParseDocumentation() && !this.lookAheadForAnnotation() {
-				var fileOverviewInfo *JsDocInfoParser_ExtractionInfo = this.extractMultilineTextualBlock_3(token, this.getWhitespaceOption(JsDocInfoParser_WhitespaceOption_TRIM), false)
+				var fileOverviewInfo JsDocInfoParser_ExtractionInfo = this.extractMultilineTextualBlock_3(token, this.getWhitespaceOption(JsDocInfoParser_WhitespaceOption_TRIM), false)
 				fileOverview = fileOverviewInfo.string_
 				token = fileOverviewInfo.token
 			} else {
@@ -380,7 +380,7 @@ func (this *JsDocInfoParser) parseAnnotation(token JsDocToken, extendedTypes *[]
 			}
 			return token
 		case Annotation_parsing_LICENSE, Annotation_parsing_PRESERVE:
-			var preserveInfo *JsDocInfoParser_ExtractionInfo = this.extractMultilineTextualBlock_3(token, JsDocInfoParser_WhitespaceOption_PRESERVE, true)
+			var preserveInfo JsDocInfoParser_ExtractionInfo = this.extractMultilineTextualBlock_3(token, JsDocInfoParser_WhitespaceOption_PRESERVE, true)
 			var preserve string = preserveInfo.string_
 			if len(preserve) != 0 {
 				this.setLicenseTextMonotonic(preserve)
@@ -388,7 +388,7 @@ func (this *JsDocInfoParser) parseAnnotation(token JsDocToken, extendedTypes *[]
 			token = preserveInfo.token
 			return token
 		case Annotation_parsing_ENHANCE:
-			var enhanceInfo *JsDocInfoParser_ExtractionInfo = this.extractSingleLineBlock()
+			var enhanceInfo JsDocInfoParser_ExtractionInfo = this.extractSingleLineBlock()
 			var enhance string = enhanceInfo.string_
 			token = enhanceInfo.token
 			this.jsdocBuilder.recordEnhance(enhance)
@@ -505,7 +505,7 @@ func (this *JsDocInfoParser) parseAnnotation(token JsDocToken, extendedTypes *[]
 			}
 			return this.eatUntilEOLIfNotAnnotation()
 		case Annotation_parsing_MEANING:
-			var meaningInfo *JsDocInfoParser_ExtractionInfo = this.extractMultilineTextualBlock(token)
+			var meaningInfo JsDocInfoParser_ExtractionInfo = this.extractMultilineTextualBlock(token)
 			var meaning string = meaningInfo.string_
 			token = meaningInfo.token
 			if !this.jsdocBuilder.recordMeaning(meaning) {
@@ -513,7 +513,7 @@ func (this *JsDocInfoParser) parseAnnotation(token JsDocToken, extendedTypes *[]
 			}
 			return token
 		case Annotation_parsing_ALTERNATE_MESSAGE_ID:
-			var alternateMessageIdInfo *JsDocInfoParser_ExtractionInfo = this.extractSingleLineBlock()
+			var alternateMessageIdInfo JsDocInfoParser_ExtractionInfo = this.extractSingleLineBlock()
 			var alternateMessageId string = alternateMessageIdInfo.string_
 			token = alternateMessageIdInfo.token
 			if !this.jsdocBuilder.recordAlternateMessageId(alternateMessageId) {
@@ -645,7 +645,7 @@ func (this *JsDocInfoParser) parseAnnotation(token JsDocToken, extendedTypes *[]
 			charno = this.stream.getCharno()
 			var throwsAnnotation string = ""
 			if !this.lookAheadForAnnotation() {
-				var throwsInfo *JsDocInfoParser_ExtractionInfo = this.extractMultilineTextualBlock(token)
+				var throwsInfo JsDocInfoParser_ExtractionInfo = this.extractMultilineTextualBlock(token)
 				throwsAnnotation = strings.Trim(throwsInfo.string_, javaSpace_)
 				token = throwsInfo.token
 			}
@@ -716,7 +716,7 @@ func (this *JsDocInfoParser) parseAnnotation(token JsDocToken, extendedTypes *[]
 			}
 			this.jsdocBuilder.markName(optstrGet_(name), this.templateNode, lineno, charno)
 			if this.jsdocBuilder.shouldParseDocumentation() && (token != JsDocToken_ANNOTATION) {
-				var paramDescriptionInfo *JsDocInfoParser_ExtractionInfo = this.extractMultilineTextualBlock(token)
+				var paramDescriptionInfo JsDocInfoParser_ExtractionInfo = this.extractMultilineTextualBlock(token)
 				var paramDescription string = paramDescriptionInfo.string_
 				if len(paramDescription) != 0 {
 					this.jsdocBuilder.recordParameterDescription(optstrGet_(name), paramDescription)
@@ -745,7 +745,7 @@ func (this *JsDocInfoParser) parseAnnotation(token JsDocToken, extendedTypes *[]
 			return this.eatUntilEOLIfNotAnnotation()
 		case Annotation_parsing_SEE:
 			if this.jsdocBuilder.shouldParseDocumentation() {
-				var referenceInfo *JsDocInfoParser_ExtractionInfo = this.extractSingleLineBlock()
+				var referenceInfo JsDocInfoParser_ExtractionInfo = this.extractSingleLineBlock()
 				var reference string = referenceInfo.string_
 				if reference == "" {
 					this.addParserWarning(Msg_JSDOC_SEEMISSING)
@@ -786,7 +786,7 @@ func (this *JsDocInfoParser) parseAnnotation(token JsDocToken, extendedTypes *[]
 			}
 			var ttlAst Node = 0
 			if this.match(JsDocToken_COLON) {
-				var ttlExtraction *JsDocInfoParser_ExtractionInfo = this.extractMultilineTextualBlock_3(this.current(), JsDocInfoParser_WhitespaceOption_TRIM, false)
+				var ttlExtraction JsDocInfoParser_ExtractionInfo = this.extractMultilineTextualBlock_3(this.current(), JsDocInfoParser_WhitespaceOption_TRIM, false)
 				token = ttlExtraction.token
 				ttlAst = this.parseTtlAst(ttlExtraction, lineno, charno)
 			} else {
@@ -932,7 +932,7 @@ func (this *JsDocInfoParser) parseAnnotation(token JsDocToken, extendedTypes *[]
 						break
 					}
 					if this.jsdocBuilder.shouldParseDocumentation() && !isAnnotationNext {
-						var returnDescriptionInfo *JsDocInfoParser_ExtractionInfo = this.extractMultilineTextualBlock(token)
+						var returnDescriptionInfo JsDocInfoParser_ExtractionInfo = this.extractMultilineTextualBlock(token)
 						var returnDescription string = returnDescriptionInfo.string_
 						if len(returnDescription) != 0 {
 							this.jsdocBuilder.recordReturnDescription(returnDescription)
@@ -959,7 +959,7 @@ func (this *JsDocInfoParser) parseAnnotation(token JsDocToken, extendedTypes *[]
 	return this.next()
 }
 
-func (this *JsDocInfoParser) parseTtlAst(ttlExtraction *JsDocInfoParser_ExtractionInfo, lineno int32, charno int32) Node {
+func (this *JsDocInfoParser) parseTtlAst(ttlExtraction JsDocInfoParser_ExtractionInfo, lineno int32, charno int32) Node {
 	var ttlExpression string = ttlExtraction.string_
 	if !strings.HasPrefix(ttlExpression, JsDocInfoParser_TTL_START_DELIMITER) {
 		return 0
@@ -989,7 +989,7 @@ func JsDocInfoParser_validTemplateTypeName(name string) bool {
 
 func (this *JsDocInfoParser) recordDescription(token JsDocToken) JsDocToken {
 	if this.jsdocBuilder.shouldParseDocumentation() {
-		var descriptionInfo *JsDocInfoParser_ExtractionInfo = this.extractMultilineTextualBlock(token)
+		var descriptionInfo JsDocInfoParser_ExtractionInfo = this.extractMultilineTextualBlock(token)
 		token = descriptionInfo.token
 	} else {
 		token = this.eatTokensUntilEOL_1(token)
@@ -1054,7 +1054,7 @@ func (this *JsDocInfoParser) parseSuppressTag(token JsDocToken) JsDocToken {
 			return token
 		}
 		if this.jsdocBuilder.shouldParseDocumentation() && !this.lookAheadForAnnotation() {
-			var suppressDescriptionInfo *JsDocInfoParser_ExtractionInfo = this.extractMultilineTextualBlock(token)
+			var suppressDescriptionInfo JsDocInfoParser_ExtractionInfo = this.extractMultilineTextualBlock(token)
 			var suppressDescription string = suppressDescriptionInfo.string_
 			this.jsdocBuilder.recordSuppressions_2(immutableSetCopyOfT_(tc_string, suppressions), suppressDescription)
 			token = suppressDescriptionInfo.token
@@ -1274,7 +1274,7 @@ func (this *JsDocInfoParser) createJSTypeExpression(n Node) *JSTypeExpression {
 	}()
 }
 
-func (this *JsDocInfoParser) extractSingleLineBlock() *JsDocInfoParser_ExtractionInfo {
+func (this *JsDocInfoParser) extractSingleLineBlock() JsDocInfoParser_ExtractionInfo {
 	this.stream.update()
 	var lineno int32 = this.stream.getLineno()
 	var charno int32 = (this.stream.getCharno() + 1)
@@ -1285,11 +1285,11 @@ func (this *JsDocInfoParser) extractSingleLineBlock() *JsDocInfoParser_Extractio
 	return new_JsDocInfoParser_ExtractionInfo(line, this.next())
 }
 
-func (this *JsDocInfoParser) extractMultilineTextualBlock(token JsDocToken) *JsDocInfoParser_ExtractionInfo {
+func (this *JsDocInfoParser) extractMultilineTextualBlock(token JsDocToken) JsDocInfoParser_ExtractionInfo {
 	return this.extractMultilineTextualBlock_3(token, this.getWhitespaceOption(JsDocInfoParser_WhitespaceOption_SINGLE_LINE), false)
 }
 
-func (this *JsDocInfoParser) extractMultilineTextualBlock_3(token JsDocToken, option JsDocInfoParser_WhitespaceOption, includeAnnotations bool) *JsDocInfoParser_ExtractionInfo {
+func (this *JsDocInfoParser) extractMultilineTextualBlock_3(token JsDocToken, option JsDocInfoParser_WhitespaceOption, includeAnnotations bool) JsDocInfoParser_ExtractionInfo {
 	if ((token == JsDocToken_EOC) || (token == JsDocToken_EOL)) || (token == JsDocToken_EOF) {
 		return new_JsDocInfoParser_ExtractionInfo("", token)
 	}
@@ -1305,11 +1305,11 @@ func (this *JsDocInfoParser) getWhitespaceOption(defaultValue JsDocInfoParser_Wh
 	}()
 }
 
-func (this *JsDocInfoParser) extractBlockComment(token JsDocToken) *JsDocInfoParser_ExtractionInfo {
+func (this *JsDocInfoParser) extractBlockComment(token JsDocToken) JsDocInfoParser_ExtractionInfo {
 	return this.extractMultilineComment(token, this.getWhitespaceOption(JsDocInfoParser_WhitespaceOption_TRIM), false, false)
 }
 
-func (this *JsDocInfoParser) extractMultilineComment(token JsDocToken, option JsDocInfoParser_WhitespaceOption, isMarker bool, includeAnnotations bool) *JsDocInfoParser_ExtractionInfo {
+func (this *JsDocInfoParser) extractMultilineComment(token JsDocToken, option JsDocInfoParser_WhitespaceOption, isMarker bool, includeAnnotations bool) JsDocInfoParser_ExtractionInfo {
 	var builder strBuilder_
 	var startLineno int32 = -1
 	var startCharno int32 = -1
@@ -2266,8 +2266,8 @@ func (this *JsDocInfoParser_ExtractionInfo) init_JsDocInfoParser_ExtractionInfo(
 	this.token = token
 }
 
-func new_JsDocInfoParser_ExtractionInfo(string_ string, token JsDocToken) *JsDocInfoParser_ExtractionInfo {
-	this := &JsDocInfoParser_ExtractionInfo{}
+func new_JsDocInfoParser_ExtractionInfo(string_ string, token JsDocToken) JsDocInfoParser_ExtractionInfo {
+	this := JsDocInfoParser_ExtractionInfo{}
 	this.zero_JsDocInfoParser_ExtractionInfo()
 	this.init_JsDocInfoParser_ExtractionInfo(string_, token)
 	return this

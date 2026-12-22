@@ -97,7 +97,7 @@ func (this *OptimizeConstructors) addConstructorsToBeRemoved(name string, refs L
 		*this.removableConstructors = append(*this.removableConstructors, candidateConstructor)
 	}
 	if subclassConstructors != nil {
-		var summary *OptimizeConstructors_ClassConstructorSummary = OptimizeConstructors_ClassConstructorSummary_build(candidateClassDefinition)
+		var summary OptimizeConstructors_ClassConstructorSummary = OptimizeConstructors_ClassConstructorSummary_build(candidateClassDefinition)
 		for _, n := range subclassConstructors {
 			if summary.isEquivalentConstructorDefinition(n) {
 				*this.removableConstructors = append(*this.removableConstructors, n)
@@ -266,13 +266,13 @@ func (this *OptimizeConstructors_ClassConstructorSummary) init_OptimizeConstruct
 	this.formalParameterCount = formalParameterCount
 }
 
-func new_OptimizeConstructors_ClassConstructorSummary(isVarArgs bool, formalParameterCount int32) *OptimizeConstructors_ClassConstructorSummary {
-	this := &OptimizeConstructors_ClassConstructorSummary{}
+func new_OptimizeConstructors_ClassConstructorSummary(isVarArgs bool, formalParameterCount int32) OptimizeConstructors_ClassConstructorSummary {
+	this := OptimizeConstructors_ClassConstructorSummary{}
 	this.init_OptimizeConstructors_ClassConstructorSummary(isVarArgs, formalParameterCount)
 	return this
 }
 
-func OptimizeConstructors_ClassConstructorSummary_build(classDefinition Node) *OptimizeConstructors_ClassConstructorSummary {
+func OptimizeConstructors_ClassConstructorSummary_build(classDefinition Node) OptimizeConstructors_ClassConstructorSummary {
 	if !classDefinition.isClass() && !classDefinition.isFunction() {
 		panic(new_IllegalStateException_0())
 	}
@@ -288,7 +288,7 @@ func OptimizeConstructors_ClassConstructorSummary_build(classDefinition Node) *O
 	return new_OptimizeConstructors_ClassConstructorSummary(hasVarArgs, NodeUtil_getFunctionParameters(fn).getChildCount())
 }
 
-func (this *OptimizeConstructors_ClassConstructorSummary) isEquivalentConstructorDefinition(constructorMember Node) bool {
+func (this OptimizeConstructors_ClassConstructorSummary) isEquivalentConstructorDefinition(constructorMember Node) bool {
 	var fn Node = constructorMember.getFirstChild()
 	var paramList Node = NodeUtil_getFunctionParameters(fn)
 	var hasRest bool = OptimizeConstructors_functionHasRest(fn)

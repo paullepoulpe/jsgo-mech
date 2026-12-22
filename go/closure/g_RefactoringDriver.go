@@ -12,13 +12,13 @@ func (this *RefactoringDriver) init_RefactoringDriver(inputs *TList[*SourceFile_
 	this.rootNode_ = this.compiler_.getRoot()
 }
 
-func new_RefactoringDriver(inputs *TList[*SourceFile_jscomp], externs *TList[*SourceFile_jscomp], compilerOptions *CompilerOptions) *RefactoringDriver {
-	this := &RefactoringDriver{}
+func new_RefactoringDriver(inputs *TList[*SourceFile_jscomp], externs *TList[*SourceFile_jscomp], compilerOptions *CompilerOptions) RefactoringDriver {
+	this := RefactoringDriver{}
 	this.init_RefactoringDriver(inputs, externs, compilerOptions)
 	return this
 }
 
-func (this *RefactoringDriver) drive_2(scanner *Scanner_refactoring, includeFilePattern *Pattern) *[]*SuggestedFix {
+func (this RefactoringDriver) drive_2(scanner *Scanner_refactoring, includeFilePattern *Pattern) *[]*SuggestedFix {
 	var callback *JsFlumeCallback = new_JsFlumeCallback(scanner, includeFilePattern)
 	NodeTraversal_traverse(this.compiler_.up_AbstractCompiler(), this.rootNode_, JsFlumeCallback_as_NodeTraversal_Callback(callback))
 	var fixes *[]*SuggestedFix = callback.getFixes()
@@ -26,11 +26,11 @@ func (this *RefactoringDriver) drive_2(scanner *Scanner_refactoring, includeFile
 	return fixes
 }
 
-func (this *RefactoringDriver) drive(scanner *Scanner_refactoring) *[]*SuggestedFix {
+func (this RefactoringDriver) drive(scanner *Scanner_refactoring) *[]*SuggestedFix {
 	return this.drive_2(scanner, nil)
 }
 
-func (this *RefactoringDriver) getCompiler() *Compiler {
+func (this RefactoringDriver) getCompiler() *Compiler {
 	return this.compiler_
 }
 
@@ -146,7 +146,7 @@ func (this *RefactoringDriver_Builder) withCompilerOptions(compilerOptions *Comp
 	return this
 }
 
-func (this *RefactoringDriver_Builder) build() *RefactoringDriver {
+func (this *RefactoringDriver_Builder) build() RefactoringDriver {
 	return new_RefactoringDriver(this.inputs.build(), this.externs.build(), this.compilerOptions)
 }
 

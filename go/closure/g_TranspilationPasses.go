@@ -15,26 +15,26 @@ func new_TranspilationPasses() *TranspilationPasses {
 	return this
 }
 
-func TranspilationPasses_addEs6ModulePass(passes *PassListBuilder, preprocessorTableFactory *PreprocessorSymbolTable_CachedInstanceFactory) {
+func TranspilationPasses_addEs6ModulePass(passes PassListBuilder, preprocessorTableFactory *PreprocessorSymbolTable_CachedInstanceFactory) {
 	passes.maybeAdd(PassFactory_builder().setName("es6RewriteModule").setInternalFactory(Function[*AbstractCompiler, CompilerPass](func(compiler *AbstractCompiler) CompilerPass {
 		preprocessorTableFactory.maybeInitialize(compiler)
 		return CompilerPass(new_Es6RewriteModules_AbstractCompiler_ModuleMetadataMap_ModuleMap_PreprocessorSymbolTable_TypedScope_ChunkOutputType(compiler, compiler.getModuleMetadataMap(), compiler.getModuleMap(), preprocessorTableFactory.getInstanceOrNull(), compiler.getTopScope(), compiler.getOptions().getChunkOutputType()))
 	})).build())
 }
 
-func TranspilationPasses_addTranspilationRuntimeLibraries(passes *PassListBuilder) {
+func TranspilationPasses_addTranspilationRuntimeLibraries(passes PassListBuilder) {
 	passes.maybeAdd(TranspilationPasses_injectTranspilationRuntimeLibraries)
 }
 
-func TranspilationPasses_addEs6ModuleToCjsPass(passes *PassListBuilder) {
+func TranspilationPasses_addEs6ModuleToCjsPass(passes PassListBuilder) {
 	passes.maybeAdd(TranspilationPasses_es6RewriteModuleToCjs)
 }
 
-func TranspilationPasses_addEs6RewriteImportPathPass(passes *PassListBuilder) {
+func TranspilationPasses_addEs6RewriteImportPathPass(passes PassListBuilder) {
 	passes.maybeAdd(TranspilationPasses_es6RelativizeImportPaths)
 }
 
-func TranspilationPasses_addTranspilationPasses(passes *PassListBuilder, options *CompilerOptions) {
+func TranspilationPasses_addTranspilationPasses(passes PassListBuilder, options *CompilerOptions) {
 	passes.maybeAdd(TranspilationPasses_peepholeTranspilationsPasses)
 	passes.maybeAdd(TranspilationPasses_createUnifiedFeatureRemovalPass("featureRemovalPasses", options))
 	passes.maybeAdd(TranspilationPasses_es6NormalizeClasses)
@@ -101,7 +101,7 @@ func TranspilationPasses_addTranspilationPasses(passes *PassListBuilder, options
 	passes.maybeAdd(TranspilationPasses_createPostTranspileUnsupportedFeaturesRemovedCheck("postTranspileUnsupportedFeaturesRemovedCheck"))
 }
 
-func TranspilationPasses_addRewritePolyfillPass(passes *PassListBuilder) {
+func TranspilationPasses_addRewritePolyfillPass(passes PassListBuilder) {
 	passes.maybeAdd(TranspilationPasses_rewritePolyfills)
 }
 

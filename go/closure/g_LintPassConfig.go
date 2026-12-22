@@ -49,8 +49,8 @@ func new_LintPassConfig(options *CompilerOptions) *LintPassConfig {
 	return this
 }
 
-func (this *LintPassConfig) getChecks_impl() *PassListBuilder {
-	var passes *PassListBuilder = new_PassListBuilder(this.options_)
+func (this *LintPassConfig) getChecks_impl() PassListBuilder {
+	var passes PassListBuilder = new_PassListBuilder(this.options_)
 	passes.maybeAdd(this.gatherModuleMetadataPass)
 	passes.maybeAdd(this.earlyLintChecks)
 	passes.maybeAdd(this.variableReferenceCheck)
@@ -58,16 +58,16 @@ func (this *LintPassConfig) getChecks_impl() *PassListBuilder {
 	return passes
 }
 
-func (this *LintPassConfig) getOptimizations_impl() *PassListBuilder {
+func (this *LintPassConfig) getOptimizations_impl() PassListBuilder {
 	return new_PassListBuilder(this.options_)
 }
 
-func (this *LintPassConfig) getFinalizations_impl() *PassListBuilder {
+func (this *LintPassConfig) getFinalizations_impl() PassListBuilder {
 	return new_PassListBuilder(this.options_)
 }
 
 // getChecks: an object that is exactly a LintPassConfig calls its getChecks_impl directly (post-flip); others dispatch.
-func (this *LintPassConfig) getChecks() *PassListBuilder {
+func (this *LintPassConfig) getChecks() PassListBuilder {
 	if p, _ := this.self_.(*LintPassConfig); p == this {
 		return this.getChecks_impl()
 	}
@@ -75,7 +75,7 @@ func (this *LintPassConfig) getChecks() *PassListBuilder {
 }
 
 // getOptimizations: an object that is exactly a LintPassConfig calls its getOptimizations_impl directly (post-flip); others dispatch.
-func (this *LintPassConfig) getOptimizations() *PassListBuilder {
+func (this *LintPassConfig) getOptimizations() PassListBuilder {
 	if p, _ := this.self_.(*LintPassConfig); p == this {
 		return this.getOptimizations_impl()
 	}
@@ -83,7 +83,7 @@ func (this *LintPassConfig) getOptimizations() *PassListBuilder {
 }
 
 // getFinalizations: an object that is exactly a LintPassConfig calls its getFinalizations_impl directly (post-flip); others dispatch.
-func (this *LintPassConfig) getFinalizations() *PassListBuilder {
+func (this *LintPassConfig) getFinalizations() PassListBuilder {
 	if p, _ := this.self_.(*LintPassConfig); p == this {
 		return this.getFinalizations_impl()
 	}
