@@ -206,6 +206,9 @@ type JSType_as interface {
 
 func (this *JSType) as_JSType() *JSType { return this }
 
+// htabBase_ is this object as the table of distinct values keeps it beside its entry (rt_ids.go).
+func (this *JSType) htabBase_() htabPtr_ { return htabPtrOf_(this) }
+
 func to_JSType(v any) *JSType {
 	if v == nil {
 		return nil

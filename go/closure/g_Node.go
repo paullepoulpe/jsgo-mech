@@ -2116,7 +2116,7 @@ func (this Node) getJSType() *JSType {
 			if !(this.cs_().jstypeOrColor&1 != 0) {
 				return false
 			}
-			jSType = to_JSType(this.jstypeOrColor_get_())
+			jSType = htabAs_[JSType](this.cs_().jstypeOrColor)
 			return true
 		}() {
 			return jSType
