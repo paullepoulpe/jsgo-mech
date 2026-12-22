@@ -265,7 +265,7 @@ Time against the binary before it, 1,800 files, interleaved, median of the per-r
     step 599 against 598     wall 0.99   CPU 0.99    5 rounds: no measurable change; kept for its memory
                                                      (timed before the spilled edge list became one object)
     step 600 against 599     wall 0.93   CPU 0.92    3 rounds, faster in each (2 more overlapped a test run)
-    step 601 against 600     wall 0.99   CPU 0.97    5 rounds, medians; per round it was faster in 3 of 5
+    step 601 against 600     wall 1.00   CPU 0.99    5 rounds, 0.94 to 1.05: 18% fewer objects, no measured gain
 
 Milestone after step 599, 5 rounds with Java on a quiet host, wall s (medians):
 
