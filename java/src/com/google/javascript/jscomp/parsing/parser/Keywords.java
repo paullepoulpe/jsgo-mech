@@ -129,8 +129,11 @@ public enum Keywords {
     return KEYWORDS_BY_NAME.get(value).type;
   }
 
+  /** The length of "implements" and "instanceof": no keyword is longer, and most names are. */
+  private static final int MAX_LENGTH = 10;
+
   public static Keywords getString(String value) {
-    return KEYWORDS_BY_NAME.get(value);
+    return value.length() > MAX_LENGTH ? null : KEYWORDS_BY_NAME.get(value);
   }
 
   public static Keywords get(TokenType token) {

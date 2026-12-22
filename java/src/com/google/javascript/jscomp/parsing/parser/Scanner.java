@@ -780,6 +780,16 @@ public class Scanner {
     boolean isPrivateIdentifier = ch == '#';
     int unicodeEscapeLen = containsUnicodeEscape ? 1 : 0;
 
+    if (!containsUnicodeEscape) {
+      // Nearly every name is plain ASCII to its end: find that end in one loop.
+      int end = index;
+      while (end < contents.length()
+          && contents.charAt(end) <= 127
+          && Identifiers.isIdentifierPart(contents.charAt(end))) {
+        end++;
+      }
+      index = end;
+    }
     ch = peekChar();
     while (Identifiers.isIdentifierPart(ch)
         || ch == '\\'
