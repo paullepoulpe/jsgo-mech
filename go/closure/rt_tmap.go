@@ -192,7 +192,19 @@ func tmapFrom_[K comparable, V any](kc *tconv_[K], vc *tconv_[V], from Map, imm 
 
 func (m *TMap[K, V]) find(k K) int32 {
 	if m.kc.hash != nil {
-		return m.findH(k)
+		var zk K
+		if m.kc.place == nil || k == zk {
+			return m.findH(k)
+		}
+		p := m.kc.place(k)
+		if i := *p; uint32(i) < uint32(len(m.keys)) && m.keys[i] == k && !m.isDead(int(i)) {
+			return i
+		}
+		i := m.findH(k)
+		if i >= 0 {
+			*p = i
+		}
+		return i
 	}
 	if m.x != nil {
 		if m.x.slots != nil {
@@ -367,6 +379,10 @@ func (m *TMap[K, V]) insert_(k K, v V) V {
 			x.dead = append(x.dead, false)
 		}
 		m.putH(n)
+		var zk K
+		if m.kc.place != nil && k != zk {
+			*m.kc.place(k) = n
+		}
 		return m.vc.null
 	}
 	if x := m.x; x != nil {

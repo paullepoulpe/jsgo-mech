@@ -3728,6 +3728,7 @@ var tch_p_Var = &tconv_[*Var]{
 	unbox: cast_[*Var],
 	hash:  func(v *Var) int32 { return objhashVia_(v) },
 	eq:    func(a, b *Var) bool { return objequalsVia_(a, obj_(b)) },
+	place: func(v *Var) *int32 { return &v.place_ },
 }
 
 // The classes whose == is Java's equals: a set or a map of a type parameter compares an

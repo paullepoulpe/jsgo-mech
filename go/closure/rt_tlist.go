@@ -26,6 +26,9 @@ type tconv_[T any] struct {
 	// a.equals(b) for a non-null a. Nil for keys compared by ==.
 	hash func(T) int32
 	eq   func(a, b T) bool
+	// For a key object with room for it: where the object keeps the index at which a table found it
+	// last. The next lookup looks there first; whatever the number is, the key there is compared.
+	place func(T) *int32
 	// Of an enum: the order of its constants (tenumSetNoneOf_), made on first use.
 	ordinals func(a, b T) int32
 	// The empty immutable list, set and map of this element type (of a map: of this value

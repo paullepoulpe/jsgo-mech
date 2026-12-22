@@ -309,6 +309,7 @@ type PolyfillUsageFinder_Polyfills struct {
 	methods         *SimpleListMultimap[string, *PolyfillUsageFinder_Polyfill]
 	statics         *TMap[string, *PolyfillUsageFinder_Polyfill]
 	suffixes        *TSet[string]
+	names_          idSet_ // the ids of the keys of statics, suffixes and methods (post-flip)
 	byNativeVersion *SimpleListMultimap[string, *PolyfillUsageFinder_Polyfill]
 }
 
@@ -321,6 +322,15 @@ func (this *PolyfillUsageFinder_Polyfills) init_PolyfillUsageFinder_Polyfills(me
 		suffixList.add(arg[strings.LastIndexByte(arg, '.')+1:])
 	}
 	this.suffixes = immutableSetCopyOf_(tc_string, Collection(suffixList.asList()))
+	for name := range statics.Keys() {
+		this.names_.add(strid_(name))
+	}
+	for name := range this.suffixes.All() {
+		this.names_.add(strid_(name))
+	}
+	for name := range methods.map__.Keys() {
+		this.names_.add(strid_(name))
+	}
 }
 
 func new_PolyfillUsageFinder_Polyfills(methods *SimpleListMultimap[string, *PolyfillUsageFinder_Polyfill], statics *TMap[string, *PolyfillUsageFinder_Polyfill], byNativeVersion *SimpleListMultimap[string, *PolyfillUsageFinder_Polyfill]) PolyfillUsageFinder_Polyfills {
@@ -576,9 +586,13 @@ func new_PolyfillUsageFinder_Traverser(outer_ *PolyfillUsageFinder, compiler *Ab
 func (this *PolyfillUsageFinder_Traverser) visitGuarded_impl(traversal *NodeTraversal, node Node, parent Node) {
 	switch node.ns_().token {
 	case tokOrd1_NAME:
-		this.visitName(traversal, node)
+		if this.outer_.polyfills.names_.has(node.getStringId_()) {
+			this.visitName(traversal, node)
+		}
 	case tokOrd1_GETPROP, tokOrd1_OPTCHAIN_GETPROP:
-		this.visitGetPropChain(traversal, node)
+		if this.outer_.polyfills.names_.has(node.getStringId_()) {
+			this.visitGetPropChain(traversal, node)
+		}
 	default:
 	}
 }

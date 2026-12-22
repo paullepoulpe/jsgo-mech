@@ -4,6 +4,7 @@ package closure
 
 type Var struct {
 	AbstractVar
+	place_ int32 // see tconv_.place (post-flip)
 	scope_ *Scope
 }
 

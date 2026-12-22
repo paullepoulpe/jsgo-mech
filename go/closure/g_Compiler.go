@@ -5,6 +5,7 @@ package closure
 import (
 	"strconv"
 	"strings"
+	"sync/atomic"
 )
 
 type Compiler struct {
@@ -20,6 +21,7 @@ type Compiler struct {
 	warningsGuard                  *WarningsGuard
 	allowableFeatures              *FeatureSet
 	inputsById                     MapT[*InputId, *CompilerInput]
+	lastInput_                     atomic.Pointer[lastInput_]
 	scriptNodeByFilename           MapT[string, Node]
 	hoistedExternsByChunk          *SimpleSetMultimap[*JSChunk, *CompilerInput]
 	inputPathByWebpackId           *TMap[string, string]
@@ -530,6 +532,7 @@ func (this *Compiler) rebuildInputsFromChunks() {
 
 func (this *Compiler) initInputsByIdMap() {
 	this.inputsById.clear()
+	this.lastInput_.Store(nil)
 	for input := range this.externs.All() {
 		var previous *CompilerInput = this.putCompilerInput(input)
 		if previous != nil {
@@ -1246,10 +1249,25 @@ func (this *Compiler) getInput_impl(id *InputId) *CompilerInput {
 	if id == nil {
 		return nil
 	}
-	return Map_getK_[*InputId, *CompilerInput](this.inputsById, id)
+	if last := this.lastInput_.Load(); last != nil && last.id == id {
+		return last.input
+	}
+	input := Map_getK_[*InputId, *CompilerInput](this.inputsById, id)
+	if input != nil {
+		this.lastInput_.Store(&lastInput_{id, input})
+	}
+	return input
+}
+
+// lastInput_ is what getInput found last, until inputsById changes (post-flip); one object, since
+// the threads of the parser ask too.
+type lastInput_ struct {
+	id    *InputId
+	input *CompilerInput
 }
 
 func (this *Compiler) putCompilerInput(input *CompilerInput) *CompilerInput {
+	defer this.lastInput_.Store(nil)
 	input.setCompiler(this.up_AbstractCompiler())
 	return this.inputsById.put_t(input.getInputId(), input)
 }
@@ -2712,6 +2730,7 @@ func (this *Compiler) removeSyntheticCodeInput_1(mergeContentIntoFirstInput bool
 	NodeUtil_markFunctionsDeleted(astRoot, this.up_AbstractCompiler())
 	input.getChunk().remove(input)
 	Map_removeK_[*InputId, *CompilerInput](this.inputsById, input.getInputId())
+	this.lastInput_.Store(nil)
 }
 
 func (this *Compiler) getLastPassName_impl() string {
@@ -3109,6 +3128,7 @@ func (this *Compiler) deserializeCompilerState(state []int8) {
 	this.externsRoot = this.externAndJsRoot.getFirstChild()
 	this.jsRoot = this.externAndJsRoot.getLastChild()
 	this.inputsById.clear()
+	this.lastInput_.Store(nil)
 	this.externs.asListT().clear()
 	this.colorRegistry = deserializedAst.getColorRegistry().orNull()
 	this.typedAstFilesystem = deserializedAst.getFilesystem()

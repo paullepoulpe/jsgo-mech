@@ -105,3 +105,18 @@ func (this *NodeTraversal) getVarId_(id strId_) *Var {
 	}
 	return this.getScope().getVarId_(id)
 }
+
+// idSet_ is a set of string ids that is made once and then asked about every name of a program.
+type idSet_ struct{ bits []uint64 }
+
+func (s *idSet_) add(id uint32) {
+	if n := int(id>>6) + 1; n > len(s.bits) {
+		s.bits = append(s.bits, make([]uint64, n-len(s.bits))...)
+	}
+	s.bits[id>>6] |= 1 << (id & 63)
+}
+
+func (s *idSet_) has(id uint32) bool {
+	i := id >> 6
+	return int(i) < len(s.bits) && s.bits[i]>>(id&63)&1 != 0
+}

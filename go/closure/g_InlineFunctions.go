@@ -5,7 +5,7 @@ package closure
 import "strconv"
 
 type InlineFunctions struct {
-	fns                         TMap[string, *InlineFunctions_FunctionState]
+	fns                         TMap[strId_, *InlineFunctions_FunctionState]
 	anonFns                     map[Node]string
 	compiler_                   *AbstractCompiler
 	injector                    *FunctionInjector
@@ -16,7 +16,7 @@ type InlineFunctions struct {
 }
 
 func (this *InlineFunctions) finit_InlineFunctions() {
-	initTMap_(&this.fns, tc_string, tc_p_InlineFunctions_FunctionState)
+	initTMap_(&this.fns, tc_strId, tc_p_InlineFunctions_FunctionState)
 	this.anonFns = map[Node]string{}
 }
 
@@ -46,7 +46,7 @@ func new_InlineFunctions(compiler *AbstractCompiler, safeNameIdSupplier Supplier
 }
 
 func (this *InlineFunctions) getOrCreateFunctionState(fnName string) *InlineFunctions_FunctionState {
-	return this.fns.ComputeIfAbsent(fnName, Function[string, *InlineFunctions_FunctionState](func(k string) *InlineFunctions_FunctionState {
+	return this.fns.ComputeIfAbsent(strId_(strid_(fnName)), Function[strId_, *InlineFunctions_FunctionState](func(k strId_) *InlineFunctions_FunctionState {
 		return new_InlineFunctions_FunctionState()
 	}))
 }
@@ -64,7 +64,11 @@ func (this *InlineFunctions) process_2(externs Node, root Node) {
 	if this.fns.IsEmpty() {
 		return
 	}
-	var fnNames *TSet[string] = immutableSetCopyOf_(tc_string, Collection(Set_un_(this.fns.keySetT())))
+	var names *TList[string] = newTList_(tc_string)
+	for id := range this.fns.Keys() {
+		names.add(strid_str_(uint32(id)))
+	}
+	var fnNames *TSet[string] = immutableSetCopyOf_(tc_string, Collection(names.asList()))
 	this.injector.setKnownConstantFunctions(fnNames)
 	this.trimCandidatesUsingOnCost()
 	if this.fns.IsEmpty() {
@@ -232,7 +236,7 @@ func InlineFunctions_isCandidateUsage(name Node) bool {
 }
 
 func (this *InlineFunctions) trimCandidatesNotMeetingMinimumRequirements() {
-	var i IteratorT[Map_EntryT[string, *InlineFunctions_FunctionState]]
+	var i IteratorT[Map_EntryT[strId_, *InlineFunctions_FunctionState]]
 	{
 		i = this.fns.entrySetT().iterator_t()
 		for i.hasNext() {
@@ -245,7 +249,7 @@ func (this *InlineFunctions) trimCandidatesNotMeetingMinimumRequirements() {
 }
 
 func (this *InlineFunctions) trimCandidatesUsingOnCost() {
-	var i IteratorT[Map_EntryT[string, *InlineFunctions_FunctionState]]
+	var i IteratorT[Map_EntryT[strId_, *InlineFunctions_FunctionState]]
 	{
 		i = this.fns.entrySetT().iterator_t()
 		for i.hasNext() {
@@ -302,7 +306,7 @@ func (this *InlineFunctions) resolveInlineConflictsForFunction(functionState *In
 		return
 	}
 	var fnNode Node = functionState.getFn().getFunctionNode()
-	var names *TSet[string] = this.findCalledFunctions(fnNode)
+	var names *TSet[strId_] = this.findCalledFunctions(fnNode)
 	if !names.IsEmpty() {
 		for name := range names.All() {
 			var fsCalled *InlineFunctions_FunctionState = this.fns.Get(name)
@@ -317,18 +321,18 @@ func (this *InlineFunctions) resolveInlineConflictsForFunction(functionState *In
 	}
 }
 
-func (this *InlineFunctions) findCalledFunctions(node Node) *TSet[string] {
-	var changed *TSet[string] = newTSet_(tc_string)
+func (this *InlineFunctions) findCalledFunctions(node Node) *TSet[strId_] {
+	var changed *TSet[strId_] = newTSet_(tc_strId)
 	InlineFunctions_findCalledFunctions(NodeUtil_getFunctionBody(node), changed)
 	return changed
 }
 
-func InlineFunctions_findCalledFunctions(node Node, changed *TSet[string]) {
+func InlineFunctions_findCalledFunctions(node Node, changed *TSet[strId_]) {
 	if changed == nil {
 		panic(new_IllegalArgumentException_0())
 	}
 	if node.isName() && InlineFunctions_isCandidateUsage(node) {
-		changed.Add(node.getString())
+		changed.Add(strId_(node.getStringId_()))
 	}
 	{
 		var c Node = node.getFirstChild()
@@ -353,8 +357,8 @@ func (this *InlineFunctions) decomposeExpressions() {
 func (this *InlineFunctions) removeInlinedFunctions() {
 	it_1 := this.fns.eachEntry()
 	for it_1.next() {
-		var entry *TEntry[string, *InlineFunctions_FunctionState] = it_1.entry()
-		var name string = entry.getKey()
+		var entry *TEntry[strId_, *InlineFunctions_FunctionState] = it_1.entry()
+		var name string = strid_str_(uint32(entry.getKey()))
 		var functionState *InlineFunctions_FunctionState = entry.getValue()
 		if functionState.canRemove() {
 			var fn InlineFunctions_Function = functionState.getFn()
@@ -538,7 +542,7 @@ func (this *InlineFunctions_CallVisitorCallback_fn) visitCallSite(p0 *NodeTraver
 type InlineFunctions_CallVisitor struct {
 	NodeTraversal_AbstractPostOrderCallback
 	callback        func(*NodeTraversal, Node, *InlineFunctions_FunctionState)
-	functionMap     *TMap[string, *InlineFunctions_FunctionState]
+	functionMap     *TMap[strId_, *InlineFunctions_FunctionState]
 	anonFunctionMap map[Node]string
 }
 
@@ -560,14 +564,14 @@ func (this *InlineFunctions_CallVisitor) up_NodeTraversal_AbstractPostOrderCallb
 	return &this.NodeTraversal_AbstractPostOrderCallback
 }
 
-func (this *InlineFunctions_CallVisitor) init_InlineFunctions_CallVisitor(fns *TMap[string, *InlineFunctions_FunctionState], anonFns map[Node]string, callback func(*NodeTraversal, Node, *InlineFunctions_FunctionState)) {
+func (this *InlineFunctions_CallVisitor) init_InlineFunctions_CallVisitor(fns *TMap[strId_, *InlineFunctions_FunctionState], anonFns map[Node]string, callback func(*NodeTraversal, Node, *InlineFunctions_FunctionState)) {
 	this.NodeTraversal_AbstractPostOrderCallback.init_NodeTraversal_AbstractPostOrderCallback()
 	this.functionMap = fns
 	this.anonFunctionMap = anonFns
 	this.callback = callback
 }
 
-func new_InlineFunctions_CallVisitor(fns *TMap[string, *InlineFunctions_FunctionState], anonFns map[Node]string, callback func(*NodeTraversal, Node, *InlineFunctions_FunctionState)) *InlineFunctions_CallVisitor {
+func new_InlineFunctions_CallVisitor(fns *TMap[strId_, *InlineFunctions_FunctionState], anonFns map[Node]string, callback func(*NodeTraversal, Node, *InlineFunctions_FunctionState)) *InlineFunctions_CallVisitor {
 	this := &InlineFunctions_CallVisitor{}
 	this.self_ = this
 	this.init_InlineFunctions_CallVisitor(fns, anonFns, callback)
@@ -578,24 +582,24 @@ func (this *InlineFunctions_CallVisitor) visit_impl(t *NodeTraversal, n Node, pa
 	switch n.ns_().token {
 	case tokOrd1_OPTCHAIN_CALL, tokOrd1_CALL:
 		var child Node = n.getFirstChild()
-		var name string = nullstr_
+		var name strId_ // 0: none
 		if child.isName() {
-			name = optstrOf_(child.getString())
+			name = strId_(child.getStringId_())
 		} else if child.isFunction() {
-			name = mapStr_(this.anonFunctionMap, child)
+			name = strId_(strid_(mapStr_(this.anonFunctionMap, child)))
 		} else if NodeUtil_isFunctionObjectCall(n) {
 			if !NodeUtil_isNormalOrOptChainGet(child) {
 				panic(new_IllegalStateException_0())
 			}
 			var fnIdentifyingNode Node = child.getFirstChild()
 			if fnIdentifyingNode.isName() {
-				name = optstrOf_(fnIdentifyingNode.getString())
+				name = strId_(fnIdentifyingNode.getStringId_())
 			} else if fnIdentifyingNode.isFunction() {
-				name = mapStr_(this.anonFunctionMap, fnIdentifyingNode)
+				name = strId_(strid_(mapStr_(this.anonFunctionMap, fnIdentifyingNode)))
 			}
 		}
-		if name != nullstr_ {
-			var functionState *InlineFunctions_FunctionState = this.functionMap.Get(optstrGet_(name))
+		if name != 0 {
+			var functionState *InlineFunctions_FunctionState = this.functionMap.Get(name)
 			if functionState != nil {
 				this.callback(t, n, functionState)
 			}
@@ -623,12 +627,12 @@ func (this *InlineFunctions_FindCandidatesReferences) up_NodeTraversal_AbstractP
 	return &this.NodeTraversal_AbstractPostOrderCallback
 }
 
-func (this *InlineFunctions_FindCandidatesReferences) init_InlineFunctions_FindCandidatesReferences(fns *TMap[string, *InlineFunctions_FunctionState], anonFns map[Node]string) {
+func (this *InlineFunctions_FindCandidatesReferences) init_InlineFunctions_FindCandidatesReferences(fns *TMap[strId_, *InlineFunctions_FunctionState], anonFns map[Node]string) {
 	this.InlineFunctions_CallVisitor.init_InlineFunctions_CallVisitor(fns, anonFns, nil)
 	this.callback = this.visitCallSite
 }
 
-func new_InlineFunctions_FindCandidatesReferences(outer_ *InlineFunctions, fns *TMap[string, *InlineFunctions_FunctionState], anonFns map[Node]string) *InlineFunctions_FindCandidatesReferences {
+func new_InlineFunctions_FindCandidatesReferences(outer_ *InlineFunctions, fns *TMap[strId_, *InlineFunctions_FunctionState], anonFns map[Node]string) *InlineFunctions_FindCandidatesReferences {
 	this := &InlineFunctions_FindCandidatesReferences{}
 	this.self_ = this
 	this.outer_ = outer_
@@ -688,8 +692,7 @@ func (this *InlineFunctions_FindCandidatesReferences) checkNameUsage(n Node, par
 	if InlineFunctions_isCandidateUsage(n) {
 		return
 	}
-	var name string = n.getString()
-	var functionState *InlineFunctions_FunctionState = this.outer_.fns.Get(name)
+	var functionState *InlineFunctions_FunctionState = this.outer_.fns.Get(strId_(n.getStringId_()))
 	if functionState == nil {
 		return
 	}
