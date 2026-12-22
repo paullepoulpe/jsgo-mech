@@ -157,9 +157,9 @@ final class Normalize implements CompilerPass {
 
     @Override
     public void enterScope(NodeTraversal t) {
-      // Cause the scope to be created, which will cause duplicate
+      // Cause the scope to be created (unless it declares nothing), which will cause duplicate
       // to be found.
-      t.getScope();
+      var unused = t.isScopeEmpty();
     }
 
     @Override
@@ -180,7 +180,7 @@ final class Normalize implements CompilerPass {
       }
 
       // Find the JSDocInfo for a top-level variable
-      Var var = t.getScope().getVar(n.getString());
+      Var var = t.getVar(n.getString());
       JSDocInfo info = (var != null) ? var.getJSDocInfo() : null;
 
       boolean shouldBeConstant =

@@ -47,7 +47,7 @@ public final class CheckTypeImportCodeReferences extends AbstractPostOrderCallba
       return;
     }
 
-    Var var = t.getScope().getVar(n.getString());
+    Var var = t.getVar(n.getString());
     if (var == null) {
       return;
     }

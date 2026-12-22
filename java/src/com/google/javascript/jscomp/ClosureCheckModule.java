@@ -381,7 +381,7 @@ public final class ClosureCheckModule extends AbstractModuleCallback implements 
       return true;
     }
 
-    if (!qname.get().contains(".") && isLocalVar(t.getScope().getVar(qname.get()))) {
+    if (!qname.get().contains(".") && isLocalVar(t.getVar(qname.get()))) {
       return true;
     }
 

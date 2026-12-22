@@ -542,7 +542,7 @@ public abstract class JsMessageVisitor extends AbstractPostOrderCallback impleme
    * messages.
    */
   private void trackUnnamedMessage(NodeTraversal t, JsMessage message, String msgNameInScope) {
-    Var var = t.getScope().getVar(msgNameInScope);
+    Var var = t.getVar(msgNameInScope);
     if (var != null) {
       unnamedMessages.put(var, message);
     }
@@ -594,7 +594,7 @@ public abstract class JsMessageVisitor extends AbstractPostOrderCallback impleme
 
   /** Get a previously tracked unnamed message */
   private @Nullable JsMessage getTrackedUnnamedMessage(NodeTraversal t, String msgNameInScope) {
-    Var var = t.getScope().getVar(msgNameInScope);
+    Var var = t.getVar(msgNameInScope);
     if (var != null) {
       return unnamedMessages.get(var);
     }

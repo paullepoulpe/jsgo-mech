@@ -152,7 +152,7 @@ class StrictModeCheck extends AbstractPostOrderCallback implements CompilerPass 
   /** Checks that variables, functions, and arguments are not deleted. */
   private void checkDelete(NodeTraversal t, Node n) {
     if (n.getFirstChild().isName()) {
-      Var v = t.getScope().getVar(n.getFirstChild().getString());
+      Var v = t.getVar(n.getFirstChild().getString());
       if (v != null) {
         this.report(n, DELETE_VARIABLE);
       }

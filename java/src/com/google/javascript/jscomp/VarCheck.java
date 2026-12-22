@@ -196,8 +196,7 @@ class VarCheck implements ScopedCallback, CompilerPass {
       return;
     }
 
-    Scope scope = t.getScope();
-    Var var = scope.getVar(varName);
+    Var var = t.getVar(varName);
 
     // Check that the var has been declared.
     if (var == null) {
@@ -215,7 +214,7 @@ class VarCheck implements ScopedCallback, CompilerPass {
       }
 
       this.handleUndeclaredVariableRef(t, n);
-      scope.getGlobalScope().declare(varName, n, compiler.getSynthesizedExternsInput());
+      t.getScope().getGlobalScope().declare(varName, n, compiler.getSynthesizedExternsInput());
 
       return;
     }
@@ -247,7 +246,7 @@ class VarCheck implements ScopedCallback, CompilerPass {
       if (chunkGraph.dependsOn(currChunk, varChunk)) {
         // The chunk dependency was properly declared.
       } else {
-        if (scope.isGlobal()) {
+        if (t.inGlobalScope()) {
           if (chunkGraph.dependsOn(varChunk, currChunk)) {
             // The variable reference violates a declared chunk dependency.
             t.report(n, VIOLATED_CHUNK_DEP_ERROR, currChunk.getName(), varChunk.getName(), varName);

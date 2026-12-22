@@ -262,12 +262,12 @@ public final class ProcessCommonJSModules extends NodeTraversal.AbstractPreOrder
             && export.getFirstChild().matchesQualifiedName(MODULE)
             && export.getSecondChild().isStringLit()
             && export.getSecondChild().getString().equals(EXPORTS))) {
-      Var v = t.getScope().getVar(MODULE);
+      Var v = t.getVar(MODULE);
       if (v == null || v.isExtern()) {
         return true;
       }
     } else if (export.isName() && EXPORTS.equals(export.getString())) {
-      Var v = t.getScope().getVar(export.getString());
+      Var v = t.getVar(export.getString());
       if (v == null || v.isGlobal()) {
         return true;
       }
@@ -651,7 +651,7 @@ public final class ProcessCommonJSModules extends NodeTraversal.AbstractPreOrder
       }
 
       if (n.isName() && EXPORTS.equals(n.getString())) {
-        Var v = t.getScope().getVar(EXPORTS);
+        Var v = t.getVar(EXPORTS);
         if (v == null || v.isGlobal()) {
           Node qNameRoot = getBaseQualifiedNameNode(n);
           if (qNameRoot != null
@@ -1365,7 +1365,7 @@ public final class ProcessCommonJSModules extends NodeTraversal.AbstractPreOrder
           if (qName.isEmpty()) {
             break;
           }
-          final Var nameDeclaration = t.getScope().getVar(qName);
+          final Var nameDeclaration = t.getVar(qName);
           if (nameDeclaration != null) {
             if (NodeUtil.isLhsByDestructuring(n)) {
               maybeUpdateName(t, n, nameDeclaration);
@@ -1398,7 +1398,7 @@ public final class ProcessCommonJSModules extends NodeTraversal.AbstractPreOrder
         case GETPROP -> {
           if (n.matchesQualifiedName(MODULE + ".id")
               || n.matchesQualifiedName(MODULE + ".filename")) {
-            Var v = t.getScope().getVar(MODULE);
+            Var v = t.getVar(MODULE);
             if (v == null || v.isExtern()) {
               n.replaceWith(IR.string(t.getInput().getPath().toString()).srcref(n));
             }
@@ -1406,7 +1406,7 @@ public final class ProcessCommonJSModules extends NodeTraversal.AbstractPreOrder
               && n.getFirstChild().isName()
               && n.getFirstChild().getString().equals(MODULE)
               && !n.matchesQualifiedName(MODULE + "." + EXPORTS)) {
-            Var v = t.getScope().getVar(MODULE);
+            Var v = t.getVar(MODULE);
             if (v == null || v.isExtern()) {
               n.getFirstChild().replaceWith(IR.objectlit().srcref(n.getFirstChild()));
             }
@@ -1417,7 +1417,7 @@ public final class ProcessCommonJSModules extends NodeTraversal.AbstractPreOrder
               && n.getFirstChild().isName()
               && (n.getFirstChild().getString().equals(MODULE)
                   || n.getFirstChild().getString().equals(EXPORTS))) {
-            Var v = t.getScope().getVar(n.getFirstChild().getString());
+            Var v = t.getVar(n.getFirstChild().getString());
             if (v == null || v.isExtern()) {
               n.replaceWith(IR.string("object"));
             }
@@ -1481,7 +1481,7 @@ public final class ProcessCommonJSModules extends NodeTraversal.AbstractPreOrder
       }
 
       Optional<String> moduleName = getModuleName(t.getInput());
-      Var moduleInitialization = t.getScope().getVar(moduleName.get());
+      Var moduleInitialization = t.getVar(moduleName.get());
 
       // If this is an assignment to module.exports or exports, renaming
       // has already handled this case. Remove the export.
@@ -1737,7 +1737,7 @@ public final class ProcessCommonJSModules extends NodeTraversal.AbstractPreOrder
       boolean newNameIsModuleExport =
           Optional.of(newName).equals(getBasePropertyImport(getModuleName(t.getInput())));
 
-      Var newNameDeclaration = t.getScope().getVar(newName);
+      Var newNameDeclaration = t.getVar(newName);
 
       switch (parent.getToken()) {
         case CLASS -> {
@@ -1828,7 +1828,7 @@ public final class ProcessCommonJSModules extends NodeTraversal.AbstractPreOrder
           if (parent.hasMoreThanOneChild() && !NodeUtil.isAnyFor(parent.getParent())) {
             splitMultipleDeclarations(parent);
             parent = nameRef.getParent();
-            newNameDeclaration = t.getScope().getVar(newName);
+            newNameDeclaration = t.getVar(newName);
           }
 
           if (newNameIsQualified) {
@@ -1967,7 +1967,7 @@ public final class ProcessCommonJSModules extends NodeTraversal.AbstractPreOrder
                   return Optional.empty();
                 }
 
-                Var valVar = t.getScope().getVar(key.getFirstChild().getQualifiedName());
+                Var valVar = t.getVar(key.getFirstChild().getQualifiedName());
                 if (valVar != null && valVar.getNameNode() == var.getNameNode()) {
                   keyIsExport = true;
                   break;
@@ -2111,7 +2111,7 @@ public final class ProcessCommonJSModules extends NodeTraversal.AbstractPreOrder
             }
             String baseName = name.substring(0, endIndex);
             String suffix = endIndex < name.length() ? name.substring(endIndex) : "";
-            Var typeDeclaration = t.getScope().getVar(baseName);
+            Var typeDeclaration = t.getVar(baseName);
 
             // Make sure we can find a variable declaration (and it's in this file)
             if (typeDeclaration != null && typeDeclaration.getNode() != null
@@ -2147,7 +2147,7 @@ public final class ProcessCommonJSModules extends NodeTraversal.AbstractPreOrder
               endIndex = name.length();
             }
             String baseName = name.substring(0, endIndex);
-            Var typeDeclaration = t.getScope().getVar(baseName);
+            Var typeDeclaration = t.getVar(baseName);
             if (typeDeclaration != null && typeDeclaration.isGlobal()) {
               Optional<String> moduleName = getModuleName(t.getInput());
               String newName = baseName + "$$" + moduleName.orElse("null");

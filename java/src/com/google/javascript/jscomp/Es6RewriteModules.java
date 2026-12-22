@@ -739,7 +739,7 @@ public final class Es6RewriteModules implements CompilerPass, NodeTraversal.Call
               }
 
               if (n.isName() && namesToInlineByAlias.containsKey(n.getString())) {
-                Var v = t.getScope().getVar(n.getString());
+                Var v = t.getVar(n.getString());
                 if (v == null || v.getNameNode() != n) {
                   GlobalizedModuleName replacementName = namesToInlineByAlias.get(n.getString());
                   Node replacement = replacementName.toQname(astFactory).srcrefTree(n);
@@ -756,7 +756,7 @@ public final class Es6RewriteModules implements CompilerPass, NodeTraversal.Call
       List<String> split = DOT_SPLITTER.limit(2).splitToList(name);
 
       // We've already removed the alias.
-      if (t.getScope().getVar(split.get(0)) == null) {
+      if (t.getVar(split.get(0)) == null) {
         GlobalizedModuleName replacement = namesToInlineByAlias.get(split.get(0));
         if (replacement != null) {
           String rest = "";
@@ -918,7 +918,7 @@ public final class Es6RewriteModules implements CompilerPass, NodeTraversal.Call
       if (n.isName()) {
         String name = n.getString();
 
-        Var var = t.getScope().getVar(name);
+        Var var = t.getVar(name);
         if (var != null && var.isGlobal()) {
           // Avoid polluting the global namespace.
           Optional<String> newName =
@@ -1042,7 +1042,7 @@ public final class Es6RewriteModules implements CompilerPass, NodeTraversal.Call
         if (splitted.size() > 1) {
           rest = name.substring(baseName.length());
         }
-        Var var = t.getScope().getVar(baseName);
+        Var var = t.getVar(baseName);
         if (var != null && var.isGlobal()) {
           maybeSetNewName(
               t,

@@ -462,7 +462,7 @@ public class Es6RewriteModulesToCommonJsModules implements CompilerPass {
           exportSpec != null;
           exportSpec = exportSpec.getNext()) {
         Optional<String> localName = Optional.of(exportSpec.getFirstChild().getString());
-        Var var = t.getScope().getVar(localName.get());
+        Var var = t.getVar(localName.get());
         if (var != null && NodeUtil.isImportedName(var.getNameNode())) {
           localName = maybeGetNameOfImportedValue(t.getScope(), exportSpec.getFirstChild());
           checkState(localName.isPresent());

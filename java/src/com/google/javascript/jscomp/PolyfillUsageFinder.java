@@ -414,7 +414,7 @@ final class PolyfillUsageFinder {
     // wouldn't have been injected in the first place.
 
     return (compiler.getLifeCycleStage() == LifeCycleStage.NORMALIZED
-        || t.getScope().getVar(globalName) == null);
+        || t.getVar(globalName) == null);
   }
 
   private static Optional<String> findGlobalPrefix(String qualifiedName) {

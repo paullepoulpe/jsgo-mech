@@ -233,7 +233,7 @@ final class RenameVars implements CompilerPass {
       // Bleeding functions should be treated as part of their outer
       // scope, because IE has bugs in how it handles bleeding
       // functions.
-      Var var = t.getScope().getVar(name);
+      Var var = t.getVar(name);
       boolean local =
           var != null
               && var.isLocal()

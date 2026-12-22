@@ -199,7 +199,11 @@ class GlobalNamespace
    */
   private @Nullable Node getRootNode(String name, Scope s) {
     name = getTopVarName(name);
-    Var v = s.getVar(name);
+    return getRootNode(name, s.getVar(name));
+  }
+
+  /** As above, for the top name and the variable it has where it is referenced. */
+  private @Nullable Node getRootNode(String name, @Nullable Var v) {
     if (v == null) {
       Name providedName = nameMap.get(name);
       return providedName != null && providedName.getBooleanProperty(NameProp.IS_PROVIDED)
@@ -328,7 +332,7 @@ class GlobalNamespace
         }
       }
     }
-    builder.collect(scope, chunk, n);
+    builder.collect(/* t= */ null, scope, chunk, n);
   }
 
   /** Builds the namespace lazily. */
@@ -427,7 +431,7 @@ class GlobalNamespace
         curMetadata = null;
       }
 
-      collect(t.getScope(), t.getChunk(), n);
+      collect(t, /* scope= */ null, t.getChunk(), n);
 
       return true;
     }
@@ -453,7 +457,13 @@ class GlobalNamespace
       }
     }
 
-    private void collect(Scope scope, JSChunk chunk, Node n) {
+    /**
+     * @param t the traversal, if its current scope is the scope of n; that is then only created if
+     *     n is a reference to a global or module name
+     * @param scope the scope of n, if there is no t
+     */
+    private void collect(
+        @Nullable NodeTraversal t, @Nullable Scope scope, JSChunk chunk, Node n) {
       Node parent = n.getParent();
 
       Optional<String> name;
@@ -600,10 +610,14 @@ class GlobalNamespace
         return;
       }
 
-      Node root = getRootNode(name.get(), scope);
+      String topName = getTopVarName(name.get());
+      Node root = getRootNode(topName, t != null ? t.getVar(topName) : scope.getVar(topName));
       // We are only interested in global and module names.
       if (!isTopLevelScopeRoot(root)) {
         return;
+      }
+      if (t != null) {
+        scope = t.getScope();
       }
 
       ModuleMetadata nameMetadata = root == globalRoot ? null : curMetadata;

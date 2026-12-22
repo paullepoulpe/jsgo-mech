@@ -204,7 +204,7 @@ public final class RewriteCallerCodeLocation implements CompilerPass {
           }
 
           FunctionVarAndParamPosition functionVarAndPosition =
-              new FunctionVarAndParamPosition(t.getScope().getVar(functionName), paramPosition);
+              new FunctionVarAndParamPosition(t.getVar(functionName), paramPosition);
           callerLocationFunctionNames.put(functionName, functionVarAndPosition);
         }
       }
@@ -257,7 +257,7 @@ public final class RewriteCallerCodeLocation implements CompilerPass {
           callerLocationFunctionNames.get(moduleContentsName);
 
       Var callerLocationFunction = functionVarAndPosition.getFunctionVar();
-      Var calleeFunction = t.getScope().getVar(moduleContentsName);
+      Var calleeFunction = t.getVar(moduleContentsName);
       if (callerLocationFunction == null
           || calleeFunction == null
           || !Objects.equals(callerLocationFunction.getNameNode(), calleeFunction.getNameNode())) {

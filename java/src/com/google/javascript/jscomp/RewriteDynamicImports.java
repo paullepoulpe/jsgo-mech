@@ -171,7 +171,7 @@ public class RewriteDynamicImports extends NodeTraversal.AbstractPostOrderCallba
               ? Optional.empty()
               : GlobalizedModuleName.create(module.metadata(), Optional.empty(), null).aliasName().join();
       final Var targetModuleNS =
-          (targetModuleVarName.isEmpty()) ? null : t.getScope().getVar(targetModuleVarName.get());
+          (targetModuleVarName.isEmpty()) ? null : t.getVar(targetModuleVarName.get());
 
       if (targetModuleNS != null) {
         final JSChunk targetChunk = targetModuleNS.getInput().getChunk();
@@ -421,7 +421,7 @@ public class RewriteDynamicImports extends NodeTraversal.AbstractPostOrderCallba
       checkState(aliasIsValid());
 
       // If the extern is a simple name and already declared, there is nothing to do
-      if (NodeUtil.isValidSimpleName(alias.get()) && t.getScope().getVar(alias.get()) != null) {
+      if (NodeUtil.isValidSimpleName(alias.get()) && t.getVar(alias.get()) != null) {
         return false;
       }
 
@@ -447,7 +447,7 @@ public class RewriteDynamicImports extends NodeTraversal.AbstractPostOrderCallba
         externsRoot.addChildToBack(aliasNode);
       } else {
         String aliasRootName = NodeUtil.getRootOfQualifiedNameString(alias.get());
-        Var aliasVar = t.getScope().getVar(aliasRootName);
+        Var aliasVar = t.getVar(aliasRootName);
         // If the namespace root is defined, just assume the whole name is properly defined.
         // This may need revisited in the future, but checking if the full qualified name
         // is properly defined is difficult here. As long as the root of the qualified name is

@@ -165,7 +165,7 @@ class FlowSensitiveInlineVariables implements CompilerPass, ScopedCallback {
       return; // Don't even brother. All global variables are likely escaped.
     }
 
-    if (!t.getScope().isFunctionBlockScope()) {
+    if (!NodeUtil.isFunctionBlock(t.getScopeRoot())) {
       return; // Only want to do the following if its a function block scope.
     }
 
@@ -224,7 +224,7 @@ class FlowSensitiveInlineVariables implements CompilerPass, ScopedCallback {
         if (!c.defMetadata.depends.isEmpty()) {
           for (Iterator<Candidate> it = candidates.iterator(); it.hasNext();) {
             Candidate other = it.next();
-            if (other.defMetadata.depends.contains(t.getScope().getVar(c.varName))
+            if (other.defMetadata.depends.contains(t.getVar(c.varName))
                 && !other.defMetadata.depends.containsAll(c.defMetadata.depends)) {
               it.remove();
             }

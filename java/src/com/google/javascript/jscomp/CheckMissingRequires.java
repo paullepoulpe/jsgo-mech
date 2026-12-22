@@ -310,7 +310,7 @@ public class CheckMissingRequires extends AbstractModuleCallback implements Comp
 
     checkState(n.isName());
     String rootName = n.getString();
-    Var var = t.getScope().getVar(rootName);
+    Var var = t.getVar(rootName);
     if (var == null) {
       return;
     }
@@ -392,7 +392,7 @@ public class CheckMissingRequires extends AbstractModuleCallback implements Comp
       return;
     }
 
-    Var var = t.getScope().getVar(rootName);
+    Var var = t.getVar(rootName);
     if (var != null && var.getScope().isLocal()) {
       checkMissingRequireThroughShortName(t, n, var, currentFile, qualifiedName, referenceStrength);
     } else {

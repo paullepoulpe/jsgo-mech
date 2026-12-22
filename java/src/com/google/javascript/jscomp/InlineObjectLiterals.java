@@ -76,6 +76,9 @@ class InlineObjectLiterals implements CompilerPass {
 
     @Override
     public void afterExitScope(NodeTraversal t, ReferenceMap referenceMap) {
+      if (t.isScopeEmpty()) {
+        return;
+      }
       for (Var v : t.getScope().getVarIterable()) {
         if (isVarInlineForbidden(v)) {
           continue;

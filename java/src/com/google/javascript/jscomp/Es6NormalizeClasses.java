@@ -1927,7 +1927,7 @@ public final class Es6NormalizeClasses implements NodeTraversal.ScopedCallback, 
 
       // Ensure that this nameNode is not being shadowed by a different variable with the same name
       // as the inner class name.
-      Var var = t.getScope().getVar(nameNode.getString());
+      Var var = t.getVar(nameNode.getString());
       if (var == null || var.getNameNode() != bindingIdentifier) {
         continue;
       }

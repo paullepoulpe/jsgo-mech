@@ -165,9 +165,9 @@ final class CheckSideEffects extends AbstractPostOrderCallback implements Compil
             isDefinedInSrc =
                 rootNameNode != null
                     && rootNameNode.isName()
-                    && t.getScope().getVar(rootNameNode.getString()) != null;
+                    && t.getVar(rootNameNode.getString()) != null;
           } else {
-            isDefinedInSrc = t.getScope().getVar(qname) != null;
+            isDefinedInSrc = t.getVar(qname) != null;
           }
         }
 

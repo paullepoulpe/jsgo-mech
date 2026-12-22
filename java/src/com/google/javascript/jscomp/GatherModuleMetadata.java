@@ -342,7 +342,7 @@ public final class GatherModuleMetadata implements CompilerPass {
     private void visitName(NodeTraversal t, Node n) {
       String name = n.getString();
       if (toggleModuleNames.contains(name)) {
-        Var nameVar = t.getScope().getVar(name);
+        Var nameVar = t.getVar(name);
         if (toggleModules.contains(nameVar)) {
           Node parent = n.getParent();
           if (parent.isGetProp()) {
@@ -359,7 +359,7 @@ public final class GatherModuleMetadata implements CompilerPass {
         return;
       }
 
-      Var root = t.getScope().getVar("goog");
+      Var root = t.getVar("goog");
       if (root != null && !isFromGoogImport(root)) {
         return;
       }
@@ -386,7 +386,7 @@ public final class GatherModuleMetadata implements CompilerPass {
         return;
       }
 
-      Var root = t.getScope().getVar("goog");
+      Var root = t.getVar("goog");
 
       // If this is a locally defined variable it can't be the global "goog", so exit early.
       if (root != null && root.isLocal() && !root.getScope().isModuleScope()) {
@@ -473,7 +473,7 @@ public final class GatherModuleMetadata implements CompilerPass {
             } else if (callParent.isName()) {
               // const fooToggles = goog.require('foo$2etoggles');
               String name = callParent.getString();
-              Var nameVar = t.getScope().getVar(name);
+              Var nameVar = t.getVar(name);
               toggleModules.add(nameVar);
               toggleModuleNames.add(name);
             } else if (currentModule.metadataBuilder.moduleType() != ModuleType.GOOG_PROVIDE) {

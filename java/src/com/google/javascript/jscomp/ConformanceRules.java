@@ -762,7 +762,7 @@ public final class ConformanceRules {
 
     private static boolean isRootOfQualifiedNameGlobal(NodeTraversal t, Node n) {
       String rootName = NodeUtil.getRootOfQualifiedName(n).getQualifiedName();
-      Var v = t.getScope().getVar(rootName);
+      Var v = t.getVar(rootName);
       // TODO(b/189382837): Turn the nullness check back into an assertion once the bug is fixed.
       return v != null && v.isGlobal();
     }

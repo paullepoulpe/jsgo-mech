@@ -2260,7 +2260,7 @@ public final class SymbolTable {
       if (symbol.getVisibility() != null) {
         return;
       }
-      Var var = t.getScope().getVar(n.getString());
+      Var var = t.getVar(n.getString());
       if (var == null) {
         return;
       }

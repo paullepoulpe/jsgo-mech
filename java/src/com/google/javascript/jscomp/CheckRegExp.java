@@ -91,7 +91,7 @@ class CheckRegExp extends AbstractPostOrderCallback implements CompilerPass {
   public void visit(NodeTraversal t, Node n, Node parent) {
     if (NodeUtil.isReferenceName(n)) {
       String name = n.getString();
-      if (name.equals("RegExp") && t.getScope().getVar(name) == null) {
+      if (name.equals("RegExp") && t.getVar(name) == null) {
         Token parentType = parent.getToken();
         boolean first = (n == parent.getFirstChild());
         if (!((parentType == Token.NEW && first)

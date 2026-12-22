@@ -281,7 +281,7 @@ public class J2clClinitPrunerPass implements CompilerPass {
       }
 
       // Find the definition of the function being called.
-      Var var = t.getScope().getVar(callOrNewNode.getFirstChild().getString());
+      Var var = t.getVar(callOrNewNode.getFirstChild().getString());
       if (var == null || var.getInitialValue() == null || !var.getInitialValue().isFunction()) {
         return;
       }
@@ -316,7 +316,7 @@ public class J2clClinitPrunerPass implements CompilerPass {
       if (!n.isName()) {
         return false;
       }
-      Var var = t.getScope().getVar(n.getString());
+      Var var = t.getVar(n.getString());
       return var.getParentNode().isParamList();
     }
 

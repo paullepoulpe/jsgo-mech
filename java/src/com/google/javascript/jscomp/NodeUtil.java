@@ -5812,6 +5812,9 @@ public final class NodeUtil {
         new ScopedCallback() {
           @Override
           public void enterScope(NodeTraversal t) {
+            if (t.isScopeEmpty()) {
+              return;
+            }
             Scope currentScope = t.getScope();
             for (Var v : currentScope.getVarIterable()) {
               nameVarMap.put(v.getName(), v);

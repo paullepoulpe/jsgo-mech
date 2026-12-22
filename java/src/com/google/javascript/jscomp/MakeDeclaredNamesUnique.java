@@ -203,6 +203,9 @@ class MakeDeclaredNamesUnique extends NodeTraversal.AbstractScopedCallback {
   private void findDeclaredNames(NodeTraversal t, Node n) {
     checkState(NodeUtil.createsScope(n) || n.isScript(), n);
 
+    if (t.isScopeEmpty()) {
+      return;
+    }
     for (Var v : t.getScope().getVarIterable()) {
       renamerStack.peek().addDeclaredName(v.getName(), false);
     }

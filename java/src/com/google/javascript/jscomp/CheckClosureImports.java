@@ -287,7 +287,7 @@ final class CheckClosureImports implements CompilerPass {
     }
 
     private void checkValidImportCodeReference(NodeTraversal t, Node nameNode) {
-      Var var = t.getScope().getVar(nameNode.getString());
+      Var var = t.getVar(nameNode.getString());
 
       if (var == null || var.getNameNode() == nameNode) {
         return;
@@ -376,7 +376,7 @@ final class CheckClosureImports implements CompilerPass {
         String aliasName = call.getParent().getFirstChild().getString();
 
         // If the assignment isn't into a var in our scope then it's not ok.
-        Var aliasVar = t.getScope().getVar(aliasName);
+        Var aliasVar = t.getVar(aliasName);
         if (aliasVar == null) {
           t.report(call, INVALID_GET_ALIAS);
           return;

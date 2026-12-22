@@ -365,7 +365,7 @@ class AnalyzePrototypeProperties implements CompilerPass {
         case NAME:
           String name = n.getString();
 
-          Var var = t.getScope().getVar(name);
+          Var var = t.getVar(name);
           if (var != null) {
             // Only process global functions.
             if (var.isGlobal()) {
@@ -571,7 +571,7 @@ class AnalyzePrototypeProperties implements CompilerPass {
       Node classNameNode = NodeUtil.getNameNode(n.getGrandparent());
       Var var =
           (classNameNode != null && classNameNode.isName())
-              ? t.getScope().getVar(classNameNode.getString())
+              ? t.getVar(classNameNode.getString())
               : null;
       getNameInfoForName(name, PROPERTY)
           .getDeclarations()
@@ -579,7 +579,7 @@ class AnalyzePrototypeProperties implements CompilerPass {
     }
 
     private @Nullable Var maybeGetVar(NodeTraversal t, Node maybeName) {
-      return maybeName.isName() ? t.getScope().getVar(maybeName.getString()) : null;
+      return maybeName.isName() ? t.getVar(maybeName.getString()) : null;
     }
 
     private void addGlobalUseOfSymbol(String name, JSChunk chunk, SymbolType type) {

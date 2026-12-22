@@ -431,7 +431,7 @@ abstract class DataFlowAnalysis<N, L extends LatticeElement> {
             }
 
             String name = n.getString();
-            Var var = t.getScope().getVar(name);
+            Var var = t.getVar(name);
 
             if (var == null) {
               return;

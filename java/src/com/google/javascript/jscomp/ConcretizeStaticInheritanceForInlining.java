@@ -232,7 +232,7 @@ public final class ConcretizeStaticInheritanceForInlining implements CompilerPas
       return true;
     }
 
-    Var var = t.getScope().getVar(className);
+    Var var = t.getVar(className);
     return var == null || !var.isLocal();
   }
 

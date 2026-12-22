@@ -237,7 +237,7 @@ public final class ClosureRewriteModule implements CompilerPass {
       newExport.exportName = name;
       newExport.rhs = rhs;
       if (rhs != null && (rhs.isName() || rhs.isStringKey())) {
-        newExport.nameDecl = t.getScope().getVar(rhs.getString());
+        newExport.nameDecl = t.getVar(rhs.getString());
       }
       return newExport;
     }
@@ -984,7 +984,7 @@ public final class ClosureRewriteModule implements CompilerPass {
     String aliasName = call.getParent().getFirstChild().getString();
 
     // If the assignment isn't into a var in our scope then it's not ok.
-    Var aliasVar = t.getScope().getVar(aliasName);
+    Var aliasVar = t.getVar(aliasName);
     if (aliasVar == null) {
       // Reported in CheckClosureImports
       return;
@@ -1504,7 +1504,7 @@ public final class ClosureRewriteModule implements CompilerPass {
     if (!currentScript.isModule || !currentScript.topLevelNames.contains(name)) {
       return;
     }
-    Var var = t.getScope().getVar(name);
+    Var var = t.getVar(name);
     // If the name refers to a var that is not from the top level scope.
     if (var == null || var.getScope().getRootNode() != currentScript.rootNode) {
       // Then it shouldn't be renamed.
@@ -1544,7 +1544,7 @@ public final class ClosureRewriteModule implements CompilerPass {
       // Make sure this action won't shadow a local variable.
       if (namespaceToInline.indexOf('.') != -1) {
         String firstQualifiedName = namespaceToInline.substring(0, namespaceToInline.indexOf('.'));
-        Var shadowedVar = t.getScope().getVar(firstQualifiedName);
+        Var shadowedVar = t.getVar(firstQualifiedName);
         if (shadowedVar == null
             || shadowedVar.isGlobal()
             || shadowedVar.getScope().isModuleScope()) {
@@ -1604,7 +1604,7 @@ public final class ClosureRewriteModule implements CompilerPass {
     // Otherwise the type name might be invalid.
     if (value.isName()) {
       Scope currentScope = t.getScope();
-      Var v = t.getScope().getVar(value.getString());
+      Var v = t.getVar(value.getString());
       if (v != null) {
         AbstractScope varScope = v.getScope();
         if (varScope.getDepth() == currentScope.getDepth()) {
@@ -2049,7 +2049,7 @@ public final class ClosureRewriteModule implements CompilerPass {
     if (!target.isName() || !target.matchesName("exports")) {
       return false;
     }
-    Var exportsVar = t.getScope().getVar("exports");
+    Var exportsVar = t.getVar("exports");
     // note: exportsVar may be null for third-party code using UMD patterns like
     //   if ("object"==typeof exports) { [...]
     // and if null, is not in a goog.module => not a goog.module exports var

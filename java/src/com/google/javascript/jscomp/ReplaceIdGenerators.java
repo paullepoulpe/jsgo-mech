@@ -486,7 +486,7 @@ class ReplaceIdGenerators implements CompilerPass {
 
     private @Nullable Node findTtlVar(NodeTraversal t, Node arg) {
       var name = arg.getString();
-      var ttlVarName = t.getScope().getVar(name).getNode();
+      var ttlVarName = t.getVar(name).getNode();
       var parent = ttlVarName.getParent();
       // We are only interested in top level var definitions since that is what the transpiler
       // creates

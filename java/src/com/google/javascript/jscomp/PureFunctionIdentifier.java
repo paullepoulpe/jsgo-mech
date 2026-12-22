@@ -1027,7 +1027,7 @@ class PureFunctionIdentifier implements OptimizeCalls.CallGraphCompilerPass {
 
     @Override
     public void enterScope(NodeTraversal t) {
-      if (!t.getScope().isFunctionScope()) {
+      if (!t.getScopeRoot().isFunction()) {
         return;
       }
 
@@ -1050,16 +1050,18 @@ class PureFunctionIdentifier implements OptimizeCalls.CallGraphCompilerPass {
     @Override
     public void exitScope(NodeTraversal t) {
       // We want to process block scope as well as function scopes
-      Scope functionScope = t.getScope().getClosestContainerScope();
-      if (!functionScope.isFunctionScope()) {
+      Node container = t.getContainerScopeRoot();
+      if (!container.isFunction()) {
         return;
       }
 
       FunctionStackEntry functionEntry = this.functionScopeStack.getLast();
-      checkState(
-          functionScope.getRootNode().equals(functionEntry.root), functionScope.getRootNode());
+      checkState(container.equals(functionEntry.root), container);
       if (t.getScopeRoot().equals(functionEntry.root)) {
         this.functionScopeStack.removeLast();
+      }
+      if (t.isScopeEmpty()) {
+        return;
       }
 
       // Handle deferred local variable modifications:

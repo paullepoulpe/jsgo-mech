@@ -693,7 +693,7 @@ class ScopedAliases implements CompilerPass {
             public void visit(NodeTraversal t, Node n, Node parent) {
               if (n.isName()
                   && n.getString().equals(name)
-                  && t.getScope().getVar(name).getNode() == fnName) {
+                  && t.getVar(name).getNode() == fnName) {
                 n.setString(name + "$jscomp$scopedAliases$" + suffix);
                 compiler.reportChangeToEnclosingScope(n);
               }
@@ -749,7 +749,7 @@ class ScopedAliases implements CompilerPass {
       Var aliasVar = null;
       if (type == Token.NAME) {
         String name = n.getString();
-        Var lexicalVar = t.getScope().getVar(name);
+        Var lexicalVar = t.getVar(name);
         if (lexicalVar != null && lexicalVar.equals(aliases.get(name))) {
           aliasVar = lexicalVar;
           // For nodes that are referencing the aliased type, set the original name so it

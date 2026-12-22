@@ -63,7 +63,7 @@ class ConstCheck extends AbstractPostOrderCallback implements CompilerPass {
       case NAME -> {
         if (NodeUtil.isNameDeclaration(parent)) {
           String name = n.getString();
-          Var var = t.getScope().getVar(name);
+          Var var = t.getVar(name);
           if (isConstant(var, n)) {
             // If a constant is declared in externs, add it to initializedConstants to indicate
             // that it is initialized externally.
@@ -93,7 +93,7 @@ class ConstCheck extends AbstractPostOrderCallback implements CompilerPass {
         Node lhs = n.getFirstChild();
         if (lhs.isName()) {
           String name = lhs.getString();
-          Var var = t.getScope().getVar(name);
+          Var var = t.getVar(name);
           if (isConstant(var, lhs) && !initializedConstants.add(var)) {
             reportError(n, var, name);
           } else if (var != null && var.isGoogModuleExports() && !initializedConstants.add(var)) {
@@ -106,7 +106,7 @@ class ConstCheck extends AbstractPostOrderCallback implements CompilerPass {
         Node lhs = n.getFirstChild();
         if (lhs.isName()) {
           String name = lhs.getString();
-          Var var = t.getScope().getVar(name);
+          Var var = t.getVar(name);
           if (isConstant(var, lhs)) {
             reportError(n, var, name);
           }

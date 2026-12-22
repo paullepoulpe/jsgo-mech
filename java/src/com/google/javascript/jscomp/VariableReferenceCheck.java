@@ -117,6 +117,12 @@ class VariableReferenceCheck implements CompilerPass {
 
     @Override
     public void afterExitScope(NodeTraversal t, ReferenceMap referenceMap) {
+      if (t.isScopeEmpty() && !t.getScopeRoot().isModuleBody()) {
+        if (NodeUtil.isFunctionBlock(t.getScopeRoot())) {
+          varsInFunctionBody.clear();
+        }
+        return;
+      }
       // Check all vars after finishing a scope
       Scope scope = t.getScope();
       if (scope.isFunctionBlockScope()) {

@@ -169,7 +169,7 @@ public class RewriteGoogJsImports implements CompilerPass {
         return;
       }
 
-      Var var = t.getScope().getVar(nameNode.getString());
+      Var var = t.getVar(nameNode.getString());
 
       if (var == null
           || var.getNameNode() == null

@@ -151,7 +151,7 @@ class ValidityCheck implements CompilerPass {
             expectedConst = false;
 
             JSDocInfo info = null;
-            Var var = t.getScope().getVar(n.getString());
+            Var var = t.getVar(n.getString());
             if (var != null) {
               info = var.getJSDocInfo();
             }

@@ -131,7 +131,7 @@ final class RescopeGlobalSymbolsRewriteCallback implements NodeTraversal.Callbac
     if (varname.isEmpty()) {
       return false;
     }
-    Var v = t.getScope().getVar(varname);
+    Var v = t.getVar(varname);
     return v == null
         || v.isExtern()
         || (v.getScope().isGlobal() && symbolInfo.externNames().contains(varname));
@@ -159,7 +159,7 @@ final class RescopeGlobalSymbolsRewriteCallback implements NodeTraversal.Callbac
       return;
     }
     boolean hasImportantName = false;
-    boolean isGlobalDeclaration = t.getScope().getVar(allLhsNodes.get(0).getString()).isGlobal();
+    boolean isGlobalDeclaration = t.getVar(allLhsNodes.get(0).getString()).isGlobal();
 
     // Check if any names are in the externs or are global and cross chunk.
     for (Node lhs : allLhsNodes) {
@@ -198,7 +198,7 @@ final class RescopeGlobalSymbolsRewriteCallback implements NodeTraversal.Callbac
    * </ul>
    */
   private boolean globalVarStaysLocalInDefiningChunk(String name, NodeTraversal t) {
-    checkState(t.getScope().getVar(name).isGlobal(), "Expected global variable: %s", name);
+    checkState(t.getVar(name).isGlobal(), "Expected global variable: %s", name);
     if (isExternVar(name, t)) {
       return false;
     }
@@ -396,7 +396,7 @@ final class RescopeGlobalSymbolsRewriteCallback implements NodeTraversal.Callbac
       return;
     }
 
-    Var var = t.getScope().getVar(name);
+    Var var = t.getVar(name);
     renameHelper.maybeDisambiguateLocalVar(n, var);
 
     // We only care about global vars.

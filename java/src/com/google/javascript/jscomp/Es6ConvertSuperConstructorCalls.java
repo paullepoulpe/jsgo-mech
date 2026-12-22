@@ -765,7 +765,7 @@ public final class Es6ConvertSuperConstructorCalls implements NodeTraversal.Call
    * this method when possible.
    */
   private boolean isDefinedInSources(NodeTraversal t, String varName) {
-    Var objectVar = t.getScope().getVar(varName);
+    Var objectVar = t.getVar(varName);
     return objectVar != null && !objectVar.isExtern();
   }
 

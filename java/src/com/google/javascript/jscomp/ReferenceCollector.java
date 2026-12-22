@@ -280,7 +280,7 @@ public final class ReferenceCollector
     public void visit(NodeTraversal t, Node n, Node parent) {
       Reference addedReference = null;
       if ((n.isName() || n.isImportStar()) && !isNonLocalModuleSpecifierName(n, parent)) {
-        Var v = t.getScope().getVar(n.getString());
+        Var v = t.getVar(n.getString());
         if (v != null) {
           addedReference = addReference(v, n, t);
           if (collectHoistedFunctionsInReferenceOrder) {

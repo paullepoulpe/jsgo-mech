@@ -328,7 +328,7 @@ class ReplaceStrings extends AbstractPostOrderCallback implements CompilerPass {
         return prefix;
       case NAME:
         // If the referenced variable is a constant, use its value.
-        Var var = t.getScope().getVar(expr.getString());
+        Var var = t.getVar(expr.getString());
         if (var != null && (var.isDeclaredOrInferredConst() || var.isConst())) {
           Node initialValue = var.getInitialValue();
           if (initialValue != null) {

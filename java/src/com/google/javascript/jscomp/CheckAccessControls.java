@@ -422,7 +422,7 @@ class CheckAccessControls implements NodeTraversal.Callback, CompilerPass {
       return;
     }
 
-    Var var = t.getScope().getVar(n.getString());
+    Var var = t.getVar(n.getString());
     JSDocInfo docInfo = var == null ? null : var.getJSDocInfo();
 
     if (docInfo != null && docInfo.isDeprecated()) {

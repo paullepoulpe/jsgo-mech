@@ -111,7 +111,7 @@ public class CheckConstantCaseNames implements NodeTraversal.Callback, CompilerP
           return;
         }
         // Verify this name is referring to the actual module-level var and not a local shadow.
-        Var v = t.getScope().getVar(n.getString());
+        Var v = t.getVar(n.getString());
         if (v.getScopeRoot().isModuleBody()) {
           this.reassignedNames.add(n.getString());
         }

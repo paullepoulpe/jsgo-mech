@@ -2492,7 +2492,7 @@ class InlineAndCollapseProperties implements CompilerPass {
       private boolean isLeftmostNameLocal(NodeTraversal t, Node n) {
         checkState(n.isQualifiedName());
         String leftmostName = NodeUtil.getRootOfQualifiedName(n).getString();
-        Var v = t.getScope().getVar(leftmostName);
+        Var v = t.getVar(leftmostName);
         return v != null && v.isLocal();
       }
 

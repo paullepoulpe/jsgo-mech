@@ -76,6 +76,67 @@ public final class SyntacticScopeCreator implements ScopeCreator {
     return scope;
   }
 
+  /**
+   * Whether the scope with this root certainly has no declaration, so that {@link #createScope}
+   * would give a scope without variables. The cases are those of {@link ScopeScanner#populate}.
+   */
+  static boolean declaresNothing(Node root) {
+    return switch (root.getToken()) {
+      case FUNCTION -> {
+        Node fnNameNode = root.getFirstChild();
+        yield !fnNameNode.getNext().hasChildren()
+            && (fnNameNode.getString().isEmpty() || !NodeUtil.isFunctionExpression(root));
+      }
+      case CLASS -> root.getFirstChild().isEmpty() || !NodeUtil.isClassExpression(root);
+      case FOR, FOR_OF, FOR_AWAIT_OF, FOR_IN, SWITCH_BODY -> !mayDeclare(root, root, false, true);
+      case BLOCK ->
+          !mayDeclare(
+              root,
+              root,
+              NodeUtil.isFunctionBlock(root) || NodeUtil.isClassStaticBlock(root),
+              true);
+      case COMPUTED_FIELD_DEF, MEMBER_FIELD_DEF -> true;
+      default -> false;
+    };
+  }
+
+  /** The walk of {@link ScopeScanner#scanVars}, up to the first declaration. */
+  private static boolean mayDeclare(Node n, Node root, boolean hoisted, boolean blockLevel) {
+    switch (n.getToken()) {
+      case VAR -> {
+        return hoisted;
+      }
+      case LET, CONST -> {
+        return blockLevel;
+      }
+      case FUNCTION -> {
+        return blockLevel && !NodeUtil.isFunctionExpression(n);
+      }
+      case CLASS -> {
+        return blockLevel && !NodeUtil.isClassExpression(n);
+      }
+      case CATCH -> {
+        return blockLevel || mayDeclare(n.getSecondChild(), root, hoisted, false);
+      }
+      case IMPORT, EXPORT, SCRIPT, MODULE_BODY -> {
+        return true;
+      }
+      default -> {}
+    }
+    boolean enteringNewBlock = !(blockLevel && n == root) && NodeUtil.createsBlockScope(n);
+    if (enteringNewBlock && !hoisted) {
+      return false;
+    }
+    if (NodeUtil.isShallowStatementTree(n)) {
+      for (Node child = n.getFirstChild(); child != null; child = child.getNext()) {
+        if (mayDeclare(child, root, hoisted, blockLevel && !enteringNewBlock)) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
   /** A class to traverse the AST looking for name definitions and add them to the Scope. */
   private static class ScopeScanner {
     private final Scope scope;

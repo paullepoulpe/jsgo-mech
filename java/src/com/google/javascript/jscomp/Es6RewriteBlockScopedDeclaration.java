@@ -374,8 +374,7 @@ public final class Es6RewriteBlockScopedDeclaration extends AbstractPostOrderCal
       }
 
       String name = n.getString();
-      Scope referencedIn = t.getScope();
-      Var var = referencedIn.getVar(name);
+      Var var = t.getVar(name);
       if (var == null) {
         return true;
       }
@@ -387,6 +386,7 @@ public final class Es6RewriteBlockScopedDeclaration extends AbstractPostOrderCal
       // Traverse nodes up from let/const declaration:
       // If we hit a function or the root before a loop - Not a loop closure.
       // if we hit a loop first - maybe loop closure.
+      Scope referencedIn = t.getScope();
       Scope declaredIn = var.getScope();
       Node loopNode = null;
       for (Scope s = declaredIn; ; s = s.getParent()) {

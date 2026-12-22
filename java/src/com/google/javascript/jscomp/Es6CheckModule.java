@@ -54,7 +54,7 @@ public final class Es6CheckModule extends AbstractPostOrderCallback implements C
         if (NodeUtil.isLValue(n)
             && !NodeUtil.isDeclarationLValue(n)
             && n.getFirstChild().isName()) {
-          Var var = t.getScope().getVar(n.getFirstChild().getString());
+          Var var = t.getVar(n.getFirstChild().getString());
           if (var != null) {
             Node nameNode = var.getNameNode();
             if (nameNode != null && nameNode.isImportStar()) {
@@ -67,7 +67,7 @@ public final class Es6CheckModule extends AbstractPostOrderCallback implements C
       }
       case NAME -> {
         if (NodeUtil.isLValue(n) && !NodeUtil.isDeclarationLValue(n)) {
-          Var var = t.getScope().getVar(n.getString());
+          Var var = t.getVar(n.getString());
           if (var != null) {
             Node nameNode = var.getNameNode();
             if (nameNode != null && nameNode != n) {

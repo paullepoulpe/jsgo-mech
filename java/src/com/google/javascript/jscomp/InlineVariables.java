@@ -238,6 +238,9 @@ class InlineVariables implements CompilerPass {
       // Any variables we completed in an earlier scope are now out of scope,
       // so we can clear this map.
       currentScopeHandledVarAnalysesMap.clear();
+      if (t.isScopeEmpty()) {
+        return;
+      }
       boolean mayBeAParameterModifiedViaArguments =
           varsInThisScopeMayBeModifiedUsingArguments(t.getScope(), referenceMap);
       for (Var v : t.getScope().getVarIterable()) {

@@ -69,6 +69,12 @@ public class NodeTraversal {
    */
   private final ArrayList<Object> scopes = new ArrayList<>();
 
+  /**
+   * A bit for each of the first 64 depths of {@link #scopes} whose entry is still a `Node`: set if
+   * the scope was needed and found to declare nothing. If it is instanciated later, it is empty.
+   */
+  private long emptyScopes = 0;
+
   /** The current source file name */
   private Optional<String> sourceName = Optional.empty();
 
@@ -1192,7 +1198,11 @@ public class NodeTraversal {
     if (!quietly && scopeCallback != null) {
       scopeCallback.exitScope(this);
     }
-    scopes.remove(scopes.size() - 1);
+    int depth = scopes.size() - 1;
+    scopes.remove(depth);
+    if (depth < Long.SIZE) {
+      emptyScopes &= ~(1L << depth);
+    }
   }
 
   /**
@@ -1242,12 +1252,60 @@ public class NodeTraversal {
     if (o instanceof Node node) {
       // The root scope has a null parent.
       AbstractScope parentScope = (rootDepth > 0) ? getAbstractScope(rootDepth - 1) : null;
-      AbstractScope scope = scopeCreator.createScopeAbstractScope(node, parentScope);
+      AbstractScope scope =
+          isKnownEmpty(rootDepth)
+              ? Scope.createChildScope((Scope) parentScope, node)
+              : scopeCreator.createScopeAbstractScope(node, parentScope);
       scopes.set(rootDepth, scope);
       return scope;
     } else {
       return (AbstractScope) o;
     }
+  }
+
+  private boolean isKnownEmpty(int depth) {
+    return depth < Long.SIZE && (emptyScopes & (1L << depth)) != 0;
+  }
+
+  /**
+   * Returns the depth of the innermost scope that may declare something, without instanciating the
+   * scopes inside it. A scope's variables are those the AST has when the scope is first needed, so
+   * what is found out here about a scope holds as long as the scope is current.
+   */
+  private int getInnermostNonEmptyDepth() {
+    int depth = scopes.size() - 1;
+    if (scopeCreator instanceof SyntacticScopeCreator) {
+      while (depth > 0 && depth < Long.SIZE && scopes.get(depth) instanceof Node root) {
+        if (!isKnownEmpty(depth)) {
+          if (!SyntacticScopeCreator.declaresNothing(root)) {
+            break;
+          }
+          emptyScopes |= 1L << depth;
+        }
+        depth--;
+      }
+    }
+    return depth;
+  }
+
+  /**
+   * Returns the variable the name has in the current scope, or null: `getScope().getVar(name)`, but
+   * scopes that declare nothing are not created for it.
+   */
+  public @Nullable Var getVar(String name) {
+    return AbstractScope.ImplicitVar.of(name) == null
+        ? getAbstractScope(getInnermostNonEmptyDepth()).untyped().getVar(name)
+        : getScope().getVar(name);
+  }
+
+  /**
+   * Whether the current scope declares no variable (implicit ones aside). If so, the scope is not
+   * created for the answer.
+   */
+  boolean isScopeEmpty() {
+    int depth = getInnermostNonEmptyDepth();
+    AbstractScope scope = getAbstractScope(depth);
+    return depth < scopes.size() - 1 || scope.getVarCount() == 0;
   }
 
   public boolean isHoistScope() {
@@ -1263,6 +1321,20 @@ public class NodeTraversal {
     }
 
     return null;
+  }
+
+  /** Returns the root of `getScope().getClosestContainerScope()`, without creating a scope. */
+  Node getContainerScopeRoot() {
+    for (int i = scopes.size() - 1; i > 0; i--) {
+      Node rootNode = getNodeRootFromScopeObj(scopes.get(i));
+      if (NodeUtil.isFunctionBlock(rootNode)) {
+        return rootNode.getParent();
+      }
+      if (isHoistScopeRootNode(rootNode) || NodeUtil.isClassStaticBlock(rootNode)) {
+        return rootNode;
+      }
+    }
+    return getNodeRootFromScopeObj(scopes.get(0));
   }
 
   public @Nullable AbstractScope getClosestContainerScope() {
