@@ -1135,3 +1135,5 @@ cb095eafc patch 590-cb095eafc-manual.patch
 7d687bca9 patch 591-7d687bca9-manual.patch
 # 592. postflip (runtime and manual): a type's properties are found by the string id of the name; their names are sorted when someone asks for them
 87aae1e91 patch 592-87aae1e91-manual.patch
+# 593. postflip (runtime and manual): names stay ids from the node to the scope (Var holds the id of its name); the index of interned strings holds no pointers
+51da34703 patch 593-51da34703-manual.patch
