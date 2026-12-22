@@ -6,9 +6,9 @@ import "strings"
 
 type FindModuleDependencies struct {
 	compiler_               *AbstractCompiler
-	moduleType_             CompilerInput_ModuleType
 	dynamicImportScope      *Scope
 	inputPathByWebpackId    *TMap[string, string]
+	moduleType_             CompilerInput_ModuleType
 	supportsEs6Modules      bool
 	supportsCommonJsModules bool
 }

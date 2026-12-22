@@ -3,8 +3,8 @@
 package closure
 
 type LinterMain struct {
-	resolutionMode ModuleLoader_ResolutionMode
 	files          ListT[string]
+	resolutionMode ModuleLoader_ResolutionMode
 	fix_           bool
 }
 

@@ -5,7 +5,6 @@ package closure
 import "strings"
 
 type PolymerClassDefinition struct {
-	defType           PolymerClassDefinition_DefinitionType
 	input             *CompilerInput
 	constructor_      *PolymerPass_MemberDefinition
 	props             *TList[*PolymerPass_MemberDefinition]
@@ -18,6 +17,7 @@ type PolymerClassDefinition struct {
 	definition        Node
 	target            Node
 	descriptor        Node
+	defType           PolymerClassDefinition_DefinitionType
 	hasGeneratedLhs   bool
 }
 

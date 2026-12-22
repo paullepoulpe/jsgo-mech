@@ -49,13 +49,13 @@ type CodePrinter_MappedCodePrinter struct {
 	mappings                    *[]*SourceMap_Mapping
 	allMappings                 *[]*SourceMap_Mapping
 	completeMappings            *[]*SourceMap_Mapping
-	sourceMapDetailLevel        SourceMap_DetailLevel
 	licenseTracker              CodePrinter_LicenseTracker
 	code_                       *strBuilder_
 	firstCandidateMappingForCut int32
 	lineLengthThreshold         int32
 	lineLength                  int32
 	lineIndex                   int32
+	sourceMapDetailLevel        SourceMap_DetailLevel
 	createSrcMap                bool
 }
 

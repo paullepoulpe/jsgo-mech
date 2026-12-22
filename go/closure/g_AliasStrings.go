@@ -7,9 +7,9 @@ type AliasStrings struct {
 	chunkGraph                *JSChunkGraph
 	stringInfoMap             *TMap[string, *AliasStrings_StringInfo]
 	usedHashedAliases         map[string]struct{}
-	aliasStringsMode          CompilerOptions_AliasStringsMode
 	chunkVarParentMap         map[*JSChunk]Node
 	unitTestHashReductionMask int32
+	aliasStringsMode          CompilerOptions_AliasStringsMode
 	outputStringUsageField    bool
 }
 

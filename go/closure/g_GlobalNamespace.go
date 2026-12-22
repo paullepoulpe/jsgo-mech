@@ -7,18 +7,18 @@ import "strings"
 type GlobalNamespace struct {
 	compiler_                     *AbstractCompiler
 	spreadSiblingCache            map[Node]any
-	sourceKind                    GlobalNamespace_SourceKind
 	decisionsLog                  *LogFile
 	globalNames                   TList[*GlobalNamespace_Name]
 	nameMap                       TMap[string, *GlobalNamespace_Name]
 	nameMapByModule               *SimpleTable[*ModuleMetadataMap_ModuleMetadata, string, *GlobalNamespace_Name]
 	shouldTraverseScript          Predicate[Node]
+	slab_Ref_                     slab_[GlobalNamespace_Ref] // the names\' refs live as long as they do (post-flip)
 	root                          Node
 	externsRoot                   Node
 	globalRoot                    Node
+	sourceKind                    GlobalNamespace_SourceKind
 	enableImplicitlyAliasedValues bool
 	generated                     bool
-	slab_Ref_                     slab_[GlobalNamespace_Ref] // the names\' refs live as long as they do (post-flip)
 }
 
 func (this *GlobalNamespace) finit_GlobalNamespace() {
@@ -2001,10 +2001,10 @@ func (this *GlobalNamespace_Name) getDeclaration() StaticRef {
 }
 
 type GlobalNamespace_Ref struct {
-	type__ GlobalNamespace_Ref_Type
 	chunk_ *JSChunk
 	scope_ *Scope
 	node_  Node
+	type__ GlobalNamespace_Ref_Type
 }
 
 func (this *GlobalNamespace_Ref) init_GlobalNamespace_Ref(chunk *JSChunk, scope *Scope, node Node, type_ GlobalNamespace_Ref_Type) {

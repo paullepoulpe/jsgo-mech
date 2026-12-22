@@ -12,8 +12,8 @@ type TemplateAstMatcher struct {
 	templateLocals       *[]string
 	localVarMatches      *[]string
 	stringLiteralMatches TMap[string, Node]
-	typeMatchingStrategy TypeMatchingStrategy
 	templateStart        Node
+	typeMatchingStrategy TypeMatchingStrategy
 	isLooseMatchField    bool
 }
 

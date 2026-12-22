@@ -8,15 +8,15 @@ type JsDocInfoParser struct {
 	stream                 *JsDocTokenStream
 	jsdocBuilder           *JSDocInfo_Builder
 	errorReporter          ErrorReporter_rhino
-	jsDocSourceKind        JsDocInfoParser_JsDocSourceKind
 	fileOverviewJSDocInfo  *JSDocInfo
-	state                  JsDocInfoParser_State
 	annotations_           *TMap[string, Annotation_parsing]
 	suppressionNames_      *TSet[string]
 	closurePrimitiveNames_ *TSet[string]
-	unreadToken            JsDocToken
 	licenseText            string
 	templateNode           Node
+	jsDocSourceKind        JsDocInfoParser_JsDocSourceKind
+	state                  JsDocInfoParser_State
+	unreadToken            JsDocToken
 	preserveWhitespace     bool
 	onlyParseLicenseJsDoc  bool
 	recordTsType_          bool

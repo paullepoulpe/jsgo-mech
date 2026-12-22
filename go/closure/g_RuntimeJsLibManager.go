@@ -6,12 +6,12 @@ import "strings"
 
 type RuntimeJsLibManager struct {
 	changeTracker        *ChangeTracker
-	mode_                RuntimeJsLibManager_RuntimeLibraryMode
 	resourceProvider     func(string, string) Node
 	nodeForCodeInsertion Supplier[Node]
 	injectedLibs         TSet[string]
 	internedFields       TMap[string, *RuntimeJsLibManager_InternalField]
 	lastInjectedLibrary  Node
+	mode_                RuntimeJsLibManager_RuntimeLibraryMode
 }
 
 func (this *RuntimeJsLibManager) finit_RuntimeJsLibManager() {

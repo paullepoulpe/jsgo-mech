@@ -5,8 +5,8 @@ package closure
 type ByPathWarningsGuard struct {
 	WarningsGuard
 	paths      *TList[string]
-	levelField CheckLevel
 	priority   int32
+	levelField CheckLevel
 	include    bool
 }
 

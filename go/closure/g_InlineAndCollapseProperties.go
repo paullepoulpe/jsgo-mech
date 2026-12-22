@@ -9,12 +9,12 @@ import (
 
 type InlineAndCollapseProperties struct {
 	compiler_                     *AbstractCompiler
-	propertyCollapseLevel         CompilerOptions_PropertyCollapseLevel
-	chunkOutputType               CompilerOptions_ChunkOutputType
-	moduleResolutionMode          ModuleLoader_ResolutionMode
 	decisionsLog                  *LogFile
 	namespace_                    *GlobalNamespace
 	optionalGlobalNamespaceTester Optional[Consumer[*GlobalNamespace]]
+	propertyCollapseLevel         CompilerOptions_PropertyCollapseLevel
+	chunkOutputType               CompilerOptions_ChunkOutputType
+	moduleResolutionMode          ModuleLoader_ResolutionMode
 	haveModulesBeenRewritten      bool
 	testAggressiveInliningOnly_   bool
 }
@@ -260,10 +260,10 @@ func InlineAndCollapseProperties_clinit() {
 
 type InlineAndCollapseProperties_Builder struct {
 	compiler_                       *AbstractCompiler
+	optionalGlobalNamespaceTester   Optional[Consumer[*GlobalNamespace]]
 	propertyCollapseLevel           CompilerOptions_PropertyCollapseLevel
 	chunkOutputType                 CompilerOptions_ChunkOutputType
 	moduleResolutionMode            ModuleLoader_ResolutionMode
-	optionalGlobalNamespaceTester   Optional[Consumer[*GlobalNamespace]]
 	haveModulesBeenRewritten        bool
 	testAggressiveInliningOnlyField bool
 }

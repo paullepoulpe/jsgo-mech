@@ -126,11 +126,11 @@ func FunctionDeclarationTree_Kind_clinit() {
 }
 
 type FunctionDeclarationTree_Builder struct {
-	kind_               FunctionDeclarationTree_Kind
 	name_               *IdentifierToken
 	formalParameterList *FormalParameterListTree
 	functionBody        *ParseTree
 	location_           SourceRange
+	kind_               FunctionDeclarationTree_Kind
 	isClassMember       bool
 	isStatic            bool
 	isGenerator         bool

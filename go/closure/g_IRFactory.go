@@ -16,16 +16,16 @@ type IRFactory struct {
 	firstFileoverview          *JSDocInfo
 	jsdocTracker               *IRFactory_CommentTracker
 	nonJsdocTracker            *IRFactory_CommentTracker
-	jsDocSourceKind            JsDocInfoParser_JsDocSourceKind
 	features_                  *FeatureSet
 	closureUnawareCodeRanges   RangeSetOf[*IRFactory_LineAndColumn]
 	sourceName_                string
+	jsdocRoom_                 jsdocRoom_
 	templateNode               Node
 	defaultTemplateNode        Node
 	closureUnawareTemplateNode Node
 	resultNode                 Node
+	jsDocSourceKind            JsDocInfoParser_JsDocSourceKind
 	currentFileIsExterns       bool
-	jsdocRoom_                 jsdocRoom_
 }
 
 func (this *IRFactory) finit_IRFactory() {

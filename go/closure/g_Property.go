@@ -243,8 +243,8 @@ func Property_Key_matches_default(this Property_Key, stringKey string) bool {
 
 type Property_StringKey struct {
 	string_   string
-	id_       strId_ // of string_ (post-flip)
 	boxed_    any    // string_ as an object, once Property_createFromKey asked for it (post-flip)
+	id_       strId_ // of string_ (post-flip)
 	hashMemo_ int32  // hashCode, once computed, when it is not 0 (post-flip step hashmemo)
 }
 

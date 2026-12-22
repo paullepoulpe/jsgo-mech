@@ -53,7 +53,6 @@ type Compiler struct {
 	resolvedSourceMap              Compiler_ResolvedSourceMap
 	typedAstFilesystem             MapT[*SourceFile_jscomp, Supplier[Node]]
 	validityCheck                  *PassFactory
-	stage                          AbstractCompiler_LifeCycleStage
 	typedScopeCreator              *TypedScopeCreator
 	topScope                       *TypedScope
 	SYNTHETIC_EXTERNS_FILE         *SourceFile_jscomp
@@ -80,6 +79,7 @@ type Compiler struct {
 	externAndJsRoot                Node
 	uniqueNameId                   int32
 	currentPassIndex               int32
+	stage                          AbstractCompiler_LifeCycleStage
 	hasRegExpGlobalReferencesField bool
 	runJ2clPassesField             bool
 	typeCheckingHasRun             bool

@@ -7,9 +7,9 @@ type SubtypeChecker struct {
 	initialSubtype          *JSType
 	registry                *JSTypeRegistry
 	isUsingStructuralTyping any
-	subtypingMode           JSType_SubtypingMode
 	subtypeCache            *TMap[*SubtypeChecker_CacheKey, JSType_MatchStatus]
 	recursionDepth          int32
+	subtypingMode           JSType_SubtypingMode
 	hasRun                  bool
 }
 

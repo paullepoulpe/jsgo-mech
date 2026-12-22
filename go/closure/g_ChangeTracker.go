@@ -4,9 +4,9 @@ package closure
 
 type ChangeTracker struct {
 	changeTimeline     Timeline[Node]
-	recentChange       RecentChange
 	codeChangeHandlers *[]CodeChangeHandler
 	changeStamp        int32
+	recentChange       RecentChange
 }
 
 func (this *ChangeTracker) finit_ChangeTracker() {

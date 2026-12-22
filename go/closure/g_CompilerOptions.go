@@ -5,36 +5,20 @@ package closure
 import "strings"
 
 type CompilerOptions struct {
-	languageIn                                   CompilerOptions_LanguageMode
-	environment                                  CompilerOptions_Environment
-	browserFeaturesetYear                        CompilerOptions_BrowserFeaturesetYear
-	incrementalCheckMode                         CompilerOptions_IncrementalCheckMode
-	parseJsDocDocumentation                      Config_JsDocParsing
-	devMode                                      CompilerOptions_DevMode
 	dependencyOptions                            *DependencyOptions
 	messageBundle                                MessageBundle
 	extraAnnotationNames                         *TSet[string]
-	deadPropertyAssignmentElimination            Tri
-	extractPrototypeMemberDeclarations           CompilerOptions_ExtractPrototypeMemberDeclarationsMode
-	aliasStringsMode                             CompilerOptions_AliasStringsMode
-	variableRenaming                             VariableRenamingPolicy
-	propertyRenaming                             PropertyRenamingPolicy
-	optimizeLocalAccessForGlobalSymbolNamespace  CompilerOptions_OptimizeLocalAccess
-	collapsePropertiesLevel                      CompilerOptions_PropertyCollapseLevel
 	inputSourceMaps                              *TMap[string, *SourceMapInput]
 	inputVariableMap                             *VariableMap
 	inputPropertyMap                             *VariableMap
 	nameGenerator                                NameGenerator
 	tcProjectId                                  string
 	codingConvention                             CodingConvention
-	j2clPassMode                                 CompilerOptions_J2clPassMode
 	stripTypes                                   *TSet[string]
 	stripNameSuffixes                            *TSet[string]
 	stripNamePrefixes                            *TSet[string]
 	customPasses                                 *SimpleSetMultimap[CustomPassExecutionTime, CompilerPass]
 	defineReplacements                           *TMap[string, any]
-	tweakProcessing                              CompilerOptions_TweakProcessing
-	outputJs                                     CompilerOptions_OutputJs
 	cssRenamingMap                               CssRenamingMap
 	cssRenamingSkiplist                          *TSet[string]
 	idGenerators                                 *TMap[string, RenamingMap]
@@ -44,12 +28,8 @@ type CompilerOptions struct {
 	replaceStringsFunctionDescriptions           *TList[string]
 	replaceStringsPlaceholderToken               string
 	propertiesThatMustDisambiguate               *TSet[string]
-	validateRequireInliningAnnotation            Tri
 	moduleRoots                                  *TList[string]
-	injectPolyfillsNewerThan                     CompilerOptions_LanguageMode
-	es6SubclassTranspilation                     CompilerOptions_Es6SubclassTranspilation
 	forceLibraryInjection                        *TList[string]
-	runtimeLibraryMode                           RuntimeJsLibManager_RuntimeLibraryMode
 	unusedImportsToRemove                        *TSet[string]
 	inputDelimiter                               string
 	stateCompressionWrapper                      Function[[]int8, []int8]
@@ -57,30 +37,18 @@ type CompilerOptions struct {
 	filesToPrintAfterEachPassRegexList           *TList[string]
 	chunksToPrintAfterEachPassRegexList          *TList[string]
 	qnameUsesToPrintAfterEachPassList            *TList[string]
-	tracer                                       CompilerOptions_TracerMode
-	errorFormat                                  ErrorFormat
 	warningsGuard                                *ComposeWarningsGuard
 	extraReportGenerators                        *[]SortingErrorManager_ErrorReportGenerator
-	sourceMapDetailLevel                         SourceMap_DetailLevel
-	sourceMapFormat                              SourceMap_Format
 	sourceMapLocationMappings                    *TList[SourceMap_LocationMapping]
 	errorHandler                                 ErrorHandler
-	instrumentForCoverageOption                  CompilerOptions_InstrumentOption
 	productionInstrumentationArrayName           string
 	conformanceConfigs                           *TList[*ConformanceConfig]
-	conformanceReportingMode                     CompilerOptions_ConformanceReportingMode
-	moduleResolutionMode                         ModuleLoader_ResolutionMode
 	browserResolverPrefixReplacements            *TMap[string, string]
-	pathEscaper                                  ModuleLoader_PathEscaper
 	packageJsonEntryNames                        *TList[string]
-	chunkOutputType                              CompilerOptions_ChunkOutputType
 	unknownDefinesToIgnore                       *TList[string]
-	inlineFunctionsLevel                         CompilerOptions_Reach
 	zoneInputPattern                             *Pattern
-	es6ModuleTranspilation                       CompilerOptions_Es6ModuleTranspilation
 	emitUseStrict                                GOptional[any]
 	outputFeatureSet                             GOptional[*FeatureSet]
-	experimentalOutputFeatureSet                 GOptional[CompilerOptions_ExperimentalOutputFeatureSet]
 	languageOutIsDefaultStrict                   GOptional[any]
 	typedAstOutputFile                           string
 	renamePrefix                                 string
@@ -104,6 +72,38 @@ type CompilerOptions struct {
 	optimizationLoopMaxIterations                int32
 	summaryDetailLevel                           int32
 	lineLengthThreshold                          int32
+	languageIn                                   CompilerOptions_LanguageMode
+	environment                                  CompilerOptions_Environment
+	browserFeaturesetYear                        CompilerOptions_BrowserFeaturesetYear
+	incrementalCheckMode                         CompilerOptions_IncrementalCheckMode
+	parseJsDocDocumentation                      Config_JsDocParsing
+	devMode                                      CompilerOptions_DevMode
+	deadPropertyAssignmentElimination            Tri
+	extractPrototypeMemberDeclarations           CompilerOptions_ExtractPrototypeMemberDeclarationsMode
+	aliasStringsMode                             CompilerOptions_AliasStringsMode
+	variableRenaming                             VariableRenamingPolicy
+	propertyRenaming                             PropertyRenamingPolicy
+	optimizeLocalAccessForGlobalSymbolNamespace  CompilerOptions_OptimizeLocalAccess
+	collapsePropertiesLevel                      CompilerOptions_PropertyCollapseLevel
+	j2clPassMode                                 CompilerOptions_J2clPassMode
+	tweakProcessing                              CompilerOptions_TweakProcessing
+	outputJs                                     CompilerOptions_OutputJs
+	validateRequireInliningAnnotation            Tri
+	injectPolyfillsNewerThan                     CompilerOptions_LanguageMode
+	es6SubclassTranspilation                     CompilerOptions_Es6SubclassTranspilation
+	runtimeLibraryMode                           RuntimeJsLibManager_RuntimeLibraryMode
+	tracer                                       CompilerOptions_TracerMode
+	errorFormat                                  ErrorFormat
+	sourceMapDetailLevel                         SourceMap_DetailLevel
+	sourceMapFormat                              SourceMap_Format
+	instrumentForCoverageOption                  CompilerOptions_InstrumentOption
+	conformanceReportingMode                     CompilerOptions_ConformanceReportingMode
+	moduleResolutionMode                         ModuleLoader_ResolutionMode
+	pathEscaper                                  ModuleLoader_PathEscaper
+	chunkOutputType                              CompilerOptions_ChunkOutputType
+	inlineFunctionsLevel                         CompilerOptions_Reach
+	es6ModuleTranspilation                       CompilerOptions_Es6ModuleTranspilation
+	experimentalOutputFeatureSet                 GOptional[CompilerOptions_ExperimentalOutputFeatureSet]
 	instrumentForCoverageOnly                    bool
 	mergedPrecompiledLibraries                   bool
 	inferConsts                                  bool

@@ -3,9 +3,9 @@
 package closure
 
 type EqualityChecker struct {
-	eqMethod       EqualityChecker_EqMethod
 	eqCache        *TMap[*EqualityChecker_CacheKey, JSType_MatchStatus]
 	recursionDepth int32
+	eqMethod       EqualityChecker_EqMethod
 	hasRun         bool
 }
 

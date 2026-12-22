@@ -11,16 +11,16 @@ type TypeCheck struct {
 	typeRegistry                 *JSTypeRegistry
 	topScope                     *TypedScope
 	scopeCreator                 *TypedScopeCreator
-	subtypingMode                JSType_SubtypingMode
 	inferJSDocInfo               *InferJSDocInfo
 	debugTypeLogger              *TypeCheck_DebugTypeLogger
+	checkedTypes_                *TSet[*JSType] // of checkTypeContainsObjectWithBadKey, empty between calls (post-flip)
 	typedCount                   int32
 	nullCount                    int32
 	unknownCount                 int32
+	subtypingMode                JSType_SubtypingMode
 	reportUnknownTypesField      bool
 	reportMissingPropertiesField bool
 	inExterns_                   bool
-	checkedTypes_                *TSet[*JSType] // of checkTypeContainsObjectWithBadKey, empty between calls (post-flip)
 }
 
 func (this *TypeCheck) finit_TypeCheck() {

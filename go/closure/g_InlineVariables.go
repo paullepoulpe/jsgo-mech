@@ -582,16 +582,16 @@ type InlineVariables_InliningBehavior_StandardVarExpert struct {
 	v                                   *Var
 	referenceInfo                       *ReferenceCollection
 	declaration_                        *Reference
+	initializationReference             InlineVariables_InitiallyUnknown[*Reference]
+	negative_                           InlineVariables_InliningBehavior_StandardVarExpert_1 // what getNegativeInlineVarAnalysis gives: it only knows this (post-flip)
 	isNeverAssignedField                InlineVariables_InitiallyUnknown[bool]
 	isWellDefinedField                  InlineVariables_InitiallyUnknown[bool]
 	isAssignedOnceInLifetimeField       InlineVariables_InitiallyUnknown[bool]
 	isReferencedWeaklyField             InlineVariables_InitiallyUnknown[bool]
 	isWellDefinedAssignedOnceField      InlineVariables_InitiallyUnknown[bool]
-	initializationReference             InlineVariables_InitiallyUnknown[*Reference]
 	allReferencesAreValidField          InlineVariables_InitiallyUnknown[bool]
 	isDeclaredOrInferredConstant        bool
 	mayBeAParameterModifiedViaArguments bool
-	negative_                           InlineVariables_InliningBehavior_StandardVarExpert_1 // what getNegativeInlineVarAnalysis gives: it only knows this (post-flip)
 }
 
 func (this *InlineVariables_InliningBehavior_StandardVarExpert) up_InlineVariables_VarExpert() *InlineVariables_VarExpert {
@@ -823,9 +823,9 @@ func (this *InlineVariables_InliningBehavior_StandardVarExpert) reanalyzeAfterAl
 
 type InlineVariables_InliningBehavior_StandardVarExpert_InitialValueAnalysis struct {
 	outer_                *InlineVariables_InliningBehavior_StandardVarExpert
-	isImmutableValueField InlineVariables_InitiallyUnknown[bool]
 	aliasedVar            InlineVariables_InitiallyUnknown[*Var]
 	value_                Node
+	isImmutableValueField InlineVariables_InitiallyUnknown[bool]
 }
 
 func (this *InlineVariables_InliningBehavior_StandardVarExpert_InitialValueAnalysis) finit_InlineVariables_InliningBehavior_StandardVarExpert_InitialValueAnalysis() {

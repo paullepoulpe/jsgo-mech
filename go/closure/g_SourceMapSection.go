@@ -3,11 +3,11 @@
 package closure
 
 type SourceMapSection struct {
-	type__    SourceMapSection_SectionType
 	value_    string
 	line_     int32
 	column_   int32
 	hashMemo_ int32 // hashCode, once computed, when it is not 0 (post-flip step hashmemo)
+	type__    SourceMapSection_SectionType
 }
 
 func (this *SourceMapSection) zero_SourceMapSection() {

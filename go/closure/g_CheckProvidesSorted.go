@@ -3,11 +3,11 @@
 package closure
 
 type CheckProvidesSorted struct {
-	mode_            CheckProvidesSorted_Mode
 	originalProvides TList[string]
 	replacement_     string
 	firstNode        Node
 	lastNode         Node
+	mode_            CheckProvidesSorted_Mode
 	finished         bool
 	needsFixField    bool
 }

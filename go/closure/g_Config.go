@@ -3,13 +3,13 @@
 package closure
 
 type Config struct {
+	annotations_           *TMap[string, Annotation_parsing]
+	suppressionNames_      *TSet[string]
+	closurePrimitiveNames_ *TSet[string]
 	languageMode_          Config_LanguageMode
 	strictMode_            Config_StrictMode
 	jsDocParsingMode_      Config_JsDocParsing
 	runMode_               Config_RunMode
-	annotations_           *TMap[string, Annotation_parsing]
-	suppressionNames_      *TSet[string]
-	closurePrimitiveNames_ *TSet[string]
 	parseInlineSourceMaps_ bool
 }
 
@@ -444,13 +444,13 @@ func Config_RunMode_clinit() {
 }
 
 type Config_Builder struct {
+	annotations_           *TMap[string, Annotation_parsing]
+	suppressionNames_      *TSet[string]
+	closurePrimitiveNames_ *TSet[string]
 	languageMode_          Config_LanguageMode
 	strictMode_            Config_StrictMode
 	jsDocParsingMode_      Config_JsDocParsing
 	runMode_               Config_RunMode
-	annotations_           *TMap[string, Annotation_parsing]
-	suppressionNames_      *TSet[string]
-	closurePrimitiveNames_ *TSet[string]
 	parseInlineSourceMaps_ bool
 	set0                   int8
 }

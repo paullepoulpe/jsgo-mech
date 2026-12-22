@@ -134,7 +134,6 @@ func ModuleMetadataMap_ModuleType_clinit() {
 }
 
 type ModuleMetadataMap_ModuleMetadata struct {
-	moduleType_                        ModuleMetadataMap_ModuleType
 	googNamespaces_                    *SimpleMultiset[string]
 	stronglyRequiredGoogNamespaces_    *SimpleMultiset[string]
 	dynamicallyRequiredGoogNamespaces_ *SimpleMultiset[string]
@@ -145,6 +144,7 @@ type ModuleMetadataMap_ModuleMetadata struct {
 	readToggles_                       *SimpleMultiset[string]
 	path_                              *ModuleLoader_ModulePath
 	rootNode_                          Node
+	moduleType_                        ModuleMetadataMap_ModuleType
 	usesClosure_                       bool
 	isTestOnly_                        bool
 }
@@ -309,7 +309,6 @@ func (this *ModuleMetadataMap_ModuleMetadata) path() *ModuleLoader_ModulePath {
 }
 
 type ModuleMetadataMap_ModuleMetadata_Builder struct {
-	moduleTypeField                               ModuleMetadataMap_ModuleType
 	googNamespacesBuilderField                    *SimpleMultiset[string]
 	googNamespaces_                               *SimpleMultiset[string]
 	stronglyRequiredGoogNamespacesBuilderField    *SimpleMultiset[string]
@@ -328,6 +327,7 @@ type ModuleMetadataMap_ModuleMetadata_Builder struct {
 	readToggles_                                  *SimpleMultiset[string]
 	pathField                                     *ModuleLoader_ModulePath
 	rootNodeField                                 Node
+	moduleTypeField                               ModuleMetadataMap_ModuleType
 	usesClosureField                              bool
 	isTestOnlyField                               bool
 	set0                                          int8

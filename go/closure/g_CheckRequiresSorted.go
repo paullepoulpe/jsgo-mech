@@ -3,12 +3,12 @@
 package closure
 
 type CheckRequiresSorted struct {
-	mode_              CheckRequiresSorted_Mode
 	importsByNamespace *SimpleListMultimap[string, *CheckRequiresSorted_ImportStatement]
 	originalImports    TList[*CheckRequiresSorted_ImportStatement]
 	replacement_       string
 	firstNode          Node
 	lastNode           Node
+	mode_              CheckRequiresSorted_Mode
 	finished           bool
 	needsFixField      bool
 }

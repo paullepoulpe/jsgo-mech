@@ -5,11 +5,11 @@ package closure
 type ClosureBundler struct {
 	transpiler          Transpiler_transpile
 	es6ModuleTranspiler Transpiler_transpile
-	mode_               ClosureBundler_EvalMode
 	path_               string
 	sourceMapCache      MapT[string, string]
 	minifier            any
 	sourceUrl_          string
+	mode_               ClosureBundler_EvalMode
 	embedSourcemapField bool
 }
 

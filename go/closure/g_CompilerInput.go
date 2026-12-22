@@ -15,10 +15,10 @@ type CompilerInput struct {
 	orderedRequires            TList[*DependencyInfo_Require]
 	dynamicRequires            TList[string]
 	requireDynamicImports      TList[string]
-	jsModuleType               CompilerInput_ModuleType
 	typedScope                 *TypedScope
 	compiler_                  *AbstractCompiler
 	modulePath_                *ModuleLoader_ModulePath
+	jsModuleType               CompilerInput_ModuleType
 	hasFullParseDependencyInfo bool
 }
 

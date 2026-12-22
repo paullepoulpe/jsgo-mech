@@ -8,13 +8,13 @@ type NamedType struct {
 	ProxyObjectType
 	reference             string
 	sourceName_           string
-	resolutionKind        NamedType_ResolutionKind
 	resolutionScope       StaticTypedScope
 	validator             Predicate_base[*JSType]
 	propertyContinuations *[]*NamedType_PropertyContinuation
 	templateTypes         *TList[*JSType]
 	lineno_               int32
 	charno_               int32
+	resolutionKind        NamedType_ResolutionKind
 	restrictByNull        bool
 }
 
@@ -458,7 +458,6 @@ func NamedType_ResolutionKind_clinit() {
 
 type NamedType_Builder struct {
 	registry       *JSTypeRegistry
-	resolutionKind NamedType_ResolutionKind
 	referenceName  string
 	scope_         StaticTypedScope
 	sourceName_    string
@@ -466,6 +465,7 @@ type NamedType_Builder struct {
 	templateTypes  *TList[*JSType]
 	lineno_        int32
 	charno_        int32
+	resolutionKind NamedType_ResolutionKind
 	restrictByNull bool
 }
 

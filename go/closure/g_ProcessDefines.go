@@ -8,7 +8,6 @@ type ProcessDefines struct {
 	compiler_                           *AbstractCompiler
 	registry                            *JSTypeRegistry
 	replacementValuesFromFlags          *TMap[string, Node]
-	mode_                               ProcessDefines_Mode
 	namespaceSupplier                   Supplier[*GlobalNamespace]
 	zoneInputPattern                    *Pattern
 	unknownDefinesToIgnore              *TSet[string]
@@ -19,6 +18,7 @@ type ProcessDefines struct {
 	validDefineValueExpressions         map[Node]struct{}
 	namespace_                          *GlobalNamespace
 	enableZonesDefineName               string
+	mode_                               ProcessDefines_Mode
 	recognizeClosureDefines             bool
 	hasZoneInput                        bool
 }
@@ -623,11 +623,11 @@ func ProcessDefines_Mode_clinit() {
 type ProcessDefines_Builder struct {
 	compiler_               *AbstractCompiler
 	replacementValues       TMap[string, Node]
-	mode_                   ProcessDefines_Mode
 	namespaceSupplier       Supplier[*GlobalNamespace]
 	zoneInputPattern        *Pattern
 	unknownDefinesToIgnore  *TList[string]
 	enableZonesDefineName   string
+	mode_                   ProcessDefines_Mode
 	recognizeClosureDefines bool
 }
 

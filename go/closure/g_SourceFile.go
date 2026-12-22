@@ -6,12 +6,12 @@ import "strings"
 
 type SourceFile_jscomp struct {
 	fileName                                     string
-	kind_                                        StaticSourceFile_SourceKind
 	loader                                       *SourceFile_CodeLoader
 	lineOffsets                                  []int32
 	code_                                        string
 	numLines                                     int32
 	numBytes                                     int32
+	kind_                                        StaticSourceFile_SourceKind
 	isStubSourceFileForAlreadyProvidedInputField bool
 	isClosureUnawareCodeField                    bool
 }
@@ -588,12 +588,12 @@ func SourceFile_jscomp_clinit() {
 }
 
 type SourceFile_Builder struct {
-	kind_                                    StaticSourceFile_SourceKind
 	charset                                  string
 	lazyContent                              Supplier[string]
 	originalPath                             string
 	path_                                    string
 	zipEntryPath                             string
+	kind_                                    StaticSourceFile_SourceKind
 	isStubSourceFileForAlreadyProvidedInput_ bool
 }
 

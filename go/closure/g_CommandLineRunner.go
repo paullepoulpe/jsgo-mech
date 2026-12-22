@@ -700,22 +700,18 @@ type CommandLineRunner_Flags struct {
 	guardLevels                        TList[*AbstractCommandLineRunner_FlagEntry[any]]
 	mixedJsSources                     TList[*AbstractCommandLineRunner_FlagEntry[any]]
 	browserFeaturesetYear              any
-	jscompDevMode                      CompilerOptions_DevMode
 	loggingLevel                       string
 	externs                            ListT[string]
 	js                                 *TList[string]
 	unusedJsZip                        *TList[string]
 	jsOutputFile                       string
 	chunk_                             ListT[string]
-	segmentOfCompilationToRun          CompilerOptions_SegmentOfCompilationToRun
 	variableMapOutputFile              string
 	instrumentationMappingOutputFile   string
 	propertyMapOutputFile              string
-	isolationMode                      CompilerOptions_IsolationMode
 	chunkWrapper                       ListT[string]
 	chunkOutputPathPrefix              string
 	createSourceMap                    string
-	sourceMapFormat                    SourceMap_Format
 	sourceMapLocationMapping           ListT[string]
 	sourceMapInputs                    ListT[string]
 	parseInlineSourceMaps_             any
@@ -725,9 +721,6 @@ type CommandLineRunner_Flags struct {
 	define                             ListT[string]
 	charset                            string
 	compilationLevel                   string
-	compilationLevelParsed             CompilationLevel
-	incrementalCheckMode               CompilerOptions_IncrementalCheckMode
-	warningLevel                       WarningLevel
 	formatting                         ListT[CommandLineRunner_FormattingOption]
 	moduleRoot                         ListT[string]
 	polymerVersion                     any
@@ -741,20 +734,12 @@ type CommandLineRunner_Flags struct {
 	warningsAllowlistFile              string
 	hideWarningsFor                    ListT[string]
 	extraAnnotationName                ListT[string]
-	tracerMode                         CompilerOptions_TracerMode
 	conformanceConfigs                 ListT[string]
-	environment                        CompilerOptions_Environment
-	jsonStreamMode                     CompilerOptions_JsonStreamMode
 	forceInjectLibraries               ListT[string]
-	dependencyMode                     DependencyOptions_DependencyMode
 	entryPoint                         ListT[string]
-	moduleResolutionMode               ModuleLoader_ResolutionMode
 	browserResolverPrefixReplacements  MapT[string, string]
-	errorFormat                        AbstractCommandLineRunner_CommandLineConfig_ErrorFormatOption
 	instrumentForCoverageOption        string
 	productionInstrumentationArrayName string
-	chunkOutputType                    CompilerOptions_ChunkOutputType
-	instrumentCodeParsed               CompilerOptions_InstrumentOption
 	variableMapInputFile               string
 	propertyMapInputFile               string
 	expectedDiagnostics                ListT[string]
@@ -773,6 +758,21 @@ type CommandLineRunner_Flags struct {
 	summaryDetailLevel                 int32
 	numParallelThreads                 int32
 	maxLineLength                      int32
+	jscompDevMode                      CompilerOptions_DevMode
+	segmentOfCompilationToRun          CompilerOptions_SegmentOfCompilationToRun
+	isolationMode                      CompilerOptions_IsolationMode
+	sourceMapFormat                    SourceMap_Format
+	compilationLevelParsed             CompilationLevel
+	incrementalCheckMode               CompilerOptions_IncrementalCheckMode
+	warningLevel                       WarningLevel
+	tracerMode                         CompilerOptions_TracerMode
+	environment                        CompilerOptions_Environment
+	jsonStreamMode                     CompilerOptions_JsonStreamMode
+	dependencyMode                     DependencyOptions_DependencyMode
+	moduleResolutionMode               ModuleLoader_ResolutionMode
+	errorFormat                        AbstractCommandLineRunner_CommandLineConfig_ErrorFormatOption
+	chunkOutputType                    CompilerOptions_ChunkOutputType
+	instrumentCodeParsed               CompilerOptions_InstrumentOption
 	displayHelp                        bool
 	printTree                          bool
 	printTreeJson                      bool

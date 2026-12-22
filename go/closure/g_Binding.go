@@ -5,9 +5,9 @@ package closure
 type Binding struct {
 	metadata_          *ModuleMetadataMap_ModuleMetadata
 	originatingExport_ *Export
-	createdBy_         Binding_CreatedBy
 	closureNamespace_  string
 	sourceNode_        Node
+	createdBy_         Binding_CreatedBy
 	isModuleNamespace_ bool
 }
 

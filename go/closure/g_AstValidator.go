@@ -5,8 +5,8 @@ package closure
 type AstValidator struct {
 	compiler_                        *AbstractCompiler
 	violationHandler                 func(string, Node)
-	typeValidationMode               AstValidator_TypeInfoValidation
 	currentScript                    Node
+	typeValidationMode               AstValidator_TypeInfoValidation
 	isScriptFeatureValidationEnabled bool
 	shouldValidateRequiredInlinings  bool
 }

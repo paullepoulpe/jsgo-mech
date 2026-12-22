@@ -8,10 +8,6 @@ import (
 )
 
 type PerformanceTracker struct {
-	mode_                          CompilerOptions_TracerMode
-	codeChange                     RecentChange
-	startTime                      int64
-	endTime                        int64
 	currentPass                    *[]*PerformanceTracker_Stats
 	passSummary                    *TMap[string, *PerformanceTracker_Stats]
 	astManifest                    *SimpleMultiset[Token_rhino]
@@ -19,6 +15,8 @@ type PerformanceTracker struct {
 	pruningAnalysisSummary         string
 	disambiguatePropertiesSummary  string
 	ambiguatePropertiesSummary     string
+	startTime                      int64
+	endTime                        int64
 	externsRoot                    Node
 	jsRoot                         Node
 	initAstSize                    int32
@@ -44,6 +42,8 @@ type PerformanceTracker struct {
 	astDiff                        int32
 	diff                           int32
 	gzDiff                         int32
+	mode_                          CompilerOptions_TracerMode
+	codeChange                     RecentChange
 	prePruningRecorded             bool
 }
 

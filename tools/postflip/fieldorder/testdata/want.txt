@@ -1,0 +1,3 @@
+Mixed: 72 to 64 bytes
+fieldorder: 1 structs smaller, by 8 bytes on average; 2 left for a literal or a comment
+fieldorder: files changed: 1

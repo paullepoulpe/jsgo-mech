@@ -1611,11 +1611,11 @@ func Es6NormalizeClasses_ClassRecord_PrivateMemberKind_clinit() {
 
 type Es6NormalizeClasses_ClassRecord_PrivateMember struct {
 	name_            string
-	kind_            Es6NormalizeClasses_ClassRecord_PrivateMemberKind
 	declarationNodes *[]Node
 	methodNode       Node
 	getterNode       Node
 	setterNode       Node
+	kind_            Es6NormalizeClasses_ClassRecord_PrivateMemberKind
 	isStatic         bool
 }
 

@@ -2117,7 +2117,6 @@ func AbstractCommandLineRunner_clinit() {
 }
 
 type AbstractCommandLineRunner_CommandLineConfig struct {
-	jscompDevMode                    CompilerOptions_DevMode
 	loggingLevel                     string
 	externs                          *[]string
 	mixedJsSources                   TList[*AbstractCommandLineRunner_FlagEntry[any]]
@@ -2138,12 +2137,9 @@ type AbstractCommandLineRunner_CommandLineConfig struct {
 	chunkOutputFiles                 *[]string
 	chunkConformanceFiles            *[]string
 	createSourceMap                  string
-	sourceMapDetailLevel             SourceMap_DetailLevel
-	sourceMapFormat                  SourceMap_Format
 	sourceMapLocationMappings        *TList[SourceMap_LocationMapping]
 	warningGuards                    *[]*AbstractCommandLineRunner_FlagEntry[any]
 	define                           TList[string]
-	tweakProcessing                  CompilerOptions_TweakProcessing
 	charset                          string
 	dependencyOptions                *DependencyOptions
 	outputManifests                  *TList[string]
@@ -2152,8 +2148,6 @@ type AbstractCommandLineRunner_CommandLineConfig struct {
 	moduleRoots                      ListT[string]
 	warningsAllowFile                string
 	hideWarningsFor                  ListT[string]
-	jsonStreamMode                   CompilerOptions_JsonStreamMode
-	errorFormat                      AbstractCommandLineRunner_CommandLineConfig_ErrorFormatOption
 	jsonWarningsFile                 string
 	continueSavedCompilationFileName string
 	typedAstListInputFilename        string
@@ -2163,6 +2157,12 @@ type AbstractCommandLineRunner_CommandLineConfig struct {
 	saveAfterCompilationStage        int32
 	summaryDetailLevel               int32
 	browserFeaturesetYear            int32
+	jscompDevMode                    CompilerOptions_DevMode
+	sourceMapDetailLevel             SourceMap_DetailLevel
+	sourceMapFormat                  SourceMap_Format
+	tweakProcessing                  CompilerOptions_TweakProcessing
+	jsonStreamMode                   CompilerOptions_JsonStreamMode
+	errorFormat                      AbstractCommandLineRunner_CommandLineConfig_ErrorFormatOption
 	printVersion                     bool
 	printTree                        bool
 	printTreeJson                    bool

@@ -101,7 +101,6 @@ func JsFileFullParser_recordModuleMetadata(info *JsFileFullParser_FileInfo, modu
 }
 
 type JsFileFullParser_FileInfo struct {
-	moduleType_       JsFileFullParser_FileInfo_ModuleType
 	importedModules   map[string]struct{}
 	dynamicRequires   map[string]struct{}
 	readToggles_      map[string]struct{}
@@ -111,6 +110,7 @@ type JsFileFullParser_FileInfo struct {
 	maybeRequires     *SimpleMultiset[string]
 	loadFlags_        *SimpleSetMultimap[string, string]
 	parsed            *ParserRunner_ParseResult
+	moduleType_       JsFileFullParser_FileInfo_ModuleType
 	goog              bool
 	testonly          bool
 	isLegacyNamespace bool

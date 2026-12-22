@@ -20,12 +20,12 @@ type FunctionTypeBuilder struct {
 	baseType                     *ObjectType
 	thisType                     *JSType
 	parameters                   *TList[*FunctionType_Parameter]
-	closurePrimitiveId           ClosurePrimitive
 	templateTypeNames            *TList[*TemplateType]
 	constructorTemplateTypeNames *TList[*TemplateType]
 	declarationScope             *TypedScope
 	templateScope                StaticTypedScope
 	errorRoot                    Node
+	closurePrimitiveId           ClosurePrimitive
 	returnTypeInferred           bool
 	isClass_                     bool
 	isConstructor_               bool

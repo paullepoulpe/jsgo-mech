@@ -2538,9 +2538,9 @@ func RemoveUnusedCode_Kind_clinit() {
 
 type RemoveUnusedCode_Assign struct {
 	RemoveUnusedCode_Removable
-	kind_      RemoveUnusedCode_Kind
 	varInfo    RemoveUnusedCode_VarInfo
 	assignNode Node
+	kind_      RemoveUnusedCode_Kind
 }
 
 func (this *RemoveUnusedCode_Assign) up_RemoveUnusedCode_Removable() *RemoveUnusedCode_Removable {

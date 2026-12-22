@@ -6,13 +6,13 @@ import "strings"
 
 type Es6RewriteDestructuring struct {
 	compiler_                    *AbstractCompiler
-	rewriteMode                  Es6RewriteDestructuring_ObjectDestructuringRewriteMode
 	astFactory_                  *AstFactory
 	namespace_                   StaticScope
 	featuresToTriggerRunningPass *FeatureSet
 	featuresToMarkAsRemoved      *FeatureSet
 	patternNestingStack          *[]*Es6RewriteDestructuring_PatternNestingLevel
 	destructuringVarCounter      int32
+	rewriteMode                  Es6RewriteDestructuring_ObjectDestructuringRewriteMode
 	useJscompAssign              bool
 }
 

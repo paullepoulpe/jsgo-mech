@@ -370,10 +370,10 @@ func CodingConvention_AssertionFunctionSpec_AssertionKind_clinit() {
 }
 
 type CodingConvention_AssertionFunctionSpec_Builder struct {
-	closurePrimitive ClosurePrimitive
-	assertionKind    CodingConvention_AssertionFunctionSpec_AssertionKind
 	functionName     string
 	paramIndex       int32
+	closurePrimitive ClosurePrimitive
+	assertionKind    CodingConvention_AssertionFunctionSpec_AssertionKind
 	set0             int8
 }
 

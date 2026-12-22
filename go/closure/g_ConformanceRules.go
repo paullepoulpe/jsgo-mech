@@ -276,11 +276,11 @@ type ConformanceRules_AbstractRule struct {
 	self_                     ConformanceRules_AbstractRule_I
 	compiler_                 *AbstractCompiler
 	message_                  string
-	severity                  Requirement_Severity
 	allowlists                *TList[*ConformanceRules_AllowList]
 	onlyApplyTo               *ConformanceRules_AllowList
-	typeMatchingStrategy      TypeMatchingStrategy
 	requirement_              *Requirement
+	severity                  Requirement_Severity
+	typeMatchingStrategy      TypeMatchingStrategy
 	reportLooseTypeViolations bool
 }
 

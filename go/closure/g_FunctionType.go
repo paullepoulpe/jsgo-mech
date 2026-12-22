@@ -6,18 +6,18 @@ import "strings"
 
 type FunctionType struct {
 	PrototypeObjectType
-	constructorAmbiguity       FunctionType_ConstructorAmbiguity
 	call                       *ArrowType
 	prototypeSlot              *Property
-	kind_                      FunctionType_Kind
-	propAccess                 FunctionType_PropAccess
 	typeOfThis                 *JSType
 	googModuleId               string
 	implementedInterfaces      *TList[*ObjectType]
 	extendedInterfaces         *TList[*ObjectType]
-	closurePrimitive           ClosurePrimitive
 	canonicalRepresentation    *FunctionType
 	source                     Node
+	constructorAmbiguity       FunctionType_ConstructorAmbiguity
+	kind_                      FunctionType_Kind
+	propAccess                 FunctionType_PropAccess
+	closurePrimitive           ClosurePrimitive
 	isStructuralInterfaceField bool
 	isAbstractField            bool
 }

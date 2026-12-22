@@ -10,8 +10,8 @@ type InlineFunctions struct {
 	compiler_                   *AbstractCompiler
 	injector                    *FunctionInjector
 	functionArgumentInjector_   *FunctionArgumentInjector
-	reach                       CompilerOptions_Reach
 	maxSizeAfterInlining        int32
+	reach                       CompilerOptions_Reach
 	enforceMaxSizeAfterInlining bool
 }
 

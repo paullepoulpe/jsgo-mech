@@ -10,8 +10,8 @@ type GatherModuleMetadata struct {
 	currentModule          *GatherModuleMetadata_ModuleMetadataBuilder
 	parentModule           *GatherModuleMetadata_ModuleMetadataBuilder
 	compiler_              *AbstractCompiler
-	moduleResolutionMode   ModuleLoader_ResolutionMode
 	loadModuleCall         Node
+	moduleResolutionMode   ModuleLoader_ResolutionMode
 	processCommonJsModules bool
 }
 

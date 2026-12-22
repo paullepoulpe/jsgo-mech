@@ -24,3 +24,46 @@ ReferenceCollection in ReferenceCollector
 RemoveUnusedCode_Continuation in RemoveUnusedCode
 RemoveUnusedCode_RealVarInfo in RemoveUnusedCode
 InlineVariables_InliningBehavior_StandardVarExpert in InlineVariables_InliningBehavior
+#
+# step 608, every class below. The parser's other trees and tokens
+BinaryOperatorTree
+BlockTree
+FormalParameterListTree
+FunctionDeclarationTree
+LiteralToken
+# the types: they live as long as the registry
+ArrowType
+FunctionType
+FunctionType_Parameter
+Property
+TemplateTypeMap
+TypedScope
+TypedVar
+UnionType
+# their builders, dropped at once: a block holds nothing that does not live on anyway
+FunctionParamBuilder
+FunctionTypeBuilder
+FunctionType_Builder
+TypedScopeCreator_NormalScopeBuilder
+# nodes' properties, comments and names
+JSDocInfo
+Node_IntPropListItem
+Node_ObjectPropListItem
+QualifiedName_StringListQname
+SourceMap_Mapping
+# what a pass keeps until its end
+CrossChunkCodeMotion_GlobalSymbol
+CrossChunkReferenceCollector_TopLevelStatementDraft
+DeadPropertyAssignmentElimination_Property
+FunctionArgumentInjector_ParamArgPair
+GlobalNamespace_Name
+InlineFunctions_Reference
+MakeDeclaredNamesUnique_ContextualRenamer
+NodeIterators_FunctionlessLocalScope
+NodeIterators_LocalVarMotion
+OptimizeParameters_CandidateAnalysis
+OptimizeParameters_CandidateAnalysisBuilder
+PureFunctionIdentifier_AmbiguatedFunctionSummary
+PureFunctionIdentifier_FunctionBodyAnalyzer_FunctionStackEntry
+PureFunctionIdentifier_SideEffectPropagation
+RenameLabels_LabelNamespace
