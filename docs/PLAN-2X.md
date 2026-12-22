@@ -222,7 +222,7 @@ needs a change to what a step may do (phase D, or passes restructured by hand), 
 Still open in Phase S: S2, S4 (the rest), S5, S6. The stop condition of section 6 (compiled code in CHECKS
 under 13 s) is not reached; it has to be measured again on one host, both trees in the same rounds.
 
-## 4b. Progress, steps 587 to 599: not creating the objects (2026-12-22)
+## 4b. Progress, steps 587 to 600: not creating the objects (2026-12-22)
 
 Phase D as agreed: a Java prep patch that passes gate 0 (all JUnit suites, four byte comparisons), then its
 port to Go, method for method, as a recorded step; the next flip translates the patch itself.
@@ -234,7 +234,7 @@ port to Go, method for method, as a recorded step; the next flip translates the 
     27        compare the structure of a type with itself
     28 - 33   repeated lookups in the J2CL checks and in edge creation; statements without candidates;
               scopes for searches that need none; strings of JSDoc tokens nobody reads; two passes per name
-    34        make an AstNode message for each node of a saved AST: a node is read from its bytes
+    34, 35    make an AstNode message for each node of a saved AST, to load it and to save it
 
     steps     post-flip, beside the ports
     589       a token holds its file once
@@ -243,6 +243,7 @@ port to Go, method for method, as a recorded step; the next flip translates the 
     598       one word in a scope says that it does not declare a name; one JSDoc parser per file
     599       a source range is 16 bytes (was 32): lines are looked up by offset; a graph node is 88 bytes
               (was 152): two edges in place
+    600       a source position is a file and an offset, 16 bytes (was 24)
 
 Allocated in all three stages, 1,800 files:
 
@@ -250,6 +251,7 @@ Allocated in all three stages, 1,800 files:
     after step 597        69.3 M             9.86 GB
     after step 598        68.4 M             9.13 GB
     after step 599        68.8 M             8.93 GB
+    after step 600        66.1 M             8.40 GB
 
 Time against the binary before it, 1,800 files, interleaved, median of the per-round ratios:
 
@@ -258,6 +260,7 @@ Time against the binary before it, 1,800 files, interleaved, median of the per-r
     step 598 against 597     wall 0.92   CPU 0.92    5 rounds; slower in one of them, a noisy host
     step 599 against 598     wall 0.99   CPU 0.99    5 rounds: no measurable change; kept for its memory
                                                      (timed before the spilled edge list became one object)
+    step 600 against 599     wall 0.93   CPU 0.92    3 rounds, faster in each (2 more overlapped a test run)
 
 Milestone after step 599, 5 rounds with Java on a quiet host, wall s (medians):
 
