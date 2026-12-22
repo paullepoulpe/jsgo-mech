@@ -861,9 +861,9 @@ public final class ControlFlowAnalysis implements NodeTraversal.Callback {
    * @param toNode Destination.
    */
   private void createEdge(Node fromNode, ControlFlowGraph.Branch branch, @Nullable Node toNode) {
-    cfg.createNode(fromNode);
-    cfg.createNode(toNode);
-    cfg.connectIfNotFound(fromNode, branch, toNode);
+    // Look each node up once, not once more for each question about the edge.
+    cfg.connectIfNotFoundLinkedDiGraphNode(
+        cfg.createNode(fromNode), branch, cfg.createNode(toNode));
   }
 
   /**

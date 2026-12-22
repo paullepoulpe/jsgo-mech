@@ -110,6 +110,19 @@ public class LinkedDirectedGraph<N, E> extends DiGraph<N, E> implements Graphviz
     }
   }
 
+  /**
+   * connectIfNotFound for nodes that are at hand: connects them unless the edge exists already, in
+   * either direction.
+   */
+  public void connectIfNotFoundLinkedDiGraphNode(
+      LinkedDiGraphNode<N, E> src, E edgeValue, LinkedDiGraphNode<N, E> dest) {
+    Predicate<E> sameEdge = Predicates.equalTo(edgeValue);
+    if (!isConnectedInDirectionLinkedDiGraphNode(src, sameEdge, dest)
+        && !isConnectedInDirectionLinkedDiGraphNode(dest, sameEdge, src)) {
+      connectDiGraphNode(src, edgeValue, dest);
+    }
+  }
+
   @Override
   public void disconnect(N n1, N n2) {
     disconnectInDirection(n1, n2);
