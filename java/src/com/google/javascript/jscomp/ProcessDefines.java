@@ -593,27 +593,25 @@ class ProcessDefines implements CompilerPass {
      *
      * <p>We don't check the externs because they can't contain local vars.
      */
-    NodeTraversal.builder()
-        .setCompiler(this.compiler)
-        .setCallbackAbstractPostOrderCallbackInterface(
-            (t, n, parent) -> {
-              JSDocInfo jsdoc = n.getJSDocInfo();
-              if (jsdoc != null && jsdoc.isDefine() && this.knownDefineJsdocs.add(jsdoc)) {
-                compiler.report(JSError.make(n, INVALID_DEFINE_LOCATION));
-              }
+    NodeUtil.visitPostOrder(
+        root,
+        (n) -> {
+          JSDocInfo jsdoc = n.getJSDocInfo();
+          if (jsdoc != null && jsdoc.isDefine() && this.knownDefineJsdocs.add(jsdoc)) {
+            compiler.report(JSError.make(n, INVALID_DEFINE_LOCATION));
+          }
 
-              if (isGoogDefineCall(n) && this.knownGoogDefineCalls.add(n)) {
-                verifyGoogDefine(n);
-              }
+          if (isGoogDefineCall(n) && this.knownGoogDefineCalls.add(n)) {
+            verifyGoogDefine(n);
+          }
 
-              if (n.matchesName("CLOSURE_DEFINES")
-                  && (NodeUtil.isNameDeclaration(parent)
-                      || (parent.isGetElem() && parent.getParent().isAssign()))
-                  && !NodeUtil.getEnclosingScopeRoot(n).isRoot()) {
-                compiler.report(JSError.make(n, NON_GLOBAL_CLOSURE_DEFINES_ERROR));
-              }
-            })
-        .traverse(root);
+          if (n.matchesName("CLOSURE_DEFINES")
+              && (NodeUtil.isNameDeclaration(n.getParent())
+                  || (n.getParent().isGetElem() && n.getGrandparent().isAssign()))
+              && !NodeUtil.getEnclosingScopeRoot(n).isRoot()) {
+            compiler.report(JSError.make(n, NON_GLOBAL_CLOSURE_DEFINES_ERROR));
+          }
+        });
   }
 
   private class ClosureDefinesCollector implements NodeTraversal.Callback {
