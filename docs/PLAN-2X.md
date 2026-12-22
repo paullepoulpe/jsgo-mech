@@ -142,6 +142,12 @@ section 5 passed; replay identical.
     576-577   S3 constbits: constant answers from a bit mask; empty       -1.5%    -2.2%   8, CHECKS only
               map without the lock
 
+    578       fewer objects: JSDoc builder map, AST message blocks,       -4.5%    -5.0%   5 (faster in every round)
+              function instead of reconciler object, string keys
+
+Milestone after step 578, 4 rounds with Java: 60.90 against 52.09 s wall (medians), CPU 152.5 against
+59.4 s. Java/Go per round 1.20, 1.05, 1.29, 1.13: **median 1.16**. The spread is that of a noisy host.
+
 Milestone, 3 rounds with Java, the binary before step 572 and the one after step 577 in each (median of
 the per-round ratios):
 
@@ -155,6 +161,12 @@ at 2% a step that is about 35 more steps, at 3% about 23. The time in translated
 functions; the top 100 have 10.8 of 17.4 s in both large stages. No single remaining item in section 4
 is budgeted above about 5%. So Phases S and A alone are not shown to reach 2x, and the claim that
 they can rests on the hand port, whose code was written, not produced by steps like these.
+
+**The limit of allocation work.** CPU time by kind after step 577 (CHECKS + OPTIMIZATIONS; FINALIZATIONS from
+the profile after step 573, on the faster host): compiled code 24.2 + 17.1 + 2.8 = 44 s; malloc 7.7 s;
+background collection 9.0 s, which mostly runs beside the main thread. If every allocation and collection
+were free, the compiled code alone would still take 44 s, against 61 s for Java: at most about 1.4x. 2x is
+30 s. So at least 14 s of compiled code has to go as well, and steps 572-578 took it down by a few percent.
 
 Still open in Phase S: S2, S4 (the rest), S5, S6. The stop condition of section 6 (compiled code in CHECKS
 under 13 s) is not reached; it has to be measured again on one host, both trees in the same rounds.
