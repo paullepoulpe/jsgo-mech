@@ -1145,3 +1145,5 @@ cb095eafc patch 590-cb095eafc-manual.patch
 f2c9a925b patch 596-f2c9a925b-manual.patch
 # 597. postflip (runtime and manual): a variable remembers its place in the table that found it last; the input asked for last; polyfill names are a set of ids; the functions to inline are found by name id
 8c83e315f patch 597-8c83e315f-manual.patch
+# 598. postflip (runtime and manual): port of prep 34 (nodes are read from their bytes); a scope knows from one word that it does not declare a name; one JSDoc parser per file; references and changes are found by id, without boxes
+5d4b05023 patch 598-5d4b05023-manual.patch

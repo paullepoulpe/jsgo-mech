@@ -1,0 +1,859 @@
+diff --git a/go/closure/g_DevirtualizeMethods.go b/go/closure/g_DevirtualizeMethods.go
+index 30da86958..d33dda61b 100644
+--- a/go/closure/g_DevirtualizeMethods.go
++++ b/go/closure/g_DevirtualizeMethods.go
+@@ -22,8 +22,8 @@ func (this *DevirtualizeMethods) process_3(externs Node, root Node, refMap *Opti
+ 		panic(new_IllegalStateException_String(objstr_("`process` should only be called once.")))
+ 	}
+ 	this.refMap = refMap
+-	for referenceGroup := range elemsT_(refMap.getPropReferences()) {
+-		this.processReferenceList(referenceGroup.getKey_t(), referenceGroup.getValue_t())
++	for id, refs := range refMap.getPropReferences().All() {
++		this.processReferenceList(strid_str_(uint32(id)), refs)
+ 	}
+ }
+ 
+diff --git a/go/closure/g_IRFactory.go b/go/closure/g_IRFactory.go
+index ec2d269bb..6b890b6cb 100644
+--- a/go/closure/g_IRFactory.go
++++ b/go/closure/g_IRFactory.go
+@@ -25,6 +25,7 @@ type IRFactory struct {
+ 	closureUnawareTemplateNode Node
+ 	resultNode                 Node
+ 	currentFileIsExterns       bool
++	jsdocRoom_                 jsdocRoom_
+ }
+ 
+ func (this *IRFactory) finit_IRFactory() {
+@@ -805,7 +806,7 @@ func (this *IRFactory) createJsDocInfoParser_2(node *Comment, useLicensesOnlyCon
+ 		config = config.toBuilder().setJsDocParsingMode(Config_JsDocParsing_LICENSE_COMMENTS_ONLY).build()
+ 	}
+ 	var numOpeningChars int32 = 3
+-	var jsdocParser *JsDocInfoParser = new_JsDocInfoParser(new_JsDocTokenStream_String_int_int(String_substring_int(comment, numOpeningChars), lineno, (charno+numOpeningChars)), optstrOf_(comment), position, this.templateNode, config, this.jsDocSourceKind, this.errorReporter)
++	var jsdocParser *JsDocInfoParser = this.jsdocRoom_.newParser(this.jsdocRoom_.newStream(String_substring_int(comment, numOpeningChars), lineno, (charno+numOpeningChars)), optstrOf_(comment), position, this.templateNode, config, this.jsDocSourceKind, this.errorReporter)
+ 	jsdocParser.setFileOverviewJSDocInfo(this.firstFileoverview)
+ 	if (node.type__ == Comment_Type_IMPORTANT) && (len(node.value_) != 0) {
+ 		jsdocParser.parseImportantComment()
+diff --git a/go/closure/g_JsDocInfoParser.go b/go/closure/g_JsDocInfoParser.go
+index 777798bd0..f75feee95 100644
+--- a/go/closure/g_JsDocInfoParser.go
++++ b/go/closure/g_JsDocInfoParser.go
+@@ -32,7 +32,9 @@ func (this *JsDocInfoParser) init_JsDocInfoParser(stream *JsDocTokenStream, comm
+ 	this.finit_JsDocInfoParser()
+ 	this.stream = stream
+ 	var parseDocumentation bool = config.jsDocParsingMode().shouldParseDescriptions()
+-	this.jsdocBuilder = JSDocInfo_builder()
++	if this.jsdocBuilder == nil { // else jsdocRoom_ made it
++		this.jsdocBuilder = JSDocInfo_builder()
++	}
+ 	if parseDocumentation {
+ 		this.jsdocBuilder.parseDocumentation()
+ 	}
+diff --git a/go/closure/g_OptimizeCalls.go b/go/closure/g_OptimizeCalls.go
+index b2d834e48..bef98a606 100644
+--- a/go/closure/g_OptimizeCalls.go
++++ b/go/closure/g_OptimizeCalls.go
+@@ -153,13 +153,13 @@ func (this *OptimizeCalls_Builder) build() *OptimizeCalls {
+ 
+ type OptimizeCalls_ReferenceMap struct {
+ 	globalScope *Scope
+-	names_      TMap[string, ListT[Node]]
+-	props       TMap[string, ListT[Node]]
++	names_      TMap[strId_, ListT[Node]] // by the id of the name (post-flip)
++	props       TMap[strId_, ListT[Node]]
+ }
+ 
+ func (this *OptimizeCalls_ReferenceMap) finit_OptimizeCalls_ReferenceMap() {
+-	initTMap_(&this.names_, tc_string, tc_ListT_Node_)
+-	initTMap_(&this.props, tc_string, tc_ListT_Node_)
++	initTMap_(&this.names_, tc_strId, tc_ListT_Node_)
++	initTMap_(&this.props, tc_strId, tc_ListT_Node_)
+ }
+ 
+ func (this *OptimizeCalls_ReferenceMap) init_OptimizeCalls_ReferenceMap() {
+@@ -172,18 +172,18 @@ func new_OptimizeCalls_ReferenceMap() *OptimizeCalls_ReferenceMap {
+ 	return this
+ }
+ 
+-func (this *OptimizeCalls_ReferenceMap) addReference(data *TMap[string, ListT[Node]], name string, n Node) {
+-	var refs ListT[Node] = data.ComputeIfAbsent(name, Function[string, ListT[Node]](func(k string) ListT[Node] {
++func (this *OptimizeCalls_ReferenceMap) addReference(data *TMap[strId_, ListT[Node]], name strId_, n Node) {
++	var refs ListT[Node] = data.ComputeIfAbsent(name, Function[strId_, ListT[Node]](func(k strId_) ListT[Node] {
+ 		return newTListN_(tc_Node, 4).asListT()
+ 	}))
+ 	refs.add_t(n)
+ }
+ 
+-func (this *OptimizeCalls_ReferenceMap) addNameReference(name string, n Node) {
++func (this *OptimizeCalls_ReferenceMap) addNameReference(name strId_, n Node) {
+ 	this.addReference(&this.names_, name, n)
+ }
+ 
+-func (this *OptimizeCalls_ReferenceMap) addPropReference(name string, n Node) {
++func (this *OptimizeCalls_ReferenceMap) addPropReference(name strId_, n Node) {
+ 	this.addReference(&this.props, name, n)
+ }
+ 
+@@ -191,12 +191,12 @@ func (this *OptimizeCalls_ReferenceMap) getGlobalScope() *Scope {
+ 	return this.globalScope
+ }
+ 
+-func (this *OptimizeCalls_ReferenceMap) getNameReferences() IterableT[Map_EntryT[string, ListT[Node]]] {
+-	return this.names_.entrySetT()
++func (this *OptimizeCalls_ReferenceMap) getNameReferences() *TMap[strId_, ListT[Node]] {
++	return &this.names_
+ }
+ 
+-func (this *OptimizeCalls_ReferenceMap) getPropReferences() IterableT[Map_EntryT[string, ListT[Node]]] {
+-	return this.props.entrySetT()
++func (this *OptimizeCalls_ReferenceMap) getPropReferences() *TMap[strId_, ListT[Node]] {
++	return &this.props
+ }
+ 
+ func OptimizeCalls_ReferenceMap_getFunctionNodes(definitionSites ListT[Node]) *SimpleListMultimap[Node, Node] {
+@@ -354,13 +354,15 @@ func OptimizeCalls_ReferenceMap_isSimpleAssignmentTarget(n Node) bool {
+ 
+ type OptimizeCalls_ReferenceMapBuildingCallback struct {
+ 	outer_      *OptimizeCalls
+-	externProps *TSet[string]
++	externProps idSet_
+ 	references  *OptimizeCalls_ReferenceMap
+ 	globalScope *Scope
+ }
+ 
+ func (this *OptimizeCalls_ReferenceMapBuildingCallback) init_OptimizeCalls_ReferenceMapBuildingCallback(references *OptimizeCalls_ReferenceMap) {
+-	this.externProps = OptimizeCalls_safeSet(this.outer_.compiler_.getExternProperties())
++	for name := range OptimizeCalls_safeSet(this.outer_.compiler_.getExternProperties()).All() {
++		this.externProps.add(strid_(name))
++	}
+ 	this.references = references
+ }
+ 
+@@ -374,20 +376,20 @@ func new_OptimizeCalls_ReferenceMapBuildingCallback(outer_ *OptimizeCalls, refer
+ func (this *OptimizeCalls_ReferenceMapBuildingCallback) visit(t *NodeTraversal, n Node, unused Node) {
+ 	switch n.ns_().token {
+ 	case tokOrd1_NAME:
+-		this.maybeAddNameReference(n.getString(), n)
++		this.maybeAddNameReference(strId_(n.getStringId_()), n)
+ 	case tokOrd1_OPTCHAIN_GETPROP, tokOrd1_GETPROP:
+-		this.maybeAddPropReference(n.getString(), n)
++		this.maybeAddPropReference(strId_(n.getStringId_()), n)
+ 	case tokOrd1_CALL:
+ 		var fnName Node = n.getFirstChild()
+ 		if this.outer_.compiler_.getCodingConvention().isPropertyRenameFunction(fnName) {
+ 			var propName Node = NodeUtil_getArgumentForCallOrNew(n, 0)
+ 			if propName != 0 {
+-				this.maybeAddPropReference(propName.getString(), n)
++				this.maybeAddPropReference(strId_(propName.getStringId_()), n)
+ 			}
+ 		}
+ 	case tokOrd1_STRING_KEY, tokOrd1_GETTER_DEF, tokOrd1_SETTER_DEF, tokOrd1_MEMBER_FUNCTION_DEF, tokOrd1_MEMBER_FIELD_DEF:
+ 		if !n.isQuotedStringKey() {
+-			this.maybeAddPropReference(n.getString(), n)
++			this.maybeAddPropReference(strId_(n.getStringId_()), n)
+ 		}
+ 	case tokOrd1_SUPER:
+ 		this.visitSuper(n)
+@@ -408,22 +410,22 @@ func (this *OptimizeCalls_ReferenceMapBuildingCallback) visitSuper(superNode Nod
+ 			panic(new_IllegalStateException_String(objstr_("super call appears in class without extends clause")))
+ 		}
+ 		if extendsNode.isName() {
+-			this.maybeAddNameReference(extendsNode.getString(), superNode)
++			this.maybeAddNameReference(strId_(extendsNode.getStringId_()), superNode)
+ 		} else if extendsNode.isGetProp() {
+-			this.maybeAddPropReference(extendsNode.getString(), superNode)
++			this.maybeAddPropReference(strId_(extendsNode.getStringId_()), superNode)
+ 		}
+ 	}
+ }
+ 
+-func (this *OptimizeCalls_ReferenceMapBuildingCallback) maybeAddNameReference(name string, n Node) {
+-	var var_ *Var = this.globalScope.getSlot_String_rAbstractVar_rVar(name)
++func (this *OptimizeCalls_ReferenceMapBuildingCallback) maybeAddNameReference(name strId_, n Node) {
++	var var_ *Var = this.globalScope.getVarId_(name)
+ 	if (var_ != nil) && (this.outer_.considerExterns || !var_.isExtern()) {
+ 		this.references.addNameReference(name, n)
+ 	}
+ }
+ 
+-func (this *OptimizeCalls_ReferenceMapBuildingCallback) maybeAddPropReference(name string, n Node) {
+-	if this.outer_.considerExterns || !this.externProps.Has(name) {
++func (this *OptimizeCalls_ReferenceMapBuildingCallback) maybeAddPropReference(name strId_, n Node) {
++	if this.outer_.considerExterns || !this.externProps.has(uint32(name)) {
+ 		this.references.addPropReference(name, n)
+ 	}
+ }
+diff --git a/go/closure/g_OptimizeConstructors.go b/go/closure/g_OptimizeConstructors.go
+index 9a46ca379..338c41735 100644
+--- a/go/closure/g_OptimizeConstructors.go
++++ b/go/closure/g_OptimizeConstructors.go
+@@ -35,8 +35,8 @@ func (this *OptimizeConstructors) process_2(externs Node, root Node) {
+ }
+ 
+ func (this *OptimizeConstructors) process_3(externs Node, root Node, refMap *OptimizeCalls_ReferenceMap) {
+-	for entry := range elemsT_(refMap.getNameReferences()) {
+-		this.addConstructorsToBeRemoved(entry.getKey_t(), entry.getValue_t())
++	for id, refs := range refMap.getNameReferences().All() {
++		this.addConstructorsToBeRemoved(strid_str_(uint32(id)), refs)
+ 	}
+ 	for ref := range sliceAll_(this.removableConstructors) {
+ 		this.removeConstructorMethod(ref)
+diff --git a/go/closure/g_OptimizeParameters.go b/go/closure/g_OptimizeParameters.go
+index 5aa2cca9c..f87e9acfd 100644
+--- a/go/closure/g_OptimizeParameters.go
++++ b/go/closure/g_OptimizeParameters.go
+@@ -39,9 +39,8 @@ func (this *OptimizeParameters) process_3(externs Node, root Node, refMap *Optim
+ 	this.decisionsLog = decisionsLog
+ 	this.globalScope = refMap.getGlobalScope()
+ 	var toOptimize []ListT[Node] = []ListT[Node]{}
+-	for entry := range elemsT_(refMap.getNameReferences()) {
+-		var key string = entry.getKey_t()
+-		var refs ListT[Node] = entry.getValue_t()
++	for id, refs := range refMap.getNameReferences().All() {
++		var key string = strid_str_(uint32(id))
+ 		var candidateAnalysis *OptimizeParameters_CandidateAnalysis = this.analyzeCandidateName(key, refs)
+ 		if candidateAnalysis.shouldConvertTaggedTemplateLiterals() {
+ 			candidateAnalysis.convertTaggedTemplateLiterals()
+@@ -50,9 +49,8 @@ func (this *OptimizeParameters) process_3(externs Node, root Node, refMap *Optim
+ 			toOptimize = append(toOptimize, refs)
+ 		}
+ 	}
+-	for entry := range elemsT_(refMap.getPropReferences()) {
+-		var key string = entry.getKey_t()
+-		var refs ListT[Node] = entry.getValue_t()
++	for id, refs := range refMap.getPropReferences().All() {
++		var key string = strid_str_(uint32(id))
+ 		var candidateAnalysis *OptimizeParameters_CandidateAnalysis = this.analyzeCandidateProperty(key, refs)
+ 		if candidateAnalysis.shouldConvertTaggedTemplateLiterals() {
+ 			candidateAnalysis.convertTaggedTemplateLiterals()
+diff --git a/go/closure/g_OptimizeReturns.go b/go/closure/g_OptimizeReturns.go
+index b8ab222b5..17d2b4556 100644
+--- a/go/closure/g_OptimizeReturns.go
++++ b/go/closure/g_OptimizeReturns.go
+@@ -29,17 +29,15 @@ func (this *OptimizeReturns) process_3(externs Node, root Node, definitions *Opt
+ 	defer closeResource_(logFile.self())
+ 	this.decisionsLog = logFile
+ 	var toOptimize []ListT[Node] = []ListT[Node]{}
+-	for entry := range elemsT_(definitions.getNameReferences()) {
+-		var key string = entry.getKey_t()
+-		var refs ListT[Node] = entry.getValue_t()
++	for id, refs := range definitions.getNameReferences().All() {
++		var key string = strid_str_(uint32(id))
+ 		if this.isCandidate(key, refs) {
+ 			this.decisionsLog.log_2("name %s\tremoving return value", strobj_(key))
+ 			toOptimize = append(toOptimize, refs)
+ 		}
+ 	}
+-	for entry := range elemsT_(definitions.getPropReferences()) {
+-		var key string = entry.getKey_t()
+-		var refs ListT[Node] = entry.getValue_t()
++	for id, refs := range definitions.getPropReferences().All() {
++		var key string = strid_str_(uint32(id))
+ 		if this.isCandidate(key, refs) {
+ 			this.decisionsLog.log_2("property %s\tremoving return value", strobj_(key))
+ 			toOptimize = append(toOptimize, refs)
+diff --git a/go/closure/g_PureFunctionIdentifier.go b/go/closure/g_PureFunctionIdentifier.go
+index b36dc105c..116c364a8 100644
+--- a/go/closure/g_PureFunctionIdentifier.go
++++ b/go/closure/g_PureFunctionIdentifier.go
+@@ -222,11 +222,11 @@ func (this *PureFunctionIdentifier) getSummariesForCallee(invocation Node) *TLis
+ 
+ func (this *PureFunctionIdentifier) populateDatastructuresForAnalysisTraversal(referenceMap *OptimizeCalls_ReferenceMap) {
+ 	var referencesByName *SimpleListMultimap[string, Node] = SimpleListMultimap_create[string, Node]()
+-	for entry := range elemsT_(referenceMap.getNameReferences()) {
+-		referencesByName.putAll(entry.getKey_t(), entry.getValue_t())
++	for id, refs := range referenceMap.getNameReferences().All() {
++		referencesByName.putAll(strid_str_(uint32(id)), refs)
+ 	}
+-	for entry := range elemsT_(referenceMap.getPropReferences()) {
+-		referencesByName.putAll((sstr_(PureFunctionIdentifier_PROP_NAME_PREFIX) + sstr_(entry.getKey_t())), entry.getValue_t())
++	for id, refs := range referenceMap.getPropReferences().All() {
++		referencesByName.putAll((sstr_(PureFunctionIdentifier_PROP_NAME_PREFIX) + sstr_(strid_str_(uint32(id)))), refs)
+ 	}
+ 	if referencesByName.containsKey("") {
+ 		panic(new_IllegalStateException_0())
+diff --git a/go/closure/g_Scope.go b/go/closure/g_Scope.go
+index 39b4be709..d38265bd5 100644
+--- a/go/closure/g_Scope.go
++++ b/go/closure/g_Scope.go
+@@ -4,10 +4,11 @@ package closure
+ 
+ type Scope struct {
+ 	AbstractScope
+-	parent       *Scope
+-	vars         *TMap[strId_, *Var]
+-	implicitVars MapT[AbstractScope_ImplicitVar, *Var]
+-	depth        int32
++	parent        *Scope
++	vars          *TMap[strId_, *Var]
++	names_        scopeNames_ // of the ids in vars (post-flip)
++	implicitVars_ *[5]*Var    // by AbstractScope_ImplicitVar; nil until one is asked for (post-flip)
++	depth         int32
+ }
+ 
+ func (this *Scope) up_AbstractScope() *AbstractScope {
+@@ -19,7 +20,6 @@ func (this *Scope) up_AbstractScope() *AbstractScope {
+ 
+ func (this *Scope) finit_Scope() {
+ 	this.vars = tmapEmptyImm_(tc_strId, tc_p_Var)
+-	this.implicitVars = tmapEmptyImm_(tc_p_AbstractScope_ImplicitVar, tc_p_Var).asMapT()
+ }
+ 
+ func (this *Scope) init_Scope_Scope_Node(parent *Scope, rootNode Node) {
+@@ -176,6 +176,7 @@ func (this *Scope) declareInternal(var_ *Var) {
+ 	if this.vars == emptySentinel {
+ 		this.vars = newTMapN_(tc_strId, tc_p_Var, 1)
+ 	}
++	this.names_.add(var_.nameId_)
+ 	this.vars.insert_(var_.nameId_, var_)
+ }
+ 
+@@ -190,7 +191,7 @@ func (this *Scope) hasOwnSlot_impl(name string) bool {
+ }
+ 
+ func (this *Scope) hasOwnSlotId_(id strId_) bool {
+-	return (this.vars.Has(id) || this.hasOwnImplicitSlot(implicitVarOf_(id)))
++	return ((this.names_.mayHave(id) && this.vars.Has(id)) || this.hasOwnImplicitSlot(implicitVarOf_(id)))
+ }
+ 
+ func (this *Scope) hasSlot_impl(name string) bool {
+@@ -209,15 +210,14 @@ func (this *Scope) getOwnImplicitSlot(name AbstractScope_ImplicitVar) *Var {
+ 	if !this.hasOwnImplicitSlot(name) {
+ 		return nil
+ 	}
+-	var emptySentinel *TMap[AbstractScope_ImplicitVar, *Var] = tmapEmptyImm_(tc_p_AbstractScope_ImplicitVar, tc_p_Var)
+-	if lgBox_(this.implicitVars) == emptySentinel.asMap() {
+-		this.implicitVars = newTMapN_(tc_p_AbstractScope_ImplicitVar, tc_p_Var, 1).asMapT() // no one depends on its order
++	if this.implicitVars_ == nil {
++		this.implicitVars_ = new([5]*Var)
+ 	}
+-	if v := this.implicitVars.get_t(name); v != nil { // without a closure (post-flip)
+-		return v
++	v := this.implicitVars_[name]
++	if v == nil {
++		v = this.makeImplicitVar_ImplicitVar_rVar(name)
++		this.implicitVars_[name] = v
+ 	}
+-	v := this.makeImplicitVar_ImplicitVar_rVar(name)
+-	this.implicitVars.put_t(name, v)
+ 	return v
+ }
+ 
+@@ -226,11 +226,15 @@ func (this *Scope) getOwnSlot_String_rAbstractVar_rVar(name string) *Var {
+ }
+ 
+ func (this *Scope) getOwnSlotId_(id strId_) *Var {
+-	var var_ *Var = this.vars.Get(id)
+-	if var_ != nil {
+-		return var_
++	if this.names_.mayHave(id) {
++		if var_ := this.vars.Get(id); var_ != nil {
++			return var_
++		}
++	}
++	if implicit := implicitVarOf_(id); implicit != 0 {
++		return this.getOwnImplicitSlot(implicit)
+ 	}
+-	return this.getOwnImplicitSlot(implicitVarOf_(id))
++	return nil
+ }
+ 
+ func (this *Scope) getSlot_String_rAbstractVar_rVar(name string) *Var {
+diff --git a/go/closure/g_ScriptNodeDeserializer.go b/go/closure/g_ScriptNodeDeserializer.go
+index 5a5578a92..d076f25d8 100644
+--- a/go/closure/g_ScriptNodeDeserializer.go
++++ b/go/closure/g_ScriptNodeDeserializer.go
+@@ -2,6 +2,11 @@
+ 
+ package closure
+ 
++import (
++	"encoding/binary"
++	"math"
++)
++
+ type ScriptNodeDeserializer struct {
+ 	sourceFile       *SourceFile_jscomp
+ 	scriptBytes      *ByteString
+@@ -44,13 +49,13 @@ func (this *ScriptNodeDeserializer) createSourceInfoTemplate(file *SourceFile_js
+ 	return sourceInfoTemplate
+ }
+ 
+-func (this *ScriptNodeDeserializer) setOriginalNameIfPresent(astNode *AstNode, n Node) {
+-	if astNode.getOriginalNamePointer() != 0 {
+-		n.setOriginalNameFromStringPool(this.stringPool.getInternedStrings(), astNode.getOriginalNamePointer())
++func (this *ScriptNodeDeserializer) setOriginalNameIfPresent(originalNamePointer int32, n Node) {
++	if originalNamePointer != 0 {
++		n.setOriginalNameFromStringPool(this.stringPool.getInternedStrings(), originalNamePointer)
+ 	}
+ }
+ 
+-func (this *ScriptNodeDeserializer) stringNode(token Token_rhino, n *AstNode, templateNode Node) Node {
++func (this *ScriptNodeDeserializer) stringNode(token Token_rhino, n *ScriptNodeDeserializer_AstNodeFields, templateNode Node) Node {
+ 	var str Node = Node_newString_Token_LazyInternedStringList_int(token, this.stringPool.getInternedStrings(), n.getStringValuePointer())
+ 	str.clonePropsFrom(templateNode)
+ 	return str
+@@ -62,7 +67,7 @@ func (this *ScriptNodeDeserializer) newNodeFromTemplate(token Token_rhino, templ
+ 	return n
+ }
+ 
+-func (this *ScriptNodeDeserializer) deserializeSingleNode(n *AstNode, templateNode Node) Node {
++func (this *ScriptNodeDeserializer) deserializeSingleNode(n *ScriptNodeDeserializer_AstNodeFields, templateNode Node) Node {
+ 	switch n.getKind() {
+ 	case NodeKind_SOURCE_FILE:
+ 		return this.newNodeFromTemplate(Token_rhino_SCRIPT, templateNode)
+@@ -366,7 +371,7 @@ func (this *ScriptNodeDeserializer) deserializeSingleNode(n *AstNode, templateNo
+ 		return this.newNodeFromTemplate(Token_rhino_OBJECT_SPREAD, templateNode)
+ 	case NodeKind_NODE_KIND_UNSPECIFIED, NodeKind_UNRECOGNIZED:
+ 	}
+-	panic(new_IllegalStateException_String(("Unexpected serialized kind for AstNode: " + jtostr_(n))))
++	panic(new_IllegalStateException_String(("Unexpected serialized kind for AstNode: " + n.toString())))
+ }
+ 
+ func (this *ScriptNodeDeserializer) filterOutCastProp(nodeProperties int64) int64 {
+@@ -381,6 +386,7 @@ type ScriptNodeDeserializer_Runner struct {
+ 	featureCollector FeatureCollector
+ 	previousLine     int32
+ 	previousColumn   int32
++	astNode          ScriptNodeDeserializer_AstNodeFields
+ }
+ 
+ func (this *ScriptNodeDeserializer_Runner) finit_ScriptNodeDeserializer_Runner() {
+@@ -411,11 +417,10 @@ func (this *ScriptNodeDeserializer_Runner) run() (ret_1 Node) {
+ 			panic(r_)
+ 		}
+ 	}()
+-	var astStream *CodedInputStream = this.owner().scriptBytes.newCodedInput()
+-	astStream.setRecursionLimit(int32(2147483647))
++	var bytes []byte = this.owner().scriptBytes.b_
+ 	var contextStack *[]FeatureCollector_FeatureContext = &[]FeatureCollector_FeatureContext{}
+ 	*contextStack = append(*contextStack, FeatureCollector_FeatureContext_NONE)
+-	var scriptNode Node = this.visit(AstNode_parseFrom(astStream, ExtensionRegistry_getEmptyRegistry().up_ExtensionRegistryLite()), contextStack, this.owner().createSourceInfoTemplate(this.owner().sourceFile))
++	var scriptNode Node = this.visit(bytes, contextStack, this.owner().createSourceInfoTemplate(this.owner().sourceFile))
+ 	scriptNode.setFeatureSet(this.featureCollector.allFeatures())
+ 	return scriptNode
+ }
+@@ -424,7 +429,9 @@ func (this *ScriptNodeDeserializer_Runner) owner() *ScriptNodeDeserializer {
+ 	return this.outer_
+ }
+ 
+-func (this *ScriptNodeDeserializer_Runner) visit(astNode *AstNode, contextStack *[]FeatureCollector_FeatureContext, sourceFileTemplate Node) Node {
++func (this *ScriptNodeDeserializer_Runner) visit(bytes []byte, contextStack *[]FeatureCollector_FeatureContext, sourceFileTemplate Node) Node {
++	astNode := &this.astNode
++	astNode.readFrom(bytes)
+ 	if (sourceFileTemplate == 0) || (astNode.getSourceFile() != 0) {
+ 		sourceFileTemplate = this.owner().createSourceInfoTemplate(this.owner().filePool.get((astNode.getSourceFile() - 1)))
+ 	}
+@@ -434,6 +441,9 @@ func (this *ScriptNodeDeserializer_Runner) visit(astNode *AstNode, contextStack
+ 	if astNode.hasType() && this.owner().colorPoolShard.isPresent() {
+ 		n.setColor(this.owner().colorPoolShard.get().getColor(astNode.getType()))
+ 	}
++	var originalNamePointer int32 = astNode.getOriginalNamePointer()
++	var children int32 = astNode.getChildCount()
++	var childBytes []byte = bytes[astNode.childrenOffset:]
+ 	var properties int64 = astNode.getBooleanProperties()
+ 	if properties > 0 {
+ 		n.deserializeProperties(this.outer_.filterOutCastProp(properties), sourceFileTemplate.getIsInClosureUnawareSubtree())
+@@ -446,25 +456,157 @@ func (this *ScriptNodeDeserializer_Runner) visit(astNode *AstNode, contextStack
+ 		*contextStack = append(*contextStack, this.featureCollector.visitSingleNode(contextStack, n))
+ 	}
+ 	if Node_hasBitSet(properties, NodeProperty_CLOSURE_UNAWARE_SHADOW.getNumber()) {
+-		var serializedShadowChild *AstNode = astNode.getChild(0)
++		serializedShadowChild, _ := ScriptNodeDeserializer_nextChild(childBytes)
+ 		var closureUnawareSubtreeTemplateNode Node = sourceFileTemplate.cloneTree()
+ 		closureUnawareSubtreeTemplateNode.setIsInClosureUnawareSubtree(true)
+ 		var shadowedCode Node = this.visit(serializedShadowChild, contextStack, closureUnawareSubtreeTemplateNode)
+-		this.owner().setOriginalNameIfPresent(serializedShadowChild, shadowedCode)
+ 		var shadowRoot Node = IR_root([]Node{IR_script_NodeArr([]Node{IR_exprResult(shadowedCode)})})
+ 		shadowRoot.clonePropsFrom(closureUnawareSubtreeTemplateNode)
+ 		shadowRoot.getFirstChild().clonePropsFrom(closureUnawareSubtreeTemplateNode)
+ 		shadowRoot.getFirstFirstChild().clonePropsFrom(closureUnawareSubtreeTemplateNode)
+ 		n.setClosureUnawareShadow(shadowRoot)
++		this.owner().setOriginalNameIfPresent(originalNamePointer, n)
+ 		return n
+ 	}
+-	var children int32 = astNode.getChildCount()
+ 	for i := int32(0); i < children; i++ {
+-		var child *AstNode = astNode.getChild(i)
+-		var deserializedChild Node = this.visit(child, contextStack, sourceFileTemplate)
+-		n.addChildToBack(deserializedChild)
+-		this.owner().setOriginalNameIfPresent(child, deserializedChild)
++		var child []byte
++		child, childBytes = ScriptNodeDeserializer_nextChild(childBytes)
++		n.addChildToBack(this.visit(child, contextStack, sourceFileTemplate))
+ 	}
+ 	sliceRemoveLast_(contextStack)
++	this.owner().setOriginalNameIfPresent(originalNamePointer, n)
+ 	return n
+ }
++
++// ScriptNodeDeserializer_nextChild is the bytes of the next child of an AstNode, and those after it.
++func ScriptNodeDeserializer_nextChild(data []byte) ([]byte, []byte) {
++	for pos := 0; ; {
++		var tag uint64
++		tag, pos = pbVarint_(data, pos)
++		if tag == 2<<3|2 {
++			var n int
++			n, pos = pbLen_(data, pos)
++			return data[pos : pos+n : pos+n], data[pos+n:]
++		}
++		pos = pbSkip_(data, pos, int(tag&7), int32(tag>>3))
++	}
++}
++
++// ScriptNodeDeserializer_AstNodeFields is the fields of a serialized AstNode, except for its children.
++type ScriptNodeDeserializer_AstNodeFields struct {
++	kind                NodeKind
++	hasType_            bool
++	childCount          int32
++	childrenOffset      int // where the first child's tag is
++	stringValuePointer  int32
++	relativeLine        int32
++	relativeColumn      int32
++	originalNamePointer int32
++	type_               int32
++	sourceFile          int32
++	doubleValue         float64
++	booleanProperties   int64
++	templateStringValue *TemplateStringValue
++	jsdoc               *OptimizationJsdoc
++}
++
++// readFrom reads an AstNode that takes up all of data.
++func (this *ScriptNodeDeserializer_AstNodeFields) readFrom(data []byte) {
++	*this = ScriptNodeDeserializer_AstNodeFields{kind: NodeKind_NODE_KIND_UNSPECIFIED, templateStringValue: TemplateStringValue_getDefaultInstance(), jsdoc: OptimizationJsdoc_getDefaultInstance()}
++	for pos := 0; pos < len(data); {
++		offset := pos
++		var tag, x uint64
++		tag, pos = pbVarint_(data, pos)
++		switch tag {
++		case 2<<3 | 2: // child
++			if this.childCount == 0 {
++				this.childrenOffset = offset
++			}
++			this.childCount++
++			pos = pbSkip_(data, pos, 2, 2)
++		case 7<<3 | 2:
++			var n int
++			n, pos = pbLen_(data, pos)
++			this.jsdoc = OptimizationJsdoc_parseFrom_ByteString(&ByteString{b_: data[pos : pos+n : pos+n]})
++			pos += n
++		case 8<<3 | 2:
++			var n int
++			n, pos = pbLen_(data, pos)
++			this.templateStringValue = TemplateStringValue_parseFrom_ByteString(&ByteString{b_: data[pos : pos+n : pos+n]})
++			pos += n
++		case 4<<3 | 1:
++			start := pos
++			pos = pbSkip_(data, pos, 1, 4)
++			this.doubleValue = math.Float64frombits(binary.LittleEndian.Uint64(data[start:]))
++		case 1 << 3, 3 << 3, 5 << 3, 6 << 3, 9 << 3, 14 << 3, 15 << 3, 16 << 3:
++			x, pos = pbVarint_(data, pos)
++			switch tag >> 3 {
++			case 1:
++				this.kind = NodeKind_forNumber(int32(x))
++				if this.kind == 0 {
++					this.kind = NodeKind_UNRECOGNIZED
++				}
++			case 3:
++				this.stringValuePointer = int32(x)
++			case 5:
++				this.relativeLine = int32(uint32(x)>>1) ^ -int32(x&1)
++			case 6:
++				this.relativeColumn = int32(uint32(x)>>1) ^ -int32(x&1)
++			case 9:
++				this.originalNamePointer = int32(x)
++			case 14:
++				this.booleanProperties = int64(x)
++			case 15:
++				this.hasType_ = true
++				this.type_ = int32(x)
++			case 16:
++				this.sourceFile = int32(x)
++			}
++		default:
++			if tag>>3 == 0 {
++				pbFail_(pbErrTag_)
++			}
++			pos = pbSkip_(data, pos, int(tag&7), int32(tag>>3))
++		}
++	}
++}
++
++func (this *ScriptNodeDeserializer_AstNodeFields) getKind() NodeKind { return this.kind }
++
++func (this *ScriptNodeDeserializer_AstNodeFields) getChildCount() int32 { return this.childCount }
++
++func (this *ScriptNodeDeserializer_AstNodeFields) getStringValuePointer() int32 {
++	return this.stringValuePointer
++}
++
++func (this *ScriptNodeDeserializer_AstNodeFields) getDoubleValue() float64 { return this.doubleValue }
++
++func (this *ScriptNodeDeserializer_AstNodeFields) getTemplateStringValue() *TemplateStringValue {
++	return this.templateStringValue
++}
++
++func (this *ScriptNodeDeserializer_AstNodeFields) getRelativeLine() int32 { return this.relativeLine }
++
++func (this *ScriptNodeDeserializer_AstNodeFields) getRelativeColumn() int32 {
++	return this.relativeColumn
++}
++
++func (this *ScriptNodeDeserializer_AstNodeFields) getJsdoc() *OptimizationJsdoc { return this.jsdoc }
++
++func (this *ScriptNodeDeserializer_AstNodeFields) getOriginalNamePointer() int32 {
++	return this.originalNamePointer
++}
++
++func (this *ScriptNodeDeserializer_AstNodeFields) getBooleanProperties() int64 {
++	return this.booleanProperties
++}
++
++func (this *ScriptNodeDeserializer_AstNodeFields) hasType() bool { return this.hasType_ }
++
++func (this *ScriptNodeDeserializer_AstNodeFields) getType() int32 { return this.type_ }
++
++func (this *ScriptNodeDeserializer_AstNodeFields) getSourceFile() int32 { return this.sourceFile }
++
++func (this *ScriptNodeDeserializer_AstNodeFields) toString() string {
++	return "kind: " + this.kind.toString()
++}
+diff --git a/go/closure/g_Timeline.go b/go/closure/g_Timeline.go
+index 91712582c..4920ebad8 100644
+--- a/go/closure/g_Timeline.go
++++ b/go/closure/g_Timeline.go
+@@ -31,7 +31,12 @@ func place_new_Timeline[T comparable](this *Timeline[T]) {
+ }
+ 
+ func (this *Timeline[T]) add(value T) {
+-	this.addEvent(boxT_(value), this.eventsByValue.asMap())
++	var event *Timeline_Event[any] = this.eventsByValue.Get(value)
++	if event == nil {
++		event = new_Timeline_Event(boxT_(value))
++		this.eventsByValue.Put(value, event)
++	}
++	this.addEvent(event)
+ }
+ 
+ func (this *Timeline[T]) remove(value T) {
+@@ -49,7 +54,13 @@ func (this *Timeline[T]) remove(value T) {
+ }
+ 
+ func (this *Timeline[T]) mark(timeName string) {
+-	this.addEvent(new_Timeline_Time(timeName), this.eventsByTime.asMap())
++	var time *Timeline_Time = new_Timeline_Time(timeName)
++	var event *Timeline_Event[any] = this.eventsByTime.Get(time)
++	if event == nil {
++		event = new_Timeline_Event(any(time))
++		this.eventsByTime.Put(time, event)
++	}
++	this.addEvent(event)
+ }
+ 
+ func (this *Timeline[T]) getSince(timeName string) ListT[T] {
+@@ -69,18 +80,14 @@ func (this *Timeline[T]) getSince(timeName string) ListT[T] {
+ 	return values.asListT()
+ }
+ 
+-func (this *Timeline[T]) addEvent(value any, eventsByKey MapOf[any, *Timeline_Event[any]]) {
+-	var event *Timeline_Event[any] = cast_[*Timeline_Event[any]](eventsByKey.get(value))
++func (this *Timeline[T]) addEvent(event *Timeline_Event[any]) { // one the timeline has, or a new one
+ 	if this.headEvent == event {
+ 		return
+ 	}
+-	if event != nil {
++	if event.previousEvent != nil {
+ 		event.previousEvent.nextEvent = event.nextEvent
+ 		event.nextEvent.previousEvent = event.previousEvent
+ 		event.nextEvent = nil
+-	} else {
+-		event = new_Timeline_Event(value)
+-		eventsByKey.put(value, obj_(event))
+ 	}
+ 	event.previousEvent = this.headEvent
+ 	this.headEvent.nextEvent = event
+diff --git a/go/closure/g_TypedScope.go b/go/closure/g_TypedScope.go
+index 1762ded46..e6940133a 100644
+--- a/go/closure/g_TypedScope.go
++++ b/go/closure/g_TypedScope.go
+@@ -10,7 +10,8 @@ type TypedScope struct {
+ 	module_       *Module
+ 	reservedNames *TSet[string]
+ 	vars          *TMap[strId_, *TypedVar]
+-	implicitVars  MapT[AbstractScope_ImplicitVar, *TypedVar]
++	names_        scopeNames_   // of the ids in vars (post-flip)
++	implicitVars_ *[5]*TypedVar // by AbstractScope_ImplicitVar; nil until one is asked for (post-flip)
+ 	depth         int32
+ 	isBottomField bool
+ }
+@@ -24,7 +25,6 @@ func (this *TypedScope) up_AbstractScope() *AbstractScope {
+ 
+ func (this *TypedScope) finit_TypedScope() {
+ 	this.vars = tmapEmptyImm_(tc_strId, tc_p_TypedVar)
+-	this.implicitVars = tmapEmptyImm_(tc_p_AbstractScope_ImplicitVar, tc_p_TypedVar).asMapT()
+ }
+ 
+ func (this *TypedScope) init_TypedScope_TypedScope_Node_Set_Module(parent *TypedScope, rootNode Node, reservedNames *TSet[string], module *Module) {
+@@ -294,6 +294,7 @@ func (this *TypedScope) declareInternal(name string, var_ *TypedVar) {
+ 	if this.vars == emptySentinel {
+ 		this.vars = newTMapN_(tc_strId, tc_p_TypedVar, 1)
+ 	}
++	this.names_.add(var_.nameId_)
+ 	this.vars.Put(var_.nameId_, var_)
+ }
+ 
+@@ -305,7 +306,7 @@ func (this *TypedScope) clearVarsInternal_impl() {
+ 
+ func (this *TypedScope) hasOwnSlot_impl(name string) bool {
+ 	var id strId_ = strId_(strid_(name))
+-	return (this.vars.Has(id) || this.hasOwnImplicitSlot(implicitVarOf_(id)))
++	return ((this.names_.mayHave(id) && this.vars.Has(id)) || this.hasOwnImplicitSlot(implicitVarOf_(id)))
+ }
+ 
+ func (this *TypedScope) hasSlot_impl(name string) bool {
+@@ -324,11 +325,15 @@ func (this *TypedScope) getOwnImplicitSlot(name AbstractScope_ImplicitVar) *Type
+ 	if !this.hasOwnImplicitSlot(name) {
+ 		return nil
+ 	}
+-	var emptySentinel *TMap[AbstractScope_ImplicitVar, *TypedVar] = tmapEmptyImm_(tc_p_AbstractScope_ImplicitVar, tc_p_TypedVar)
+-	if lgBox_(this.implicitVars) == emptySentinel.asMap() {
+-		this.implicitVars = newTMapN_(tc_p_AbstractScope_ImplicitVar, tc_p_TypedVar, 1).asMapT() // no one depends on its order
++	if this.implicitVars_ == nil {
++		this.implicitVars_ = new([5]*TypedVar)
+ 	}
+-	return Map_computeIfAbsentT_[AbstractScope_ImplicitVar, *TypedVar](this.implicitVars, name, Function[AbstractScope_ImplicitVar, *TypedVar](func(p0 AbstractScope_ImplicitVar) *TypedVar { return this.makeImplicitVar_ImplicitVar_rTypedVar(p0) }))
++	v := this.implicitVars_[name]
++	if v == nil {
++		v = this.makeImplicitVar_ImplicitVar_rTypedVar(name)
++		this.implicitVars_[name] = v
++	}
++	return v
+ }
+ 
+ func (this *TypedScope) getOwnSlot_String_rAbstractVar_rTypedVar(name string) *TypedVar {
+@@ -336,11 +341,15 @@ func (this *TypedScope) getOwnSlot_String_rAbstractVar_rTypedVar(name string) *T
+ }
+ 
+ func (this *TypedScope) getOwnSlotId_(id strId_) *TypedVar {
+-	var var_ *TypedVar = this.vars.Get(id)
+-	if var_ != nil {
+-		return var_
++	if this.names_.mayHave(id) {
++		if var_ := this.vars.Get(id); var_ != nil {
++			return var_
++		}
+ 	}
+-	return this.getOwnImplicitSlot(implicitVarOf_(id))
++	if implicit := implicitVarOf_(id); implicit != 0 {
++		return this.getOwnImplicitSlot(implicit)
++	}
++	return nil
+ }
+ 
+ func (this *TypedScope) getSlot_String_rAbstractVar_rTypedVar(name string) *TypedVar {
+diff --git a/go/closure/rt_jsdocroom.go b/go/closure/rt_jsdocroom.go
+new file mode 100644
+index 000000000..cf059fe2f
+--- /dev/null
++++ b/go/closure/rt_jsdocroom.go
+@@ -0,0 +1,31 @@
++package closure
++
++// jsdocRoom_ holds the objects that read a JSDoc comment (post-flip). An IRFactory is done with the
++// parser of one comment before it makes the next one, so one parser, one token stream and one map of
++// properties serve all comments of a file: what is kept of a comment is its JSDocInfo.
++type jsdocRoom_ struct {
++	stream  JsDocTokenStream
++	parser  JsDocInfoParser
++	builder JSDocInfo_Builder
++}
++
++// newStream is new JsDocTokenStream(sourceString, lineno, initCharno).
++func (r *jsdocRoom_) newStream(sourceString string, lineno int32, initCharno int32) *JsDocTokenStream {
++	r.stream = JsDocTokenStream{}
++	r.stream.zero_JsDocTokenStream()
++	r.stream.init_JsDocTokenStream_String_int_int(sourceString, lineno, initCharno)
++	return &r.stream
++}
++
++// newParser is new JsDocInfoParser(...).
++func (r *jsdocRoom_) newParser(stream *JsDocTokenStream, comment string, commentPosition int32, templateNode Node, config *Config, jsDocSourceKind JsDocInfoParser_JsDocSourceKind, errorReporter ErrorReporter_rhino) *JsDocInfoParser {
++	props := r.builder.props
++	if props != nil {
++		props.Clear()
++	}
++	r.builder = JSDocInfo_Builder{props: props}
++	r.builder.init_JSDocInfo_Builder()
++	r.parser = JsDocInfoParser{jsdocBuilder: &r.builder}
++	r.parser.init_JsDocInfoParser(stream, comment, commentPosition, templateNode, config, jsDocSourceKind, errorReporter)
++	return &r.parser
++}
+diff --git a/go/closure/rt_jsdocroom_test.go b/go/closure/rt_jsdocroom_test.go
+new file mode 100644
+index 000000000..9af102b84
+--- /dev/null
++++ b/go/closure/rt_jsdocroom_test.go
+@@ -0,0 +1,24 @@
++package closure
++
++import "testing"
++
++func TestJsdocRoom(t *testing.T) {
++	r := &jsdocRoom_{}
++	first := r.newStream("a @b", 1, 2)
++	first.getJsDocToken()
++	s := r.newStream("cd", 3, 4)
++	if k := s.getJsDocToken(); k != JsDocToken_STRING || s.getString() != "cd" {
++		t.Errorf("token %v %q", k, s.getString())
++	}
++	r.builder.props_().Put(JSDocInfo_LICENSE.JSDocInfo_Property, strobj_("x"))
++	r.builder.populated = true
++	props := r.builder.props
++	r.builder = JSDocInfo_Builder{props: props}
++	props.Clear()
++	if i := r.builder.build(); i != nil {
++		t.Error("a new builder has something to build")
++	}
++	if i := r.builder.build_1(true); i.propertyKeysBitset != 0 {
++		t.Error("a property of the comment before")
++	}
++}
+diff --git a/go/closure/rt_scopeid.go b/go/closure/rt_scopeid.go
+index 4d8cbfb6f..4a1993aad 100644
+--- a/go/closure/rt_scopeid.go
++++ b/go/closure/rt_scopeid.go
+@@ -58,7 +58,9 @@ func implicitVarOf_(id strId_) AbstractScope_ImplicitVar {
+ func (this *Scope) getVarId_(id strId_) *Var {
+ 	implicit := implicitVarOf_(id)
+ 	for scope := this; scope != nil; scope = scope.parent {
+-		if vars := scope.vars; vars.x == nil { // a small table is searched in place
++		if vars := scope.vars; !scope.names_.mayHave(id) {
++			// not in this one, and only the scope itself was read to know it
++		} else if vars.x == nil { // a small table is searched in place
+ 			for i, k := range vars.keys {
+ 				if k == id {
+ 					return vars.vals[i]
+@@ -80,7 +82,9 @@ func (this *Scope) getVarId_(id strId_) *Var {
+ func (this *TypedScope) getVarSuperId_(id strId_) *TypedVar {
+ 	implicit := implicitVarOf_(id)
+ 	for scope := this; scope != nil; scope = scope.getParent_rTypedScope() {
+-		if vars := scope.vars; vars.x == nil { // a small table is searched in place
++		if vars := scope.vars; !scope.names_.mayHave(id) {
++			// not in this one, and only the scope itself was read to know it
++		} else if vars.x == nil { // a small table is searched in place
+ 			for i, k := range vars.keys {
+ 				if k == id {
+ 					return vars.vals[i]
+@@ -120,3 +124,11 @@ func (s *idSet_) has(id uint32) bool {
+ 	i := id >> 6
+ 	return int(i) < len(s.bits) && s.bits[i]>>(id&63)&1 != 0
+ }
++
++// scopeNames_ says of an id that no variable of a scope has it, or that one may: one bit for all the
++// ids with the same low six bits. Most of the scopes a name is looked up in do not declare it.
++type scopeNames_ uint64
++
++func (s *scopeNames_) add(id strId_) { *s |= 1 << (id & 63) }
++
++func (s scopeNames_) mayHave(id strId_) bool { return s>>(id&63)&1 != 0 }
