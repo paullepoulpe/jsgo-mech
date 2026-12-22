@@ -222,7 +222,7 @@ needs a change to what a step may do (phase D, or passes restructured by hand), 
 Still open in Phase S: S2, S4 (the rest), S5, S6. The stop condition of section 6 (compiled code in CHECKS
 under 13 s) is not reached; it has to be measured again on one host, both trees in the same rounds.
 
-## 4b. Progress, steps 587 to 604: not creating the objects (2026-12-22)
+## 4b. Progress, steps 587 to 611: not creating the objects (2026-12-22)
 
 Phase D as agreed: a Java prep patch that passes gate 0 (all JUnit suites, four byte comparisons), then its
 port to Go, method for method, as a recorded step; the next flip translates the patch itself.
@@ -256,6 +256,24 @@ port to Go, method for method, as a recorded step; the next flip translates the 
               that are only checked (one is reused), a traversal per walk, traversal contexts,
               lists of type nodes, sets of few names, template maps that change nothing;
               lattices and union-find nodes in blocks; property maps inside their type
+    605       more of the same kinds in CHECKS and OPTIMIZATIONS
+    606       measuring only: the allocation profile had missed all that followed the last GC cycle
+    607       fieldorder: the fields of 54 structs stand in the order that wastes no room
+    608       slabs run again: 40 more constructors take their objects from blocks
+    609       small lists, sets and maps come from blocks, for the element types listed below
+    610       inlinefld -slices: 105 lists of 72 classes are kept in the object, not behind a pointer
+    611       a control flow graph is built in the memory of one that is done; open blocks are dropped
+              after each parsed file
+
+**What a block may hold.** A block lives as long as any object in it, and a dead neighbour keeps all that it
+points to. The first version of 609 gave every collection a block: a third fewer objects, but 45 to 80% more
+peak memory and about 10% more CPU. It was not committed. Rules since then:
+
+- a shared block holds only what refers to nothing (strings, numbers, node handles), or objects that live
+  equally long (types, colors, the parse trees of one file);
+- a block that is still open is dropped at the end of each pass and of each parsed file. Without the second,
+  files kept each other's parse trees: 902 MB alive in CHECKS where step 606 had 551;
+- peak memory is compared beside the object count for each step that adds blocks.
 
 Allocated in all three stages, 1,800 files:
 
@@ -268,6 +286,9 @@ Allocated in all three stages, 1,800 files:
     after step 602        53.6 M             7.65 GB
     after step 603        49.4 M             7.35 GB
     after step 604        44.6 M             6.83 GB
+    after step 606        37.5 M             6.70 GB
+    after step 610        27.0 M             6.67 GB
+    after step 611        26.5 M             6.36 GB
 
 Time against the binary before it, 1,800 files, interleaved, median of the per-round ratios:
 
@@ -282,6 +303,10 @@ Time against the binary before it, 1,800 files, interleaved, median of the per-r
                                                      which there is no explanation; OPTIMIZATIONS 0.87
     step 603 against 602     wall 0.95   CPU 0.95    5 rounds, 0.92 to 1.11 (slower in two)
     step 604 against 603     wall 0.94   CPU 0.95    5 rounds, 0.92 to 1.05 (slower in one)
+    step 605 against 604     wall 1.00   CPU 1.00    5 rounds, 0.94 to 1.03: 16% fewer objects, no measured gain
+    step 611 against 606     wall 0.95   CPU 0.94    5 rounds, 0.91 to 1.05 (slower in two): a noisy host;
+                                                     peak memory, medians: CHECKS 1290 MB (was 1289),
+                                                     OPTIMIZATIONS 1061 (1112), FINALIZATIONS 344 (328)
 
 Milestone after step 599, 5 rounds with Java on a quiet host, wall s (medians):
 
