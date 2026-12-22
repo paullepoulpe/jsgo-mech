@@ -1133,3 +1133,5 @@ dddb27548 patch 589-dddb27548-manual.patch
 cb095eafc patch 590-cb095eafc-manual.patch
 # 591. postflip (runtime and manual): one table look instead of two token switches per traversed node; searches of the standard library for line ends and in string comparison; prep 27 (identity before structure in EqualityChecker)
 7d687bca9 patch 591-7d687bca9-manual.patch
+# 592. postflip (runtime and manual): a type's properties are found by the string id of the name; their names are sorted when someone asks for them
+87aae1e91 patch 592-87aae1e91-manual.patch
