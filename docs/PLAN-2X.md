@@ -300,6 +300,13 @@ Stock release v20261104, 3 more rounds: 60.8 against 36.8 s (medians). Stock / t
 2x is **not reached**: it needs 27.9 s here, 24% less than now. FINALIZATIONS is past 2x, OPTIMIZATIONS needs
 19% less, CHECKS 37% less: CHECKS decides.
 
+Milestone after step 604, 5 rounds, wall s (medians): stock release 69.7, pre-flip Java with preps 1 to 36 64.6,
+this tree 39.9. Per round, stock / this tree: 2.03, 1.71, 1.75, 1.81, 1.80: **median 1.80**; pre-flip Java /
+this tree: 1.55, 1.55, 1.79, 1.67, 1.67: **median 1.67** (CHECKS 1.49, OPTIMIZATIONS 1.65, FINALIZATIONS 2.53,
+from the medians; stock / this tree 1.65, 1.78, 2.54). A type check of this package overlapped this tree's
+part of round 1 (the second round). From step 600 to 604 a third of the objects went (66.1 to 44.6 M): removing them pays more than
+the time of the allocations themselves. 2x is not reached.
+
 Milestone after step 600, 5 rounds, a slower hour of the same host, wall s (medians): stock release 65.5,
 pre-flip Java with preps 1 to 35 59.6, this tree 40.8. Per round, stock / this tree: 1.47, 1.55, 1.58, 1.63, 1.61:
 **median 1.58**; pre-flip Java / this tree: 1.47, 1.48, 1.39, 1.48, 1.45: **median 1.47** (CHECKS 1.28,
