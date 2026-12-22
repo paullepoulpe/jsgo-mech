@@ -151,7 +151,9 @@ func (this *TypedScopeCreator) createScopeInternal(root Node, typedParent *Typed
 		}
 		reservedNames := this.reservedNames_
 		reservedNames.Clear()
-		tsetAddAllOfT_(reservedNames, Collection(List_un_(this.reservedNamesForScope.removeAll(root))))
+		for name := range elemsT_(this.reservedNamesForScope.removeAll(root)) {
+			reservedNames.Add(name)
+		}
 		if (module != nil) && module.metadata().isGoogModule() {
 			reservedNames.Add("exports")
 		} else if root.isFunction() && NodeUtil_isBundledGoogModuleCall(root.getParent()) {
@@ -2296,7 +2298,7 @@ func (this *TypedScopeCreator_FunctionScopeBuilder) declareParameters(functionNo
 	}
 	var functionType *FunctionType = JSType_toMaybeFunctionType(functionNode.getJSType())
 	if functionType != nil {
-		var jsdocParameters IteratorT[*FunctionType_Parameter] = functionType.getParameters().iterator_t()
+		var jsdocParameters = listCursor_[*FunctionType_Parameter]{l: functionType.getParameters()}
 		var jsDocParameter *FunctionType_Parameter = func() *FunctionType_Parameter {
 			if jsdocParameters.hasNext() {
 				return jsdocParameters.next_t()
@@ -2334,19 +2336,28 @@ func (this *TypedScopeCreator_FunctionScopeBuilder) declareParameters(functionNo
 
 func (this *TypedScopeCreator_FunctionScopeBuilder) declareTemplatesInFunctionBody(functionNode Node, functionType *FunctionType) {
 	var info *JSDocInfo = NodeUtil_getBestJSDocInfo(functionNode)
-	var templateNames *TSet[string] = newTSet_(tc_string)
+	var templateNames *TSet[string] // made for the first name (post-flip)
 	var isPossiblePrototypeMethod bool = (!functionType.hasInstanceType() && ((info == nil) || !info.hasThisType()))
 	if isPossiblePrototypeMethod {
 		var ownerNode Node = NodeUtil_getBestLValue(functionNode)
 		for templateKey := range this.findOwnerTypeKeys(ownerNode).All() {
+			if templateNames == nil {
+				templateNames = newTSet_(tc_string)
+			}
 			templateNames.Add(optstrGet_(templateKey.getReferenceName()))
 		}
 	}
 	if info != nil {
-		tsetAddListT_(templateNames, info.getTemplateTypeNames())
-		tsetAddAllOfT_(templateNames, Collection(info.getTypeTransformations().asImm().keySet()))
+		var names, transformations = info.getTemplateTypeNames(), info.getTypeTransformations()
+		if templateNames == nil && !(names.isEmpty() && transformations.IsEmpty()) {
+			templateNames = newTSet_(tc_string)
+		}
+		if templateNames != nil {
+			tsetAddListT_(templateNames, names)
+			tsetAddAllOfT_(templateNames, Collection(transformations.asImm().keySet()))
+		}
 	}
-	if templateNames.IsEmpty() {
+	if templateNames == nil || templateNames.IsEmpty() {
 		return
 	}
 	var input *CompilerInput = this.getCompilerInput()

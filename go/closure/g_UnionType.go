@@ -304,12 +304,12 @@ func (this *UnionType) getPossibleToBooleanOutcomes_impl() BooleanLiteralSet {
 	return literals
 }
 
-func (this *UnionType) getTypesUnderEquality_impl(that *JSType) *JSType_TypePair {
+func (this *UnionType) getTypesUnderEquality_impl(that *JSType) JSType_TypePair {
 	var thisRestricted *UnionType_Builder = UnionType_builder(this.registry)
 	var thatRestricted *UnionType_Builder = UnionType_builder(this.registry)
 	for i := int32(0); i < this.alternates.size(); i++ {
 		var element *JSType = this.alternates.get(i)
-		var p *JSType_TypePair = element.getTypesUnderEquality(that)
+		var p JSType_TypePair = element.getTypesUnderEquality(that)
 		if p.typeA != nil {
 			thisRestricted.addAlternate(p.typeA)
 		}
@@ -320,12 +320,12 @@ func (this *UnionType) getTypesUnderEquality_impl(that *JSType) *JSType_TypePair
 	return new_JSType_TypePair(thisRestricted.build(), thatRestricted.build())
 }
 
-func (this *UnionType) getTypesUnderInequality_impl(that *JSType) *JSType_TypePair {
+func (this *UnionType) getTypesUnderInequality_impl(that *JSType) JSType_TypePair {
 	var thisRestricted *UnionType_Builder = UnionType_builder(this.registry)
 	var thatRestricted *UnionType_Builder = UnionType_builder(this.registry)
 	for i := int32(0); i < this.alternates.size(); i++ {
 		var element *JSType = this.alternates.get(i)
-		var p *JSType_TypePair = element.getTypesUnderInequality(that)
+		var p JSType_TypePair = element.getTypesUnderInequality(that)
 		if p.typeA != nil {
 			thisRestricted.addAlternate(p.typeA)
 		}
@@ -336,12 +336,12 @@ func (this *UnionType) getTypesUnderInequality_impl(that *JSType) *JSType_TypePa
 	return new_JSType_TypePair(thisRestricted.build(), thatRestricted.build())
 }
 
-func (this *UnionType) getTypesUnderShallowInequality_impl(that *JSType) *JSType_TypePair {
+func (this *UnionType) getTypesUnderShallowInequality_impl(that *JSType) JSType_TypePair {
 	var thisRestricted *UnionType_Builder = UnionType_builder(this.registry)
 	var thatRestricted *UnionType_Builder = UnionType_builder(this.registry)
 	for i := int32(0); i < this.alternates.size(); i++ {
 		var element *JSType = this.alternates.get(i)
-		var p *JSType_TypePair = element.getTypesUnderShallowInequality(that)
+		var p JSType_TypePair = element.getTypesUnderShallowInequality(that)
 		if p.typeA != nil {
 			thisRestricted.addAlternate(p.typeA)
 		}
@@ -834,7 +834,7 @@ func (this *UnionType) getPossibleToBooleanOutcomes() BooleanLiteralSet {
 }
 
 // getTypesUnderEquality: an object that is exactly a UnionType calls its getTypesUnderEquality_impl directly (post-flip); others dispatch.
-func (this *UnionType) getTypesUnderEquality(p0 *JSType) *JSType_TypePair {
+func (this *UnionType) getTypesUnderEquality(p0 *JSType) JSType_TypePair {
 	if p, _ := this.self_.(*UnionType); p == this {
 		return this.getTypesUnderEquality_impl(p0)
 	}
@@ -842,7 +842,7 @@ func (this *UnionType) getTypesUnderEquality(p0 *JSType) *JSType_TypePair {
 }
 
 // getTypesUnderInequality: an object that is exactly a UnionType calls its getTypesUnderInequality_impl directly (post-flip); others dispatch.
-func (this *UnionType) getTypesUnderInequality(p0 *JSType) *JSType_TypePair {
+func (this *UnionType) getTypesUnderInequality(p0 *JSType) JSType_TypePair {
 	if p, _ := this.self_.(*UnionType); p == this {
 		return this.getTypesUnderInequality_impl(p0)
 	}
@@ -850,7 +850,7 @@ func (this *UnionType) getTypesUnderInequality(p0 *JSType) *JSType_TypePair {
 }
 
 // getTypesUnderShallowInequality: an object that is exactly a UnionType calls its getTypesUnderShallowInequality_impl directly (post-flip); others dispatch.
-func (this *UnionType) getTypesUnderShallowInequality(p0 *JSType) *JSType_TypePair {
+func (this *UnionType) getTypesUnderShallowInequality(p0 *JSType) JSType_TypePair {
 	if p, _ := this.self_.(*UnionType); p == this {
 		return this.getTypesUnderShallowInequality_impl(p0)
 	}

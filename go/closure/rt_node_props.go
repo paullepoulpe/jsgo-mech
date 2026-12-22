@@ -543,3 +543,69 @@ func (this Node) propListHead_set_(l *Node_PropListItem) {
 		}
 	}
 }
+
+// pushIntProp_ is propListHead_set_(new IntPropListItem(prop, value, propListHead_get_())): it puts an
+// int property before the others, whether or not the list has it.
+func (this Node) pushIntProp_(prop *Node_Prop, value int32) {
+	r, o := this.propListHead_p_(), uint8(prop.ordinal_)
+	if r.rawList() == nil && value != 0 {
+		if kind, _, _ := r.lookup(o); kind == 0 {
+			r.putInt(o, value)
+			return
+		}
+	}
+	this.propListHead_set_(new_Node_IntPropListItem(int8(o), value, this.propListHead_get_()).up_Node_PropListItem())
+}
+
+// propListTail_ gives the last property of the list and the one before it (-1: none).
+func (this Node) propListTail_() (last, prev int8, ok bool) {
+	r := this.propListHead_p_()
+	if l := r.rawList(); l != nil {
+		last, prev = l.propType, -1
+		for l = l.next_; l != nil; l = l.next_ {
+			last, prev = l.propType, last
+		}
+		return last, prev, true
+	}
+	prev = -1
+	if r.aux&1 != 0 { // tail first
+		order := r.ext().order
+		if len(order) == 0 {
+			return 0, -1, false
+		}
+		if len(order) > 1 {
+			prev = int8(order[1])
+		}
+		return int8(order[0]), prev, true
+	}
+	n := r.inlineCount()
+	if n == 0 {
+		return 0, -1, false
+	}
+	if n > 1 {
+		prev = int8(r.inlineAt(n - 2))
+	}
+	return int8(r.inlineAt(n - 1)), prev, true
+}
+
+// sourceFileAtTail_ is the handle of the node's source file, if that is the last property of the list.
+func (this Node) sourceFileAtTail_() (uint32, bool) {
+	r := this.propListHead_p_()
+	if r.src == 0 || r.rawList() != nil {
+		return 0, false
+	}
+	last, _, _ := this.propListTail_()
+	return r.src, last == nodePropSource_
+}
+
+// takeSourceFile_ makes the source file with this handle the only property of a node that has no
+// other property.
+func (this Node) takeSourceFile_(src uint32) bool {
+	r := this.propListHead_p_()
+	if r.aux&1 != 0 || r.bits != 0 || r.inlineCount() > 1 || r.inlineCount() == 1 && r.src == 0 {
+		return false
+	}
+	*r = Node_props_{src: src}
+	r.pushFront(nodePropSource_, false)
+	return true
+}

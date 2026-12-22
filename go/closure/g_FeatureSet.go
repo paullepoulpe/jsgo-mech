@@ -2,6 +2,8 @@
 
 package closure
 
+import "slices"
+
 type FeatureSet struct {
 	features_ *TSet[FeatureSet_Feature]
 }
@@ -67,10 +69,16 @@ func (this *FeatureSet) versionForDebugging() string {
 }
 
 func (this *FeatureSet) without_2(featureToRemove FeatureSet_Feature, moreFeaturesToRemove []FeatureSet_Feature) *FeatureSet {
+	if !this.features_.Has(featureToRemove) && !slices.ContainsFunc(moreFeaturesToRemove, this.features_.Has) {
+		return this // (post-flip)
+	}
 	return new_FeatureSet(FeatureSet_difference(this.features_, tenumSetOfArr_(tc_p_FeatureSet_Feature, featureToRemove.enum_(), arrmap_(moreFeaturesToRemove, (FeatureSet_Feature).enum_)).asSetT()))
 }
 
 func (this *FeatureSet) without(other *FeatureSet) *FeatureSet {
+	if !this.containsAtLeastOneOf(other) {
+		return this // (post-flip)
+	}
 	return new_FeatureSet(FeatureSet_difference(this.features_, other.features_.asSetT()))
 }
 
@@ -79,6 +87,9 @@ func (this *FeatureSet) withoutTypes() *FeatureSet {
 }
 
 func (this *FeatureSet) union(other *FeatureSet) *FeatureSet {
+	if this.containsFeatureSet(other) {
+		return this // (post-flip)
+	}
 	return new_FeatureSet(FeatureSet_union(this.features_, other.features_.asSetT()))
 }
 
@@ -156,6 +167,9 @@ func (this *FeatureSet) withSet(newFeatures SetT[FeatureSet_Feature]) *FeatureSe
 }
 
 func (this *FeatureSet) withFeatureSet(newFeatures *FeatureSet) *FeatureSet {
+	if this.containsFeatureSet(newFeatures) {
+		return this // (post-flip)
+	}
 	return new_FeatureSet(FeatureSet_union(this.features_, newFeatures.features_.asSetT()))
 }
 

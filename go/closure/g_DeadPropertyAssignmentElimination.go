@@ -95,7 +95,7 @@ func (this *DeadPropertyAssignmentElimination_FunctionVisitor) enterChangedScope
 
 type DeadPropertyAssignmentElimination_Property struct {
 	name_     string
-	writes    *TDeque[*DeadPropertyAssignmentElimination_PropertyWrite]
+	writes    TDeque[*DeadPropertyAssignmentElimination_PropertyWrite]
 	children_ TSet[*DeadPropertyAssignmentElimination_Property]
 }
 
@@ -104,7 +104,7 @@ func (this *DeadPropertyAssignmentElimination_Property) zero_DeadPropertyAssignm
 }
 
 func (this *DeadPropertyAssignmentElimination_Property) finit_DeadPropertyAssignmentElimination_Property() {
-	this.writes = newTDeque_(tc_p_DeadPropertyAssignmentElimination_PropertyWrite)
+	this.writes.c = tc_p_DeadPropertyAssignmentElimination_PropertyWrite
 	initTSet_(&this.children_, tc_p_DeadPropertyAssignmentElimination_Property)
 }
 

@@ -114,9 +114,9 @@ type JSType_I interface {
 	getTemplateParamCount_impl() int32
 	getTemplateTypeMap_impl() *TemplateTypeMap
 	getTypeClass_impl() JSTypeClass
-	getTypesUnderEquality_impl(*JSType) *JSType_TypePair
-	getTypesUnderInequality_impl(*JSType) *JSType_TypePair
-	getTypesUnderShallowInequality_impl(*JSType) *JSType_TypePair
+	getTypesUnderEquality_impl(*JSType) JSType_TypePair
+	getTypesUnderInequality_impl(*JSType) JSType_TypePair
+	getTypesUnderShallowInequality_impl(*JSType) JSType_TypePair
 	hasAnyTemplateTypesInternal_impl() bool
 	hasDisplayName_impl() bool
 	isAllType_impl() bool
@@ -1051,9 +1051,9 @@ func (this *JSType) getRestrictedTypeGivenOutcome_impl(outcome Outcome_rhino) *J
 	}
 }
 
-func (this *JSType) getTypesUnderEquality_impl(that *JSType) *JSType_TypePair {
+func (this *JSType) getTypesUnderEquality_impl(that *JSType) JSType_TypePair {
 	if that.isUnionType() {
-		var p *JSType_TypePair = that.toMaybeUnionType().getTypesUnderEquality(this)
+		var p JSType_TypePair = that.toMaybeUnionType().getTypesUnderEquality(this)
 		return new_JSType_TypePair(p.typeB, p.typeA)
 	}
 	switch this.testForEquality(that) {
@@ -1065,9 +1065,9 @@ func (this *JSType) getTypesUnderEquality_impl(that *JSType) *JSType_TypePair {
 	panic(new_NullPointerException_0())
 }
 
-func (this *JSType) getTypesUnderInequality_impl(that *JSType) *JSType_TypePair {
+func (this *JSType) getTypesUnderInequality_impl(that *JSType) JSType_TypePair {
 	if that.isUnionType() {
-		var p *JSType_TypePair = that.toMaybeUnionType().getTypesUnderInequality(this)
+		var p JSType_TypePair = that.toMaybeUnionType().getTypesUnderInequality(this)
 		return new_JSType_TypePair(p.typeB, p.typeA)
 	}
 	if this.isNullTypeOrVoidType() && that.isNullTypeOrVoidType() {
@@ -1077,14 +1077,14 @@ func (this *JSType) getTypesUnderInequality_impl(that *JSType) *JSType_TypePair 
 	return new_JSType_TypePair(this, that)
 }
 
-func (this *JSType) getTypesUnderShallowEquality(that *JSType) *JSType_TypePair {
+func (this *JSType) getTypesUnderShallowEquality(that *JSType) JSType_TypePair {
 	var commonType *JSType = this.getGreatestSubtype(that)
 	return new_JSType_TypePair(commonType, commonType)
 }
 
-func (this *JSType) getTypesUnderShallowInequality_impl(that *JSType) *JSType_TypePair {
+func (this *JSType) getTypesUnderShallowInequality_impl(that *JSType) JSType_TypePair {
 	if that.isUnionType() {
-		var p *JSType_TypePair = that.toMaybeUnionType().getTypesUnderShallowInequality(this)
+		var p JSType_TypePair = that.toMaybeUnionType().getTypesUnderShallowInequality(this)
 		return new_JSType_TypePair(p.typeB, p.typeA)
 	}
 	if (this == that) && this.isNullTypeOrVoidType() {
@@ -1762,15 +1762,15 @@ func (this *JSType) getRestrictedTypeGivenOutcome(p0 Outcome_rhino) *JSType {
 	return this.self_.getRestrictedTypeGivenOutcome_impl(p0)
 }
 
-func (this *JSType) getTypesUnderEquality(p0 *JSType) *JSType_TypePair {
+func (this *JSType) getTypesUnderEquality(p0 *JSType) JSType_TypePair {
 	return this.self_.getTypesUnderEquality_impl(p0)
 }
 
-func (this *JSType) getTypesUnderInequality(p0 *JSType) *JSType_TypePair {
+func (this *JSType) getTypesUnderInequality(p0 *JSType) JSType_TypePair {
 	return this.self_.getTypesUnderInequality_impl(p0)
 }
 
-func (this *JSType) getTypesUnderShallowInequality(p0 *JSType) *JSType_TypePair {
+func (this *JSType) getTypesUnderShallowInequality(p0 *JSType) JSType_TypePair {
 	return this.self_.getTypesUnderShallowInequality_impl(p0)
 }
 
@@ -1936,6 +1936,7 @@ func JSType_SubtypingMode_clinit() {
 type JSType_TypePair struct {
 	typeA *JSType
 	typeB *JSType
+	none  bool // null in Java (post-flip)
 }
 
 func (this *JSType_TypePair) init_JSType_TypePair(typeA *JSType, typeB *JSType) {
@@ -1943,8 +1944,8 @@ func (this *JSType_TypePair) init_JSType_TypePair(typeA *JSType, typeB *JSType) 
 	this.typeB = typeB
 }
 
-func new_JSType_TypePair(typeA *JSType, typeB *JSType) *JSType_TypePair {
-	this := &JSType_TypePair{}
+func new_JSType_TypePair(typeA *JSType, typeB *JSType) JSType_TypePair {
+	var this JSType_TypePair
 	this.init_JSType_TypePair(typeA, typeB)
 	return this
 }

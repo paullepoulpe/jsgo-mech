@@ -17,6 +17,12 @@ import "sort"
 
 // Iterables_getFirstT_ is Iterables.getFirst (Iterables_getFirst).
 func Iterables_getFirstT_[T any](p0 IterableT[T], p1 T) T {
+	if s, ok := p0.(stepperT_[T]); ok {
+		if v, _, ok := s.step_t(0); ok {
+			return v
+		}
+		return p1
+	}
 	if it := p0.iterator_t(); it.hasNext() {
 		return it.next_t()
 	}
@@ -30,6 +36,12 @@ func Iterables_getLastT_[T any](p0 IterableT[T]) T {
 			panic(new_NoSuchElementException_0().self())
 		}
 		return l.get_t(l.size() - 1)
+	}
+	if l, ok := p0.(*TList[T]); ok {
+		if len(l.items) == 0 {
+			panic(new_NoSuchElementException_0().self())
+		}
+		return l.items[len(l.items)-1]
 	}
 	it := p0.iterator_t()
 	if !it.hasNext() {
@@ -70,6 +82,19 @@ func Iterables_getT_[T any](p0 IterableT[T], p1 int32) T {
 	}
 	if p1 < 0 {
 		panic(new_IndexOutOfBoundsException_String("position (" + istr_(int64(p1)) + ") must not be negative").self())
+	}
+	if s, ok := p0.(stepperT_[T]); ok {
+		var k int32
+		for i := 0; ; k++ {
+			v, next, ok := s.step_t(i)
+			if !ok {
+				break
+			}
+			if k == p1 {
+				return v
+			}
+			i = next
+		}
 	}
 	var n int32
 	for it := p0.iterator_t(); it.hasNext(); n++ {

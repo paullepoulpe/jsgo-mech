@@ -101,6 +101,17 @@ func immutableListCopyOf_[T any](c *tconv_[T], from Iterable) *ImmutableList[T] 
 	if v, ok := from.(*tlistView_[T]); ok && v.c == c {
 		return immutableListCopyOfArr_(c, v.items)
 	}
+	if xs, ok := typedCopy_[T](from); ok {
+		if len(xs) == 0 {
+			return tlistEmptyImm_(c)
+		}
+		for i, x := range xs {
+			if immNull_(c, x) {
+				throwNPE_("at index " + istr_(int64(i)))
+			}
+		}
+		return &TList[T]{items: xs, c: c, imm: true}
+	}
 	src := copySlice_(from)
 	if len(src) == 0 {
 		return tlistEmptyImm_(c)
@@ -313,6 +324,9 @@ func immutableSetCopyOf_[K comparable](kc *tconv_[K], from Iterable) *ImmutableS
 			}
 		}
 		return immutableSetOf_(kc, xs...) // (its elements checked for null, as any other's)
+	}
+	if xs, ok := typedCopy_[K](from); ok {
+		return immutableSetOf_(kc, xs...)
 	}
 	src := copySlice_(from)
 	xs := make([]K, len(src))

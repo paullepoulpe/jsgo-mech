@@ -1781,19 +1781,25 @@ func (this *GlobalNamespace_Name) canCollapseOrInlineChildNames() GlobalNamespac
 		this.logChildNamesDecision(GlobalNamespace_Inlinability_DO_NOT_INLINE, "getter/setter")
 		return GlobalNamespace_Inlinability_DO_NOT_INLINE
 	} else if this.globalSets != 1 {
-		this.logChildNamesDecisionSupplier(GlobalNamespace_Inlinability_DO_NOT_INLINE, Supplier[string](func() string {
-			return ("set " + istr_(int64(int32(this.globalSets))) + " times globally")
-		}))
+		if this.outer_.logsDecisions_() {
+			this.logChildNamesDecisionSupplier(GlobalNamespace_Inlinability_DO_NOT_INLINE, Supplier[string](func() string {
+				return ("set " + istr_(int64(int32(this.globalSets))) + " times globally")
+			}))
+		}
 		return GlobalNamespace_Inlinability_DO_NOT_INLINE
 	} else if this.localSets != 0 {
-		this.logChildNamesDecisionSupplier(GlobalNamespace_Inlinability_DO_NOT_INLINE, Supplier[string](func() string {
-			return ("set " + istr_(int64(int32(this.localSets))) + " times locally")
-		}))
+		if this.outer_.logsDecisions_() {
+			this.logChildNamesDecisionSupplier(GlobalNamespace_Inlinability_DO_NOT_INLINE, Supplier[string](func() string {
+				return ("set " + istr_(int64(int32(this.localSets))) + " times locally")
+			}))
+		}
 		return GlobalNamespace_Inlinability_DO_NOT_INLINE
 	} else if this.deleteProps != 0 {
-		this.logChildNamesDecisionSupplier(GlobalNamespace_Inlinability_DO_NOT_INLINE, Supplier[string](func() string {
-			return ("properties are deleted " + istr_(int64(int32(this.deleteProps))) + " times")
-		}))
+		if this.outer_.logsDecisions_() {
+			this.logChildNamesDecisionSupplier(GlobalNamespace_Inlinability_DO_NOT_INLINE, Supplier[string](func() string {
+				return ("properties are deleted " + istr_(int64(int32(this.deleteProps))) + " times")
+			}))
+		}
 		return GlobalNamespace_Inlinability_DO_NOT_INLINE
 	}
 	if this.declaration_ == nil {
@@ -1826,9 +1832,11 @@ func (this *GlobalNamespace_Name) canCollapseOrInlineChildNames() GlobalNamespac
 	}
 	if this.aliasingGets > 0 {
 		var unsafeInlinability GlobalNamespace_Inlinability = this.getUnsafeInlinabilityBasedOnDeclaredType()
-		this.logChildNamesDecisionSupplier(unsafeInlinability, Supplier[string](func() string {
-			return (istr_(int64(int32(this.aliasingGets))) + " aliasing gets exist")
-		}))
+		if this.outer_.logsDecisions_() {
+			this.logChildNamesDecisionSupplier(unsafeInlinability, Supplier[string](func() string {
+				return (istr_(int64(int32(this.aliasingGets))) + " aliasing gets exist")
+			}))
+		}
 		return unsafeInlinability
 	}
 	if this.parent == nil {
@@ -2317,4 +2325,8 @@ func (this *GlobalNamespace_BuildGlobalNamespace) shouldTraverse(p0 *NodeTravers
 		return this.shouldTraverse_impl(p0, p1, p2)
 	}
 	return this.self_.shouldTraverse_impl(p0, p1, p2)
+}
+
+func (this *GlobalNamespace) logsDecisions_() bool {
+	return (this.decisionsLog != nil) && this.decisionsLog.isLogging()
 }

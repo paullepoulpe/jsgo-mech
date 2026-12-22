@@ -2,7 +2,10 @@
 
 package closure
 
-import "strings"
+import (
+	"slices"
+	"strings"
+)
 
 type FunctionTypeBuilder struct {
 	fnName                       string
@@ -355,12 +358,8 @@ func (this *FunctionTypeBuilder) inferParameterTypes_2(paramsParent Node, info *
 	}
 	var builder *FunctionParamBuilder = new_FunctionParamBuilder_JSTypeRegistry(this.typeRegistry)
 	var warnedAboutArgList bool = false
-	var allJsDocParams *TSet[string]
-	if info == nil {
-		allJsDocParams = newTSet_(tc_string)
-	} else {
-		allJsDocParams = tsetCopy_(tc_string, info.getParameterNames())
-	}
+	var room [8]string
+	seen := room[:0] // the names taken out of allJsDocParams, in Java (post-flip)
 	var isVarArgs bool = false
 	var paramIndex int32 = 0
 	{
@@ -394,7 +393,7 @@ func (this *FunctionTypeBuilder) inferParameterTypes_2(paramsParent Node, info *
 				}
 			}
 			if paramName != nullstr_ {
-				allJsDocParams.Delete(optstrGet_(paramName))
+				seen = append(seen, optstrGet_(paramName))
 			}
 			var parameterType *JSType = nil
 			if (info != nil) && info.hasParameterType(paramName) {
@@ -433,8 +432,12 @@ func (this *FunctionTypeBuilder) inferParameterTypes_2(paramsParent Node, info *
 			}
 		}
 	}
-	for inexistentName := range allJsDocParams.All() {
-		this.reportWarning(FunctionTypeBuilder_INEXISTENT_PARAM, []string{inexistentName, this.formatFnName()})
+	if info != nil {
+		for inexistentName := range elemsT_(info.parameterNames_()) {
+			if !slices.Contains(seen, inexistentName) {
+				this.reportWarning(FunctionTypeBuilder_INEXISTENT_PARAM, []string{inexistentName, this.formatFnName()})
+			}
+		}
 	}
 	this.parameters = builder.build()
 	return this

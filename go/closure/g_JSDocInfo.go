@@ -2998,3 +2998,12 @@ func (this *JSDocInfo_TrimmedStringPosition) setItem(p0 any) {
 	}
 	this.self_.setItem_impl(p0)
 }
+
+// parameterNames_ is getParameterNames as they are, not copied (post-flip).
+func (this *JSDocInfo) parameterNames_() IterableT[string] {
+	var params MapT[string, *JSTypeExpression] = mapAs_(tc_string, tc_p_JSTypeExpression, JSDocInfo_PARAMETERS.getT_(this))
+	if params != nil {
+		return params.keySet_t()
+	}
+	return tlistEmptyImm_(tc_string).asIterable()
+}

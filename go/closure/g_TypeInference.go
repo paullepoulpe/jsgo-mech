@@ -62,7 +62,7 @@ func (this *TypeInference) init_TypeInference(compiler *AbstractCompiler, cfg *C
 	this.assertionFunctionLookup = assertionFunctionLookup
 	this.unknownType = this.registry.getNativeObjectType(JSTypeNative_UNKNOWN_TYPE)
 	this.numberAdditionSupertype = this.registry.getNativeType(JSTypeNative_NUMBER_ADDITION_SUPERTYPE)
-	this.bottomScope = LinkedFlowScope_as_FlowScope(LinkedFlowScope_createEntryLattice(compiler.self().(CompilerInputProvider), TypedScope_createLatticeBottom(syntacticScope.getRootNode())))
+	this.bottomScope = LinkedFlowScope_as_FlowScope(LinkedFlowScope_createEntryLattice(compiler, TypedScope_createLatticeBottom(syntacticScope.getRootNode())))
 }
 
 func new_TypeInference(compiler *AbstractCompiler, cfg *ControlFlowGraph[Node], reverseInterpreter ReverseAbstractInterpreter, syntacticScope *TypedScope, scopeCreator *TypedScopeCreator, assertionFunctionLookup *CodingConvention_AssertionFunctionLookup) *TypeInference {
@@ -102,7 +102,7 @@ func (this *TypeInference) inferParameters(entryFlowScope FlowScope) FlowScope {
 		iifeArgumentNode = functionNode.getNext()
 	}
 	var functionType *FunctionType = JSType_toMaybeFunctionType(functionNode.getJSType())
-	var parameterTypes IteratorT[*FunctionType_Parameter] = functionType.getParameters().iterator_t()
+	var parameterTypes = listCursor_[*FunctionType_Parameter]{l: functionType.getParameters()}
 	var parameter *FunctionType_Parameter
 	if parameterTypes.hasNext() {
 		parameter = parameterTypes.next_t()
@@ -195,7 +195,7 @@ func (this *TypeInference) createInitialEstimateLattice_impl() FlowScope {
 }
 
 func (this *TypeInference) createEntryLattice_impl() FlowScope {
-	var entryScope FlowScope = this.inferDeclarativelyUnboundVarsWithoutTypes(LinkedFlowScope_as_FlowScope(LinkedFlowScope_createEntryLattice(icast_CompilerInputProvider(this.compiler_.self()), this.containerScope)))
+	var entryScope FlowScope = this.inferDeclarativelyUnboundVarsWithoutTypes(LinkedFlowScope_as_FlowScope(LinkedFlowScope_createEntryLattice(this.compiler_, this.containerScope)))
 	return this.inferParameters(entryScope)
 }
 
@@ -282,7 +282,7 @@ func (this *TypeInference) isBranched_impl() bool {
 }
 
 func (this *TypeInference) createFlowJoiner_impl() DataFlowAnalysis_FlowJoiner[FlowScope] {
-	if v := new_LinkedFlowScope_FlowScopeJoinOp(icast_CompilerInputProvider(this.compiler_.self())); v != nil {
+	if v := new_LinkedFlowScope_FlowScopeJoinOp(this.compiler_); v != nil {
 		return v
 	}
 	return nil

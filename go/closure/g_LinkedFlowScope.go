@@ -5,20 +5,20 @@ package closure
 import "strings"
 
 type LinkedFlowScope struct {
-	inputProvider  CompilerInputProvider
+	inputProvider  *AbstractCompiler
 	scopes         *HamtPMap[*TypedScope, *LinkedFlowScope_OverlayScope]
 	functionScope  *TypedScope
 	syntacticScope *TypedScope
 }
 
-func (this *LinkedFlowScope) init_LinkedFlowScope(inputProvider CompilerInputProvider, scopes *HamtPMap[*TypedScope, *LinkedFlowScope_OverlayScope], syntacticScope *TypedScope, functionScope *TypedScope) {
+func (this *LinkedFlowScope) init_LinkedFlowScope(inputProvider *AbstractCompiler, scopes *HamtPMap[*TypedScope, *LinkedFlowScope_OverlayScope], syntacticScope *TypedScope, functionScope *TypedScope) {
 	this.inputProvider = inputProvider
 	this.scopes = scopes
 	this.syntacticScope = syntacticScope
 	this.functionScope = functionScope
 }
 
-func new_LinkedFlowScope(inputProvider CompilerInputProvider, scopes *HamtPMap[*TypedScope, *LinkedFlowScope_OverlayScope], syntacticScope *TypedScope, functionScope *TypedScope) *LinkedFlowScope {
+func new_LinkedFlowScope(inputProvider *AbstractCompiler, scopes *HamtPMap[*TypedScope, *LinkedFlowScope_OverlayScope], syntacticScope *TypedScope, functionScope *TypedScope) *LinkedFlowScope {
 	this := &LinkedFlowScope{}
 	this.init_LinkedFlowScope(inputProvider, scopes, syntacticScope, functionScope)
 	return this
@@ -51,7 +51,7 @@ func (this *LinkedFlowScope) flowsFromBottom() bool {
 	return this.functionScope.isBottom()
 }
 
-func LinkedFlowScope_createEntryLattice(inputProvider CompilerInputProvider, scope *TypedScope) *LinkedFlowScope {
+func LinkedFlowScope_createEntryLattice(inputProvider *AbstractCompiler, scope *TypedScope) *LinkedFlowScope {
 	return new_LinkedFlowScope(inputProvider, func() *HamtPMap[*TypedScope, *LinkedFlowScope_OverlayScope] {
 		if v := HamtPMap_empty[*TypedScope, *LinkedFlowScope_OverlayScope](); v != nil {
 			return v
@@ -390,19 +390,19 @@ func LinkedFlowScope_clinit() {
 
 type LinkedFlowScope_FlowScopeJoinOp struct {
 	result        *LinkedFlowScope
-	inputProvider CompilerInputProvider
+	inputProvider *AbstractCompiler
 }
 
 func (this *LinkedFlowScope_FlowScopeJoinOp) finit_LinkedFlowScope_FlowScopeJoinOp() {
 	this.result = nil
 }
 
-func (this *LinkedFlowScope_FlowScopeJoinOp) init_LinkedFlowScope_FlowScopeJoinOp(inputProvider CompilerInputProvider) {
+func (this *LinkedFlowScope_FlowScopeJoinOp) init_LinkedFlowScope_FlowScopeJoinOp(inputProvider *AbstractCompiler) {
 	this.finit_LinkedFlowScope_FlowScopeJoinOp()
 	this.inputProvider = inputProvider
 }
 
-func new_LinkedFlowScope_FlowScopeJoinOp(inputProvider CompilerInputProvider) *LinkedFlowScope_FlowScopeJoinOp {
+func new_LinkedFlowScope_FlowScopeJoinOp(inputProvider *AbstractCompiler) *LinkedFlowScope_FlowScopeJoinOp {
 	this := &LinkedFlowScope_FlowScopeJoinOp{}
 	this.init_LinkedFlowScope_FlowScopeJoinOp(inputProvider)
 	return this

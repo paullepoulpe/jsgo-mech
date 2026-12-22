@@ -257,18 +257,34 @@ func (this *PropertyMap) putProperty(name Property_Key, newProp *Property) {
 }
 
 func (this *PropertyMap) values() IterableT[*Property] {
+	if this.properties.IsEmpty() {
+		return tlistEmptyImm_(tc_p_Property).asIterable()
+	}
 	var props *TList[*Property] = newTListN_(tc_p_Property, this.properties.Len())
-	for name := range this.propertyNames_().All() {
-		props.add(this.getOwnPropertyString(name))
+	if this.names_ != nil {
+		for name := range this.names_.All() {
+			props.add(this.getOwnPropertyString(name))
+		}
+		return props.asIterable()
+	}
+	// in the order of the names, without the set of them (post-flip)
+	var room [32]strId_
+	ids := room[:0]
+	for id := range this.properties.Keys() {
+		ids = append(ids, id)
+	}
+	slices.SortFunc(ids, func(a, b strId_) int { return int(utf16Compare_(strid_str_(uint32(a)), strid_str_(uint32(b)))) })
+	for _, id := range ids {
+		props.add(this.properties.Get(id))
 	}
 	return props.asIterable()
 }
 
 func (this *PropertyMap) hashCode() int32 {
 	if this.knownSymbols == nil {
-		return objhashDyn_(lgBox_(this.propertyNames_().asSetT()))
+		return this.namesHash_()
 	}
-	return hashOf_(objhashDyn_(lgBox_(this.propertyNames_().asSetT())), objhashDyn_(lgBox_(this.knownSymbols.keySetT())))
+	return hashOf_(this.namesHash_(), objhashDyn_(lgBox_(this.knownSymbols.keySetT())))
 }
 
 func (this *PropertyMap) incrementCachedKeySetCounter() {
@@ -320,4 +336,13 @@ func (this *PropertyMap_AllKeys) knownSymbolKeys() *TSet[*KnownSymbolType] {
 
 func (this *PropertyMap_AllKeys) toString() string {
 	return "AllKeys[" + "stringKeys=" + objstr_(lgBox_(this.stringKeys_)) + ", knownSymbolKeys=" + objstr_(this.knownSymbolKeys_.asSet()) + "]"
+}
+
+// namesHash_ is hashCode of the set of the names.
+func (this *PropertyMap) namesHash_() int32 {
+	var h int32
+	for id := range this.properties.Keys() {
+		h += objhashStr_(strid_str_(uint32(id)))
+	}
+	return h
 }

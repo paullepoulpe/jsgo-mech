@@ -14,6 +14,7 @@ type PureFunctionIdentifier struct {
 	validateArtificialPurityField        bool
 	assumeGettersArePure_                bool
 	hasProcessed                         bool
+	callees_                             TList[Node] // of getSummariesForCallee (post-flip)
 }
 
 func (this *PureFunctionIdentifier) finit_PureFunctionIdentifier() {
@@ -188,13 +189,20 @@ func (this *PureFunctionIdentifier) getSummariesForCallee(invocation Node) *TLis
 	} else if PureFunctionIdentifier_isInvocationViaCallOrApply(invocation) {
 		callees = immutableListOf_[Node](tc_Node, invocation.getFirstFirstChild())
 	} else {
-		callees = PureFunctionIdentifier_collectCallableLeaves(invocation.getFirstChild(), this.astAnalyzer)
+		callees = &this.callees_ // read here only (post-flip)
+		callees.c, callees.items = tc_Node, callees.items[:0]
+		if !PureFunctionIdentifier_collectCallableLeavesInternal(invocation.getFirstChild(), callees, this.astAnalyzer) {
+			callees = nil
+		}
 	}
 	if callees == nil {
-		return immutableListOf_[*PureFunctionIdentifier_AmbiguatedFunctionSummary](tc_p_PureFunctionIdentifier_AmbiguatedFunctionSummary, this.unknownFunctionSummary)
+		return this.unknownFunctionSummary.alone_()
 	}
 	if callees.isEmpty() {
 		panic(new_IllegalStateException_String(objstr_("Unexpected empty callees for valid result")))
+	}
+	if callees.size() == 1 && !callees.get(0).isFunction() {
+		return this.summaryForReference_(callees.get(0)).alone_()
 	}
 	var results *ImmutableList_Builder[*PureFunctionIdentifier_AmbiguatedFunctionSummary] = immutableListBuilder_(tc_p_PureFunctionIdentifier_AmbiguatedFunctionSummary)
 	for callee := range callees.All() {
@@ -208,13 +216,7 @@ func (this *PureFunctionIdentifier) getSummariesForCallee(invocation Node) *TLis
 			}
 			results.addAll(summariesForFunction)
 		} else {
-			var calleeName string = PureFunctionIdentifier_nameForReference(callee)
-			results.add(func() *PureFunctionIdentifier_AmbiguatedFunctionSummary {
-				if calleeName != nullstr_ {
-					return mapGetOr_(this.summariesByName, optstrGet_(calleeName), this.unknownFunctionSummary)
-				}
-				return this.unknownFunctionSummary
-			}())
+			results.add(this.summaryForReference_(callee))
 		}
 	}
 	return results.build()
@@ -923,6 +925,7 @@ type PureFunctionIdentifier_AmbiguatedFunctionSummary struct {
 	impureFunctionReasonsForDebugging *TSet[Node]
 	bitmask                           int32
 	collectImpureDebuggingReason      bool
+	alone                             *TList[*PureFunctionIdentifier_AmbiguatedFunctionSummary] // see alone_ (post-flip)
 }
 
 func (this *PureFunctionIdentifier_AmbiguatedFunctionSummary) zero_PureFunctionIdentifier_AmbiguatedFunctionSummary() {
@@ -1074,4 +1077,21 @@ func new_PureFunctionIdentifier_Driver(compiler *AbstractCompiler) *PureFunction
 func (this *PureFunctionIdentifier_Driver) process_2(externs Node, root Node) {
 	var shouldValidate CheckLevel = this.compiler_.getOptions().getWarningsGuard().level(JSError_make_DiagnosticType_StringArr(PureFunctionIdentifier_UNUSED_ARTIFICIAL_PURE_ANNOTATION, []string{"", ""}))
 	OptimizeCalls_builder().setCompiler(this.compiler_).setConsiderExterns(true).addPass(OptimizeCalls_CallGraphCompilerPass(new_PureFunctionIdentifier(this.compiler_, this.compiler_.getOptions().getAssumeGettersArePure(), (shouldValidate != CheckLevel_OFF)))).build().process_2(externs, root)
+}
+
+// summaryForReference_ is the summary of the functions a name or a property may refer to.
+func (this *PureFunctionIdentifier) summaryForReference_(callee Node) *PureFunctionIdentifier_AmbiguatedFunctionSummary {
+	var calleeName string = PureFunctionIdentifier_nameForReference(callee)
+	if calleeName != nullstr_ {
+		return mapGetOr_(this.summariesByName, optstrGet_(calleeName), this.unknownFunctionSummary)
+	}
+	return this.unknownFunctionSummary
+}
+
+// alone_ is the immutable list of this summary only, made once.
+func (this *PureFunctionIdentifier_AmbiguatedFunctionSummary) alone_() *TList[*PureFunctionIdentifier_AmbiguatedFunctionSummary] {
+	if this.alone == nil {
+		this.alone = immutableListOf_[*PureFunctionIdentifier_AmbiguatedFunctionSummary](tc_p_PureFunctionIdentifier_AmbiguatedFunctionSummary, this)
+	}
+	return this.alone
 }

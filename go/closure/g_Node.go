@@ -900,14 +900,14 @@ func (this Node) deserializeProperties(propSet int64, isInClosureUnawareSubtree 
 			if prop == nil {
 				panic(new_IllegalStateException_String(("Can not translate " + jtostr_(nodeProperty) + " to AST Prop")))
 			}
-			this.propListHead_set_(new_Node_IntPropListItem(int8(prop.ordinal()), 1, this.propListHead_get_()).up_Node_PropListItem())
+			this.pushIntProp_(prop, 1)
 		}
 	}
 	if constantVarFlags != 0 {
-		this.propListHead_set_(new_Node_IntPropListItem(int8(Node_Prop_CONSTANT_VAR_FLAGS.ordinal()), constantVarFlags, this.propListHead_get_()).up_Node_PropListItem())
+		this.pushIntProp_(Node_Prop_CONSTANT_VAR_FLAGS, constantVarFlags)
 	}
 	if sideEffectFlags != 0 {
-		this.propListHead_set_(new_Node_IntPropListItem(int8(Node_Prop_SIDE_EFFECT_FLAGS.ordinal()), sideEffectFlags, this.propListHead_get_()).up_Node_PropListItem())
+		this.pushIntProp_(Node_Prop_SIDE_EFFECT_FLAGS, sideEffectFlags)
 	}
 	this.validateProperties(Consumer[string](func(errorMessage string) {
 		panic(new_IllegalStateException_String(("deserialize error: " + sstr_(errorMessage) + ": " + tostrH_(this))))
@@ -1294,6 +1294,9 @@ func Node_toJsonTreeHelper(n Node, sb Appendable) {
 }
 
 func (this Node) setStaticSourceFileFrom(other Node) {
+	if from, ok := other.sourceFileAtTail_(); ok && this.takeSourceFile_(from) {
+		return // (post-flip: without list items)
+	}
 	if !other.propListHead_isnull_() && (this.propListHead_isnull_() || ((int32(this.propListHead_get_().propType) == Node_Prop_SOURCE_FILE.ordinal()) && (this.propListHead_get_().next_ == nil))) {
 		var tail *Node_PropListItem = other.propListHead_get_()
 		for tail.next_ != nil {
@@ -1610,24 +1613,11 @@ func (this Node) getLastPropListItem() *Node_PropListItem {
 }
 
 func (this Node) validatePropListTailOrdering(shouldNodeBeClosureUnaware bool) bool {
-	var prev *Node_PropListItem = nil
-	var curr *Node_PropListItem = this.propListHead_get_()
-	if curr == nil {
+	last, prev, ok := this.propListTail_()
+	if !ok || int32(last) != Node_Prop_SOURCE_FILE.ordinal() {
 		return false
 	}
-	for curr.next_ != nil {
-		prev = curr
-		curr = curr.next_
-	}
-	if int32(curr.propType) != Node_Prop_SOURCE_FILE.ordinal() {
-		return false
-	}
-	if shouldNodeBeClosureUnaware {
-		if (prev == nil) || (int32(prev.propType) != Node_Prop_IS_IN_CLOSURE_UNAWARE_SUBTREE.ordinal()) {
-			return false
-		}
-	}
-	return true
+	return !shouldNodeBeClosureUnaware || int32(prev) == Node_Prop_IS_IN_CLOSURE_UNAWARE_SUBTREE.ordinal()
 }
 
 func Node_validateMemorySensitivePropertyGuarantees(node1 Node, shouldNode1BeClosureUnaware bool, node2 Node, shouldNode2BeClosureUnaware bool) bool {

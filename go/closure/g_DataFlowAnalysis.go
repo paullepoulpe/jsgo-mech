@@ -346,15 +346,15 @@ func (this *DataFlowAnalysis_LinearFlowState[L]) toString() string {
 	return String_format("IN: %s OUT: %s", boxNull_(this.in), boxNull_(this.out))
 }
 
-type DataFlowAnalysis_UniqueQueue[T comparable] struct {
-	seenSet TSet[T]
-	queue   workQueue_[T]
+type DataFlowAnalysis_UniqueQueue[T queued_] struct {
+	id    uint32 // what queuedIn_ of a node in the queue is (post-flip: no set of them)
+	queue workQueue_[T]
 }
 
 func (this *DataFlowAnalysis_UniqueQueue[T]) isa_DataFlowAnalysis_UniqueQueue_() {}
 
 func (this *DataFlowAnalysis_UniqueQueue[T]) finit_DataFlowAnalysis_UniqueQueue() {
-	initTSet_(&this.seenSet, tchT_[T]())
+	this.id = queueIds_.Add(1)
 }
 
 func (this *DataFlowAnalysis_UniqueQueue[T]) init_DataFlowAnalysis_UniqueQueue(priority Comparator[T]) {
@@ -366,7 +366,7 @@ func (this *DataFlowAnalysis_UniqueQueue[T]) init_DataFlowAnalysis_UniqueQueue(p
 	}
 }
 
-func new_DataFlowAnalysis_UniqueQueue[T comparable](priority Comparator[T]) *DataFlowAnalysis_UniqueQueue[T] {
+func new_DataFlowAnalysis_UniqueQueue[T queued_](priority Comparator[T]) *DataFlowAnalysis_UniqueQueue[T] {
 	this := &DataFlowAnalysis_UniqueQueue[T]{}
 	this.init_DataFlowAnalysis_UniqueQueue(priority)
 	return this
@@ -378,19 +378,20 @@ func (this *DataFlowAnalysis_UniqueQueue[T]) isEmpty() bool {
 
 func (this *DataFlowAnalysis_UniqueQueue[T]) removeFirst() T {
 	var t T = this.queue.poll_t()
-	this.seenSet.Delete(t)
+	*t.queuedIn_() = 0
 	return t
 }
 
 func (this *DataFlowAnalysis_UniqueQueue[T]) add(t T) {
-	if this.seenSet.Add(t) {
+	if in := t.queuedIn_(); *in != this.id {
+		*in = this.id
 		this.queue.add_t(t)
 	}
 }
 
 func (this *DataFlowAnalysis_UniqueQueue[T]) clear() {
-	this.seenSet.Clear()
 	this.queue.clear()
+	this.id = queueIds_.Add(1)
 }
 
 type DataFlowAnalysis_1 struct {

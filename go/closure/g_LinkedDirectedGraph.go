@@ -432,6 +432,7 @@ type LinkedDirectedGraph_LinkedDiGraphNode[N comparable, E comparable] struct {
 	outEdgeList edgeList_[LinkedDirectedGraph_LinkedDiGraphEdge[N, E]]
 	value_      N
 	priority    int32
+	queued      uint32 // the queue it is in, or 0: see queuedIn_ (post-flip)
 }
 
 type LinkedDirectedGraph_LinkedDiGraphNode_vt_[N comparable, E comparable] interface {

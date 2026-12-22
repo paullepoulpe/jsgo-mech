@@ -1892,12 +1892,12 @@ func (this *IRFactory_TransformDispatcher) processFunctionCall(callNode *CallExp
 	var node Node = this.outer_.newNode_2(Token_rhino_CALL, this.outer_.transform(callNode.operand))
 	node.setTrailingComma(callNode.arguments.hasTrailingComma_)
 	var argumentsTree *ArgumentListTree = callNode.arguments
-	var zones *TList[SourcePosition_util] = this.getEndOfArgCommentZones(argumentsTree.arguments, argumentsTree.commaPositions, argumentsTree.location_.end())
 	var argCount int32 = 0
 	for child := range callNode.arguments.arguments.All() {
 		var childNode Node = this.outer_.transform(child)
 		node.addChildToBack(childNode)
-		this.attachPossibleTrailingCommentsForArg(childNode, zones.get(argCount))
+		this.attachPossibleTrailingCommentsForArg(childNode, this.endOfArgCommentZone_(argumentsTree.arguments, argumentsTree.commaPositions, argumentsTree.location_.end(), argCount))
+		argCount++
 	}
 	this.annotateCalls(node)
 	return node
@@ -1926,25 +1926,17 @@ func (this *IRFactory_TransformDispatcher) isNormalOrOptChainGet(n Node) bool {
 	return (((n.isGetProp() || n.isGetElem()) || n.isOptChainGetProp()) || n.isOptChainGetElem())
 }
 
-func (this *IRFactory_TransformDispatcher) getEndOfArgCommentZones(args *TList[*ParseTree], commaPositions *TList[SourcePosition_util], argListEndPosition SourcePosition_util) *TList[SourcePosition_util] {
-	var zones *ImmutableList_Builder[SourcePosition_util] = immutableListBuilder_(tc_SourcePosition_util)
-	var commaCount int32 = 0
-	for arg := range args.All() {
-		if args.size() > (commaCount + 1) {
-			var nextParam *ParseTree = args.get((commaCount + 1))
-			if nextParam.location_.startLine() > arg.location_.endLine() {
-				var tempSourcePos SourcePosition_util = new_SourcePosition_util(nil, int32(2147483647), arg.location_.endLine(), int32(2147483647))
-				zones.add(tempSourcePos)
-			} else {
-				var commaPosition SourcePosition_util = commaPositions.get(commaCount)
-				zones.add(commaPosition)
-			}
-		} else {
-			zones.add(argListEndPosition)
-		}
-		commaCount++
+// endOfArgCommentZone_ is the element i of getEndOfArgCommentZones (post-flip: no list of them).
+func (this *IRFactory_TransformDispatcher) endOfArgCommentZone_(args *TList[*ParseTree], commaPositions *TList[SourcePosition_util], argListEndPosition SourcePosition_util, i int32) SourcePosition_util {
+	if args.size() <= (i + 1) {
+		return argListEndPosition
 	}
-	return zones.build()
+	var arg *ParseTree = args.get(i)
+	var nextParam *ParseTree = args.get((i + 1))
+	if nextParam.location_.startLine() > arg.location_.endLine() {
+		return new_SourcePosition_util(nil, int32(2147483647), arg.location_.endLine(), int32(2147483647))
+	}
+	return commaPositions.get(i)
 }
 
 func (this *IRFactory_TransformDispatcher) attachPossibleTrailingCommentsForArg(paramNode Node, endZone SourcePosition_util) {
@@ -2122,7 +2114,6 @@ func (this *IRFactory_TransformDispatcher) processFormalParameterList(tree *Form
 		return params
 	}
 	var parameters *TList[*ParseTree] = tree.parameters
-	var zones *TList[SourcePosition_util] = this.getEndOfArgCommentZones(parameters, tree.commaPositions, tree.location_.end())
 	var argCount int32 = 0
 	for param := range tree.parameters.All() {
 		var paramNode Node
@@ -2134,7 +2125,7 @@ func (this *IRFactory_TransformDispatcher) processFormalParameterList(tree *Form
 			paramNode = this.outer_.transformNodeWithInlineComments(param)
 		default:
 			paramNode = this.outer_.transformNodeWithInlineComments(param)
-			this.attachPossibleTrailingCommentsForArg(paramNode, zones.get(argCount))
+			this.attachPossibleTrailingCommentsForArg(paramNode, this.endOfArgCommentZone_(parameters, tree.commaPositions, tree.location_.end(), argCount))
 		}
 		if !((((paramNode.isName() || paramNode.isRest()) || paramNode.isArrayPattern()) || paramNode.isObjectPattern()) || paramNode.isDefaultValue()) {
 			panic(new_IllegalStateException_0())

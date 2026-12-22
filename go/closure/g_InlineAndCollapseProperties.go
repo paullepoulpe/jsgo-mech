@@ -1137,42 +1137,63 @@ func (this *InlineAndCollapseProperties_CollapseProperties) flattenReferencesTo(
 	}
 	if n.props != nil {
 		for p := range sliceAll_(n.props) {
-			this.flattenPrefixes(alias, joinStr_(sstr_(originalName), "", sstr_(p.getBaseName())), p, 1, isConstantName)
+			this.flattenPrefixes(alias, originalName, p, 1, isConstantName)
 		}
 	}
 }
 
+// flattenPrefixes: originalName is the one of the name flattenReferencesTo is at, depth names above n;
+// that of n is made when a reference needs it (post-flip).
 func (this *InlineAndCollapseProperties_CollapseProperties) flattenPrefixes(alias string, originalName string, n *GlobalNamespace_Name, depth int32, isConstantName bool) {
+	var made string
 	var decl *GlobalNamespace_Ref = n.getDeclaration_rRef()
 	if ((decl != nil) && (decl.getNode() != 0)) && decl.getNode().isGetProp() {
-		this.flattenNameRefAtDepth(alias, decl.getNode(), depth, originalName, isConstantName)
+		this.flattenNameRefAtDepth(alias, decl.getNode(), depth, originalName, n, &made, isConstantName)
 	}
 	for r := range elemsT_(n.getRefs()) {
 		if r == decl {
 			continue
 		}
-		this.flattenNameRefAtDepth(alias, r.getNode(), depth, originalName, isConstantName)
+		this.flattenNameRefAtDepth(alias, r.getNode(), depth, originalName, n, &made, isConstantName)
 	}
 	if n.props != nil {
 		for p := range sliceAll_(n.props) {
-			this.flattenPrefixes(alias, joinStr_(sstr_(originalName), "", sstr_(p.getBaseName())), p, (depth + 1), isConstantName)
+			this.flattenPrefixes(alias, originalName, p, (depth + 1), isConstantName)
 		}
 	}
 }
 
-func (this *InlineAndCollapseProperties_CollapseProperties) flattenNameRefAtDepth(alias string, n Node, depth int32, originalName string, isConstantName bool) {
+// originalNameBelow_ is originalName with the base names of n and the depth-1 names above it.
+func originalNameBelow_(originalName string, n *GlobalNamespace_Name, depth int32) string {
+	var room [128]byte
+	b := append(room[:0], sstr_(originalName)...)
+	return sameStr_(appendBaseNames_(b, n, depth))
+}
+
+func appendBaseNames_(b []byte, n *GlobalNamespace_Name, depth int32) []byte {
+	if depth > 1 {
+		b = appendBaseNames_(b, n.parent, depth-1)
+	}
+	return append(b, sstr_(n.getBaseName())...)
+}
+
+func (this *InlineAndCollapseProperties_CollapseProperties) flattenNameRefAtDepth(alias string, n Node, depth int32, originalName string, name *GlobalNamespace_Name, made *string, isConstantName bool) {
 	var nType Token_rhino = n.getToken()
 	var isQName bool = ((nType == Token_rhino_NAME) || (nType == Token_rhino_GETPROP))
 	var isObjKey bool = NodeUtil_mayBeObjectLitKey(n)
 	if !isObjKey && !isQName {
 		panic(new_IllegalStateException_0())
 	}
+	nameDepth := depth
 	if isQName {
 		for i := int32(1); (i < depth) && n.hasChildren(); i++ {
 			n = n.getFirstChild()
 		}
 		if n.isGetProp() && n.getFirstChild().isGetProp() {
-			this.flattenNameRef(alias, n.getFirstChild(), n, originalName, isConstantName)
+			if *made == "" {
+				*made = originalNameBelow_(originalName, name, nameDepth)
+			}
+			this.flattenNameRef(alias, n.getFirstChild(), n, *made, isConstantName)
 		}
 	}
 }

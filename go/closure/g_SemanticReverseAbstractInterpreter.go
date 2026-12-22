@@ -24,35 +24,35 @@ func new_SemanticReverseAbstractInterpreter(typeRegistry *JSTypeRegistry) *Seman
 	return this
 }
 
-func SemanticReverseAbstractInterpreter_eq(p *JSType_TypePair) *JSType_TypePair {
+func SemanticReverseAbstractInterpreter_eq(p JSType_TypePair) JSType_TypePair {
 	if (p.typeA == nil) || (p.typeB == nil) {
-		return nil
+		return JSType_TypePair{none: true}
 	}
 	return p.typeA.getTypesUnderEquality(p.typeB)
 }
 
-func SemanticReverseAbstractInterpreter_ne(p *JSType_TypePair) *JSType_TypePair {
+func SemanticReverseAbstractInterpreter_ne(p JSType_TypePair) JSType_TypePair {
 	if (p.typeA == nil) || (p.typeB == nil) {
-		return nil
+		return JSType_TypePair{none: true}
 	}
 	return p.typeA.getTypesUnderInequality(p.typeB)
 }
 
-func SemanticReverseAbstractInterpreter_sheq(p *JSType_TypePair) *JSType_TypePair {
+func SemanticReverseAbstractInterpreter_sheq(p JSType_TypePair) JSType_TypePair {
 	if (p.typeA == nil) || (p.typeB == nil) {
-		return nil
+		return JSType_TypePair{none: true}
 	}
 	return p.typeA.getTypesUnderShallowEquality(p.typeB)
 }
 
-func SemanticReverseAbstractInterpreter_shne(p *JSType_TypePair) *JSType_TypePair {
+func SemanticReverseAbstractInterpreter_shne(p JSType_TypePair) JSType_TypePair {
 	if (p.typeA == nil) || (p.typeB == nil) {
-		return nil
+		return JSType_TypePair{none: true}
 	}
 	return p.typeA.getTypesUnderShallowInequality(p.typeB)
 }
 
-func SemanticReverseAbstractInterpreter_ineq(p *JSType_TypePair) *JSType_TypePair {
+func SemanticReverseAbstractInterpreter_ineq(p JSType_TypePair) JSType_TypePair {
 	return new_JSType_TypePair(func() *JSType {
 		if p.typeA != nil {
 			return p.typeA.restrictByNotUndefined()
@@ -119,27 +119,27 @@ func (this *SemanticReverseAbstractInterpreter) getPreciserScopeKnowingCondition
 		}
 	case Token_rhino_EQ:
 		if outcome.isTruthy() {
-			return this.caseEquality(condition, blindScope, Function_base[*JSType_TypePair, *JSType_TypePair](SemanticReverseAbstractInterpreter_eq))
+			return this.caseEquality(condition, blindScope, Function_base[JSType_TypePair, JSType_TypePair](SemanticReverseAbstractInterpreter_eq))
 		} else {
-			return this.caseEquality(condition, blindScope, Function_base[*JSType_TypePair, *JSType_TypePair](SemanticReverseAbstractInterpreter_ne))
+			return this.caseEquality(condition, blindScope, Function_base[JSType_TypePair, JSType_TypePair](SemanticReverseAbstractInterpreter_ne))
 		}
 	case Token_rhino_NE:
 		if outcome.isTruthy() {
-			return this.caseEquality(condition, blindScope, Function_base[*JSType_TypePair, *JSType_TypePair](SemanticReverseAbstractInterpreter_ne))
+			return this.caseEquality(condition, blindScope, Function_base[JSType_TypePair, JSType_TypePair](SemanticReverseAbstractInterpreter_ne))
 		} else {
-			return this.caseEquality(condition, blindScope, Function_base[*JSType_TypePair, *JSType_TypePair](SemanticReverseAbstractInterpreter_eq))
+			return this.caseEquality(condition, blindScope, Function_base[JSType_TypePair, JSType_TypePair](SemanticReverseAbstractInterpreter_eq))
 		}
 	case Token_rhino_SHEQ:
 		if outcome.isTruthy() {
-			return this.caseEquality(condition, blindScope, Function_base[*JSType_TypePair, *JSType_TypePair](SemanticReverseAbstractInterpreter_sheq))
+			return this.caseEquality(condition, blindScope, Function_base[JSType_TypePair, JSType_TypePair](SemanticReverseAbstractInterpreter_sheq))
 		} else {
-			return this.caseEquality(condition, blindScope, Function_base[*JSType_TypePair, *JSType_TypePair](SemanticReverseAbstractInterpreter_shne))
+			return this.caseEquality(condition, blindScope, Function_base[JSType_TypePair, JSType_TypePair](SemanticReverseAbstractInterpreter_shne))
 		}
 	case Token_rhino_SHNE:
 		if outcome.isTruthy() {
-			return this.caseEquality(condition, blindScope, Function_base[*JSType_TypePair, *JSType_TypePair](SemanticReverseAbstractInterpreter_shne))
+			return this.caseEquality(condition, blindScope, Function_base[JSType_TypePair, JSType_TypePair](SemanticReverseAbstractInterpreter_shne))
 		} else {
-			return this.caseEquality(condition, blindScope, Function_base[*JSType_TypePair, *JSType_TypePair](SemanticReverseAbstractInterpreter_sheq))
+			return this.caseEquality(condition, blindScope, Function_base[JSType_TypePair, JSType_TypePair](SemanticReverseAbstractInterpreter_sheq))
 		}
 	case Token_rhino_NAME, Token_rhino_GETPROP:
 		return this.caseNameOrGetProp(condition, blindScope, outcome)
@@ -149,7 +149,7 @@ func (this *SemanticReverseAbstractInterpreter) getPreciserScopeKnowingCondition
 		return this.firstPreciserScopeKnowingConditionOutcome(condition.getFirstChild(), blindScope, outcome.not())
 	case Token_rhino_LE, Token_rhino_LT, Token_rhino_GE, Token_rhino_GT:
 		if outcome.isTruthy() {
-			return this.caseEquality(condition, blindScope, Function_base[*JSType_TypePair, *JSType_TypePair](SemanticReverseAbstractInterpreter_ineq))
+			return this.caseEquality(condition, blindScope, Function_base[JSType_TypePair, JSType_TypePair](SemanticReverseAbstractInterpreter_ineq))
 		}
 	case Token_rhino_INSTANCEOF:
 		return this.caseInstanceOf(condition.getFirstChild(), condition.getLastChild(), blindScope, outcome)
@@ -161,9 +161,9 @@ func (this *SemanticReverseAbstractInterpreter) getPreciserScopeKnowingCondition
 		var left Node = condition.getParent().getPrevious()
 		var right Node = condition.getFirstChild()
 		if outcome.isTruthy() {
-			return this.caseEquality_4(left, right, blindScope, Function_base[*JSType_TypePair, *JSType_TypePair](SemanticReverseAbstractInterpreter_sheq))
+			return this.caseEquality_4(left, right, blindScope, Function_base[JSType_TypePair, JSType_TypePair](SemanticReverseAbstractInterpreter_sheq))
 		} else {
-			return this.caseEquality_4(left, right, blindScope, Function_base[*JSType_TypePair, *JSType_TypePair](SemanticReverseAbstractInterpreter_shne))
+			return this.caseEquality_4(left, right, blindScope, Function_base[JSType_TypePair, JSType_TypePair](SemanticReverseAbstractInterpreter_shne))
 		}
 	case Token_rhino_CALL:
 		var left Node = condition.getFirstChild()
@@ -190,11 +190,11 @@ func (this *SemanticReverseAbstractInterpreter) caseIsArray(value Node, blindSco
 	return blindScope
 }
 
-func (this *SemanticReverseAbstractInterpreter) caseEquality(condition Node, blindScope FlowScope, merging Function_base[*JSType_TypePair, *JSType_TypePair]) FlowScope {
+func (this *SemanticReverseAbstractInterpreter) caseEquality(condition Node, blindScope FlowScope, merging Function_base[JSType_TypePair, JSType_TypePair]) FlowScope {
 	return this.caseEquality_4(condition.getFirstChild(), condition.getLastChild(), blindScope, merging)
 }
 
-func (this *SemanticReverseAbstractInterpreter) caseEquality_4(left Node, right Node, blindScope FlowScope, merging Function_base[*JSType_TypePair, *JSType_TypePair]) FlowScope {
+func (this *SemanticReverseAbstractInterpreter) caseEquality_4(left Node, right Node, blindScope FlowScope, merging Function_base[JSType_TypePair, JSType_TypePair]) FlowScope {
 	var leftType *JSType = this.getTypeIfRefinable(left, blindScope)
 	var leftIsRefineable bool
 	if leftType != nil {
@@ -211,8 +211,8 @@ func (this *SemanticReverseAbstractInterpreter) caseEquality_4(left Node, right 
 		rightIsRefineable = false
 		rightType = right.getJSType()
 	}
-	var merged *JSType_TypePair = merging.apply(new_JSType_TypePair(leftType, rightType))
-	if merged != nil {
+	var merged JSType_TypePair = merging.apply(new_JSType_TypePair(leftType, rightType))
+	if !merged.none {
 		return this.maybeRestrictTwoNames(blindScope, left, leftType, func() *JSType {
 			if leftIsRefineable {
 				return merged.typeA
