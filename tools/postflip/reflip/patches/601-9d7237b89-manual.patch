@@ -1,0 +1,714 @@
+diff --git a/go/closure/g_AbstractScope.go b/go/closure/g_AbstractScope.go
+index 0804729b9..86f6c8fa3 100644
+--- a/go/closure/g_AbstractScope.go
++++ b/go/closure/g_AbstractScope.go
+@@ -5,6 +5,7 @@ package closure
+ type AbstractScope struct {
+ 	self_     AbstractScope_I
+ 	rootNode_ Node
++	depth     int32 // of both kinds of scopes, beside the node (post-flip)
+ }
+ 
+ // AbstractScope_I holds the methods the dispatchers of AbstractScope's hierarchy call on the most derived
+diff --git a/go/closure/g_CodePrinter.go b/go/closure/g_CodePrinter.go
+index 17cf9b3b1..96911d2e7 100644
+--- a/go/closure/g_CodePrinter.go
++++ b/go/closure/g_CodePrinter.go
+@@ -581,7 +581,6 @@ type CodePrinter_Builder struct {
+ }
+ 
+ func (this *CodePrinter_Builder) finit_CodePrinter_Builder() {
+-	this.options_ = new_CompilerOptions()
+ 	this.outputTypes = false
+ 	this.codeGeneratorFactory = new_CodePrinter_Builder_1(this).getCodeGenerator
+ }
+@@ -652,6 +651,9 @@ func (this *CodePrinter_Builder) buildWithSourceMappings() *CodePrinter_SourceAn
+ 	if this.root == 0 {
+ 		panic(new_IllegalStateException_String("Cannot build without root node being specified"))
+ 	}
++	if this.options_ == nil {
++		this.options_ = new_CompilerOptions()
++	}
+ 	return CodePrinter_toSource(this.root, CodePrinter_Format_fromOptions(this.options_, this.outputTypes, this.prettyPrint), this.options_, this.licenseTracker, this.tagAsTypeSummary_, this.tagAsStrict_, this.lineBreak, this.codeGeneratorFactory)
+ }
+ 
+diff --git a/go/closure/g_Compiler.go b/go/closure/g_Compiler.go
+index 4aff75261..0726b0692 100644
+--- a/go/closure/g_Compiler.go
++++ b/go/closure/g_Compiler.go
+@@ -21,7 +21,7 @@ type Compiler struct {
+ 	warningsGuard                  *WarningsGuard
+ 	allowableFeatures              *FeatureSet
+ 	inputsById                     MapT[*InputId, *CompilerInput]
+-	lastInput_                     atomic.Pointer[lastInput_]
++	lastInput_                     atomic.Pointer[CompilerInput] // what getInput found last, until inputsById changes (post-flip)
+ 	scriptNodeByFilename           MapT[string, Node]
+ 	hoistedExternsByChunk          *SimpleSetMultimap[*JSChunk, *CompilerInput]
+ 	inputPathByWebpackId           *TMap[string, string]
+@@ -1249,23 +1249,16 @@ func (this *Compiler) getInput_impl(id *InputId) *CompilerInput {
+ 	if id == nil {
+ 		return nil
+ 	}
+-	if last := this.lastInput_.Load(); last != nil && last.id == id {
+-		return last.input
++	if last := this.lastInput_.Load(); last != nil && last.id.equals_InputId(id) {
++		return last
+ 	}
+ 	input := Map_getK_[*InputId, *CompilerInput](this.inputsById, id)
+ 	if input != nil {
+-		this.lastInput_.Store(&lastInput_{id, input})
++		this.lastInput_.Store(input)
+ 	}
+ 	return input
+ }
+ 
+-// lastInput_ is what getInput found last, until inputsById changes (post-flip); one object, since
+-// the threads of the parser ask too.
+-type lastInput_ struct {
+-	id    *InputId
+-	input *CompilerInput
+-}
+-
+ func (this *Compiler) putCompilerInput(input *CompilerInput) *CompilerInput {
+ 	defer this.lastInput_.Store(nil)
+ 	input.setCompiler(this.up_AbstractCompiler())
+diff --git a/go/closure/g_DataFlowAnalysis.go b/go/closure/g_DataFlowAnalysis.go
+index 18f4c0bd7..a29e845aa 100644
+--- a/go/closure/g_DataFlowAnalysis.go
++++ b/go/closure/g_DataFlowAnalysis.go
+@@ -135,9 +135,10 @@ func (this *DataFlowAnalysis[N, L]) initialize() {
+ 		}
+ 	}
+ 	if this.isBranched() {
+-		for el_3 := range this.cfg.getEdges_rListOf_DiGraphEdge_rListOf_LinkedDiGraphEdge().All() {
+-			var edge *LinkedDirectedGraph_LinkedDiGraphEdge[N, ControlFlowGraph_Branch] = el_3
+-			edge.setAnnotation(icast_Annotation_graph(boxT_(this.createInitialEstimateLattice())))
++		for node := range elemsT_(nodes) { // each edge, without a list of them (post-flip)
++			for edge := range node.getOutEdges_rListOf_LinkedDiGraphEdge().All() {
++				edge.setAnnotation(icast_Annotation_graph(boxT_(this.createInitialEstimateLattice())))
++			}
+ 		}
+ 	}
+ }
+diff --git a/go/closure/g_HamtPMap.go b/go/closure/g_HamtPMap.go
+index 416d9fc67..abdc49fa0 100644
+--- a/go/closure/g_HamtPMap.go
++++ b/go/closure/g_HamtPMap.go
+@@ -2,8 +2,13 @@
+ 
+ package closure
+ 
++import (
++	"math/bits"
++	"unsafe"
++)
++
+ type HamtPMap[K comparable, V comparable] struct {
+-	children_ []*HamtPMap[K, V]
++	first_    **HamtPMap[K, V] // the children, as many as mask has bits: see children (post-flip)
+ 	key_      K
+ 	value_    V
+ 	hashField int32
+@@ -22,8 +27,15 @@ func (this *HamtPMap[K, V]) init_HamtPMap(key K, hash int32, value V, mask int32
+ 	this.hashField = hash
+ 	this.value_ = value
+ 	this.mask = mask
+-	this.children_ = children
+-	this.checkInvariants()
++	if len(children) != 0 {
++		this.first_ = &children[0]
++	}
++	this.checkInvariants(children)
++}
++
++// children is a slice of the children; the node holds only its start, for its mask knows the length.
++func (this *HamtPMap[K, V]) children() []*HamtPMap[K, V] {
++	return unsafe.Slice(this.first_, bits.OnesCount32(uint32(this.mask)))
+ }
+ 
+ func new_HamtPMap[K comparable, V comparable](key K, hash int32, value V, mask int32, children []*HamtPMap[K, V]) *HamtPMap[K, V] {
+@@ -33,11 +45,11 @@ func new_HamtPMap[K comparable, V comparable](key K, hash int32, value V, mask i
+ 	return this
+ }
+ 
+-func (this *HamtPMap[K, V]) checkInvariants() {
+-	if Integer_bitCount(this.mask) != int32(len(this.children_)) {
++func (this *HamtPMap[K, V]) checkInvariants(children []*HamtPMap[K, V]) {
++	if Integer_bitCount(this.mask) != int32(len(children)) {
+ 		panic(new_IllegalStateException_0())
+ 	}
+-	for _, child := range this.children_ {
++	for _, child := range children {
+ 		if child == nil {
+ 			panic(new_NullPointerException_0())
+ 		}
+@@ -65,7 +77,7 @@ func (this *HamtPMap[K, V]) appendTo(sb *strBuilder_) {
+ 		sb.append(", ")
+ 	}
+ 	sb.append_Object(boxT_(this.key_)).append(": ").append_Object(boxT_(this.value_))
+-	for _, child := range this.children_ {
++	for _, child := range this.children() {
+ 		child.appendTo(sb)
+ 	}
+ }
+@@ -110,7 +122,7 @@ func (this *HamtPMap[K, V]) get_2(key K, hash int32) V {
+ 	var bucket int32 = HamtPMap_bucket(hash)
+ 	var bucketMask int32 = (int32(1) << (uint32(bucket) & 31))
+ 	if (this.mask & bucketMask) != 0 {
+-		return this.children_[this.index(bucketMask)].get_2(key, HamtPMap_shift(hash))
++		return this.children()[this.index(bucketMask)].get_2(key, HamtPMap_shift(hash))
+ 	}
+ 	return jnull_[V]()
+ }
+@@ -130,7 +142,7 @@ func (this *HamtPMap[K, V]) plus_3(key K, hash int32, value V) *HamtPMap[K, V] {
+ 		if equalsTT_(value, this.value_) {
+ 			return this
+ 		}
+-		return new_HamtPMap[K, V](key, hash, value, this.mask, this.children_)
++		return new_HamtPMap[K, V](key, hash, value, this.mask, this.children())
+ 	}
+ 	if HamtPMap_compareUnsigned(hash, this.hashField) < 0 {
+ 		return this.replaceRoot(key, hash, value)
+@@ -140,15 +152,15 @@ func (this *HamtPMap[K, V]) plus_3(key K, hash int32, value V) *HamtPMap[K, V] {
+ 	var bucketMask int32 = (int32(1) << (uint32(bucket) & 31))
+ 	var index int32 = this.index(bucketMask)
+ 	if (this.mask & bucketMask) != 0 {
+-		var child *HamtPMap[K, V] = this.children_[index]
++		var child *HamtPMap[K, V] = this.children()[index]
+ 		var newChild *HamtPMap[K, V] = child.plus_3(key, hash, value)
+ 		if child == newChild {
+ 			return this
+ 		}
+-		return this.withChildren(this.mask, HamtPMap_replaceChild[K, V](this.children_, index, newChild))
++		return this.withChildren(this.mask, HamtPMap_replaceChild[K, V](this.children(), index, newChild))
+ 	} else {
+ 		var newChild *HamtPMap[K, V] = new_HamtPMap[K, V](key, hash, value, 0, HamtPMap_emptyChildren[K, V]())
+-		return this.withChildren((this.mask | bucketMask), HamtPMap_insertChild[K, V](this.children_, index, newChild))
++		return this.withChildren((this.mask | bucketMask), HamtPMap_insertChild[K, V](this.children(), index, newChild))
+ 	}
+ }
+ 
+@@ -159,10 +171,10 @@ func (this *HamtPMap[K, V]) replaceRoot(key K, hash int32, value V) *HamtPMap[K,
+ 	var index int32 = this.index(bucketMask)
+ 	var newChildren []*HamtPMap[K, V]
+ 	if (this.mask & bucketMask) != 0 {
+-		newChildren = HamtPMap_replaceChild[K, V](this.children_, index, this.children_[index].plus_3(this.key_, leafHash, this.value_))
++		newChildren = HamtPMap_replaceChild[K, V](this.children(), index, this.children()[index].plus_3(this.key_, leafHash, this.value_))
+ 	} else {
+ 		var newChild *HamtPMap[K, V] = new_HamtPMap[K, V](this.key_, leafHash, this.value_, 0, HamtPMap_emptyChildren[K, V]())
+-		newChildren = HamtPMap_insertChild[K, V](this.children_, index, newChild)
++		newChildren = HamtPMap_insertChild[K, V](this.children(), index, newChild)
+ 	}
+ 	return new_HamtPMap[K, V](key, hash, value, (this.mask | bucketMask), newChildren)
+ }
+@@ -176,7 +188,7 @@ func (this *HamtPMap[K, V]) minus_Object_rHamtPMap(key K) *HamtPMap[K, V] {
+ 
+ func (this *HamtPMap[K, V]) minus_3(key K, hash int32, value []V) *HamtPMap[K, V] {
+ 	if (hash == this.hashField) && equalsTT_(key, this.key_) {
+-		var result *HamtPMap[K, V] = HamtPMap_deleteRoot[K, V](this.mask, this.children_)
++		var result *HamtPMap[K, V] = HamtPMap_deleteRoot[K, V](this.mask, this.children())
+ 		if value != nil {
+ 			value[0] = this.value_
+ 		}
+@@ -192,14 +204,14 @@ func (this *HamtPMap[K, V]) minus_3(key K, hash int32, value []V) *HamtPMap[K, V
+ 	}
+ 	hash = HamtPMap_shift(hash)
+ 	var index int32 = this.index(bucketMask)
+-	var child *HamtPMap[K, V] = this.children_[index]
++	var child *HamtPMap[K, V] = this.children()[index]
+ 	var newChild *HamtPMap[K, V] = child.minus_3(key, hash, value)
+ 	if newChild == child {
+ 		return this
+ 	} else if newChild == HamtPMap_EMPTY[K, V]() {
+-		return this.withChildren((this.mask & (^bucketMask)), HamtPMap_deleteChild[K, V](this.children_, index))
++		return this.withChildren((this.mask & (^bucketMask)), HamtPMap_deleteChild[K, V](this.children(), index))
+ 	} else {
+-		return this.withChildren(this.mask, HamtPMap_replaceChild[K, V](this.children_, index, newChild))
++		return this.withChildren(this.mask, HamtPMap_replaceChild[K, V](this.children(), index, newChild))
+ 	}
+ }
+ 
+@@ -231,25 +243,9 @@ func HamtPMap_reconcile[K comparable, V comparable](t1 *HamtPMap[K, V], t2 *Hamt
+ 	if t1 == t2 {
+ 		return t1
+ 	} else if t1 == nil {
+-		var newValue V = joiner.merge(t2.key_, jnull_[V](), t2.value_)
+-		var newChildren []*HamtPMap[K, V] = arrcopyOf_(t2.children_, int32(len(t2.children_)))
+-		for i := int32(0); i < int32(len(newChildren)); i++ {
+-			newChildren[i] = HamtPMap_reconcile[K, V](nil, newChildren[i], joiner)
+-		}
+-		if !jisnull_(newValue) {
+-			return new_HamtPMap[K, V](t2.key_, t2.hashField, newValue, t2.mask, newChildren)
+-		}
+-		return HamtPMap_deleteRoot[K, V](t2.mask, newChildren)
++		return HamtPMap_reconcileOneSided[K, V](t2, joiner, false)
+ 	} else if t2 == nil {
+-		var newValue V = joiner.merge(t1.key_, t1.value_, jnull_[V]())
+-		var newChildren []*HamtPMap[K, V] = arrcopyOf_(t1.children_, int32(len(t1.children_)))
+-		for i := int32(0); i < int32(len(newChildren)); i++ {
+-			newChildren[i] = HamtPMap_reconcile[K, V](newChildren[i], nil, joiner)
+-		}
+-		if !jisnull_(newValue) {
+-			return new_HamtPMap[K, V](t1.key_, t1.hashField, newValue, t1.mask, newChildren)
+-		}
+-		return HamtPMap_deleteRoot[K, V](t1.mask, newChildren)
++		return HamtPMap_reconcileOneSided[K, V](t1, joiner, true)
+ 	}
+ 	var sameChildrenAs1 bool = true
+ 	var sameChildrenAs2 bool = true
+@@ -283,11 +279,6 @@ func HamtPMap_reconcile[K comparable, V comparable](t1 *HamtPMap[K, V], t2 *Hamt
+ 	sameChildrenAs1 = band_(sameChildrenAs1, (newMask == t1.mask))
+ 	sameChildrenAs2 = band_(sameChildrenAs2, (newMask == t2.mask))
+ 	var newChildren []*HamtPMap[K, V]
+-	if newMask != 0 {
+-		newChildren = make([]*HamtPMap[K, V], Integer_bitCount(newMask))
+-	} else {
+-		newChildren = HamtPMap_emptyChildren[K, V]()
+-	}
+ 	var mask int32 = newMask
+ 	var index int32 = 0
+ 	for mask != 0 {
+@@ -295,10 +286,22 @@ func HamtPMap_reconcile[K comparable, V comparable](t1 *HamtPMap[K, V], t2 *Hamt
+ 		mask &= (^childBit)
+ 		var child1 *HamtPMap[K, V] = t1.getChild(childBit)
+ 		var child2 *HamtPMap[K, V] = t2.getChild(childBit)
+-		newChildren[index] = HamtPMap_reconcile[K, V](child1, child2, joiner)
+-		sameChildrenAs1 = band_(sameChildrenAs1, (newChildren[index] == child1))
+-		sameChildrenAs2 = band_(sameChildrenAs2, (newChildren[index] == child2))
+-		if newChildren[index] != nil {
++		var newChild *HamtPMap[K, V] = HamtPMap_reconcile[K, V](child1, child2, joiner)
++		if ((newChildren == nil) && !(sameChildrenAs1 && (newChild == child1))) && !(sameChildrenAs2 && (newChild == child2)) {
++			var children []*HamtPMap[K, V]
++			if sameChildrenAs1 {
++				children = t1.children()
++			} else {
++				children = t2.children()
++			}
++			newChildren = HamtPMap_copyFirstChildren[K, V](children, index, Integer_bitCount(newMask))
++		}
++		sameChildrenAs1 = band_(sameChildrenAs1, (newChild == child1))
++		sameChildrenAs2 = band_(sameChildrenAs2, (newChild == child2))
++		if newChildren != nil {
++			newChildren[index] = newChild
++		}
++		if newChild != nil {
+ 			index++
+ 		} else {
+ 			newMask &= (^childBit)
+@@ -308,12 +311,58 @@ func HamtPMap_reconcile[K comparable, V comparable](t1 *HamtPMap[K, V], t2 *Hamt
+ 		return t1
+ 	} else if sameChildrenAs2 && equalsTT_(t2.value_, newValue) {
+ 		return t2
+-	} else if jisnull_(newValue) {
++	}
++	if newChildren == nil {
++		if sameChildrenAs1 {
++			newChildren = t1.children()
++		} else if sameChildrenAs2 {
++			newChildren = t2.children()
++		} else {
++			newChildren = HamtPMap_emptyChildren[K, V]()
++		}
++	}
++	if jisnull_(newValue) {
+ 		return HamtPMap_deleteRoot[K, V](newMask, newChildren)
+ 	}
+ 	return new_HamtPMap[K, V](key, hash, newValue, newMask, newChildren)
+ }
+ 
++func HamtPMap_copyFirstChildren[K comparable, V comparable](children []*HamtPMap[K, V], count int32, length int32) []*HamtPMap[K, V] {
++	var result []*HamtPMap[K, V] = make([]*HamtPMap[K, V], length)
++	copy(result, children[:count])
++	return result
++}
++
++func HamtPMap_reconcileOneSided[K comparable, V comparable](t *HamtPMap[K, V], joiner PMap_Reconciler[K, V], isFirst bool) *HamtPMap[K, V] {
++	var newValue V
++	if isFirst {
++		newValue = joiner.merge(t.key_, t.value_, jnull_[V]())
++	} else {
++		newValue = joiner.merge(t.key_, jnull_[V](), t.value_)
++	}
++	var children []*HamtPMap[K, V] = t.children()
++	var newChildren []*HamtPMap[K, V] // nil while they are the children (post-flip)
++	for i, child := range children {
++		var newChild *HamtPMap[K, V] = HamtPMap_reconcileOneSided[K, V](child, joiner, isFirst)
++		if newChild != child {
++			if newChildren == nil {
++				newChildren = arrcopyOf_(children, int32(len(children)))
++			}
++			newChildren[i] = newChild
++		}
++	}
++	if newChildren == nil {
++		if equalsTT_(t.value_, newValue) {
++			return t
++		}
++		newChildren = children
++	}
++	if !jisnull_(newValue) {
++		return new_HamtPMap[K, V](t.key_, t.hashField, newValue, t.mask, newChildren)
++	}
++	return HamtPMap_deleteRoot[K, V](t.mask, newChildren)
++}
++
+ func (this *HamtPMap[K, V]) equivalent(that *HamtPMap[K, V], equivalence BiPredicate[V, V]) bool {
+ 	return HamtPMap_equivalent[K, V](func() *HamtPMap[K, V] {
+ 		if !this.isEmpty() {
+@@ -362,7 +411,7 @@ func (this *HamtPMap[K, V]) index(bit int32) int32 {
+ 
+ func (this *HamtPMap[K, V]) getChild(bit int32) *HamtPMap[K, V] {
+ 	if (this.mask & bit) != 0 {
+-		return this.children_[this.index(bit)]
++		return this.children()[this.index(bit)]
+ 	}
+ 	return nil
+ }
+@@ -402,7 +451,7 @@ func (this *HamtPMap[K, V]) pivot(key K, hash int32) *HamtPMap[K, V] {
+ 
+ func (this *HamtPMap[K, V]) pivot_4(key K, hash int32, parent *HamtPMap[K, V], result []V) *HamtPMap[K, V] {
+ 	var newMask int32 = this.mask
+-	var newChildren []*HamtPMap[K, V] = this.children_
++	var newChildren []*HamtPMap[K, V] = this.children()
+ 	if (hash == this.hashField) && equalsTT_(key, this.key_) {
+ 		result[0] = this.value_
+ 	} else {
+@@ -452,15 +501,15 @@ func (this *HamtPMap[K, V]) vacateRoot() *HamtPMap[K, V] {
+ 	var bucketMask int32 = (int32(1) << (uint32(bucket) & 31))
+ 	var index int32 = this.index(bucketMask)
+ 	if (this.mask & bucketMask) != 0 {
+-		var newChild *HamtPMap[K, V] = this.children_[index].plus_3(this.key_, HamtPMap_shift(this.hashField), this.value_)
+-		return new_HamtPMap[K, V](jnull_[K](), 0, jnull_[V](), this.mask, HamtPMap_replaceChild[K, V](this.children_, index, newChild))
++		var newChild *HamtPMap[K, V] = this.children()[index].plus_3(this.key_, HamtPMap_shift(this.hashField), this.value_)
++		return new_HamtPMap[K, V](jnull_[K](), 0, jnull_[V](), this.mask, HamtPMap_replaceChild[K, V](this.children(), index, newChild))
+ 	}
+ 	var newChild *HamtPMap[K, V] = new_HamtPMap[K, V](this.key_, HamtPMap_shift(this.hashField), this.value_, 0, HamtPMap_emptyChildren[K, V]())
+-	return new_HamtPMap[K, V](jnull_[K](), 0, jnull_[V](), (this.mask | bucketMask), HamtPMap_insertChild[K, V](this.children_, index, newChild))
++	return new_HamtPMap[K, V](jnull_[K](), 0, jnull_[V](), (this.mask | bucketMask), HamtPMap_insertChild[K, V](this.children(), index, newChild))
+ }
+ 
+ func (this *HamtPMap[K, V]) withChildren(mask int32, children []*HamtPMap[K, V]) *HamtPMap[K, V] {
+-	if (mask == this.mask) && samearr_(children, this.children_) {
++	if (mask == this.mask) && samearr_(children, this.children()) {
+ 		return this
+ 	}
+ 	return new_HamtPMap[K, V](this.key_, this.hashField, this.value_, mask, children)
+@@ -473,7 +522,7 @@ func HamtPMap_deleteRoot[K comparable, V comparable](mask int32, children []*Ham
+ 	var child *HamtPMap[K, V] = children[0]
+ 	var hashBits int32 = Integer_numberOfTrailingZeros(mask)
+ 	var newHash int32 = HamtPMap_unshift(child.hashField, hashBits)
+-	var newChild *HamtPMap[K, V] = HamtPMap_deleteRoot[K, V](child.mask, child.children_)
++	var newChild *HamtPMap[K, V] = HamtPMap_deleteRoot[K, V](child.mask, child.children())
+ 	if newChild == nil {
+ 		var newMask int32 = (mask & (^Integer_lowestOneBit(mask)))
+ 		return new_HamtPMap[K, V](child.key_, newHash, child.value_, newMask, HamtPMap_deleteChild[K, V](children, 0))
+@@ -511,12 +560,12 @@ func (this *HamtPMap[K, V]) assertCorrectStructure() *HamtPMap[K, V] {
+ 		return this
+ 	}
+ 	var hash int32 = HamtPMap_hashOf_(this.key_)
+-	for i := int32(0); i < int32(len(this.children_)); i++ {
+-		var childHash int32 = HamtPMap_hashOf_(this.children_[i].key_)
++	for i := int32(0); i < int32(len(this.children())); i++ {
++		var childHash int32 = HamtPMap_hashOf_(this.children()[i].key_)
+ 		if HamtPMap_compareUnsigned(childHash, hash) < 0 {
+-			panic(new_AssertionError_Object(strobj_(("Invalid map has decreasing hash " + objstr_(boxT_(this.children_[i].key_)) + "(" + sstr_(Integer_toHexString(childHash)) + ") beneath " + objstr_(boxT_(this.key_)) + "(" + sstr_(Integer_toHexString(hash)) + ": " + jtostr_(this)))))
++			panic(new_AssertionError_Object(strobj_(("Invalid map has decreasing hash " + objstr_(boxT_(this.children()[i].key_)) + "(" + sstr_(Integer_toHexString(childHash)) + ") beneath " + objstr_(boxT_(this.key_)) + "(" + sstr_(Integer_toHexString(hash)) + ": " + jtostr_(this)))))
+ 		}
+-		this.children_[i].assertCorrectStructure()
++		this.children()[i].assertCorrectStructure()
+ 	}
+ 	return this
+ }
+@@ -594,8 +643,8 @@ func (this *HamtPMap_Iter[K, V, O]) hasNext() bool {
+ 
+ func (this *HamtPMap_Iter[K, V, O]) next_t() O {
+ 	var top *HamtPMap[K, V] = this.queue.popFirst_()
+-	for i := int32((int32(len(top.children_)) - 1)); i >= 0; i-- {
+-		this.queue.add(top.children_[i])
++	for i := int32((int32(len(top.children())) - 1)); i >= 0; i-- {
++		this.queue.add(top.children()[i])
+ 	}
+ 	return this.transformer.apply(top)
+ }
+diff --git a/go/closure/g_LinkedDirectedGraph.go b/go/closure/g_LinkedDirectedGraph.go
+index 41af45ef6..67eeb1e31 100644
+--- a/go/closure/g_LinkedDirectedGraph.go
++++ b/go/closure/g_LinkedDirectedGraph.go
+@@ -218,7 +218,9 @@ func (this *LinkedDirectedGraph[N, E]) getEdges_rListOf_DiGraphEdge_rListOf_Link
+ 	}
+ 	var result *TList[*LinkedDirectedGraph_LinkedDiGraphEdge[N, E]] = newTListN_(tc_p_LinkedDirectedGraph_LinkedDiGraphEdge_N__E_[N, E](), int32(n))
+ 	for node := range this.nodes_.Values() {
+-		result.asListT().addAll(Collection(List_un_(node.getOutEdges_rListOf_LinkedDiGraphEdge().list(tc_p_LinkedDirectedGraph_LinkedDiGraphEdge_N__E_[N, E]()).asListT())))
++		for edge := range node.getOutEdges_rListOf_LinkedDiGraphEdge().All() {
++			result.add(edge)
++		}
+ 	}
+ 	return result
+ }
+diff --git a/go/closure/g_LinkedFlowScope.go b/go/closure/g_LinkedFlowScope.go
+index 87cfd4175..cecd4eb00 100644
+--- a/go/closure/g_LinkedFlowScope.go
++++ b/go/closure/g_LinkedFlowScope.go
+@@ -273,7 +273,7 @@ func LinkedFlowScope_join(linkedA *LinkedFlowScope, linkedB *LinkedFlowScope, co
+ 				}
+ 			}
+ 		}
+-		return new_LinkedFlowScope_OverlayScope_TypedScope_PMap(bestScope, slotsA.reconcile_PMap_Reconciler(slotsB, PMap_Reconciler[strId_, *LinkedFlowScope_OverlaySlot](func(slotKey strId_, slotA *LinkedFlowScope_OverlaySlot, slotB *LinkedFlowScope_OverlaySlot) *LinkedFlowScope_OverlaySlot {
++		var slots *HamtPMap[strId_, *LinkedFlowScope_OverlaySlot] = slotsA.reconcile_PMap_Reconciler(slotsB, PMap_Reconciler[strId_, *LinkedFlowScope_OverlaySlot](func(slotKey strId_, slotA *LinkedFlowScope_OverlaySlot, slotB *LinkedFlowScope_OverlaySlot) *LinkedFlowScope_OverlaySlot {
+ 			var name strId_ = slotKey // the slot is kept under its name
+ 			if (slotB == nil) || (slotB.getType() == nil) {
+ 				var fnSlot *TypedVar = func() *TypedVar {
+@@ -328,7 +328,13 @@ func LinkedFlowScope_join(linkedA *LinkedFlowScope, linkedB *LinkedFlowScope, co
+ 				return slotA
+ 			}
+ 			return new_LinkedFlowScope_OverlaySlot(name, joinedType)
+-		})))
++		}))
++		if (scopeA != nil) && (slots == slotsA) {
++			return scopeA
++		} else if (scopeB != nil) && (slots == slotsB) {
++			return scopeB
++		}
++		return new_LinkedFlowScope_OverlayScope_TypedScope_PMap(bestScope, slots)
+ 	}))
+ }
+ 
+@@ -411,12 +417,17 @@ func (this *LinkedFlowScope_FlowScopeJoinOp) joinFlow(input FlowScope) {
+ 		return
+ 	}
+ 	var common *TypedScope = LinkedFlowScope_getCommonParentDeclarationScope(this.result, linkedInput)
+-	this.result = new_LinkedFlowScope(this.inputProvider, LinkedFlowScope_join(this.result, linkedInput, common), common, func() *TypedScope {
+-		if this.result.flowsFromBottom() {
+-			return linkedInput.functionScope
+-		}
+-		return this.result.functionScope
+-	}())
++	var scopes *HamtPMap[*TypedScope, *LinkedFlowScope_OverlayScope] = LinkedFlowScope_join(this.result, linkedInput, common)
++	var functionScope *TypedScope
++	if this.result.flowsFromBottom() {
++		functionScope = linkedInput.functionScope
++	} else {
++		functionScope = this.result.functionScope
++	}
++	if ((scopes == this.result.scopes) && (common == this.result.syntacticScope)) && (functionScope == this.result.functionScope) {
++		return
++	}
++	this.result = new_LinkedFlowScope(this.inputProvider, scopes, common, functionScope)
+ }
+ 
+ func (this *LinkedFlowScope_FlowScopeJoinOp) finish() FlowScope {
+diff --git a/go/closure/g_Scope.go b/go/closure/g_Scope.go
+index d38265bd5..740fb3c95 100644
+--- a/go/closure/g_Scope.go
++++ b/go/closure/g_Scope.go
+@@ -8,7 +8,7 @@ type Scope struct {
+ 	vars          *TMap[strId_, *Var]
+ 	names_        scopeNames_ // of the ids in vars (post-flip)
+ 	implicitVars_ *[5]*Var    // by AbstractScope_ImplicitVar; nil until one is asked for (post-flip)
+-	depth         int32
++	pool_         *scopePool_ // of the root scope
+ }
+ 
+ func (this *Scope) up_AbstractScope() *AbstractScope {
+@@ -31,7 +31,8 @@ func (this *Scope) init_Scope_Scope_Node(parent *Scope, rootNode Node) {
+ }
+ 
+ func new_Scope_Scope_Node(parent *Scope, rootNode Node) *Scope {
+-	this := &Scope{}
++	this := parent.pool_.scopes.next()
++	this.pool_ = parent.pool_
+ 	this.self_ = this
+ 	this.init_Scope_Scope_Node(parent, rootNode)
+ 	return this
+@@ -46,7 +47,12 @@ func (this *Scope) init_Scope_Node(rootNode Node) {
+ }
+ 
+ func new_Scope_Node(rootNode Node) *Scope {
+-	this := &Scope{}
++	o := &struct {
++		Scope
++		pool scopePool_
++	}{}
++	this := &o.Scope
++	this.pool_ = &o.pool
+ 	this.self_ = this
+ 	this.init_Scope_Node(rootNode)
+ 	return this
+@@ -86,12 +92,7 @@ func (this *Scope) declareId_(name strId_, nameNode Node, input *CompilerInput)
+ 	}
+ 	var var_ *Var
+ 	if this.vars == tmapEmptyImm_(tc_strId, tc_p_Var) { // the first one is made together with the map (post-flip)
+-		o := &struct {
+-			TMap[strId_, *Var]
+-			v     [4]*Var
+-			k     [4]strId_
+-			first Var
+-		}{}
++		o := this.pool_.vars.next()
+ 		o.kc, o.vc, o.keys, o.vals = tc_strId, tc_p_Var, o.k[:0], o.v[:0]
+ 		var_ = &o.first
+ 		var_.self_ = var_
+diff --git a/go/closure/g_TypedScope.go b/go/closure/g_TypedScope.go
+index e6940133a..0aa3d1691 100644
+--- a/go/closure/g_TypedScope.go
++++ b/go/closure/g_TypedScope.go
+@@ -12,7 +12,6 @@ type TypedScope struct {
+ 	vars          *TMap[strId_, *TypedVar]
+ 	names_        scopeNames_   // of the ids in vars (post-flip)
+ 	implicitVars_ *[5]*TypedVar // by AbstractScope_ImplicitVar; nil until one is asked for (post-flip)
+-	depth         int32
+ 	isBottomField bool
+ }
+ 
+diff --git a/go/closure/g_Var.go b/go/closure/g_Var.go
+index 1f69f656b..854490c66 100644
+--- a/go/closure/g_Var.go
++++ b/go/closure/g_Var.go
+@@ -39,7 +39,7 @@ func (this *Var) init_Var(name strId_, nameNode Node, scope *Scope, index int32,
+ }
+ 
+ func new_Var(name strId_, nameNode Node, scope *Scope, index int32, input *CompilerInput, implicitGoogNamespaceDefinition Node) *Var {
+-	this := &Var{}
++	this := scope.pool_.more.next()
+ 	this.self_ = this
+ 	this.zero_Var()
+ 	this.init_Var(name, nameNode, scope, index, input, implicitGoogNamespaceDefinition)
+diff --git a/go/closure/rt_flowjoin_test.go b/go/closure/rt_flowjoin_test.go
+new file mode 100644
+index 000000000..59792ce13
+--- /dev/null
++++ b/go/closure/rt_flowjoin_test.go
+@@ -0,0 +1,109 @@
++package closure
++
++import (
++	"math/rand"
++	"testing"
++)
++
++func TestHamtPMapReconcile(t *testing.T) {
++	random := rand.New(rand.NewSource(42))
++	empty := HamtPMap_empty[string, string]()
++	str := func(i int) string { return "s" + istr_(int64(i)) }
++	of := func(m map[string]string, k string) string { // null for an absent key
++		if v, ok := m[k]; ok {
++			return v
++		}
++		return nullstr_
++	}
++	for round := 0; round < 3000; round++ {
++		span := 1 + random.Intn(200)
++		a, b := map[string]string{}, map[string]string{}
++		left, right := empty, empty
++		for i := random.Intn(30); i > 0; i-- {
++			k := str(random.Intn(span))
++			a[k], left = str(i), left.plus_Object_Object(k, str(i))
++		}
++		if random.Intn(2) == 0 { // the right map often shares most of the left one
++			right = left
++			for k, v := range a {
++				b[k] = v
++			}
++		}
++		for i := random.Intn(8); i > 0; i-- {
++			k := str(random.Intn(span))
++			b[k], right = str(i), right.plus_Object_Object(k, str(i))
++		}
++		kind := random.Intn(3)
++		join := func(k, x, y string) string {
++			switch {
++			case x == nullstr_ && kind == 0:
++				return y + "+"
++			case x == nullstr_:
++				return y
++			case y == nullstr_ || kind == 1:
++				return x
++			}
++			return max(x, y)
++		}
++		want := map[string]string{}
++		for _, m := range []map[string]string{a, b} {
++			for k := range m {
++				if want[k] = of(a, k); of(a, k) != of(b, k) {
++					want[k] = join(k, of(a, k), of(b, k))
++				}
++			}
++		}
++		joined := left.reconcile_PMap_Reconciler(right, PMap_Reconciler[string, string](join))
++		joined.assertCorrectStructure()
++		n := 0
++		joined.walk_(func(k, v string) {
++			if n++; want[k] != v {
++				t.Fatalf("round %d: %s is %s, want %s", round, k, v, want[k])
++			}
++		})
++		if n != len(want) {
++			t.Fatalf("round %d: %d keys, want %d", round, n, len(want))
++		}
++		for k, v := range a {
++			if left.get(k) != v {
++				t.Fatal("the left map changed")
++			}
++		}
++		for k, v := range b {
++			if right.get(k) != v {
++				t.Fatal("the right map changed")
++			}
++		}
++		if len(a) > 0 && left.reconcile_PMap_Reconciler(empty, func(k, x, y string) string { return x }) != left {
++			t.Fatal("a map joined with the empty one was copied")
++		}
++	}
++}
++
++func (this *HamtPMap[K, V]) walk_(f func(K, V)) {
++	if !this.isEmpty() {
++		f(this.key_, this.value_)
++	}
++	for _, c := range this.children() {
++		c.walk_(f)
++	}
++}
++
++func TestScopePool(t *testing.T) {
++	root := Scope_createGlobalScope(new_Node_Token(Token_rhino_ROOT))
++	parent := root
++	for i := 0; i < 100; i++ {
++		s := Scope_createChildScope(parent, new_Node_Token(Token_rhino_FOR))
++		if s.pool_ != root.pool_ || s.getDepth() != int32(i+1) || s.getVarCount() != 0 || s.getParent_rScope() != parent {
++			t.Fatalf("scope %d is not as new", i)
++		}
++		for j := 0; j < 7; j++ {
++			name := "v" + istr_(int64(j))
++			v := s.declare(name, IR_name(name), nil)
++			if v.getName() != name || v.scope_ != s || s.getOwnSlot_String_rAbstractVar_rVar(name) != v || s.getVarCount() != int32(j+1) {
++				t.Fatalf("variable %d of scope %d", j, i)
++			}
++		}
++		parent = s
++	}
++}
+diff --git a/go/closure/rt_scopepool.go b/go/closure/rt_scopepool.go
+new file mode 100644
+index 000000000..267590e3a
+--- /dev/null
++++ b/go/closure/rt_scopepool.go
+@@ -0,0 +1,18 @@
++package closure
++
++// scopePool_ hands out the scopes below one root scope and their variables, from blocks of them
++// (post-flip). The root scope owns it, so what one traversal makes is garbage when the traversal's
++// scopes are, and no block holds on to those of another traversal.
++type scopePool_ struct {
++	scopes slab_[Scope]
++	vars   slab_[scopeVars_]
++	more   slab_[Var]
++}
++
++// scopeVars_ is the table of a scope's variables, with room for four, and the first of them.
++type scopeVars_ struct {
++	TMap[strId_, *Var]
++	v     [4]*Var
++	k     [4]strId_
++	first Var
++}
