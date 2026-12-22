@@ -1131,3 +1131,5 @@ d0732d460 run t constbits && f
 dddb27548 patch 589-dddb27548-manual.patch
 # 590. postflip (runtime and manual): scopes, the serializer's string pool and the set of referenced properties are keyed by string ids; one table of interned strings, not two
 cb095eafc patch 590-cb095eafc-manual.patch
+# 591. postflip (runtime and manual): one table look instead of two token switches per traversed node; searches of the standard library for line ends and in string comparison; prep 27 (identity before structure in EqualityChecker)
+7d687bca9 patch 591-7d687bca9-manual.patch

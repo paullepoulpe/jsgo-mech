@@ -1,0 +1,481 @@
+diff --git a/go/closure/g_EqualityChecker.go b/go/closure/g_EqualityChecker.go
+index bd5f2982e..2fe9f90c2 100644
+--- a/go/closure/g_EqualityChecker.go
++++ b/go/closure/g_EqualityChecker.go
+@@ -52,17 +52,19 @@ func (this *EqualityChecker) checkParameters(left *ArrowType, right *ArrowType)
+ }
+ 
+ func (this *EqualityChecker) areEqualCaching(left *JSType, right *JSType) bool {
++	if left == right {
++		return true
++	}
+ 	if this.recursionDepth > EqualityChecker_POTENTIALLY_CYCLIC_RECURSION_DEPTH {
+ 		if this.eqCache == nil {
+ 			this.eqCache = newTMap_(tch_p_EqualityChecker_CacheKey, tc_p_JSType_MatchStatus)
+ 		}
+ 	}
+ 	if this.eqCache == nil {
+-		defer func() {
+-			this.recursionDepth--
+-		}()
+ 		this.recursionDepth++
+-		return this.areEqualInternal(left, right)
++		var result bool = this.areEqualInternal(left, right)
++		this.recursionDepth-- // no one uses a checker that threw (post-flip)
++		return result
+ 	}
+ 	var key *EqualityChecker_CacheKey = new_EqualityChecker_CacheKey(left, right)
+ 	var cached JSType_MatchStatus = this.eqCache.PutIfAbsent(key, JSType_MatchStatus_PROCESSING)
+@@ -176,6 +178,15 @@ func (this *EqualityChecker) areEqualInternal(left *JSType, right *JSType) bool
+ 	return false
+ }
+ 
++func EqualityChecker_containsIdentical(types *TList[*JSType], type_ *JSType) bool {
++	for k := int32(0); k < types.size(); k++ {
++		if types.get(k) == type_ {
++			return true
++		}
++	}
++	return false
++}
++
+ func (this *EqualityChecker) areUnionEqual(left *UnionType, right *UnionType) bool {
+ 	var leftAlternates *TList[*JSType] = left.getAlternates()
+ 	var rightAlternates *TList[*JSType] = right.getAlternates()
+@@ -185,6 +196,9 @@ func (this *EqualityChecker) areUnionEqual(left *UnionType, right *UnionType) bo
+ outer_:
+ 	for i := int32(0); i < rightAlternates.size(); i++ {
+ 		var rightAlt *JSType = rightAlternates.get(i)
++		if EqualityChecker_containsIdentical(leftAlternates, rightAlt) {
++			continue
++		}
+ 		for k := int32(0); k < leftAlternates.size(); k++ {
+ 			var leftAlt *JSType = leftAlternates.get(k)
+ 			if this.areEqualCaching(leftAlt, rightAlt) {
+diff --git a/go/closure/g_LineNumberScanner.go b/go/closure/g_LineNumberScanner.go
+index 02f1f0200..c709aeb98 100644
+--- a/go/closure/g_LineNumberScanner.go
++++ b/go/closure/g_LineNumberScanner.go
+@@ -65,6 +65,10 @@ func (this *LineNumberScanner) advanceLine() {
+ 	this.lastLineStart = this.nextLineStart
+ 	contentsU16 := utf16Of_(this.contents)
+ 	for index := int32(this.lastLineStart); index < this.sourceLength; index++ {
++		index = contentsU16.lineEnd_(index)
++		if index >= this.sourceLength {
++			break
++		}
+ 		var ch uint16 = contentsU16.charAt(index)
+ 		if LineNumberScanner_isLineTerminator(ch) {
+ 			if ((ch == '\r') && ((index + 1) < this.sourceLength)) && (contentsU16.charAt((index + 1)) == '\n') {
+diff --git a/go/closure/g_Node.go b/go/closure/g_Node.go
+index 31bb2ce12..78af3b673 100644
+--- a/go/closure/g_Node.go
++++ b/go/closure/g_Node.go
+@@ -1067,18 +1067,11 @@ func (this Node) hasStringPayload() bool {
+ }
+ 
+ func (this Node) getString() string {
+-	var str string
+-	_ = str
+-	if !(func() bool {
+-		if !this.payload_iss_() {
+-			return false
+-		}
+-		str = this.payload_s_()
+-		return true
+-	}()) {
++	c := *this.payload_c_() // post-flip: inlined
++	if c&1 == 0 {
+ 		panic(this.payloadKindMismatch("string"))
+ 	}
+-	return str
++	return strid_str_(c >> 1)
+ }
+ 
+ func (this Node) setString(str string) {
+@@ -1340,6 +1333,9 @@ func (this Node) setInputId(inputId *InputId) {
+ }
+ 
+ func (this Node) getInputId() *InputId {
++	if this.propListHead_p_().aux&1 == 0 {
++		return nil
++	}
+ 	return cast_[*InputId](this.getProp(Node_Prop_INPUT_ID))
+ }
+ 
+@@ -2139,6 +2135,9 @@ func (this Node) copyTypeFrom(other Node) Node {
+ }
+ 
+ func (this Node) getJSDocInfo() *JSDocInfo {
++	if this.propListHead_p_().aux&1 == 0 { // a node without a list has none (post-flip)
++		return nil
++	}
+ 	return cast_[*JSDocInfo](this.getProp(Node_Prop_JSDOC_INFO))
+ }
+ 
+diff --git a/go/closure/g_NodeTraversal.go b/go/closure/g_NodeTraversal.go
+index 18b94863b..47c53de9f 100644
+--- a/go/closure/g_NodeTraversal.go
++++ b/go/closure/g_NodeTraversal.go
+@@ -401,55 +401,74 @@ func (this *NodeTraversal) createsBlockScope(n Node) bool {
+ }
+ 
+ func (this *NodeTraversal) traverseBranch(n Node, parent Node) {
++	c := n.ns_()                       // the record stays where it is (post-flip)
++	if traverseKind_[c.token]&1 != 0 { // most nodes are none of these: one look at a table instead of a switch
++		if this.traverseSpecial_(n, parent) {
++			return
++		}
++	}
++	this.currentNode = n
++	if !this.callback.shouldTraverse(this, n, parent) {
++		return
++	}
++	if (traverseKind_[c.token]&2 != 0) && this.createsBlockScope(n) {
++		this.traverseBlockScope_(n)
++	} else {
++		var child Node = c.first
++		for child != 0 {
++			var next Node = child.getNext()
++			this.traverseBranch(child, n)
++			child = next
++		}
++	}
++	this.currentNode = n
++	this.callback.visit(this, n, parent)
++}
++
++// traverseKind_ has bit 0 set for the tokens with a method of their own, bit 1 for those that may
++// create a block scope (post-flip).
++var traverseKind_ = [256]uint8{
++	tokOrd1_SCRIPT: 1, tokOrd1_FUNCTION: 1, tokOrd1_MODULE_BODY: 1, tokOrd1_CLASS: 1 | 2, tokOrd1_CLASS_MEMBERS: 1,
++	tokOrd1_DEFAULT_VALUE: 1, tokOrd1_DESTRUCTURING_LHS: 1,
++	tokOrd1_BLOCK: 2, tokOrd1_FOR: 2, tokOrd1_FOR_IN: 2, tokOrd1_FOR_OF: 2, tokOrd1_FOR_AWAIT_OF: 2, tokOrd1_SWITCH_BODY: 2,
++}
++
++func (this *NodeTraversal) traverseSpecial_(n Node, parent Node) bool {
+ 	switch n.ns_().token {
+ 	case tokOrd1_SCRIPT:
+ 		this.handleScript(n, parent)
+-		return
++		return true
+ 	case tokOrd1_FUNCTION:
+ 		this.handleFunction(n, parent)
+-		return
++		return true
+ 	case tokOrd1_MODULE_BODY:
+ 		this.handleModule(n, parent)
+-		return
++		return true
+ 	case tokOrd1_CLASS:
+ 		this.handleClass(n, parent)
+-		return
++		return true
+ 	case tokOrd1_CLASS_MEMBERS:
+ 		this.handleClassMembers(n, parent)
+-		return
++		return true
+ 	case tokOrd1_DEFAULT_VALUE, tokOrd1_DESTRUCTURING_LHS:
+ 		if this.obeyDestructuringAndDefaultValueExecutionOrder {
+ 			this.handleDestructuringOrDefaultValue(n, parent)
+-			return
++			return true
+ 		}
+ 	default:
+ 	}
+-	this.currentNode = n
+-	if !this.callback.shouldTraverse(this, n, parent) {
+-		return
+-	}
+-	var createsBlockScope bool = this.createsBlockScope(n)
++	return false
++}
++
++func (this *NodeTraversal) traverseBlockScope_(n Node) {
+ 	var previousHoistScopeRoot Node = this.currentHoistScopeRoot
+-	if createsBlockScope {
+-		this.pushScope(n)
+-		if NodeUtil_isClassStaticBlock(n) {
+-			this.currentHoistScopeRoot = n
+-		}
+-	}
+-	{
+-		var child Node = n.getFirstChild()
+-		for child != 0 {
+-			var next Node = child.getNext()
+-			this.traverseBranch(child, n)
+-			child = next
+-		}
+-	}
+-	if createsBlockScope {
+-		this.popScope()
+-		this.currentHoistScopeRoot = previousHoistScopeRoot
++	this.pushScope(n)
++	if NodeUtil_isClassStaticBlock(n) {
++		this.currentHoistScopeRoot = n
+ 	}
+-	this.currentNode = n
+-	this.callback.visit(this, n, parent)
++	this.traverseChildren(n)
++	this.popScope()
++	this.currentHoistScopeRoot = previousHoistScopeRoot
+ }
+ 
+ func (this *NodeTraversal) traverseFunction(n Node, parent Node) {
+@@ -615,7 +634,8 @@ func (this *NodeTraversal) popScope_1(quietly bool) {
+ 		this.scopeCallback.exitScope(this)
+ 	}
+ 	var depth int32 = (int32(len(*this.scopes)) - 1)
+-	sliceRemoveAt_(this.scopes, depth)
++	(*this.scopes)[depth] = NodeTraversal_scope_{}
++	*this.scopes = (*this.scopes)[:depth]
+ 	if depth < 64 {
+ 		this.emptyScopes &= (^(int64(1) << (uint32(depth) & 63)))
+ 	}
+diff --git a/go/closure/g_Scanner.go b/go/closure/g_Scanner.go
+index ea484e00b..470fe2ae9 100644
+--- a/go/closure/g_Scanner.go
++++ b/go/closure/g_Scanner.go
+@@ -203,6 +203,13 @@ func (this *Scanner_parser) peekToken() *Token_parser {
+ }
+ 
+ func (this *Scanner_parser) peekToken_1(index int32) *Token_parser {
++	if ts := *this.currentTokens; uint32(index) < uint32(len(ts)) { // inlined (post-flip)
++		return ts[index]
++	}
++	return this.peekTokenScan_(index)
++}
++
++func (this *Scanner_parser) peekTokenScan_(index int32) *Token_parser {
+ 	for int32(len(*this.currentTokens)) <= index {
+ 		*this.currentTokens = append(*this.currentTokens, this.scanToken())
+ 	}
+diff --git a/go/closure/g_SourceFile.go b/go/closure/g_SourceFile.go
+index 42f95ead8..9d9eb0d6d 100644
+--- a/go/closure/g_SourceFile.go
++++ b/go/closure/g_SourceFile.go
+@@ -115,6 +115,10 @@ func (this *SourceFile_jscomp) findLineOffsets() {
+ 	var index int32 = 1
+ 	var localCodeU16 utf16_
+ 	for i := int32(0); i < localCodeU16.of(optstrGet_(localCode)).length(); i++ {
++		i = localCodeU16.lineEnd_(i)
++		if i == localCodeU16.length() {
++			break
++		}
+ 		var ch uint16 = localCodeU16.of(optstrGet_(localCode)).charAt(i)
+ 		if SourceFile_jscomp_isLineTerminator(ch) {
+ 			if ((ch == '\r') && ((i + 1) < localCodeU16.of(optstrGet_(localCode)).length())) && (localCodeU16.of(optstrGet_(localCode)).charAt((i + 1)) == '\n') {
+@@ -170,18 +174,8 @@ func (this *SourceFile_jscomp) setCodeAndDoBookkeeping(sourceCode string) {
+ 		if strings.HasPrefix(optstrGet_(sourceCode), SourceFile_jscomp_UTF8_BOM) {
+ 			sourceCode = optstrOf_(optstrGet_(sourceCode)[len(SourceFile_jscomp_UTF8_BOM):])
+ 		}
+-		var sourceCodeU16 utf16_
+-		this.numBytes = sourceCodeU16.of(optstrGet_(sourceCode)).length()
+-		var numLines int32 = 1
+-		for i := int32(0); i < sourceCodeU16.of(optstrGet_(sourceCode)).length(); i++ {
+-			var ch uint16 = sourceCodeU16.of(optstrGet_(sourceCode)).charAt(i)
+-			if SourceFile_jscomp_isLineTerminator(ch) {
+-				if ((ch == '\r') && ((i + 1) < sourceCodeU16.of(optstrGet_(sourceCode)).length())) && (sourceCodeU16.of(optstrGet_(sourceCode)).charAt((i + 1)) == '\n') {
+-					i++
+-				}
+-				numLines++
+-			}
+-		}
++		this.numBytes = utf16Of_(optstrGet_(sourceCode)).length()
++		var numLines int32 = (1 + lineTerminators_(optstrGet_(sourceCode)))
+ 		this.numLines = numLines
+ 		this.code_ = sourceCode
+ 	}
+diff --git a/go/closure/rt_string.go b/go/closure/rt_string.go
+index a21ba4ace..fc2d44912 100644
+--- a/go/closure/rt_string.go
++++ b/go/closure/rt_string.go
+@@ -11,6 +11,7 @@ package closure
+ import (
+ 	"encoding/binary"
+ 	"iter"
++	"math/bits"
+ 	"strconv"
+ 	"strings"
+ 	"sync/atomic"
+@@ -554,23 +555,37 @@ func String_compareTo(a string, b string) int32 { return utf16Compare_(a, b) }
+ // differ, else of the lengths in units. Its sign is UTF-16 order, which differs from the byte
+ // order of strings.Compare where a supplementary character meets one in U+E000-U+FFFF.
+ func utf16Compare_(a string, b string) int32 {
+-	n := len(a)
+-	if len(b) < n {
+-		n = len(b)
+-	}
++	n := min(len(a), len(b))
+ 	i := 0
+-	for i < n && a[i] == b[i] && a[i] < 0x80 {
++	pa, pb := unsafe.Pointer(unsafe.StringData(a)), unsafe.Pointer(unsafe.StringData(b))
++	if pa == pb {
++		i = n
++	}
++	for ; i+8 <= n; i += 8 { // the words they begin with
++		if x := *(*uint64)(unsafe.Add(pa, i)) ^ *(*uint64)(unsafe.Add(pb, i)); x != 0 {
++			i += bits.TrailingZeros64(x) >> 3
++			break
++		}
++	}
++	for i < n && a[i] == b[i] {
+ 		i++
+ 	}
+-	if i == n && (i == len(a) || a[i] < 0x80) && (i == len(b) || b[i] < 0x80) {
+-		if allASCII_(a[i:]) && allASCII_(b[i:]) {
+-			return int32(len(a) - len(b))
++	if i < n {
++		if a[i] < 0x80 && b[i] < 0x80 {
++			return int32(a[i]) - int32(b[i])
+ 		}
++	} else if isASCII_(a[i:]) && isASCII_(b[i:]) {
++		return int32(len(a) - len(b))
+ 	}
+-	if i < n && a[i] < 0x80 && b[i] < 0x80 {
+-		return int32(a[i]) - int32(b[i])
++	return utf16CompareUnits_(a, b)
++}
++
++// utf16CompareUnits_ compares UTF-16 units: the strings differ in what is not ASCII.
++func utf16CompareUnits_(a string, b string) int32 {
++	i := 0
++	for i < len(a) && i < len(b) && a[i] == b[i] && a[i] < 0x80 {
++		i++
+ 	}
+-	// Non-ASCII from here on: compare UTF-16 units.
+ 	ua, ub := String_toCharArray(a[i:]), String_toCharArray(b[i:])
+ 	for k := 0; k < len(ua) && k < len(ub); k++ {
+ 		if ua[k] != ub[k] {
+diff --git a/go/closure/rt_strscan_test.go b/go/closure/rt_strscan_test.go
+new file mode 100644
+index 000000000..dcfb9c52d
+--- /dev/null
++++ b/go/closure/rt_strscan_test.go
+@@ -0,0 +1,56 @@
++package closure
++
++import (
++	"strings"
++	"testing"
++)
++
++// TestLineScan: the searches for line terminators find what a look at every UTF-16 unit finds.
++func TestLineScan(t *testing.T) {
++	for _, s := range []string{"", "\n", "\r", "\r\n", "a\r\nb\rc\nd", "a\n\r\n\r", "\u2028x\u2029\r\n\u00e9\n", strings.Repeat("ab\r", 200) + "\nz", strings.Repeat("\u00e9b\r\n", 200)} {
++		u := utf16Of_(s)
++		want, ends := int32(0), []int32{}
++		for i := int32(0); i < u.length(); i++ {
++			if SourceFile_jscomp_isLineTerminator(u.charAt(i)) {
++				ends = append(ends, i)
++				if u.charAt(i) == '\r' && i+1 < u.length() && u.charAt(i+1) == '\n' {
++					i++
++				}
++				want++
++			}
++		}
++		if n := lineTerminators_(s); n != want {
++			t.Errorf("%q: %d line terminators, want %d", s, n, want)
++		}
++		k := 0
++		for i := int32(0); i < u.length(); i++ {
++			if i = u.lineEnd_(i); i == u.length() {
++				break
++			}
++			if SourceFile_jscomp_isLineTerminator(u.charAt(i)) {
++				if k == len(ends) || ends[k] != i {
++					t.Fatalf("%q: a line ends at %d, want %v", s, i, ends)
++				}
++				k++
++				if u.charAt(i) == '\r' && i+1 < u.length() && u.charAt(i+1) == '\n' {
++					i++
++				}
++			}
++		}
++		if k != len(ends) {
++			t.Errorf("%q: %d lines end, want %d", s, k, len(ends))
++		}
++	}
++}
++
++// TestCompareUnits: utf16Compare_ is String.compareTo.
++func TestCompareUnits(t *testing.T) {
++	ss := []string{"", "a", "ab", "abcdefgh", "abcdefghi", "abcdefgx", "abcdefghijklmnopq", "abcdefghijklmnopr", "\u00e9", "abcdefg\u00e9", "abcdefg\u00ea", "\u00e9a", "\u00e9b", "\U0001F600", "\uffee", "abcdefg\U0001F600", "abcdefg\uffee", "z\U0001F600a", "z\U0001F601"}
++	for _, a := range ss {
++		for _, b := range ss {
++			if x, y := utf16Compare_(a, b), utf16CompareUnits_(a, b); x != y {
++				t.Errorf("%q %q: %d, want %d", a, b, x, y)
++			}
++		}
++	}
++}
+diff --git a/go/closure/rt_strview.go b/go/closure/rt_strview.go
+index bd0b96ee3..9cd00c9f2 100644
+--- a/go/closure/rt_strview.go
++++ b/go/closure/rt_strview.go
+@@ -189,3 +189,31 @@ func (v utf16_) regionMatches(ignoreCase bool, off int32, o string, ooff int32,
+ func (v utf16_) regionMatches_int_String_int_int(off int32, o string, ooff int32, n int32) bool {
+ 	return v.regionMatches(false, off, o, ooff, n)
+ }
++
++// lineEnd_ is the first place from i on where a line terminator may be, or the length: it steps
++// over the rest of a line of ASCII text with the search for a byte of the standard library.
++func (v utf16_) lineEnd_(i int32) int32 {
++	if v.u != nil {
++		return i
++	}
++	r := v.s[i:]
++	if n := strings.IndexByte(r, '\n'); n >= 0 {
++		r = r[:n]
++	}
++	if n := strings.IndexByte(r, '\r'); n >= 0 {
++		return i + int32(n)
++	}
++	return i + int32(len(r))
++}
++
++// lineTerminators_ is the number of line terminators of JavaScript in s, where "\r\n" is one.
++func lineTerminators_(s string) int32 {
++	n := strings.Count(s, "\n")
++	if strings.IndexByte(s, '\r') >= 0 {
++		n += strings.Count(s, "\r") - strings.Count(s, "\r\n")
++	}
++	if strings.IndexByte(s, 0xE2) >= 0 { // U+2028 and U+2029 begin with this byte
++		n += strings.Count(s, "\u2028") + strings.Count(s, "\u2029")
++	}
++	return int32(n)
++}
+diff --git a/go/closure/rt_ttree.go b/go/closure/rt_ttree.go
+index 586c8dbde..00eb6c8d5 100644
+--- a/go/closure/rt_ttree.go
++++ b/go/closure/rt_ttree.go
+@@ -11,7 +11,6 @@ package closure
+ 
+ import (
+ 	"iter"
+-	"sort"
+ )
+ 
+ // ttreeCmp_ is the comparison of a sorted collection of K: the comparator given, on the boxed
+@@ -43,8 +42,19 @@ func ttreeStrCmp_(a, b string) int32 {
+ 
+ // ttreeSearch_ is the position of k in sorted keys and whether it is there (TreeSet.search).
+ func ttreeSearch_[K any](keys []K, cmp func(a, b K) int32, k K) (int, bool) {
+-	i := sort.Search(len(keys), func(i int) bool { return cmp(keys[i], k) >= 0 })
+-	return i, i < len(keys) && cmp(keys[i], k) == 0
++	lo, hi := 0, len(keys)
++	for lo < hi {
++		m := int(uint(lo+hi) >> 1)
++		switch c := cmp(keys[m], k); {
++		case c == 0: // the only key equal to k
++			return m, true
++		case c < 0:
++			lo = m + 1
++		default:
++			hi = m
++		}
++	}
++	return lo, false
+ }
+ 
+ // ---- TTreeSet
