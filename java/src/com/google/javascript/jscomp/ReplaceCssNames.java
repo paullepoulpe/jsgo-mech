@@ -187,7 +187,9 @@ class ReplaceCssNames implements CompilerPass {
       }
       getCssNameInstance.replaceWithExpression();
     }
-    NodeTraversal.traverse(compiler, root, new CountCssNamesBySymbol());
+    if (!classesObjectsQualifiedNames.isEmpty()) { // else no node can match
+      NodeTraversal.traverse(compiler, root, new CountCssNamesBySymbol());
+    }
   }
 
   /**

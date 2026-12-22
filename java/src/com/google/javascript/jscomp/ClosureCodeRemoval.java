@@ -17,7 +17,6 @@
 package com.google.javascript.jscomp;
 
 import com.google.javascript.jscomp.CodingConvention.AssertionFunctionLookup;
-import com.google.javascript.jscomp.NodeTraversal.AbstractPostOrderCallback;
 import com.google.javascript.rhino.Node;
 import java.util.ArrayList;
 import java.util.List;
@@ -131,9 +130,9 @@ final class ClosureCodeRemoval implements CompilerPass {
    * Identifies all assignments of the abstract method to a variable and all methods annotated with
    * "@abstract" in their JSDoc.
    */
-  private class FindAbstractMethods extends AbstractPostOrderCallback {
+  private class FindAbstractMethods implements NodeUtil.Visitor {
     @Override
-    public void visit(NodeTraversal t, Node n, Node parent) {
+    public void visit(Node n) {
       if (n.isAssign()) {
         Node nameNode = n.getFirstChild();
         Node valueNode = n.getLastChild();
@@ -150,7 +149,7 @@ final class ClosureCodeRemoval implements CompilerPass {
           // @abstract
           abstractMethodAssignmentNodes.add(new RemovableAssignment(n.getFirstChild(), n));
         }
-      } else if (n.isMemberFunctionDef() && parent.isClassMembers()) {
+      } else if (n.isMemberFunctionDef() && n.getParent().isClassMembers()) {
         if (n.getJSDocInfo() != null && n.getJSDocInfo().isAbstract()) {
           abstractMemberFunctionNodes.add(n);
         }
@@ -162,7 +161,7 @@ final class ClosureCodeRemoval implements CompilerPass {
   /**
    * Identifies all assertion calls.
    */
-  private class FindAssertionCalls extends AbstractPostOrderCallback {
+  private class FindAssertionCalls implements NodeUtil.Visitor {
     final AssertionFunctionLookup assertionNames;
 
     FindAssertionCalls() {
@@ -171,7 +170,7 @@ final class ClosureCodeRemoval implements CompilerPass {
     }
 
     @Override
-    public void visit(NodeTraversal t, Node n, Node parent) {
+    public void visit(Node n) {
       if (!n.isCall()) {
         return;
       }
@@ -202,14 +201,13 @@ final class ClosureCodeRemoval implements CompilerPass {
 
   @Override
   public void process(Node externs, Node root) {
-    List<NodeTraversal.Callback> passes = new ArrayList<>();
+    // Neither search needs scopes or the traversal's state: plain walks.
     if (removeAbstractMethods) {
-      passes.add(new FindAbstractMethods());
+      NodeUtil.visitPostOrder(root, new FindAbstractMethods());
     }
     if (removeAssertionCalls) {
-      passes.add(new FindAssertionCalls());
+      NodeUtil.visitPostOrder(root, new FindAssertionCalls());
     }
-    CombinedCompilerPass.traverse(compiler, root, passes);
 
     for (RemovableAssignment assignment : abstractMethodAssignmentNodes) {
       assignment.remove();

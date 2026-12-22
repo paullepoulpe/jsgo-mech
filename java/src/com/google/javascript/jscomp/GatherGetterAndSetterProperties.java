@@ -19,7 +19,6 @@ import static com.google.common.base.Preconditions.checkState;
 
 import com.google.common.collect.ImmutableMap;
 import com.google.javascript.jscomp.AccessorSummary.PropertyAccessKind;
-import com.google.javascript.jscomp.NodeTraversal.AbstractPostOrderCallback;
 import com.google.javascript.rhino.Node;
 import java.util.LinkedHashMap;
 
@@ -59,11 +58,12 @@ public final class GatherGetterAndSetterProperties implements CompilerPass {
 
   static ImmutableMap<String, PropertyAccessKind> gather(AbstractCompiler compiler, Node root) {
     GatherCallback gatherCallback = new GatherCallback();
-    NodeTraversal.traverse(compiler, root, gatherCallback);
+    // Needs neither scopes nor the traversal's state: a plain walk.
+    NodeUtil.visitPostOrder(root, gatherCallback);
     return ImmutableMap.copyOf(gatherCallback.properties);
   }
 
-  private static final class GatherCallback extends AbstractPostOrderCallback {
+  private static final class GatherCallback implements NodeUtil.Visitor {
     private final LinkedHashMap<String, PropertyAccessKind> properties = new LinkedHashMap<>();
 
     private void record(String property, PropertyAccessKind kind) {
@@ -71,7 +71,7 @@ public final class GatherGetterAndSetterProperties implements CompilerPass {
     }
 
     @Override
-    public void visit(NodeTraversal t, Node n, Node parent) {
+    public void visit(Node n) {
       switch (n.getToken()) {
         case GETTER_DEF -> recordGetterDef(n);
         case SETTER_DEF -> recordSetterDef(n);
