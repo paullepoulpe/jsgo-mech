@@ -144,6 +144,19 @@ section 5 passed; replay identical.
 
     578       fewer objects: JSDoc builder map, AST message blocks,       -4.5%    -5.0%   5 (faster in every round)
               function instead of reconciler object, string keys
+    579-580   PMap is its class (soleimpl); small collections are one     -5.0%    -4.9%   4 (faster in every round)
+              object with their storage; scope stacks, references,
+              flow states and name priorities in place or in arrays
+
+Objects allocated, all three stages, 1,800 files (exact counts, from the Go runtime):
+
+                          CHECKS    OPTIMIZATIONS   FINALIZATIONS   total      bytes
+    after step 577        92.7 M    90.0 M          28.5 M          211.2 M    14.5 GB
+    after step 580        63.9 M    53.6 M          17.6 M          135.2 M    13.2 GB
+    change                -31%      -40%            -38%            -36%       -8%
+
+The objects removed were small ones, so bytes fell much less than the count, and the number of
+collections hardly changed (72 to 69). Lowering the collector's work needs fewer bytes, not fewer objects.
 
 Milestone after step 578, 4 rounds with Java: 60.90 against 52.09 s wall (medians), CPU 152.5 against
 59.4 s. Java/Go per round 1.20, 1.05, 1.29, 1.13: **median 1.16**. The spread is that of a noisy host.
