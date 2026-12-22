@@ -1119,3 +1119,5 @@ d0732d460 run t constbits && f
 3cf3cc2e9 run t slabs && f
 # 584. postflip (runtime and manual): fewer objects: a string made again for the same bytes is the one made lately, a scope's first variable comes with its map, and helpers used within one call are kept for the next
 93958ff1b patch 584-93958ff1b-manual.patch
+# 585. postflip (runtime and manual): fewer objects: cursors stay on the stack, graphs and identity maps have their first room, ancestors are walked directly, one-element lists and sets are not made or are kept, and serializer builders come from blocks
+013d07160 patch 585-013d07160-manual.patch

@@ -1,0 +1,666 @@
+diff --git a/go/closure/g_ControlFlowAnalysis.go b/go/closure/g_ControlFlowAnalysis.go
+index 8f37de638..2e668b59c 100644
+--- a/go/closure/g_ControlFlowAnalysis.go
++++ b/go/closure/g_ControlFlowAnalysis.go
+@@ -14,8 +14,10 @@ type ControlFlowAnalysis struct {
+ 	root                    Node
+ 	shouldTraverseFunctions bool
+ 	edgeAnnotations         bool
+-	astPosition_            LinkedIdentityHashMap[Node, any] // what astPosition points to (post-flip)
+-	exceptionHandler_       []Node                           // what exceptionHandler points to (post-flip)
++	astPosition_            LinkedIdentityHashMap[Node, any]                                               // what astPosition points to (post-flip)
++	exceptionHandler_       []Node                                                                         // what exceptionHandler points to (post-flip)
++	worklist_               TPQueue[*LinkedDirectedGraph_LinkedDiGraphNode[Node, ControlFlowGraph_Branch]] // of prioritizeFromEntryNode, empty between calls (post-flip)
++	work_                   [8]*LinkedDirectedGraph_LinkedDiGraphNode[Node, ControlFlowGraph_Branch]
+ }
+ 
+ // astPositionOf_ is the key of priorityComparator (post-flip).
+@@ -27,12 +29,19 @@ func (this *ControlFlowAnalysis) astPositionOf_(digraphNode *LinkedDirectedGraph
+ 	return unbox_[int32](nn_)
+ }
+ 
++// finallies_ is finallyMap, made at the first put (post-flip).
++func (this *ControlFlowAnalysis) finallies_() *SimpleSetMultimap[Node, Node] {
++	if this.finallyMap == nil {
++		this.finallyMap = SimpleSetMultimap_createInsertionOrdered[Node, Node]()
++	}
++	return this.finallyMap
++}
++
+ func (this *ControlFlowAnalysis) finit_ControlFlowAnalysis() {
+ 	this.priorityComparator = func(a, b *LinkedDirectedGraph_LinkedDiGraphNode[Node, ControlFlowGraph_Branch]) int32 {
+ 		return Integer_compare(this.astPositionOf_(a), this.astPositionOf_(b))
+ 	}
+ 	this.exceptionHandler = &this.exceptionHandler_
+-	this.finallyMap = SimpleSetMultimap_createInsertionOrdered[Node, Node]()
+ }
+ 
+ func (this *ControlFlowAnalysis) init_ControlFlowAnalysis(compiler *AbstractCompiler, shouldTraverseFunctions bool, edgeAnnotations bool) {
+@@ -95,7 +104,10 @@ func (this *ControlFlowAnalysis) computeCfg(root Node) {
+ }
+ 
+ func (this *ControlFlowAnalysis) prioritizeFromEntryNode(entry *LinkedDirectedGraph_LinkedDiGraphNode[Node, ControlFlowGraph_Branch]) {
+-	worklist := newTPQueue_(this.priorityComparator)
++	worklist := &this.worklist_
++	if worklist.cmp == nil {
++		worklist.cmp, worklist.es = this.priorityComparator, this.work_[:0]
++	}
+ 	worklist.add_t(entry)
+ 	for !worklist.isEmpty() {
+ 		var current *LinkedDirectedGraph_LinkedDiGraphNode[Node, ControlFlowGraph_Branch] = worklist.remove_0_t()
+@@ -402,7 +414,7 @@ func (this *ControlFlowAnalysis) handleBreak(node Node) {
+ 				if lastJump == node {
+ 					this.createEdge(lastJump, ControlFlowGraph_Branch_UNCOND, ControlFlowAnalysis_computeFallThrough(cur.getLastChild()))
+ 				} else {
+-					this.finallyMap.put(lastJump, ControlFlowAnalysis_computeFallThrough(cur.getLastChild()))
++					this.finallies_().put(lastJump, ControlFlowAnalysis_computeFallThrough(cur.getLastChild()))
+ 				}
+ 				lastJump = cur
+ 			}
+@@ -419,7 +431,7 @@ func (this *ControlFlowAnalysis) handleBreak(node Node) {
+ 	if lastJump == node {
+ 		this.createEdge(lastJump, ControlFlowGraph_Branch_UNCOND, ControlFlowAnalysis_computeFollowNode_Node_ControlFlowAnalysis(cur, this))
+ 	} else {
+-		this.finallyMap.put(lastJump, ControlFlowAnalysis_computeFollowNode_Node_ControlFlowAnalysis(cur, this))
++		this.finallies_().put(lastJump, ControlFlowAnalysis_computeFollowNode_Node_ControlFlowAnalysis(cur, this))
+ 	}
+ }
+ 
+@@ -439,7 +451,7 @@ func (this *ControlFlowAnalysis) handleContinue(node Node) {
+ 				if lastJump == node {
+ 					this.createEdge(lastJump, ControlFlowGraph_Branch_UNCOND, cur.getLastChild())
+ 				} else {
+-					this.finallyMap.put(lastJump, ControlFlowAnalysis_computeFallThrough(cur.getLastChild()))
++					this.finallies_().put(lastJump, ControlFlowAnalysis_computeFallThrough(cur.getLastChild()))
+ 				}
+ 				lastJump = cur
+ 			}
+@@ -456,7 +468,7 @@ func (this *ControlFlowAnalysis) handleContinue(node Node) {
+ 	if lastJump == node {
+ 		this.createEdge(node, ControlFlowGraph_Branch_UNCOND, iter)
+ 	} else {
+-		this.finallyMap.put(lastJump, iter)
++		this.finallies_().put(lastJump, iter)
+ 	}
+ }
+ 
+@@ -470,7 +482,7 @@ func (this *ControlFlowAnalysis) handleReturn(node Node) {
+ 			if lastJump == 0 {
+ 				this.createEdge(node, ControlFlowGraph_Branch_UNCOND, curHandler.getLastChild())
+ 			} else {
+-				this.finallyMap.put(lastJump, ControlFlowAnalysis_computeFallThrough(curHandler.getLastChild()))
++				this.finallies_().put(lastJump, ControlFlowAnalysis_computeFallThrough(curHandler.getLastChild()))
+ 			}
+ 			lastJump = curHandler
+ 		}
+@@ -481,7 +493,7 @@ func (this *ControlFlowAnalysis) handleReturn(node Node) {
+ 	if lastJump == 0 {
+ 		this.createEdge(node, ControlFlowGraph_Branch_UNCOND, 0)
+ 	} else {
+-		this.finallyMap.put(lastJump, 0)
++		this.finallies_().put(lastJump, 0)
+ 	}
+ }
+ 
+@@ -536,7 +548,7 @@ func ControlFlowAnalysis_computeFollowNode_Node_Node_ControlFlowAnalysis(fromNod
+ 				return ControlFlowAnalysis_computeFollowNode_Node_Node_ControlFlowAnalysis(fromNode, parent, cfa)
+ 			}
+ 		} else if parent.getLastChild() == node {
+-			if cfa != nil {
++			if (cfa != nil) && (cfa.finallyMap != nil) {
+ 				for finallyNode := range elemsT_(cfa.finallyMap.get(parent)) {
+ 					cfa.createEdge(fromNode, ControlFlowGraph_Branch_ON_EX, finallyNode)
+ 				}
+@@ -610,14 +622,14 @@ func (this *ControlFlowAnalysis) connectToPossibleExceptionHandlerUnconditionall
+ 			if lastJump == cfgNode {
+ 				this.createEdge(cfgNode, ControlFlowGraph_Branch_ON_EX, handler.getLastChild())
+ 			} else {
+-				this.finallyMap.put(lastJump, handler.getLastChild())
++				this.finallies_().put(lastJump, handler.getLastChild())
+ 			}
+ 		} else {
+ 			if lastJump == cfgNode {
+ 				this.createEdge(cfgNode, ControlFlowGraph_Branch_ON_EX, catchBlock)
+ 				return
+ 			} else {
+-				this.finallyMap.put(lastJump, catchBlock)
++				this.finallies_().put(lastJump, catchBlock)
+ 			}
+ 		}
+ 		lastJump = handler
+diff --git a/go/closure/g_DeadPropertyAssignmentElimination.go b/go/closure/g_DeadPropertyAssignmentElimination.go
+index 3ad990454..fb3cd6a8d 100644
+--- a/go/closure/g_DeadPropertyAssignmentElimination.go
++++ b/go/closure/g_DeadPropertyAssignmentElimination.go
+@@ -127,6 +127,9 @@ func (this *DeadPropertyAssignmentElimination_Property) markLastWriteRead() {
+ }
+ 
+ func (this *DeadPropertyAssignmentElimination_Property) markChildrenRead() {
++	if this.children_.IsEmpty() { // nothing to mark (post-flip)
++		return
++	}
+ 	var propertiesSet *TSet[*DeadPropertyAssignmentElimination_Property] = tsetCopy_(tc_p_DeadPropertyAssignmentElimination_Property, &this.children_)
+ 	var propertyQueue []*DeadPropertyAssignmentElimination_Property = sliceFrom_(tc_p_DeadPropertyAssignmentElimination_Property, Collection(propertiesSet.asSet()))
+ 	propertiesSet.Add(this)
+diff --git a/go/closure/g_ExpressionDecomposer.go b/go/closure/g_ExpressionDecomposer.go
+index 075df9b78..134588427 100644
+--- a/go/closure/g_ExpressionDecomposer.go
++++ b/go/closure/g_ExpressionDecomposer.go
+@@ -464,9 +464,9 @@ func ExpressionDecomposer_isConditionalOp(n Node) bool {
+ 
+ func ExpressionDecomposer_findExpressionRoot(subExpression Node) Node {
+ 	var child Node = subExpression
+-	it_1 := foreach_(obj_(child.getAncestors()))
+-	for it_1.next() {
+-		var current Node = Node_of_(it_1.v)
++	for next_ := child.getParent(); next_ != 0; { // getAncestors(), without its iterator (post-flip)
++		var current Node = next_
++		next_ = current.getParent()
+ 		var parent Node = current.getParent()
+ 		switch current.ns_().token {
+ 		case tokOrd1_EXPR_RESULT, tokOrd1_IF, tokOrd1_SWITCH, tokOrd1_RETURN, tokOrd1_THROW:
+@@ -508,9 +508,9 @@ func (this *ExpressionDecomposer) isSubexpressionMovable(expressionRoot Node, su
+ 		requiresDecomposition = true
+ 	}
+ 	var child Node = subExpression
+-	it_1 := foreach_(obj_(child.getAncestors()))
+-	for it_1.next() {
+-		var parent Node = Node_of_(it_1.v)
++	for next_ := child.getParent(); next_ != 0; { // getAncestors(), without its iterator (post-flip)
++		var parent Node = next_
++		next_ = parent.getParent()
+ 		if NodeUtil_isNameDeclaration(parent) && !child.isFirstChildOf(parent) {
+ 			return ExpressionDecomposer_DecompositionType_UNDECOMPOSABLE
+ 		}
+diff --git a/go/closure/g_FeatureSet.go b/go/closure/g_FeatureSet.go
+index 4dd6fd136..c4ebb89d2 100644
+--- a/go/closure/g_FeatureSet.go
++++ b/go/closure/g_FeatureSet.go
+@@ -97,7 +97,12 @@ func (this *FeatureSet) containsAtLeastOneOf(other *FeatureSet) bool {
+ }
+ 
+ func (this *FeatureSet) containsFeatureSet(other *FeatureSet) bool {
+-	return this.features_.asSetT().containsAll(Collection(other.features_.asSetT()))
++	for f := range other.features_.All() {
++		if !this.features_.Has(f) {
++			return false
++		}
++	}
++	return true
+ }
+ 
+ func (this *FeatureSet) contains(feature FeatureSet_Feature) bool {
+@@ -129,7 +134,9 @@ func FeatureSet_union(features *TSet[FeatureSet_Feature], newFeatures SetT[Featu
+ 
+ func FeatureSet_difference(features *TSet[FeatureSet_Feature], removedFeatures SetT[FeatureSet_Feature]) *TSet[FeatureSet_Feature] {
+ 	var result *TSet[FeatureSet_Feature] = FeatureSet_enumSetOf(features)
+-	result.asSetT().removeAll(Collection(Set_un_(removedFeatures)))
++	for f := range elemsT_(removedFeatures) {
++		result.Delete(f)
++	}
+ 	return result
+ }
+ 
+diff --git a/go/closure/g_GlobalNamespace.go b/go/closure/g_GlobalNamespace.go
+index 2035ad3ae..7feb90068 100644
+--- a/go/closure/g_GlobalNamespace.go
++++ b/go/closure/g_GlobalNamespace.go
+@@ -1095,6 +1095,7 @@ type GlobalNamespace_Name struct {
+ 	deleteProps                                     int32
+ 	subclassingGets                                 int32
+ 	propertyBitSet                                  int32
++	oneRef_                                         *TSet[*GlobalNamespace_Ref] // what getRefs gave for a single ref (post-flip)
+ }
+ 
+ func (this *GlobalNamespace_Name) zero_GlobalNamespace_Name() {
+@@ -1489,7 +1490,10 @@ func (this *GlobalNamespace_Name) getRefs() CollectionT[*GlobalNamespace_Ref] {
+ 		return tsetEmptyImm_(tc_p_GlobalNamespace_Ref).asCollT()
+ 	}
+ 	if ref, ok := this.refsForNode.(*GlobalNamespace_Ref); ok {
+-		return immutableSetOf_[*GlobalNamespace_Ref](tc_p_GlobalNamespace_Ref, ref).asCollT()
++		if this.oneRef_ == nil || this.oneRef_.keys[0] != ref {
++			this.oneRef_ = immutableSetOf_[*GlobalNamespace_Ref](tc_p_GlobalNamespace_Ref, ref)
++		}
++		return this.oneRef_.asCollT()
+ 	}
+ 	return this.castRefsForNodeMap().values_t()
+ }
+diff --git a/go/closure/g_InlineAndCollapseProperties.go b/go/closure/g_InlineAndCollapseProperties.go
+index e05470957..dbb40e2f4 100644
+--- a/go/closure/g_InlineAndCollapseProperties.go
++++ b/go/closure/g_InlineAndCollapseProperties.go
+@@ -1137,7 +1137,7 @@ func (this *InlineAndCollapseProperties_CollapseProperties) flattenReferencesTo(
+ 	}
+ 	if n.props != nil {
+ 		for p := range sliceAll_(n.props) {
+-			this.flattenPrefixes(alias, (sstr_(originalName) + sstr_(p.getBaseName())), p, 1, isConstantName)
++			this.flattenPrefixes(alias, joinStr_(sstr_(originalName), "", sstr_(p.getBaseName())), p, 1, isConstantName)
+ 		}
+ 	}
+ }
+@@ -1155,7 +1155,7 @@ func (this *InlineAndCollapseProperties_CollapseProperties) flattenPrefixes(alia
+ 	}
+ 	if n.props != nil {
+ 		for p := range sliceAll_(n.props) {
+-			this.flattenPrefixes(alias, (sstr_(originalName) + sstr_(p.getBaseName())), p, (depth + 1), isConstantName)
++			this.flattenPrefixes(alias, joinStr_(sstr_(originalName), "", sstr_(p.getBaseName())), p, (depth + 1), isConstantName)
+ 		}
+ 	}
+ }
+@@ -1553,7 +1553,7 @@ func (this *InlineAndCollapseProperties_CollapseProperties) appendPropForAlias(r
+ 	if strings.Contains(prop, "$") {
+ 		prop = JString_replace_s(prop, "$", "$0")
+ 	}
+-	var result string = (sstr_(root) + "$" + sstr_(prop))
++	var result string = joinStr_(sstr_(root), "$", sstr_(prop))
+ 	var id int32 = 1
+ 	for this.nameMap.Has(result) {
+ 		result = (sstr_(root) + "$" + sstr_(prop) + "$" + istr_(int64(id)))
+diff --git a/go/closure/g_JSDocInfo.go b/go/closure/g_JSDocInfo.go
+index 2bac6b2b7..2ee330a3a 100644
+--- a/go/closure/g_JSDocInfo.go
++++ b/go/closure/g_JSDocInfo.go
+@@ -685,6 +685,10 @@ func (this *JSDocInfo) getTypeExpressions() CollectionT[*JSTypeExpression] {
+ 		var prop *JSDocInfo_Property = JSDocInfo_Property_values[low]
+ 		var propValue any = this.getPropertyValueByIndex(index)
+ 		index++
++		if _, ok := prop.self_.(*JSDocInfo_TypeProperty); ok { // its list of one is not made (post-flip)
++			builder.add(cast_[*JSTypeExpression](propValue))
++			continue
++		}
+ 		for type_ := range elemsT_(prop.getTypeExpressions_Object(propValue)) {
+ 			if type_ != nil {
+ 				builder.add(type_)
+diff --git a/go/closure/g_JsDocInfoParser.go b/go/closure/g_JsDocInfoParser.go
+index d7b74b2f7..777798bd0 100644
+--- a/go/closure/g_JsDocInfoParser.go
++++ b/go/closure/g_JsDocInfoParser.go
+@@ -1602,18 +1602,17 @@ func (this *JsDocInfoParser) parseNameExpression(token JsDocToken) Node {
+ 	var startLineno int32 = this.stream.getLineno()
+ 	var startCharno int32 = this.stream.getCharno()
+ 	var startOffset int32 = (this.stream.getCursor() - String_length(this.stream.getString()))
+-	var typeName strBuilder_
+-	typeName.append(this.stream.getString())
++	typeName := sstr_(this.stream.getString())
+ 	var endOffset int32 = this.stream.getCursor()
+-	for this.match(JsDocToken_EOL) && strings.HasSuffix(typeName.toString(), ".") {
++	for this.match(JsDocToken_EOL) && strings.HasSuffix(typeName, ".") {
+ 		this.skipEOLs()
+ 		if this.match(JsDocToken_STRING) {
+ 			this.next()
+ 			endOffset = this.stream.getCursor()
+-			typeName.append(this.stream.getString())
++			typeName += sstr_(this.stream.getString())
+ 		}
+ 	}
+-	var str Node = this.newStringNode(typeName.toString())
++	var str Node = this.newStringNode(typeName)
+ 	str.setLinenoCharno(startLineno, startCharno)
+ 	str.setLength((endOffset - startOffset))
+ 	return str
+diff --git a/go/closure/g_LinkedDirectedGraph.go b/go/closure/g_LinkedDirectedGraph.go
+index 3cb6a9c7f..799d599bb 100644
+--- a/go/closure/g_LinkedDirectedGraph.go
++++ b/go/closure/g_LinkedDirectedGraph.go
+@@ -9,6 +9,8 @@ type LinkedDirectedGraph[N comparable, E comparable] struct {
+ 	useEdgeAnnotations               bool
+ 	slab_AnnotatedLinkedDiGraphEdge_ slab_[LinkedDirectedGraph_AnnotatedLinkedDiGraphEdge[N, E]]
+ 	slab_AnnotatedLinkedDiGraphNode_ slab_[LinkedDirectedGraph_AnnotatedLinkedDiGraphNode[N, E]]
++	keys8_                           [8]N // the first room of nodes_ (post-flip)
++	vals8_                           [8]*LinkedDirectedGraph_LinkedDiGraphNode[N, E]
+ }
+ 
+ func (this *LinkedDirectedGraph[N, E]) isa_LinkedDirectedGraph_() {}
+@@ -53,6 +55,7 @@ func (this *LinkedDirectedGraph[N, E]) up_Graph() *Graph[N, E] {
+ 
+ func (this *LinkedDirectedGraph[N, E]) finit_LinkedDirectedGraph() {
+ 	initTMap_(&this.nodes_, tchT_[N](), tc_p_LinkedDirectedGraph_LinkedDiGraphNode_N__E_[N, E]())
++	this.nodes_.keys, this.nodes_.vals = this.keys8_[:0], this.vals8_[:0]
+ }
+ 
+ func (this *LinkedDirectedGraph[N, E]) init_LinkedDirectedGraph(useNodeAnnotations bool, useEdgeAnnotations bool) {
+diff --git a/go/closure/g_LinkedIdentityHashMap.go b/go/closure/g_LinkedIdentityHashMap.go
+index b8476cd0d..07cfc9deb 100644
+--- a/go/closure/g_LinkedIdentityHashMap.go
++++ b/go/closure/g_LinkedIdentityHashMap.go
+@@ -6,13 +6,17 @@ type LinkedIdentityHashMap[K comparable, V comparable] struct {
+ 	innerMap       TMap[K, *LinkedIdentityHashMap_Entry[K, V]]
+ 	iterationOrder TList[*LinkedIdentityHashMap_Entry[K, V]]
+ 	slab_Entry_    slab_[LinkedIdentityHashMap_Entry[K, V]]
++	keys8_         [8]K // the first room of innerMap and of iterationOrder (post-flip)
++	vals8_         [8]*LinkedIdentityHashMap_Entry[K, V]
++	order8_        [8]*LinkedIdentityHashMap_Entry[K, V]
+ }
+ 
+ func (this *LinkedIdentityHashMap[K, V]) isa_LinkedIdentityHashMap_() {}
+ 
+ func (this *LinkedIdentityHashMap[K, V]) finit_LinkedIdentityHashMap() {
+ 	initTMap_(&this.innerMap, tconvIdT_[K](), tconvT_[*LinkedIdentityHashMap_Entry[K, V]]())
+-	initTList_(&this.iterationOrder, tc_p_LinkedIdentityHashMap_Entry_K__V_[K, V]())
++	this.innerMap.keys, this.innerMap.vals = this.keys8_[:0], this.vals8_[:0]
++	initTListIn_(&this.iterationOrder, tc_p_LinkedIdentityHashMap_Entry_K__V_[K, V](), this.order8_[:0])
+ }
+ 
+ func (this *LinkedIdentityHashMap[K, V]) init_LinkedIdentityHashMap() {
+diff --git a/go/closure/g_MustBeReachingVariableDef.go b/go/closure/g_MustBeReachingVariableDef.go
+index 53d4d1859..949ea23bd 100644
+--- a/go/closure/g_MustBeReachingVariableDef.go
++++ b/go/closure/g_MustBeReachingVariableDef.go
+@@ -405,7 +405,11 @@ func new_MustBeReachingVariableDef_MustDefJoin() *MustBeReachingVariableDef_Must
+ }
+ 
+ func (this *MustBeReachingVariableDef_MustDefJoin) joinFlow(input *MustBeReachingVariableDef_MustDef) {
+-	Map_forEachT_[*Var, *MustBeReachingVariableDef_Definition](input.reachingDef.asMapT(), BiConsumer[*Var, *MustBeReachingVariableDef_Definition](func(p0 *Var, p1 *MustBeReachingVariableDef_Definition) { this.mergeVarDef(p0, p1) }))
++	for i, k := range input.reachingDef.keys {
++		if !input.reachingDef.isDead(i) {
++			this.mergeVarDef(k, input.reachingDef.vals[i])
++		}
++	}
+ }
+ 
+ func (this *MustBeReachingVariableDef_MustDefJoin) mergeVarDef(var_ *Var, def *MustBeReachingVariableDef_Definition) {
+diff --git a/go/closure/g_Node.go b/go/closure/g_Node.go
+index 4358a8540..3de3e04f5 100644
+--- a/go/closure/g_Node.go
++++ b/go/closure/g_Node.go
+@@ -1685,6 +1685,8 @@ func (this Node) isEquivalentToBoolean(node Node, compareType bool, recurse bool
+ 	}())
+ }
+ 
++var nodePropSet_ *TSet[*Node_Prop]
++
+ func (this Node) isEquivalentTo_5(node Node, recursion Node_RecursionMode, typeConfig Node_TypeComparison, jsDocConfig Node_JsDocComparison, sideEffectConfig Node_SideEffectComparison) bool {
+ 	if ((Token_rhino(this.ns_().token) != Token_rhino(node.ns_().token)) || (this.getChildCount() != node.getChildCount())) || (Node_payloadClass(this.payload_get_()) != Node_payloadClass(node.payload_get_())) {
+ 		return false
+@@ -1703,7 +1705,10 @@ func (this Node) isEquivalentTo_5(node Node, recursion Node_RecursionMode, typeC
+ 	} else if !thisDte.isEquivalentTo_5(thatDte, recursion, typeConfig, jsDocConfig, sideEffectConfig) {
+ 		return false
+ 	}
+-	var propSet *TSet[*Node_Prop] = tenumSetNoneOf_(tc_p_Node_Prop, classOf_("com.google.javascript.rhino.Node.Prop"))
++	propSet := nodePropSet_ // an empty set, for this call until its loop is done (post-flip)
++	if nodePropSet_ = nil; propSet == nil {
++		propSet = tenumSetNoneOf_(tc_p_Node_Prop, classOf_("com.google.javascript.rhino.Node.Prop"))
++	}
+ 	{
+ 		var propListItem *Node_PropListItem = this.propListHead_get_()
+ 		for ; propListItem != nil; propListItem = propListItem.next_ {
+@@ -1728,6 +1733,8 @@ func (this Node) isEquivalentTo_5(node Node, recursion Node_RecursionMode, typeC
+ 			}
+ 		}
+ 	}
++	propSet.Clear()
++	nodePropSet_ = propSet
+ 	if sideEffectConfig == Node_SideEffectComparison_COMPARE {
+ 		if this.getSideEffectFlags() != node.getSideEffectFlags() {
+ 			return false
+diff --git a/go/closure/g_NodeUtil.go b/go/closure/g_NodeUtil.go
+index 6e8874aff..cab3542d0 100644
+--- a/go/closure/g_NodeUtil.go
++++ b/go/closure/g_NodeUtil.go
+@@ -1596,9 +1596,9 @@ func NodeUtil_getLoopCodeBlock(n Node) Node {
+ }
+ 
+ func NodeUtil_isWithinLoop(n Node) bool {
+-	it_1 := foreach_(obj_(n.getAncestors()))
+-	for it_1.next() {
+-		var parent Node = Node_of_(it_1.v)
++	for next_ := n.getParent(); next_ != 0; { // getAncestors(), without its iterator (post-flip)
++		var parent Node = next_
++		next_ = parent.getParent()
+ 		if NodeUtil_isLoopStructure(parent) {
+ 			return true
+ 		}
+diff --git a/go/closure/g_Property.go b/go/closure/g_Property.go
+index b8460cdf2..175550c3e 100644
+--- a/go/closure/g_Property.go
++++ b/go/closure/g_Property.go
+@@ -44,6 +44,12 @@ func Property_createFromKey(name Property_Key, type_ *JSType, inferred bool, pro
+ 	var nameObject any = func() any {
+ 		switch name.kind() {
+ 		case Property_KeyKind_STRING:
++			if k, ok := name.(*Property_StringKey); ok {
++				if k.boxed_ == nil {
++					k.boxed_ = strobj_(k.string_)
++				}
++				return k.boxed_
++			}
+ 			return strobj_(name.string())
+ 		case Property_KeyKind_SYMBOL:
+ 			return obj_(name.symbol())
+@@ -240,6 +246,7 @@ func Property_Key_matches_default(this Property_Key, stringKey string) bool {
+ 
+ type Property_StringKey struct {
+ 	string_   string
++	boxed_    any   // string_ as an object, once Property_createFromKey asked for it (post-flip)
+ 	hashMemo_ int32 // hashCode, once computed, when it is not 0 (post-flip step hashmemo)
+ }
+ 
+diff --git a/go/closure/g_PureFunctionIdentifier.go b/go/closure/g_PureFunctionIdentifier.go
+index faeb21132..767907d77 100644
+--- a/go/closure/g_PureFunctionIdentifier.go
++++ b/go/closure/g_PureFunctionIdentifier.go
+@@ -384,7 +384,7 @@ func PureFunctionIdentifier_nameForReference(nameRef Node) string {
+ 	case tokOrd1_NAME:
+ 		return optstrOf_(nameRef.getString())
+ 	case tokOrd1_GETPROP, tokOrd1_OPTCHAIN_GETPROP:
+-		return optstrOf_((sstr_(PureFunctionIdentifier_PROP_NAME_PREFIX) + sstr_(nameRef.getString())))
++		return optstrOf_(joinStr_(sstr_(PureFunctionIdentifier_PROP_NAME_PREFIX), "", sstr_(nameRef.getString())))
+ 	default:
+ 		panic(new_IllegalStateException_String(("Unexpected name reference: " + tostrH_(nameRef))))
+ 	}
+diff --git a/go/closure/g_QualifiedName.go b/go/closure/g_QualifiedName.go
+index 1541ce22c..6d8804457 100644
+--- a/go/closure/g_QualifiedName.go
++++ b/go/closure/g_QualifiedName.go
+@@ -79,8 +79,13 @@ func (this *QualifiedName) join_impl() string {
+ 
+ func (this *QualifiedName) join_1(separator any) string {
+ 	var sb strBuilder_
++	sb.b, joinRoom_ = joinRoom_[:0], nil // (post-flip)
+ 	this.appendTo(&sb, separator)
+-	return sb.toString()
++	if sb.slow != nil || sb.shared {
++		return sb.toString()
++	}
++	joinRoom_ = sb.b
++	return sameStr_(sb.b)
+ }
+ 
+ func (this *QualifiedName) getprop(propertyName string) *QualifiedName {
+diff --git a/go/closure/g_RemoveUnusedCode.go b/go/closure/g_RemoveUnusedCode.go
+index 89902e7bc..7ffd085f7 100644
+--- a/go/closure/g_RemoveUnusedCode.go
++++ b/go/closure/g_RemoveUnusedCode.go
+@@ -201,9 +201,13 @@ func (this *RemoveUnusedCode) traverseNode(n Node, scope *Scope) {
+ 				panic(new_IllegalStateException_0())
+ 			}
+ 			if varInfo := this.traverseNameNode(n, scope); varInfo.isRemovable() { // else the call does nothing
+-				varInfo.setIsExplicitlyNotRemovable(Supplier[string](func() string {
+-					return ("reference found: " + sstr_(n.getLocation()))
+-				}))
++				var reason Supplier[string] // asked for only when it is logged (post-flip)
++				if this.unremovableLog.isLogging() {
++					reason = func() string {
++						return ("reference found: " + sstr_(n.getLocation()))
++					}
++				}
++				varInfo.setIsExplicitlyNotRemovable(reason)
+ 			}
+ 		}
+ 	case Token_rhino_GETPROP, Token_rhino_OPTCHAIN_GETPROP:
+diff --git a/go/closure/g_RescopeGlobalSymbolsInfo.go b/go/closure/g_RescopeGlobalSymbolsInfo.go
+index f164e38b4..5ed87ac77 100644
+--- a/go/closure/g_RescopeGlobalSymbolsInfo.go
++++ b/go/closure/g_RescopeGlobalSymbolsInfo.go
+@@ -55,7 +55,7 @@ func RescopeGlobalSymbolsInfo_collectWrappedCrossChunkNames(externNames *TSet[st
+ 	tsetAddAllOfT_(candidates, Collection(Set_un_(crossChunkNamesWithWriteFromOtherChunk.asSetT())))
+ 	tsetAddAllOfT_(candidates, Collection(Set_un_(crossChunkNamesUsedInNonDependentChunk.asSetT())))
+ 	for name := range globalNamesWithInnerScopeWriteInDefiningChunk.All() {
+-		if Collection_contains_s(Collection(Set_un_(crossChunkNames.asSetT())), name) {
++		if crossChunkNames.Has(name) {
+ 			candidates.Add(name)
+ 		}
+ 	}
+diff --git a/go/closure/g_SerializeTypesToPointers.go b/go/closure/g_SerializeTypesToPointers.go
+index 7c26f2be3..3bb92ab46 100644
+--- a/go/closure/g_SerializeTypesToPointers.go
++++ b/go/closure/g_SerializeTypesToPointers.go
+@@ -32,7 +32,7 @@ func SerializeTypesToPointers_create(compiler *AbstractCompiler, stringPoolBuild
+ 	var invalidatingTypes InvalidatingTypes = new_InvalidatingTypes_Builder(compiler.getTypeRegistry()).addAllTypeMismatches(compiler.getTypeMismatches()).build()
+ 	var propertiesReferencedInAst *TSet[string] = newTSet_(tc_string)
+ 	var jsTypeReconserializer *JSTypeReconserializer = JSTypeReconserializer_create(compiler.getTypeRegistry(), invalidatingTypes, stringPoolBuilder, Predicate[string](func(p0 string) bool {
+-		return Collection_contains_s(Collection(Set_un_(propertiesReferencedInAst.asSetT())), p0)
++		return propertiesReferencedInAst.Has(p0)
+ 	}), serializationOptions)
+ 	return new_SerializeTypesToPointers(compiler, jsTypeReconserializer, propertiesReferencedInAst)
+ }
+diff --git a/go/closure/g_TypedAstSerializer.go b/go/closure/g_TypedAstSerializer.go
+index ab83fca8c..4f162f248 100644
+--- a/go/closure/g_TypedAstSerializer.go
++++ b/go/closure/g_TypedAstSerializer.go
+@@ -127,6 +127,7 @@ func (this *TypedAstSerializer) visit(n Node) *AstNode {
+ 	builder.setBooleanProperties(n.serializeProperties())
+ 	var sourceFile int32 = this.getSourceFilePointer(n)
+ 	builder.setSourceFile(sourceFile)
++	builder.roomForChildren_(n.getChildCount())
+ 	{
+ 		var child Node = n.getFirstChild()
+ 		for ; child != 0; child = child.getNext() {
+@@ -499,7 +500,7 @@ func TypedAstSerializer_createJSTypeSerializer(compiler *AbstractCompiler, seria
+ func (this *TypedAstSerializer) createColorTypeSerializer(compiler *AbstractCompiler, serializationMode SerializationOptions, stringPoolBuilder *StringPool_Builder) *TypedAstSerializer_ColorTypeSerializer {
+ 	var usedPropertyNames *TSet[string] = TypedAstSerializer_collectUsedPropertyNames(compiler)
+ 	var colorSerializer *ColorSerializer = new_ColorSerializer(serializationMode, Function[string, any](func(p0 string) any { return any(int32(stringPoolBuilder.put(p0))) }), Predicate[string](func(p0 string) bool {
+-		return Collection_contains_s(Collection(Set_un_(usedPropertyNames.asSetT())), p0)
++		return usedPropertyNames.Has(p0)
+ 	}))
+ 	return new_TypedAstSerializer_ColorTypeSerializer(colorSerializer, compiler.getColorRegistry())
+ }
+diff --git a/go/closure/g_TypedScopeCreator.go b/go/closure/g_TypedScopeCreator.go
+index ae73ef741..caed90fa4 100644
+--- a/go/closure/g_TypedScopeCreator.go
++++ b/go/closure/g_TypedScopeCreator.go
+@@ -25,6 +25,7 @@ type TypedScopeCreator struct {
+ 	providedNamesFromCall        *SimpleSetMultimap[Node, *ProcessClosureProvidesAndRequires_ProvidedName]
+ 	stage                        TypedScopeCreator_Stage
+ 	processClosurePrimitives     bool
++	reservedNames_               *TSet[string] // of createScopeInternal, for a scope that copies it (post-flip)
+ }
+ 
+ func (this *TypedScopeCreator) finit_TypedScopeCreator() {
+@@ -145,7 +146,11 @@ func (this *TypedScopeCreator) createScopeInternal(root Node, typedParent *Typed
+ 		jsRoot.setJSType(globalThis)
+ 		newScope = this.createInitialScope(root)
+ 	} else {
+-		var reservedNames *TSet[string] = newTSet_(tc_string)
++		if this.reservedNames_ == nil {
++			this.reservedNames_ = newTSet_(tc_string)
++		}
++		reservedNames := this.reservedNames_
++		reservedNames.Clear()
+ 		tsetAddAllOfT_(reservedNames, Collection(List_un_(this.reservedNamesForScope.removeAll(root))))
+ 		if (module != nil) && module.metadata().isGoogModule() {
+ 			reservedNames.Add("exports")
+diff --git a/go/closure/rt_blocks_test.go b/go/closure/rt_blocks_test.go
+index 2b67181a0..cd73931e2 100644
+--- a/go/closure/rt_blocks_test.go
++++ b/go/closure/rt_blocks_test.go
+@@ -206,3 +206,37 @@ func TestSameStr(t *testing.T) {
+ 		t.Errorf("joinStr_ of a recent string: %v allocations", n)
+ 	}
+ }
++
++// A set kept between calls is empty again, in either mode; a list's cursor needs no heap.
++func TestReuse(t *testing.T) {
++	s := newTSortedSet_(tc_string)
++	for _, round := range [][]string{{"b", "a", "c"}, {"z"}, {}, {"d", "a"}} {
++		for _, x := range round {
++			s.Add(x)
++		}
++		if int(s.Len()) != len(round) || s.Has("b") != (len(round) == 3) {
++			t.Errorf("%v: %d elements", round, s.Len())
++		}
++		s.Clear()
++	}
++	l := newTList_(tc_string)
++	l.add("a")
++	l.add("b")
++	n := 0
++	if a := testing.AllocsPerRun(100, func() {
++		for it := l.cursor(); it.hasNext(); {
++			n += len(it.next_t())
++		}
++	}); a != 0 || n != 202 {
++		t.Errorf("cursor: %v allocations, %d", a, n)
++	}
++	m := new_LinkedIdentityHashMap[Node, any]()
++	for i := 1; i <= 40; i++ { // beyond the first room
++		m.put(Node(i), int32(i))
++	}
++	for i := 1; i <= 40; i++ {
++		if m.get(Node(i)) != any(int32(i)) {
++			t.Errorf("get(%d) = %v", i, m.get(Node(i)))
++		}
++	}
++}
+diff --git a/go/closure/rt_proto_gen.go b/go/closure/rt_proto_gen.go
+index 44788b08a..5e712407e 100644
+--- a/go/closure/rt_proto_gen.go
++++ b/go/closure/rt_proto_gen.go
+@@ -14873,8 +14873,19 @@ func (this *AstNode_Builder) up_GeneratedMessage_Builder() *GeneratedMessage_Bui
+ // astNodes_ makes the nodes of a script being read, which are dropped together (post-flip).
+ var astNodes_ slab_[AstNode]
+ 
++// astBuilders_ makes the builders of a script being written.
++var astBuilders_ slab_[AstNode_Builder]
++
++// roomForChildren_ makes the list of a builder without children for n of them.
++func (this *AstNode_Builder) roomForChildren_(n int32) {
++	if n > 1 && this.x_.child_ == nil {
++		this.own_()
++		this.x_.child_ = make([]*AstNode, 0, n)
++	}
++}
++
+ var AstNode_desc_ = pbReg_(&pbDesc_{name: "jscomp.AstNode", oneofs: []string{"value"},
+-	newM: func() *pbData_ { return &astNodes_.next().pbData_ }, newB: func() *pbData_ { return &new(AstNode_Builder).pbData_ },
++	newM: func() *pbData_ { return &astNodes_.next().pbData_ }, newB: func() *pbData_ { return &astBuilders_.next().pbData_ },
+ 	asM: func(p unsafe.Pointer) any { return (*AstNode)(p) }, asB: func(p unsafe.Pointer) any { return (*AstNode_Builder)(p) },
+ 	cp:   func(dst, src unsafe.Pointer) { (*AstNode)(dst).x_ = (*AstNode)(src).x_ },
+ 	xoff: unsafe.Offsetof(AstNode{}.x_), hoff: unsafe.Offsetof(AstNode{}.x_.pbHas_),
+diff --git a/go/closure/rt_samestr.go b/go/closure/rt_samestr.go
+index ee9af4a02..46f3283a1 100644
+--- a/go/closure/rt_samestr.go
++++ b/go/closure/rt_samestr.go
+@@ -11,7 +11,8 @@ import (
+ // thread runs the compiler: no lock.)
+ var (
+ 	strRoom_    []byte
+-	recentStrs_ [8192]string
++	recentStrs_ [32768]string
++	joinRoom_   []byte // the builder of the last QualifiedName.join
+ )
+ 
+ // strRoomOf_ is strRoom_ with n bytes, whose content is anything.
+diff --git a/go/closure/rt_tlist.go b/go/closure/rt_tlist.go
+index ff6667bb8..65f281324 100644
+--- a/go/closure/rt_tlist.go
++++ b/go/closure/rt_tlist.go
+@@ -405,13 +405,16 @@ func (it *tlistIter_[T]) next() any {
+ // cursor is l.asList().iterator() as a typed pointer, without the view (post-flip step iters):
+ // a function that only advances it keeps it on the stack. A null list throws
+ // NullPointerException here, as asList().iterator() did.
+-func (l *TList[T]) cursor() *tlistIter_[T] {
++func (l *TList[T]) cursor() *tlistIter_[T] { // inlined, so the iterator stays on the caller's stack
+ 	if l == nil {
+-		panic(new_NullPointerException_0().self())
++		cursorNPE_()
+ 	}
+ 	return &tlistIter_[T]{l: l}
+ }
+ 
++//go:noinline
++func cursorNPE_() { panic(new_NullPointerException_0().self()) }
++
+ // nextT is next without boxing the element (the code unboxed it).
+ func (it *tlistIter_[T]) nextT() T {
+ 	if it.i >= len(it.l.items) {
