@@ -1089,3 +1089,9 @@ a2f486ecb run t slabs && f
 5bed5db7a run t soleimpl && f
 # 573. postflip (runtime and manual, 2 files): TPQueue keeps typed elements; the two work lists use it; the data-flow analysis reads typed edge lists
 0f6183ab4 patch 573-0f6183ab4-manual.patch
+# 574. postflip step: concret: a typed view that only ever holds typed lists, sets or maps is declared as what it holds
+#: 616 slots: 124 declarations, 50 loops and 85 calls direct
+77f3c8886 tools 77f3c8886
+77f3c8886 run t concret && f
+# 575. postflip (runtime and manual): a string's hash is remembered by address, the ASCII test reads words, a graph node holds its first edges
+9b59323f7 patch 575-9b59323f7-manual.patch

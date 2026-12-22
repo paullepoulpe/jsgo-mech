@@ -1,0 +1,103 @@
+diff --git a/go/closure/g_LinkedDirectedGraph.go b/go/closure/g_LinkedDirectedGraph.go
+index 74983d00c..425c79411 100644
+--- a/go/closure/g_LinkedDirectedGraph.go
++++ b/go/closure/g_LinkedDirectedGraph.go
+@@ -395,6 +395,8 @@ type LinkedDirectedGraph_LinkedDiGraphNode[N comparable, E comparable] struct {
+ 	self_       LinkedDirectedGraph_LinkedDiGraphNode_vt_[N, E]
+ 	inEdgeList  TList[*LinkedDirectedGraph_LinkedDiGraphEdge[N, E]]
+ 	outEdgeList TList[*LinkedDirectedGraph_LinkedDiGraphEdge[N, E]]
++	inEdge0_    [1]*LinkedDirectedGraph_LinkedDiGraphEdge[N, E] // the first element of inEdgeList, of outEdgeList (post-flip)
++	outEdge0_   [1]*LinkedDirectedGraph_LinkedDiGraphEdge[N, E]
+ 	value_      N
+ 	priority    int32
+ }
+@@ -444,8 +446,8 @@ func (this *LinkedDirectedGraph_LinkedDiGraphNode[N, E]) zero_LinkedDirectedGrap
+ }
+ 
+ func (this *LinkedDirectedGraph_LinkedDiGraphNode[N, E]) finit_LinkedDirectedGraph_LinkedDiGraphNode() {
+-	initTListN_(&this.inEdgeList, tc_p_LinkedDirectedGraph_LinkedDiGraphEdge_N__E_[N, E](), 1)
+-	initTListN_(&this.outEdgeList, tc_p_LinkedDirectedGraph_LinkedDiGraphEdge_N__E_[N, E](), 1)
++	initTListIn_(&this.inEdgeList, tc_p_LinkedDirectedGraph_LinkedDiGraphEdge_N__E_[N, E](), this.inEdge0_[:])
++	initTListIn_(&this.outEdgeList, tc_p_LinkedDirectedGraph_LinkedDiGraphEdge_N__E_[N, E](), this.outEdge0_[:])
+ 	this.priority = -1
+ }
+ 
+diff --git a/go/closure/rt_string.go b/go/closure/rt_string.go
+index 952c80eec..2b0b673e6 100644
+--- a/go/closure/rt_string.go
++++ b/go/closure/rt_string.go
+@@ -20,6 +20,12 @@ import (
+ )
+ 
+ func isASCII_(s string) bool {
++	for len(s) >= 8 {
++		if *(*uint64)(unsafe.Pointer(unsafe.StringData(s)))&0x8080808080808080 != 0 {
++			return false
++		}
++		s = s[8:]
++	}
+ 	for i := 0; i < len(s); i++ {
+ 		if s[i] >= 0x80 {
+ 			return false
+diff --git a/go/closure/rt_tlist.go b/go/closure/rt_tlist.go
+index 4e3b32a96..af1f79155 100644
+--- a/go/closure/rt_tlist.go
++++ b/go/closure/rt_tlist.go
+@@ -76,6 +76,12 @@ func initTListN_[T any](l *TList[T], c *tconv_[T], n int32) {
+ 	*l = TList[T]{c: c, items: make([]T, 0, n)}
+ }
+ 
++// initTListIn_ is initTListN_ with the first elements kept in buf, an array of the object that has
++// the list as a field.
++func initTListIn_[T any](l *TList[T], c *tconv_[T], buf []T) {
++	*l = TList[T]{c: c, items: buf[:0]}
++}
++
+ // tlistImm_ is an immutable list (ImmutableList.of, copyOf, build) as a typed list.
+ func tlistImm_[T any](c *tconv_[T], from Collection) *TList[T] {
+ 	if isNil_(from) {
+diff --git a/go/closure/rt_tmapfast.go b/go/closure/rt_tmapfast.go
+index 9b798755e..d3bedf85e 100644
+--- a/go/closure/rt_tmapfast.go
++++ b/go/closure/rt_tmapfast.go
+@@ -36,7 +36,7 @@ func fastKind_[K comparable]() uint8 {
+ func fastHash_[K comparable](hk uint8, k *K) uint32 {
+ 	switch hk {
+ 	case fastStr_:
+-		return uint32(maphash.String(fastSeed_, *(*string)(unsafe.Pointer(k))))
++		return strHash_(*(*string)(unsafe.Pointer(k)))
+ 	case fast32_:
+ 		return uint32(uint64(*(*uint32)(unsafe.Pointer(k))) * 0x9E3779B97F4A7C15 >> 32)
+ 	case fastAny_:
+@@ -46,6 +46,31 @@ func fastHash_[K comparable](hk uint8, k *K) uint32 {
+ 	}
+ }
+ 
++// strHashes_ remembers the hashes of the strings hashed lately by the address and length of their
++// bytes, as strIdCache_ does their ids: a name is looked up in one scope after another, and read
++// from a map just before it is put there. An entry holds the bytes alive.
++var strHashes_ [2048]struct {
++	p *byte
++	n int32
++	h uint32
++}
++
++func strHash_(s string) uint32 {
++	if len(s) == 0 {
++		return 0 // an empty string may have any address
++	}
++	p := unsafe.StringData(s)
++	e := &strHashes_[(uintptr(unsafe.Pointer(p))>>3^uintptr(len(s)))&uintptr(len(strHashes_)-1)]
++	if e.p == p && int(e.n) == len(s) {
++		return e.h
++	}
++	h := uint32(maphash.String(fastSeed_, s))
++	if len(s) < 1<<31 {
++		e.p, e.n, e.h = p, int32(len(s)), h
++	}
++	return h
++}
++
+ // findF is find through that index. A removed key keeps its slot until the index is rebuilt; its
+ // position is dead.
+ func (m *TMap[K, V]) findF(k K) int32 {
