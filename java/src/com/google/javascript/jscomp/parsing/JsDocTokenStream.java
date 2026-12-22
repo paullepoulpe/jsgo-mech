@@ -18,6 +18,7 @@ package com.google.javascript.jscomp.parsing;
 
 
 import com.google.javascript.rhino.TokenUtil;
+import org.jspecify.annotations.Nullable;
 
 /**
  * This class implements the scanner for JsDoc strings.
@@ -80,8 +81,7 @@ public class JsDocTokenStream {
               addToString(c);
             } else {
               ungetChar(c);
-              this.string = getStringFromBuffer();
-              stringBufferTop = 0;
+              endString();
               return JsDocToken.ANNOTATION;
             }
           } while (true);
@@ -163,18 +163,29 @@ public class JsDocTokenStream {
           int c2 = getChar();
           if (!isJSDocString(c2)) {
             ungetChar(c2);
-            this.string = getStringFromBuffer();
-            stringBufferTop = 0;
+            endString();
             return JsDocToken.STRING;
           } else {
             do {
+              if (ungetCursor == 0 && lineEndChar < 0) {
+                // The characters inside a word, but for those getChar or this loop looks at twice.
+                while (c2 != '.' && sourceCursor < sourceEnd) {
+                  char next = sourceString.charAt(sourceCursor);
+                  if (next >= WORD_CHAR.length || !WORD_CHAR[next]) {
+                    break;
+                  }
+                  addToString(c2);
+                  c2 = next;
+                  cursor++;
+                  sourceCursor++;
+                }
+              }
               c1 = c2;
               c2 = getChar();
               if (c1 == '.' && c2 == '<') {
                 ungetChar(c2);
                 ungetChar(c1);
-                this.string = getStringFromBuffer();
-                stringBufferTop = 0;
+                endString();
                 return JsDocToken.STRING;
               } else {
                 if (isJSDocString(c2)) {
@@ -182,8 +193,7 @@ public class JsDocTokenStream {
                 } else {
                   ungetChar(c2);
                   addToString(c1);
-                  this.string = getStringFromBuffer();
-                  stringBufferTop = 0;
+                  endString();
                   return JsDocToken.STRING;
                 }
               }
@@ -213,9 +223,8 @@ public class JsDocTokenStream {
         case EOF_CHAR:
         case '\n':
           ungetChar(c);
-          this.string = getStringFromBuffer();
-          stringBufferTop = 0;
-          return this.string;
+          endString();
+          return getString();
 
         default:
           addToString(c);
@@ -230,10 +239,19 @@ public class JsDocTokenStream {
     return lineno == initLineno ? initCharno + charno : charno;
   }
 
-  final String getString() { return string; }
+  /** The text of the last token that has one. Most are never asked for: made when it is. */
+  final String getString() {
+    if (string == null) {
+      string = new String(stringBuffer, 0, stringLength);
+    }
+    return string;
+  }
 
-  private String getStringFromBuffer() {
-    return new String(stringBuffer, 0, stringBufferTop);
+  /** The text of the token is what is in the buffer; the next one writes over it. */
+  private void endString() {
+    string = null;
+    stringLength = stringBufferTop;
+    stringBufferTop = 0;
   }
 
   private void addToString(int c) {
@@ -271,6 +289,15 @@ public class JsDocTokenStream {
       return 'A' <= c;
     } else {
       return 'a' <= c && c <= 'z';
+    }
+  }
+
+  /** The ASCII characters for which isJSDocString is true. */
+  private static final boolean[] WORD_CHAR = new boolean[128];
+
+  static {
+    for (int c = 0; c < WORD_CHAR.length; c++) {
+      WORD_CHAR[c] = isJSDocString(c);
     }
   }
 
@@ -443,7 +470,8 @@ public class JsDocTokenStream {
   // something to retrieve even if an error has occurred and no
   // string is found.  Fosters one class of error, but saves lots of
   // code.
-  private String string = "";
+  private @Nullable String string = "";
+  private int stringLength;
 
   private char[] stringBuffer = new char[128];
   private int stringBufferTop;
