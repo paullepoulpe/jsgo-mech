@@ -1113,3 +1113,9 @@ d0732d460 run t constbits && f
 77e5cde8c patch 581-77e5cde8c-manual.patch
 # 582. postflip (runtime and manual): fewer objects: a builder's list comes with its first array, argument and parameter lists are walked by cursors, multimaps, live sets, queues and small hashed maps are one object with their storage, and log messages are made only when logged
 17432c7ac patch 582-17432c7ac-manual.patch
+# 583. postflip step: slabs: references, continuations and variable records come from blocks their pass keeps
+#: 4 classes, 23 calls; an owner need not be generic any more
+3cf3cc2e9 tools 3cf3cc2e9
+3cf3cc2e9 run t slabs && f
+# 584. postflip (runtime and manual): fewer objects: a string made again for the same bytes is the one made lately, a scope's first variable comes with its map, and helpers used within one call are kept for the next
+93958ff1b patch 584-93958ff1b-manual.patch

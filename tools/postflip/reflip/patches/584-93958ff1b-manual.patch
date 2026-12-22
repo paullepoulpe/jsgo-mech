@@ -1,0 +1,434 @@
+diff --git a/go/closure/g_GlobalNamespace.go b/go/closure/g_GlobalNamespace.go
+index 4d19f69c0..2035ad3ae 100644
+--- a/go/closure/g_GlobalNamespace.go
++++ b/go/closure/g_GlobalNamespace.go
+@@ -18,6 +18,7 @@ type GlobalNamespace struct {
+ 	globalRoot                    Node
+ 	enableImplicitlyAliasedValues bool
+ 	generated                     bool
++	slab_Ref_                     slab_[GlobalNamespace_Ref] // the names\' refs live as long as they do (post-flip)
+ }
+ 
+ func (this *GlobalNamespace) finit_GlobalNamespace() {
+@@ -1163,7 +1164,7 @@ func (this *GlobalNamespace_Name) getFullName() string {
+ 	if this.parent == nil {
+ 		return this.baseName
+ 	}
+-	return (sstr_(this.parent.getFullName()) + "." + sstr_(this.baseName))
++	return joinStr_(sstr_(this.parent.getFullName()), ".", sstr_(this.baseName))
+ }
+ 
+ func (this *GlobalNamespace_Name) usesHasOwnProperty() bool {
+@@ -1281,7 +1282,9 @@ func (this *GlobalNamespace_Name) createNewRef(chunk *JSChunk, scope *Scope, nod
+ 	if node == 0 {
+ 		panic(new_NullPointerException_0())
+ 	}
+-	return new_GlobalNamespace_Ref(chunk, scope, node, type_)
++	ref := this.outer_.slab_Ref_.next()
++	ref.init_GlobalNamespace_Ref(chunk, scope, node, type_)
++	return ref
+ }
+ 
+ func (this *GlobalNamespace_Name) putRef(node Node, ref *GlobalNamespace_Ref) {
+diff --git a/go/closure/g_GraphReachability.go b/go/closure/g_GraphReachability.go
+index c826ceb3d..72e49d36d 100644
+--- a/go/closure/g_GraphReachability.go
++++ b/go/closure/g_GraphReachability.go
+@@ -5,6 +5,7 @@ package closure
+ type GraphReachability[N comparable, E comparable] struct {
+ 	graph         *DiGraph[N, E]
+ 	edgePredicate Predicate_base[*GraphReachability_EdgeTuple[N, E]]
++	tuple_        GraphReachability_EdgeTuple[N, E] // the argument of edgePredicate, which does not keep it (post-flip)
+ }
+ 
+ func (this *GraphReachability[N, E]) isa_GraphReachability_() {}
+@@ -56,7 +57,8 @@ func (this *GraphReachability[N, E]) recompute(reachableNode N) {
+ }
+ 
+ func (this *GraphReachability[N, E]) traverseEdge(source N, e E, destination N) bool {
+-	if (this.graph.getNode_Object_rDiGraphNode(source).getAnnotationUntyped() == GraphReachability_REACHABLE) && ((this.edgePredicate == nil) || this.edgePredicate.apply(new_GraphReachability_EdgeTuple[N, E](source, e, destination))) {
++	this.tuple_.init_GraphReachability_EdgeTuple(source, e, destination)
++	if (this.graph.getNode_Object_rDiGraphNode(source).getAnnotationUntyped() == GraphReachability_REACHABLE) && ((this.edgePredicate == nil) || this.edgePredicate.apply(&this.tuple_)) {
+ 		var destNode GraphNode[N, E] = cast_[GraphNode[N, E]](this.graph.getNode_Object_rDiGraphNode(destination).self())
+ 		if Annotatable_getAnnotation(Annotatable(destNode)) != GraphReachability_REACHABLE {
+ 			destNode.setAnnotation(GraphReachability_REACHABLE)
+diff --git a/go/closure/g_InlineVariables.go b/go/closure/g_InlineVariables.go
+index 4be0b7d47..c3ac2e672 100644
+--- a/go/closure/g_InlineVariables.go
++++ b/go/closure/g_InlineVariables.go
+@@ -588,6 +588,7 @@ type InlineVariables_InliningBehavior_StandardVarExpert struct {
+ 	allReferencesAreValidField          InlineVariables_InitiallyUnknown[any]
+ 	isDeclaredOrInferredConstant        bool
+ 	mayBeAParameterModifiedViaArguments bool
++	negative_                           InlineVariables_InliningBehavior_StandardVarExpert_1 // what getNegativeInlineVarAnalysis gives: it only knows this (post-flip)
+ }
+ 
+ func (this *InlineVariables_InliningBehavior_StandardVarExpert) up_InlineVariables_VarExpert() *InlineVariables_VarExpert {
+@@ -785,7 +786,12 @@ func (this *InlineVariables_InliningBehavior_StandardVarExpert) getNegativeInlin
+ 	if this.isWellDefinedAssignedOnceField.isKnownToBe(bool(true)) {
+ 		return InlineVariables_NO_INLINE_SELF_ALIASES_OK_ANALYSIS
+ 	}
+-	return new_InlineVariables_InliningBehavior_StandardVarExpert_1(this).up_InlineVariables_InlineVarAnalysis()
++	if n := &this.negative_; n.outer_ == nil {
++		n.self_ = n
++		n.outer_ = this
++		n.init_InlineVariables_InliningBehavior_StandardVarExpert_1()
++	}
++	return this.negative_.up_InlineVariables_InlineVarAnalysis()
+ }
+ 
+ func (this *InlineVariables_InliningBehavior_StandardVarExpert) createInlineWellDefinedVarAnalysis(initValue Node) *InlineVariables_InliningBehavior_PositiveInlineVarAnalysis {
+diff --git a/go/closure/g_JsDocTokenStream.go b/go/closure/g_JsDocTokenStream.go
+index 6e20bb11a..c1447b4e0 100644
+--- a/go/closure/g_JsDocTokenStream.go
++++ b/go/closure/g_JsDocTokenStream.go
+@@ -19,6 +19,8 @@ type JsDocTokenStream struct {
+ 	sourceEnd       int32
+ 	sourceCursor    int32
+ 	cursor          int32
++	unget_          [3]int32 // what ungetBuffer and stringBuffer are at first (post-flip)
++	string128_      [128]uint16
+ }
+ 
+ func (this *JsDocTokenStream) zero_JsDocTokenStream() {
+@@ -29,8 +31,8 @@ func (this *JsDocTokenStream) zero_JsDocTokenStream() {
+ 
+ func (this *JsDocTokenStream) finit_JsDocTokenStream() {
+ 	this.string_ = ""
+-	this.stringBuffer = make([]uint16, 128)
+-	this.ungetBuffer = make([]int32, 3)
++	this.stringBuffer = this.string128_[:]
++	this.ungetBuffer = this.unget_[:]
+ 	this.lineStart = 0
+ 	this.lineEndChar = -1
+ 	this.charno_ = -1
+diff --git a/go/closure/g_MinimizedCondition.go b/go/closure/g_MinimizedCondition.go
+index e4d9a1232..116123778 100644
+--- a/go/closure/g_MinimizedCondition.go
++++ b/go/closure/g_MinimizedCondition.go
+@@ -42,8 +42,12 @@ func MinimizedCondition_unoptimized(n Node) MinimizedCondition {
+ 	if n.getParent() == 0 {
+ 		panic(new_NullPointerException_0())
+ 	}
+-	var pos *MinimizedCondition_MeasuredNode = new_MinimizedCondition_MeasuredNode(n, nil, 0, false)
+-	var neg *MinimizedCondition_MeasuredNode = new_MinimizedCondition_MeasuredNode(0, nil, int32(2147483647), true)
++	two := &struct {
++		pos, neg MinimizedCondition_MeasuredNode
++	}{} // (post-flip)
++	pos, neg := &two.pos, &two.neg
++	pos.init_MinimizedCondition_MeasuredNode(n, nil, 0, false)
++	neg.init_MinimizedCondition_MeasuredNode(0, nil, int32(2147483647), true)
+ 	return new_MinimizedCondition(pos, neg)
+ }
+ 
+diff --git a/go/closure/g_Node.go b/go/closure/g_Node.go
+index d25e64c3c..4358a8540 100644
+--- a/go/closure/g_Node.go
++++ b/go/closure/g_Node.go
+@@ -5,7 +5,6 @@ package closure
+ import (
+ 	"strconv"
+ 	"strings"
+-	"unsafe"
+ )
+ 
+ type Node uint32
+@@ -1837,7 +1836,7 @@ func (this Node) getQualifiedNameObject() *QualifiedName {
+ }
+ 
+ // qualifiedNameOfGetProp_ is getQualifiedNameForGetProp(0).toString(), or "" for its null: it
+-// measures the name and then fills one string of that size from its end (post-flip).
++// measures the name and then fills that many bytes from their end (post-flip).
+ func (this Node) qualifiedNameOfGetProp_() string {
+ 	n, x := 0, this
+ 	for x.isGetProp() {
+@@ -1848,7 +1847,7 @@ func (this Node) qualifiedNameOfGetProp_() string {
+ 	if left == "" {
+ 		return ""
+ 	}
+-	name := make([]byte, len(left)+n)
++	name := strRoomOf_(len(left) + n)
+ 	n = len(name)
+ 	for x = this; x.isGetProp(); x = x.ns_().first {
+ 		prop := x.getString()
+@@ -1858,7 +1857,7 @@ func (this Node) qualifiedNameOfGetProp_() string {
+ 		name[n] = '.'
+ 	}
+ 	copy(name, left)
+-	return unsafe.String(&name[0], len(name))
++	return sameStr_(name)
+ }
+ 
+ func (this Node) getOriginalQualifiedName() string {
+@@ -3465,6 +3464,7 @@ func (this *Node_SiblingNodeIterator) remove() {
+ 
+ type Node_AncestorIterable struct {
+ 	cur Node
++	it_ Node_AncestorIterable_1 // its iterators: they have no state but cur (post-flip)
+ }
+ 
+ func (this *Node_AncestorIterable) init_Node_AncestorIterable(cur Node) {
+@@ -3478,10 +3478,8 @@ func new_Node_AncestorIterable(cur Node) *Node_AncestorIterable {
+ }
+ 
+ func (this *Node_AncestorIterable) iterator_t() IteratorT[Node] {
+-	if v := new_Node_AncestorIterable_1(this); v != nil {
+-		return v
+-	}
+-	return nil
++	this.it_.outer_ = this
++	return &this.it_
+ }
+ 
+ func (this *Node_AncestorIterable) iterator() Iterator {
+diff --git a/go/closure/g_PeepholeRemoveDeadCode.go b/go/closure/g_PeepholeRemoveDeadCode.go
+index 447062092..b4042af18 100644
+--- a/go/closure/g_PeepholeRemoveDeadCode.go
++++ b/go/closure/g_PeepholeRemoveDeadCode.go
+@@ -4,6 +4,7 @@ package closure
+ 
+ type PeepholeRemoveDeadCode struct {
+ 	AbstractPeepholeOptimization
++	roots_ *TDeque[Node] // an empty deque for the next trySimplifyUnusedResult (post-flip)
+ }
+ 
+ func (this *PeepholeRemoveDeadCode) up_AbstractPeepholeOptimization() *AbstractPeepholeOptimization {
+@@ -242,7 +243,14 @@ func (this *PeepholeRemoveDeadCode) tryFoldExpr(subtree Node) Node {
+ }
+ 
+ func (this *PeepholeRemoveDeadCode) trySimplifyUnusedResult(expression Node) Node {
+-	var sideEffectRoots *TDeque[Node] = newTDequeRoom_(tc_Node)
++	sideEffectRoots := this.roots_
++	if this.roots_ = nil; sideEffectRoots == nil { // the first call, or one within another
++		sideEffectRoots = newTDequeRoom_(tc_Node)
++	}
++	defer func() {
++		sideEffectRoots.clear()
++		this.roots_ = sideEffectRoots
++	}()
+ 	var atFixedPoint bool = this.trySimplifyUnusedResultInternal(expression, sideEffectRoots)
+ 	if atFixedPoint {
+ 		return expression
+diff --git a/go/closure/g_Property.go b/go/closure/g_Property.go
+index 726cedcc2..b8460cdf2 100644
+--- a/go/closure/g_Property.go
++++ b/go/closure/g_Property.go
+@@ -2,10 +2,8 @@
+ 
+ package closure
+ 
+-import "unsafe"
+-
+-// stringKeys_ holds the string keys made lately, by the address of their bytes.
+-var stringKeys_ [4096]*Property_StringKey
++// stringKeys_ holds the string keys made lately, by the hash of their strings.
++var stringKeys_ [16384]*Property_StringKey
+ 
+ type Property struct {
+ 	name_        any
+@@ -260,9 +258,9 @@ func new_Property_StringKey(string_ string) *Property_StringKey {
+ 		this.init_Property_StringKey(string_)
+ 		return this
+ 	}
+-	// A key never changes: one made lately for the same bytes serves again (post-flip).
+-	e := &stringKeys_[strSlot_(string_, len(stringKeys_))]
+-	if this := *e; this != nil && len(this.string_) == len(string_) && unsafe.StringData(this.string_) == unsafe.StringData(string_) {
++	// A key never changes: one made lately for the same string serves again (post-flip).
++	e := &stringKeys_[strHash_(string_)&uint32(len(stringKeys_)-1)]
++	if this := *e; this != nil && this.string_ == string_ {
+ 		return this
+ 	}
+ 	this := &Property_StringKey{}
+diff --git a/go/closure/g_RemoveUnusedCode.go b/go/closure/g_RemoveUnusedCode.go
+index 60f3074df..89902e7bc 100644
+--- a/go/closure/g_RemoveUnusedCode.go
++++ b/go/closure/g_RemoveUnusedCode.go
+@@ -30,8 +30,12 @@ type RemoveUnusedCode struct {
+ 	removeUnusedPolyfills_                         bool
+ 	assumeGettersArePure_                          bool
+ 	disambiguateProperties_                        bool
+-	slab_Continuation_                             slab_[RemoveUnusedCode_Continuation]
+-	slab_RealVarInfo_                              slab_[RemoveUnusedCode_RealVarInfo]
++	slab_Conts_                                    slab_[struct { // the lists of continuations (post-flip)
++		s []*RemoveUnusedCode_Continuation
++		a [2]*RemoveUnusedCode_Continuation
++	}]
++	slab_Continuation_ slab_[RemoveUnusedCode_Continuation]
++	slab_RealVarInfo_  slab_[RemoveUnusedCode_RealVarInfo]
+ }
+ 
+ func (this *RemoveUnusedCode) finit_RemoveUnusedCode() {
+@@ -1729,10 +1733,7 @@ type RemoveUnusedCode_RemovableBuilder struct {
+ }
+ 
+ func (this *RemoveUnusedCode_RemovableBuilder) finit_RemoveUnusedCode_RemovableBuilder() {
+-	list := &struct { // made with room for the usual one or two (post-flip)
+-		s []*RemoveUnusedCode_Continuation
+-		a [2]*RemoveUnusedCode_Continuation
+-	}{}
++	list := this.outer_.slab_Conts_.next() // made with room for the usual one or two (post-flip)
+ 	list.s = list.a[:0]
+ 	this.continuations = &list.s
+ 	this.propertyName_ = nullstr_
+diff --git a/go/closure/g_Scope.go b/go/closure/g_Scope.go
+index 00b8b150e..9bc99aadb 100644
+--- a/go/closure/g_Scope.go
++++ b/go/closure/g_Scope.go
+@@ -79,7 +79,23 @@ func (this *Scope) declare(name string, nameNode Node, input *CompilerInput) *Va
+ 	if this.getOwnSlot_String_rAbstractVar_rVar(name) != nil {
+ 		panic(new_IllegalStateException_0())
+ 	}
+-	var var_ *Var = new_Var(name, nameNode, this, this.getVarCount(), input, 0)
++	var var_ *Var
++	if this.vars == tmapEmptyImm_(tc_string, tc_p_Var) { // the first one is made together with the map (post-flip)
++		o := &struct {
++			TMap[string, *Var]
++			v     [4]*Var
++			k     [4]string
++			first Var
++		}{}
++		o.kc, o.vc, o.keys, o.vals = tc_string, tc_p_Var, o.k[:0], o.v[:0]
++		var_ = &o.first
++		var_.self_ = var_
++		var_.zero_Var()
++		var_.init_Var(name, nameNode, this, this.getVarCount(), input, 0)
++		this.vars = &o.TMap
++	} else {
++		var_ = new_Var(name, nameNode, this, this.getVarCount(), input, 0)
++	}
+ 	this.declareInternal(name, var_)
+ 	return var_
+ }
+diff --git a/go/closure/g_TypeCheck.go b/go/closure/g_TypeCheck.go
+index 20a3a8eb1..2d663e31e 100644
+--- a/go/closure/g_TypeCheck.go
++++ b/go/closure/g_TypeCheck.go
+@@ -20,6 +20,7 @@ type TypeCheck struct {
+ 	reportUnknownTypesField      bool
+ 	reportMissingPropertiesField bool
+ 	inExterns_                   bool
++	checkedTypes_                *TSet[*JSType] // of checkTypeContainsObjectWithBadKey, empty between calls (post-flip)
+ }
+ 
+ func (this *TypeCheck) finit_TypeCheck() {
+@@ -1795,7 +1796,11 @@ func (this *TypeCheck) checkJsdocInfoContainsObjectWithBadKey(n Node) {
+ func (this *TypeCheck) checkTypeContainsObjectWithBadKey(n Node, type_ *JSTypeExpression) {
+ 	if (type_ != nil) && (type_.getRoot().getJSType() != nil) {
+ 		var realType *JSType = type_.getRoot().getJSType()
+-		var objectWithBadKey *JSType = this.findObjectWithNonStringifiableKey(realType, newTSet_(tch_p_JSType))
++		if this.checkedTypes_ == nil {
++			this.checkedTypes_ = newTSet_(tch_p_JSType)
++		}
++		var objectWithBadKey *JSType = this.findObjectWithNonStringifiableKey(realType, this.checkedTypes_)
++		this.checkedTypes_.Clear()
+ 		if objectWithBadKey != nil {
+ 			this.compiler_.report(JSError_make_Node_DiagnosticType_StringArr(n, TypeCheck_NON_STRINGIFIABLE_OBJECT_KEY, []string{objectWithBadKey.toString()}))
+ 		}
+diff --git a/go/closure/rt_blocks_test.go b/go/closure/rt_blocks_test.go
+index 7702ef575..2b67181a0 100644
+--- a/go/closure/rt_blocks_test.go
++++ b/go/closure/rt_blocks_test.go
+@@ -5,6 +5,7 @@ import (
+ 	"compress/gzip"
+ 	"strings"
+ 	"testing"
++	"unicode/utf16"
+ 	"unsafe"
+ )
+ 
+@@ -185,3 +186,23 @@ func TestQualifiedNames(t *testing.T) {
+ 		}
+ 	}
+ }
++
++func TestSameStr(t *testing.T) {
++	long := strings.Repeat("x", 300)
++	for _, s := range []string{"", "a", "goog.foo.Bar", "é", long} {
++		if g := sameStr_([]byte(s)); g != s {
++			t.Errorf("sameStr_(%q) = %q", s, g)
++		}
++		if g := new_String(utf16.Encode([]rune(s))); g != s {
++			t.Errorf("new_String of %q = %q", s, g)
++		}
++	}
++	a := joinStr_("goog", ".", "foo")
++	b := joinStr_("goog.foo", ".", "Bar") // the room serves again: a keeps its bytes
++	if a != "goog.foo" || b != "goog.foo.Bar" || joinStr_("", ".", "") != "." {
++		t.Errorf("joinStr_: %q, %q", a, b)
++	}
++	if n := testing.AllocsPerRun(100, func() { joinStr_("goog", ".", "foo") }); n != 0 {
++		t.Errorf("joinStr_ of a recent string: %v allocations", n)
++	}
++}
+diff --git a/go/closure/rt_samestr.go b/go/closure/rt_samestr.go
+new file mode 100644
+index 000000000..ee9af4a02
+--- /dev/null
++++ b/go/closure/rt_samestr.go
+@@ -0,0 +1,44 @@
++package closure
++
++import (
++	"hash/maphash"
++	"unsafe"
++)
++
++// The compiler makes the same short strings again and again: the qualified name of a node each
++// time a pass asks for it, the words of comments. Their bytes are put together in strRoom_, and
++// sameStr_ makes a string of them only when it has not made one for the same bytes lately. (One
++// thread runs the compiler: no lock.)
++var (
++	strRoom_    []byte
++	recentStrs_ [8192]string
++)
++
++// strRoomOf_ is strRoom_ with n bytes, whose content is anything.
++func strRoomOf_(n int) []byte {
++	if cap(strRoom_) < n {
++		strRoom_ = make([]byte, max(n, 256))
++	}
++	return strRoom_[:n]
++}
++
++// sameStr_ is string(b).
++func sameStr_(b []byte) string {
++	if len(b) == 0 || len(b) > 128 {
++		return string(b)
++	}
++	e := &recentStrs_[maphash.Bytes(fastSeed_, b)&uint64(len(recentStrs_)-1)]
++	if *e != unsafe.String(&b[0], len(b)) {
++		*e = string(b)
++	}
++	return *e
++}
++
++// joinStr_ is a + sep + b.
++func joinStr_(a, sep, b string) string {
++	r := strRoomOf_(len(a) + len(sep) + len(b))
++	n := copy(r, a)
++	n += copy(r[n:], sep)
++	copy(r[n:], b)
++	return sameStr_(r)
++}
+diff --git a/go/closure/rt_string.go b/go/closure/rt_string.go
+index fa986c109..a21ba4ace 100644
+--- a/go/closure/rt_string.go
++++ b/go/closure/rt_string.go
+@@ -456,6 +456,17 @@ func String_toCharArray(s string) []uint16 {
+ 
+ // fromUnits_ builds a string from UTF-16 units, pairing surrogates.
+ func fromUnits_(u []uint16) string {
++	if len(u) <= 128 {
++		b := strRoomOf_(len(u))
++		i := 0
++		for i < len(u) && u[i] < 0x80 {
++			b[i] = byte(u[i])
++			i++
++		}
++		if i == len(u) {
++			return sameStr_(b)
++		}
++	}
+ 	b := make([]byte, 0, len(u))
+ 	for i := 0; i < len(u); i++ {
+ 		c := int32(u[i])
