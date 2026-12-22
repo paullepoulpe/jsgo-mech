@@ -42,8 +42,12 @@ func MinimizedCondition_unoptimized(n Node) MinimizedCondition {
 	if n.getParent() == 0 {
 		panic(new_NullPointerException_0())
 	}
-	var pos *MinimizedCondition_MeasuredNode = new_MinimizedCondition_MeasuredNode(n, nil, 0, false)
-	var neg *MinimizedCondition_MeasuredNode = new_MinimizedCondition_MeasuredNode(0, nil, int32(2147483647), true)
+	two := &struct {
+		pos, neg MinimizedCondition_MeasuredNode
+	}{} // (post-flip)
+	pos, neg := &two.pos, &two.neg
+	pos.init_MinimizedCondition_MeasuredNode(n, nil, 0, false)
+	neg.init_MinimizedCondition_MeasuredNode(0, nil, int32(2147483647), true)
 	return new_MinimizedCondition(pos, neg)
 }
 

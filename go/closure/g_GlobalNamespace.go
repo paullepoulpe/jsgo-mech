@@ -18,6 +18,7 @@ type GlobalNamespace struct {
 	globalRoot                    Node
 	enableImplicitlyAliasedValues bool
 	generated                     bool
+	slab_Ref_                     slab_[GlobalNamespace_Ref] // the names\' refs live as long as they do (post-flip)
 }
 
 func (this *GlobalNamespace) finit_GlobalNamespace() {
@@ -1163,7 +1164,7 @@ func (this *GlobalNamespace_Name) getFullName() string {
 	if this.parent == nil {
 		return this.baseName
 	}
-	return (sstr_(this.parent.getFullName()) + "." + sstr_(this.baseName))
+	return joinStr_(sstr_(this.parent.getFullName()), ".", sstr_(this.baseName))
 }
 
 func (this *GlobalNamespace_Name) usesHasOwnProperty() bool {
@@ -1281,7 +1282,9 @@ func (this *GlobalNamespace_Name) createNewRef(chunk *JSChunk, scope *Scope, nod
 	if node == 0 {
 		panic(new_NullPointerException_0())
 	}
-	return new_GlobalNamespace_Ref(chunk, scope, node, type_)
+	ref := this.outer_.slab_Ref_.next()
+	ref.init_GlobalNamespace_Ref(chunk, scope, node, type_)
+	return ref
 }
 
 func (this *GlobalNamespace_Name) putRef(node Node, ref *GlobalNamespace_Ref) {

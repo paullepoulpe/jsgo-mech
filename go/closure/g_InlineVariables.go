@@ -588,6 +588,7 @@ type InlineVariables_InliningBehavior_StandardVarExpert struct {
 	allReferencesAreValidField          InlineVariables_InitiallyUnknown[any]
 	isDeclaredOrInferredConstant        bool
 	mayBeAParameterModifiedViaArguments bool
+	negative_                           InlineVariables_InliningBehavior_StandardVarExpert_1 // what getNegativeInlineVarAnalysis gives: it only knows this (post-flip)
 }
 
 func (this *InlineVariables_InliningBehavior_StandardVarExpert) up_InlineVariables_VarExpert() *InlineVariables_VarExpert {
@@ -785,7 +786,12 @@ func (this *InlineVariables_InliningBehavior_StandardVarExpert) getNegativeInlin
 	if this.isWellDefinedAssignedOnceField.isKnownToBe(bool(true)) {
 		return InlineVariables_NO_INLINE_SELF_ALIASES_OK_ANALYSIS
 	}
-	return new_InlineVariables_InliningBehavior_StandardVarExpert_1(this).up_InlineVariables_InlineVarAnalysis()
+	if n := &this.negative_; n.outer_ == nil {
+		n.self_ = n
+		n.outer_ = this
+		n.init_InlineVariables_InliningBehavior_StandardVarExpert_1()
+	}
+	return this.negative_.up_InlineVariables_InlineVarAnalysis()
 }
 
 func (this *InlineVariables_InliningBehavior_StandardVarExpert) createInlineWellDefinedVarAnalysis(initValue Node) *InlineVariables_InliningBehavior_PositiveInlineVarAnalysis {

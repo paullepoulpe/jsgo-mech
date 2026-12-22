@@ -79,7 +79,23 @@ func (this *Scope) declare(name string, nameNode Node, input *CompilerInput) *Va
 	if this.getOwnSlot_String_rAbstractVar_rVar(name) != nil {
 		panic(new_IllegalStateException_0())
 	}
-	var var_ *Var = new_Var(name, nameNode, this, this.getVarCount(), input, 0)
+	var var_ *Var
+	if this.vars == tmapEmptyImm_(tc_string, tc_p_Var) { // the first one is made together with the map (post-flip)
+		o := &struct {
+			TMap[string, *Var]
+			v     [4]*Var
+			k     [4]string
+			first Var
+		}{}
+		o.kc, o.vc, o.keys, o.vals = tc_string, tc_p_Var, o.k[:0], o.v[:0]
+		var_ = &o.first
+		var_.self_ = var_
+		var_.zero_Var()
+		var_.init_Var(name, nameNode, this, this.getVarCount(), input, 0)
+		this.vars = &o.TMap
+	} else {
+		var_ = new_Var(name, nameNode, this, this.getVarCount(), input, 0)
+	}
 	this.declareInternal(name, var_)
 	return var_
 }

@@ -30,8 +30,12 @@ type RemoveUnusedCode struct {
 	removeUnusedPolyfills_                         bool
 	assumeGettersArePure_                          bool
 	disambiguateProperties_                        bool
-	slab_Continuation_                             slab_[RemoveUnusedCode_Continuation]
-	slab_RealVarInfo_                              slab_[RemoveUnusedCode_RealVarInfo]
+	slab_Conts_                                    slab_[struct { // the lists of continuations (post-flip)
+		s []*RemoveUnusedCode_Continuation
+		a [2]*RemoveUnusedCode_Continuation
+	}]
+	slab_Continuation_ slab_[RemoveUnusedCode_Continuation]
+	slab_RealVarInfo_  slab_[RemoveUnusedCode_RealVarInfo]
 }
 
 func (this *RemoveUnusedCode) finit_RemoveUnusedCode() {
@@ -1729,10 +1733,7 @@ type RemoveUnusedCode_RemovableBuilder struct {
 }
 
 func (this *RemoveUnusedCode_RemovableBuilder) finit_RemoveUnusedCode_RemovableBuilder() {
-	list := &struct { // made with room for the usual one or two (post-flip)
-		s []*RemoveUnusedCode_Continuation
-		a [2]*RemoveUnusedCode_Continuation
-	}{}
+	list := this.outer_.slab_Conts_.next() // made with room for the usual one or two (post-flip)
 	list.s = list.a[:0]
 	this.continuations = &list.s
 	this.propertyName_ = nullstr_

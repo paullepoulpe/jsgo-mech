@@ -456,6 +456,17 @@ func String_toCharArray(s string) []uint16 {
 
 // fromUnits_ builds a string from UTF-16 units, pairing surrogates.
 func fromUnits_(u []uint16) string {
+	if len(u) <= 128 {
+		b := strRoomOf_(len(u))
+		i := 0
+		for i < len(u) && u[i] < 0x80 {
+			b[i] = byte(u[i])
+			i++
+		}
+		if i == len(u) {
+			return sameStr_(b)
+		}
+	}
 	b := make([]byte, 0, len(u))
 	for i := 0; i < len(u); i++ {
 		c := int32(u[i])

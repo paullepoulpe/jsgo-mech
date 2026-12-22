@@ -4,6 +4,7 @@ package closure
 
 type PeepholeRemoveDeadCode struct {
 	AbstractPeepholeOptimization
+	roots_ *TDeque[Node] // an empty deque for the next trySimplifyUnusedResult (post-flip)
 }
 
 func (this *PeepholeRemoveDeadCode) up_AbstractPeepholeOptimization() *AbstractPeepholeOptimization {
@@ -242,7 +243,14 @@ func (this *PeepholeRemoveDeadCode) tryFoldExpr(subtree Node) Node {
 }
 
 func (this *PeepholeRemoveDeadCode) trySimplifyUnusedResult(expression Node) Node {
-	var sideEffectRoots *TDeque[Node] = newTDequeRoom_(tc_Node)
+	sideEffectRoots := this.roots_
+	if this.roots_ = nil; sideEffectRoots == nil { // the first call, or one within another
+		sideEffectRoots = newTDequeRoom_(tc_Node)
+	}
+	defer func() {
+		sideEffectRoots.clear()
+		this.roots_ = sideEffectRoots
+	}()
 	var atFixedPoint bool = this.trySimplifyUnusedResultInternal(expression, sideEffectRoots)
 	if atFixedPoint {
 		return expression

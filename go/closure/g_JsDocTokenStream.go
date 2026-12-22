@@ -19,6 +19,8 @@ type JsDocTokenStream struct {
 	sourceEnd       int32
 	sourceCursor    int32
 	cursor          int32
+	unget_          [3]int32 // what ungetBuffer and stringBuffer are at first (post-flip)
+	string128_      [128]uint16
 }
 
 func (this *JsDocTokenStream) zero_JsDocTokenStream() {
@@ -29,8 +31,8 @@ func (this *JsDocTokenStream) zero_JsDocTokenStream() {
 
 func (this *JsDocTokenStream) finit_JsDocTokenStream() {
 	this.string_ = ""
-	this.stringBuffer = make([]uint16, 128)
-	this.ungetBuffer = make([]int32, 3)
+	this.stringBuffer = this.string128_[:]
+	this.ungetBuffer = this.unget_[:]
 	this.lineStart = 0
 	this.lineEndChar = -1
 	this.charno_ = -1

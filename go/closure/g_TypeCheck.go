@@ -20,6 +20,7 @@ type TypeCheck struct {
 	reportUnknownTypesField      bool
 	reportMissingPropertiesField bool
 	inExterns_                   bool
+	checkedTypes_                *TSet[*JSType] // of checkTypeContainsObjectWithBadKey, empty between calls (post-flip)
 }
 
 func (this *TypeCheck) finit_TypeCheck() {
@@ -1795,7 +1796,11 @@ func (this *TypeCheck) checkJsdocInfoContainsObjectWithBadKey(n Node) {
 func (this *TypeCheck) checkTypeContainsObjectWithBadKey(n Node, type_ *JSTypeExpression) {
 	if (type_ != nil) && (type_.getRoot().getJSType() != nil) {
 		var realType *JSType = type_.getRoot().getJSType()
-		var objectWithBadKey *JSType = this.findObjectWithNonStringifiableKey(realType, newTSet_(tch_p_JSType))
+		if this.checkedTypes_ == nil {
+			this.checkedTypes_ = newTSet_(tch_p_JSType)
+		}
+		var objectWithBadKey *JSType = this.findObjectWithNonStringifiableKey(realType, this.checkedTypes_)
+		this.checkedTypes_.Clear()
 		if objectWithBadKey != nil {
 			this.compiler_.report(JSError_make_Node_DiagnosticType_StringArr(n, TypeCheck_NON_STRINGIFIABLE_OBJECT_KEY, []string{objectWithBadKey.toString()}))
 		}

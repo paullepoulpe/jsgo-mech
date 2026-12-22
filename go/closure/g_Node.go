@@ -5,7 +5,6 @@ package closure
 import (
 	"strconv"
 	"strings"
-	"unsafe"
 )
 
 type Node uint32
@@ -1837,7 +1836,7 @@ func (this Node) getQualifiedNameObject() *QualifiedName {
 }
 
 // qualifiedNameOfGetProp_ is getQualifiedNameForGetProp(0).toString(), or "" for its null: it
-// measures the name and then fills one string of that size from its end (post-flip).
+// measures the name and then fills that many bytes from their end (post-flip).
 func (this Node) qualifiedNameOfGetProp_() string {
 	n, x := 0, this
 	for x.isGetProp() {
@@ -1848,7 +1847,7 @@ func (this Node) qualifiedNameOfGetProp_() string {
 	if left == "" {
 		return ""
 	}
-	name := make([]byte, len(left)+n)
+	name := strRoomOf_(len(left) + n)
 	n = len(name)
 	for x = this; x.isGetProp(); x = x.ns_().first {
 		prop := x.getString()
@@ -1858,7 +1857,7 @@ func (this Node) qualifiedNameOfGetProp_() string {
 		name[n] = '.'
 	}
 	copy(name, left)
-	return unsafe.String(&name[0], len(name))
+	return sameStr_(name)
 }
 
 func (this Node) getOriginalQualifiedName() string {
@@ -3465,6 +3464,7 @@ func (this *Node_SiblingNodeIterator) remove() {
 
 type Node_AncestorIterable struct {
 	cur Node
+	it_ Node_AncestorIterable_1 // its iterators: they have no state but cur (post-flip)
 }
 
 func (this *Node_AncestorIterable) init_Node_AncestorIterable(cur Node) {
@@ -3478,10 +3478,8 @@ func new_Node_AncestorIterable(cur Node) *Node_AncestorIterable {
 }
 
 func (this *Node_AncestorIterable) iterator_t() IteratorT[Node] {
-	if v := new_Node_AncestorIterable_1(this); v != nil {
-		return v
-	}
-	return nil
+	this.it_.outer_ = this
+	return &this.it_
 }
 
 func (this *Node_AncestorIterable) iterator() Iterator {

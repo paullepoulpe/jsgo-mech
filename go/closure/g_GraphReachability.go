@@ -5,6 +5,7 @@ package closure
 type GraphReachability[N comparable, E comparable] struct {
 	graph         *DiGraph[N, E]
 	edgePredicate Predicate_base[*GraphReachability_EdgeTuple[N, E]]
+	tuple_        GraphReachability_EdgeTuple[N, E] // the argument of edgePredicate, which does not keep it (post-flip)
 }
 
 func (this *GraphReachability[N, E]) isa_GraphReachability_() {}
@@ -56,7 +57,8 @@ func (this *GraphReachability[N, E]) recompute(reachableNode N) {
 }
 
 func (this *GraphReachability[N, E]) traverseEdge(source N, e E, destination N) bool {
-	if (this.graph.getNode_Object_rDiGraphNode(source).getAnnotationUntyped() == GraphReachability_REACHABLE) && ((this.edgePredicate == nil) || this.edgePredicate.apply(new_GraphReachability_EdgeTuple[N, E](source, e, destination))) {
+	this.tuple_.init_GraphReachability_EdgeTuple(source, e, destination)
+	if (this.graph.getNode_Object_rDiGraphNode(source).getAnnotationUntyped() == GraphReachability_REACHABLE) && ((this.edgePredicate == nil) || this.edgePredicate.apply(&this.tuple_)) {
 		var destNode GraphNode[N, E] = cast_[GraphNode[N, E]](this.graph.getNode_Object_rDiGraphNode(destination).self())
 		if Annotatable_getAnnotation(Annotatable(destNode)) != GraphReachability_REACHABLE {
 			destNode.setAnnotation(GraphReachability_REACHABLE)

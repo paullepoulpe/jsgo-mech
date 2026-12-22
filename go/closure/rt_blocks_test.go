@@ -5,6 +5,7 @@ import (
 	"compress/gzip"
 	"strings"
 	"testing"
+	"unicode/utf16"
 	"unsafe"
 )
 
@@ -183,5 +184,25 @@ func TestQualifiedNames(t *testing.T) {
 		if got := n.getQualifiedName(); got != want {
 			t.Errorf("%q, want %q", got, want)
 		}
+	}
+}
+
+func TestSameStr(t *testing.T) {
+	long := strings.Repeat("x", 300)
+	for _, s := range []string{"", "a", "goog.foo.Bar", "é", long} {
+		if g := sameStr_([]byte(s)); g != s {
+			t.Errorf("sameStr_(%q) = %q", s, g)
+		}
+		if g := new_String(utf16.Encode([]rune(s))); g != s {
+			t.Errorf("new_String of %q = %q", s, g)
+		}
+	}
+	a := joinStr_("goog", ".", "foo")
+	b := joinStr_("goog.foo", ".", "Bar") // the room serves again: a keeps its bytes
+	if a != "goog.foo" || b != "goog.foo.Bar" || joinStr_("", ".", "") != "." {
+		t.Errorf("joinStr_: %q, %q", a, b)
+	}
+	if n := testing.AllocsPerRun(100, func() { joinStr_("goog", ".", "foo") }); n != 0 {
+		t.Errorf("joinStr_ of a recent string: %v allocations", n)
 	}
 }
