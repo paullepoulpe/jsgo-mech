@@ -11,6 +11,8 @@ type LinkedFlowScope struct {
 	syntacticScope *TypedScope
 }
 
+var LinkedFlowScope_slab_ slab_[LinkedFlowScope]
+
 func (this *LinkedFlowScope) init_LinkedFlowScope(inputProvider CompilerInputProvider, scopes PMap[*TypedScope, *LinkedFlowScope_OverlayScope], syntacticScope *TypedScope, functionScope *TypedScope) {
 	this.inputProvider = inputProvider
 	this.scopes = scopes
@@ -19,7 +21,7 @@ func (this *LinkedFlowScope) init_LinkedFlowScope(inputProvider CompilerInputPro
 }
 
 func new_LinkedFlowScope(inputProvider CompilerInputProvider, scopes PMap[*TypedScope, *LinkedFlowScope_OverlayScope], syntacticScope *TypedScope, functionScope *TypedScope) *LinkedFlowScope {
-	this := &LinkedFlowScope{}
+	this := LinkedFlowScope_slab_.next()
 	this.init_LinkedFlowScope(inputProvider, scopes, syntacticScope, functionScope)
 	return this
 }
@@ -427,6 +429,8 @@ type LinkedFlowScope_OverlayScope struct {
 	slots  PMap[string, *LinkedFlowScope_OverlaySlot]
 }
 
+var LinkedFlowScope_OverlayScope_slab_ slab_[LinkedFlowScope_OverlayScope]
+
 func (this *LinkedFlowScope_OverlayScope) init_LinkedFlowScope_OverlayScope_TypedScope(scope *TypedScope) {
 	if scope == nil {
 		panic(new_NullPointerException_0())
@@ -436,7 +440,7 @@ func (this *LinkedFlowScope_OverlayScope) init_LinkedFlowScope_OverlayScope_Type
 }
 
 func new_LinkedFlowScope_OverlayScope_TypedScope(scope *TypedScope) *LinkedFlowScope_OverlayScope {
-	this := &LinkedFlowScope_OverlayScope{}
+	this := LinkedFlowScope_OverlayScope_slab_.next()
 	this.init_LinkedFlowScope_OverlayScope_TypedScope(scope)
 	return this
 }
@@ -450,7 +454,7 @@ func (this *LinkedFlowScope_OverlayScope) init_LinkedFlowScope_OverlayScope_Type
 }
 
 func new_LinkedFlowScope_OverlayScope_TypedScope_PMap(scope *TypedScope, slots PMap[string, *LinkedFlowScope_OverlaySlot]) *LinkedFlowScope_OverlayScope {
-	this := &LinkedFlowScope_OverlayScope{}
+	this := LinkedFlowScope_OverlayScope_slab_.next()
 	this.init_LinkedFlowScope_OverlayScope_TypedScope_PMap(scope, slots)
 	return this
 }
@@ -476,6 +480,8 @@ type LinkedFlowScope_OverlaySlot struct {
 	type__ *JSType
 }
 
+var LinkedFlowScope_OverlaySlot_slab_ slab_[LinkedFlowScope_OverlaySlot]
+
 func (this *LinkedFlowScope_OverlaySlot) zero_LinkedFlowScope_OverlaySlot() {
 	this.name_ = nullstr_
 }
@@ -486,7 +492,7 @@ func (this *LinkedFlowScope_OverlaySlot) init_LinkedFlowScope_OverlaySlot(name s
 }
 
 func new_LinkedFlowScope_OverlaySlot(name string, type_ *JSType) *LinkedFlowScope_OverlaySlot {
-	this := &LinkedFlowScope_OverlaySlot{}
+	this := LinkedFlowScope_OverlaySlot_slab_.next()
 	this.zero_LinkedFlowScope_OverlaySlot()
 	this.init_LinkedFlowScope_OverlaySlot(name, type_)
 	return this

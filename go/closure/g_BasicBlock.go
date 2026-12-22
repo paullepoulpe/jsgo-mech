@@ -9,6 +9,8 @@ type BasicBlock struct {
 	isLoopField     bool
 }
 
+var BasicBlock_slab_ slab_[BasicBlock]
+
 func (this *BasicBlock) init_BasicBlock(parent *BasicBlock, root Node) {
 	this.parent = parent
 	this.root = root
@@ -22,7 +24,7 @@ func (this *BasicBlock) init_BasicBlock(parent *BasicBlock, root Node) {
 }
 
 func new_BasicBlock(parent *BasicBlock, root Node) *BasicBlock {
-	this := &BasicBlock{}
+	this := BasicBlock_slab_.next()
 	this.init_BasicBlock(parent, root)
 	return this
 }

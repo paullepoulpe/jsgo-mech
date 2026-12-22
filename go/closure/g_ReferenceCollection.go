@@ -6,6 +6,8 @@ type ReferenceCollection struct {
 	references TList[*Reference]
 }
 
+var ReferenceCollection_slab_ slab_[ReferenceCollection]
+
 func (this *ReferenceCollection) finit_ReferenceCollection() {
 	initTList_(&this.references, tc_p_Reference)
 }
@@ -15,7 +17,7 @@ func (this *ReferenceCollection) init_ReferenceCollection() {
 }
 
 func new_ReferenceCollection() *ReferenceCollection {
-	this := &ReferenceCollection{}
+	this := ReferenceCollection_slab_.next()
 	this.init_ReferenceCollection()
 	return this
 }

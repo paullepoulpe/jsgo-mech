@@ -1496,13 +1496,15 @@ type RemoveUnusedCode_Continuation struct {
 	node_  Node
 }
 
+var RemoveUnusedCode_Continuation_slab_ slab_[RemoveUnusedCode_Continuation]
+
 func (this *RemoveUnusedCode_Continuation) init_RemoveUnusedCode_Continuation(node Node, scope *Scope) {
 	this.node_ = node
 	this.scope_ = scope
 }
 
 func new_RemoveUnusedCode_Continuation(outer_ *RemoveUnusedCode, node Node, scope *Scope) *RemoveUnusedCode_Continuation {
-	this := &RemoveUnusedCode_Continuation{}
+	this := RemoveUnusedCode_Continuation_slab_.next()
 	this.outer_ = outer_
 	this.init_RemoveUnusedCode_Continuation(node, scope)
 	return this
@@ -2404,6 +2406,8 @@ type RemoveUnusedCode_NameDeclarationStatement struct {
 	declarationStatement Node
 }
 
+var RemoveUnusedCode_NameDeclarationStatement_slab_ slab_[RemoveUnusedCode_NameDeclarationStatement]
+
 func (this *RemoveUnusedCode_NameDeclarationStatement) up_RemoveUnusedCode_Removable() *RemoveUnusedCode_Removable {
 	if this == nil {
 		return nil
@@ -2421,7 +2425,7 @@ func (this *RemoveUnusedCode_NameDeclarationStatement) init_RemoveUnusedCode_Nam
 }
 
 func new_RemoveUnusedCode_NameDeclarationStatement(outer_ *RemoveUnusedCode, builder *RemoveUnusedCode_RemovableBuilder, declarationStatement Node) *RemoveUnusedCode_NameDeclarationStatement {
-	this := &RemoveUnusedCode_NameDeclarationStatement{}
+	this := RemoveUnusedCode_NameDeclarationStatement_slab_.next()
 	this.self_ = this
 	this.outer_ = outer_
 	this.init_RemoveUnusedCode_NameDeclarationStatement(builder, declarationStatement)
@@ -2544,6 +2548,8 @@ type RemoveUnusedCode_Assign struct {
 	assignNode Node
 }
 
+var RemoveUnusedCode_Assign_slab_ slab_[RemoveUnusedCode_Assign]
+
 func (this *RemoveUnusedCode_Assign) up_RemoveUnusedCode_Removable() *RemoveUnusedCode_Removable {
 	if this == nil {
 		return nil
@@ -2580,7 +2586,7 @@ func (this *RemoveUnusedCode_Assign) init_RemoveUnusedCode_Assign(builder *Remov
 }
 
 func new_RemoveUnusedCode_Assign(outer_ *RemoveUnusedCode, builder *RemoveUnusedCode_RemovableBuilder, assignNode Node, kind RemoveUnusedCode_Kind, propertyNode Node, varInfo RemoveUnusedCode_VarInfo) *RemoveUnusedCode_Assign {
-	this := &RemoveUnusedCode_Assign{}
+	this := RemoveUnusedCode_Assign_slab_.next()
 	this.self_ = this
 	this.outer_ = outer_
 	this.init_RemoveUnusedCode_Assign(builder, assignNode, kind, propertyNode, varInfo)
@@ -2867,6 +2873,8 @@ type RemoveUnusedCode_RealVarInfo struct {
 	requiresLocalLiteralValueForRemoval bool
 }
 
+var RemoveUnusedCode_RealVarInfo_slab_ slab_[RemoveUnusedCode_RealVarInfo]
+
 func (this *RemoveUnusedCode_RealVarInfo) zero_RemoveUnusedCode_RealVarInfo() {
 	this.varName_ = nullstr_
 }
@@ -2885,7 +2893,7 @@ func (this *RemoveUnusedCode_RealVarInfo) init_RemoveUnusedCode_RealVarInfo(varN
 }
 
 func new_RemoveUnusedCode_RealVarInfo(outer_ *RemoveUnusedCode, varName string) *RemoveUnusedCode_RealVarInfo {
-	this := &RemoveUnusedCode_RealVarInfo{}
+	this := RemoveUnusedCode_RealVarInfo_slab_.next()
 	this.zero_RemoveUnusedCode_RealVarInfo()
 	this.outer_ = outer_
 	this.init_RemoveUnusedCode_RealVarInfo(varName)

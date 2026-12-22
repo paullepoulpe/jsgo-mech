@@ -7,6 +7,8 @@ type IdentifierExpressionTree struct {
 	identifierToken *IdentifierToken
 }
 
+var IdentifierExpressionTree_slab_ slab_[IdentifierExpressionTree]
+
 func (this *IdentifierExpressionTree) up_ParseTree() *ParseTree {
 	if this == nil {
 		return nil
@@ -20,7 +22,7 @@ func (this *IdentifierExpressionTree) init_IdentifierExpressionTree(location Sou
 }
 
 func new_IdentifierExpressionTree(location SourceRange, identifierToken *IdentifierToken) *IdentifierExpressionTree {
-	this := &IdentifierExpressionTree{}
+	this := IdentifierExpressionTree_slab_.next()
 	this.self_ = this
 	this.init_IdentifierExpressionTree(location, identifierToken)
 	return this

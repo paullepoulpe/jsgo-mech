@@ -8,6 +8,8 @@ type MemberExpressionTree struct {
 	memberName *IdentifierToken
 }
 
+var MemberExpressionTree_slab_ slab_[MemberExpressionTree]
+
 func (this *MemberExpressionTree) up_ParseTree() *ParseTree {
 	if this == nil {
 		return nil
@@ -22,7 +24,7 @@ func (this *MemberExpressionTree) init_MemberExpressionTree(location SourceRange
 }
 
 func new_MemberExpressionTree(location SourceRange, operand *ParseTree, memberName *IdentifierToken) *MemberExpressionTree {
-	this := &MemberExpressionTree{}
+	this := MemberExpressionTree_slab_.next()
 	this.self_ = this
 	this.init_MemberExpressionTree(location, operand, memberName)
 	return this

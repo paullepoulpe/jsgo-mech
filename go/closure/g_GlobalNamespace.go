@@ -1965,6 +1965,8 @@ type GlobalNamespace_Ref struct {
 	node_  Node
 }
 
+var GlobalNamespace_Ref_slab_ slab_[GlobalNamespace_Ref]
+
 func (this *GlobalNamespace_Ref) init_GlobalNamespace_Ref(chunk *JSChunk, scope *Scope, node Node, type_ GlobalNamespace_Ref_Type) {
 	this.chunk_ = chunk
 	this.node_ = node
@@ -1973,7 +1975,7 @@ func (this *GlobalNamespace_Ref) init_GlobalNamespace_Ref(chunk *JSChunk, scope 
 }
 
 func new_GlobalNamespace_Ref(chunk *JSChunk, scope *Scope, node Node, type_ GlobalNamespace_Ref_Type) *GlobalNamespace_Ref {
-	this := &GlobalNamespace_Ref{}
+	this := GlobalNamespace_Ref_slab_.next()
 	this.init_GlobalNamespace_Ref(chunk, scope, node, type_)
 	return this
 }

@@ -589,6 +589,8 @@ type InlineVariables_InliningBehavior_StandardVarExpert struct {
 	mayBeAParameterModifiedViaArguments bool
 }
 
+var InlineVariables_InliningBehavior_StandardVarExpert_slab_ slab_[InlineVariables_InliningBehavior_StandardVarExpert]
+
 func (this *InlineVariables_InliningBehavior_StandardVarExpert) up_InlineVariables_VarExpert() *InlineVariables_VarExpert {
 	if this == nil {
 		return nil
@@ -617,7 +619,7 @@ func (this *InlineVariables_InliningBehavior_StandardVarExpert) init_InlineVaria
 }
 
 func new_InlineVariables_InliningBehavior_StandardVarExpert(outer_ *InlineVariables_InliningBehavior, initData *InlineVariables_InliningBehavior_VarExpertInitData) *InlineVariables_InliningBehavior_StandardVarExpert {
-	this := &InlineVariables_InliningBehavior_StandardVarExpert{}
+	this := InlineVariables_InliningBehavior_StandardVarExpert_slab_.next()
 	this.self_ = this
 	this.outer_ = outer_
 	this.init_InlineVariables_InliningBehavior_StandardVarExpert(initData)

@@ -5,6 +5,7 @@ package closure
 type LinkedIdentityHashMap[K comparable, V comparable] struct {
 	innerMap       TMap[K, *LinkedIdentityHashMap_Entry[K, V]]
 	iterationOrder TList[*LinkedIdentityHashMap_Entry[K, V]]
+	slab_Entry_    slab_[LinkedIdentityHashMap_Entry[K, V]]
 }
 
 func (this *LinkedIdentityHashMap[K, V]) isa_LinkedIdentityHashMap_() {}
@@ -39,7 +40,7 @@ func (this *LinkedIdentityHashMap[K, V]) get(key K) V {
 func (this *LinkedIdentityHashMap[K, V]) put(key K, value V) V {
 	var entry *LinkedIdentityHashMap_Entry[K, V] = this.innerMap.Get(key)
 	if entry == nil {
-		entry = new_LinkedIdentityHashMap_Entry[K, V](key, value)
+		entry = place_new_LinkedIdentityHashMap_Entry[K, V](this.slab_Entry_.next(), key, value)
 		this.innerMap.Put(key, entry)
 		this.iterationOrder.add(entry)
 		return jnull_[V]()
@@ -96,6 +97,13 @@ func (this *LinkedIdentityHashMap_Entry[K, V]) init_LinkedIdentityHashMap_Entry(
 
 func new_LinkedIdentityHashMap_Entry[K comparable, V comparable](key K, value V) *LinkedIdentityHashMap_Entry[K, V] {
 	this := &LinkedIdentityHashMap_Entry[K, V]{}
+	this.zero_LinkedIdentityHashMap_Entry()
+	this.init_LinkedIdentityHashMap_Entry(key, value)
+	return this
+}
+
+// place_new_LinkedIdentityHashMap_Entry is new_LinkedIdentityHashMap_Entry on memory that nothing has used; it returns it.
+func place_new_LinkedIdentityHashMap_Entry[K comparable, V comparable](this *LinkedIdentityHashMap_Entry[K, V], key K, value V) *LinkedIdentityHashMap_Entry[K, V] {
 	this.zero_LinkedIdentityHashMap_Entry()
 	this.init_LinkedIdentityHashMap_Entry(key, value)
 	return this

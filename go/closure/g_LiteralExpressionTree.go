@@ -7,6 +7,8 @@ type LiteralExpressionTree struct {
 	literalToken *Token_parser
 }
 
+var LiteralExpressionTree_slab_ slab_[LiteralExpressionTree]
+
 func (this *LiteralExpressionTree) up_ParseTree() *ParseTree {
 	if this == nil {
 		return nil
@@ -20,7 +22,7 @@ func (this *LiteralExpressionTree) init_LiteralExpressionTree(location SourceRan
 }
 
 func new_LiteralExpressionTree(location SourceRange, literalToken *Token_parser) *LiteralExpressionTree {
-	this := &LiteralExpressionTree{}
+	this := LiteralExpressionTree_slab_.next()
 	this.self_ = this
 	this.init_LiteralExpressionTree(location, literalToken)
 	return this

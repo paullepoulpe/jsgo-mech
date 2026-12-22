@@ -10,6 +10,8 @@ type Scope struct {
 	depth        int32
 }
 
+var Scope_slab_ slab_[Scope]
+
 func (this *Scope) up_AbstractScope() *AbstractScope {
 	if this == nil {
 		return nil
@@ -31,7 +33,7 @@ func (this *Scope) init_Scope_Scope_Node(parent *Scope, rootNode Node) {
 }
 
 func new_Scope_Scope_Node(parent *Scope, rootNode Node) *Scope {
-	this := &Scope{}
+	this := Scope_slab_.next()
 	this.self_ = this
 	this.init_Scope_Scope_Node(parent, rootNode)
 	return this
@@ -46,7 +48,7 @@ func (this *Scope) init_Scope_Node(rootNode Node) {
 }
 
 func new_Scope_Node(rootNode Node) *Scope {
-	this := &Scope{}
+	this := Scope_slab_.next()
 	this.self_ = this
 	this.init_Scope_Node(rootNode)
 	return this

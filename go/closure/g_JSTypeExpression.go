@@ -9,6 +9,8 @@ type JSTypeExpression struct {
 	root        Node
 }
 
+var JSTypeExpression_slab_ slab_[JSTypeExpression]
+
 func (this *JSTypeExpression) zero_JSTypeExpression() {
 	this.sourceName_ = nullstr_
 }
@@ -23,7 +25,7 @@ func (this *JSTypeExpression) init_JSTypeExpression(root Node, sourceName string
 }
 
 func new_JSTypeExpression(root Node, sourceName string) *JSTypeExpression {
-	this := &JSTypeExpression{}
+	this := JSTypeExpression_slab_.next()
 	this.zero_JSTypeExpression()
 	this.init_JSTypeExpression(root, sourceName)
 	return this

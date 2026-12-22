@@ -8,6 +8,8 @@ type Token_parser struct {
 	type__    TokenType
 }
 
+var Token_parser_slab_ slab_[Token_parser]
+
 // Token_parser_I holds the methods the dispatchers of Token_parser's hierarchy call on the most derived
 // object (self_); every class of the hierarchy implements them (post-flip).
 type Token_parser_I interface {
@@ -42,7 +44,7 @@ func (this *Token_parser) init_Token_parser(type_ TokenType, location SourceRang
 }
 
 func new_Token_parser(type_ TokenType, location SourceRange) *Token_parser {
-	this := &Token_parser{}
+	this := Token_parser_slab_.next()
 	this.self_ = this
 	this.init_Token_parser(type_, location)
 	return this

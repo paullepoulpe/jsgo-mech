@@ -175,6 +175,8 @@ type MinimizedCondition_MeasuredNode struct {
 	changed   bool
 }
 
+var MinimizedCondition_MeasuredNode_slab_ slab_[MinimizedCondition_MeasuredNode]
+
 func (this *MinimizedCondition_MeasuredNode) init_MinimizedCondition_MeasuredNode(n Node, children []*MinimizedCondition_MeasuredNode, len_ int32, ch bool) {
 	this.node_ = n
 	this.children_ = children
@@ -183,7 +185,7 @@ func (this *MinimizedCondition_MeasuredNode) init_MinimizedCondition_MeasuredNod
 }
 
 func new_MinimizedCondition_MeasuredNode(n Node, children []*MinimizedCondition_MeasuredNode, len_ int32, ch bool) *MinimizedCondition_MeasuredNode {
-	this := &MinimizedCondition_MeasuredNode{}
+	this := MinimizedCondition_MeasuredNode_slab_.next()
 	this.init_MinimizedCondition_MeasuredNode(n, children, len_, ch)
 	return this
 }

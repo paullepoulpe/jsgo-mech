@@ -8,6 +8,8 @@ type Comment struct {
 	type__    Comment_Type
 }
 
+var Comment_slab_ slab_[Comment]
+
 func (this *Comment) zero_Comment() {
 	this.value_ = nullstr_
 }
@@ -19,7 +21,7 @@ func (this *Comment) init_Comment(value string, location SourceRange, type_ Comm
 }
 
 func new_Comment(value string, location SourceRange, type_ Comment_Type) *Comment {
-	this := &Comment{}
+	this := Comment_slab_.next()
 	this.zero_Comment()
 	this.init_Comment(value, location, type_)
 	return this

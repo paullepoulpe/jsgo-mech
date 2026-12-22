@@ -9,6 +9,8 @@ type ArgumentListTree struct {
 	hasTrailingComma_ bool
 }
 
+var ArgumentListTree_slab_ slab_[ArgumentListTree]
+
 func (this *ArgumentListTree) up_ParseTree() *ParseTree {
 	if this == nil {
 		return nil
@@ -24,7 +26,7 @@ func (this *ArgumentListTree) init_ArgumentListTree(location SourceRange, argume
 }
 
 func new_ArgumentListTree(location SourceRange, arguments *TList[*ParseTree], hasTrailingComma bool, commaPositions *TList[SourcePosition_util]) *ArgumentListTree {
-	this := &ArgumentListTree{}
+	this := ArgumentListTree_slab_.next()
 	this.self_ = this
 	this.init_ArgumentListTree(location, arguments, hasTrailingComma, commaPositions)
 	return this

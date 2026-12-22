@@ -3364,6 +3364,8 @@ type Node_IntPropListItem struct {
 	intValue int32
 }
 
+var Node_IntPropListItem_slab_ slab_[Node_IntPropListItem]
+
 func (this *Node_IntPropListItem) up_Node_PropListItem() *Node_PropListItem {
 	if this == nil {
 		return nil
@@ -3380,7 +3382,7 @@ func (this *Node_IntPropListItem) init_Node_IntPropListItem(propType int8, intVa
 }
 
 func new_Node_IntPropListItem(propType int8, intValue int32, next *Node_PropListItem) *Node_IntPropListItem {
-	this := &Node_IntPropListItem{}
+	this := Node_IntPropListItem_slab_.next()
 	this.self_ = this
 	this.init_Node_IntPropListItem(propType, intValue, next)
 	return this

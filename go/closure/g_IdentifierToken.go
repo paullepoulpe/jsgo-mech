@@ -10,6 +10,8 @@ type IdentifierToken struct {
 	privateIdentifier bool
 }
 
+var IdentifierToken_slab_ slab_[IdentifierToken]
+
 func (this *IdentifierToken) up_Token_parser() *Token_parser {
 	if this == nil {
 		return nil
@@ -28,7 +30,7 @@ func (this *IdentifierToken) init_IdentifierToken(location SourceRange, value st
 }
 
 func new_IdentifierToken(location SourceRange, value string) *IdentifierToken {
-	this := &IdentifierToken{}
+	this := IdentifierToken_slab_.next()
 	this.self_ = this
 	this.zero_IdentifierToken()
 	this.init_IdentifierToken(location, value)

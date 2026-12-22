@@ -7,6 +7,8 @@ type ExpressionStatementTree struct {
 	expression *ParseTree
 }
 
+var ExpressionStatementTree_slab_ slab_[ExpressionStatementTree]
+
 func (this *ExpressionStatementTree) up_ParseTree() *ParseTree {
 	if this == nil {
 		return nil
@@ -20,7 +22,7 @@ func (this *ExpressionStatementTree) init_ExpressionStatementTree(location Sourc
 }
 
 func new_ExpressionStatementTree(location SourceRange, expression *ParseTree) *ExpressionStatementTree {
-	this := &ExpressionStatementTree{}
+	this := ExpressionStatementTree_slab_.next()
 	this.self_ = this
 	this.init_ExpressionStatementTree(location, expression)
 	return this

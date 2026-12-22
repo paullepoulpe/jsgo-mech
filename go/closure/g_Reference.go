@@ -9,12 +9,14 @@ type Reference struct {
 	nameNode_  Node
 }
 
+var Reference_slab_ slab_[Reference]
+
 func (this *Reference) init_Reference_Node_NodeTraversal_BasicBlock(nameNode Node, t *NodeTraversal, basicBlock *BasicBlock) {
 	this.init_Reference_Node_BasicBlock_Scope_InputId(nameNode, basicBlock, t.getScope(), t.getInput().getInputId())
 }
 
 func new_Reference_Node_NodeTraversal_BasicBlock(nameNode Node, t *NodeTraversal, basicBlock *BasicBlock) *Reference {
-	this := &Reference{}
+	this := Reference_slab_.next()
 	this.init_Reference_Node_NodeTraversal_BasicBlock(nameNode, t, basicBlock)
 	return this
 }
@@ -27,7 +29,7 @@ func (this *Reference) init_Reference_Node_BasicBlock_Scope_InputId(nameNode Nod
 }
 
 func new_Reference_Node_BasicBlock_Scope_InputId(nameNode Node, basicBlock *BasicBlock, scope *Scope, inputId *InputId) *Reference {
-	this := &Reference{}
+	this := Reference_slab_.next()
 	this.init_Reference_Node_BasicBlock_Scope_InputId(nameNode, basicBlock, scope, inputId)
 	return this
 }
