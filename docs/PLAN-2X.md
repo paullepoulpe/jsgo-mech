@@ -147,16 +147,28 @@ section 5 passed; replay identical.
     579-580   PMap is its class (soleimpl); small collections are one     -5.0%    -4.9%   4 (faster in every round)
               object with their storage; scope stacks, references,
               flow states and name priorities in place or in arrays
+    581       qualified names and decompressed input at their exact        -4.4%    -5.6%   6 (median of per-round ratios; wall
+              size; property lookup without a pair object; interned                         faster in 4 of 6, CPU in 5 of 6,
+              strings unboxed                                                               on a noisy host)
 
 Objects allocated, all three stages, 1,800 files (exact counts, from the Go runtime):
 
                           CHECKS    OPTIMIZATIONS   FINALIZATIONS   total      bytes
     after step 577        92.7 M    90.0 M          28.5 M          211.2 M    14.5 GB
     after step 580        63.9 M    53.6 M          17.6 M          135.2 M    13.2 GB
-    change                -31%      -40%            -38%            -36%       -8%
+    after step 581        60.5 M    48.8 M          16.2 M          125.5 M    12.5 GB
+    change since 577      -35%      -46%            -43%            -41%       -13%
 
-The objects removed were small ones, so bytes fell much less than the count, and the number of
-collections hardly changed (72 to 69). Lowering the collector's work needs fewer bytes, not fewer objects.
+The objects removed were small ones, so bytes fell much less than the count, and so did the number of
+collections (72 to 62).
+
+What is left is spread out. After step 581, CHECKS allocates at 1,104 places in generated code and
+OPTIMIZATIONS at 933; the first 50 have 51% and 58% of the objects, the first 200 have 88% and 89%. At the
+top are the compiler's own data: scopes, variables, qualified names, persistent maps. Removing those means
+not creating them (skipping scopes without variables, remembering names), which changes algorithms: phase D.
+
+Milestone after step 581, 3 rounds with Java: 71.93 against 56.18 s wall (medians), CPU 177.8 against
+62.8 s. Java/Go per round 1.20, 1.35, 1.26: **median 1.26** (after step 578: 1.16).
 
 Milestone after step 578, 4 rounds with Java: 60.90 against 52.09 s wall (medians), CPU 152.5 against
 59.4 s. Java/Go per round 1.20, 1.05, 1.29, 1.13: **median 1.16**. The spread is that of a noisy host.
