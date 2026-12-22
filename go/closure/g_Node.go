@@ -1808,22 +1808,7 @@ func Node_payloadClass(payload any) ClassOf[any] {
 }
 
 func (this Node) getQualifiedName() string {
-	switch Token_rhino(this.ns_().token) {
-	case Token_rhino_NAME:
-		var name string = this.getString()
-		if name == "" {
-			return ""
-		}
-		return name
-	case Token_rhino_GETPROP:
-		return this.qualifiedNameOfGetProp_()
-	case Token_rhino_THIS:
-		return "this"
-	case Token_rhino_SUPER:
-		return "super"
-	default:
-		return ""
-	}
+	return strid_str_(this.getQualifiedNameId_()) // post-flip: rt_qnameid.go
 }
 
 func (this Node) getQualifiedNameObject() *QualifiedName {
@@ -1831,31 +1816,6 @@ func (this Node) getQualifiedNameObject() *QualifiedName {
 		return new_QualifiedName_NodeQname(this).up_QualifiedName()
 	}
 	return nil
-}
-
-// qualifiedNameOfGetProp_ is getQualifiedNameForGetProp(0).toString(), or "" for its null: it
-// measures the name and then fills that many bytes from their end (post-flip).
-func (this Node) qualifiedNameOfGetProp_() string {
-	n, x := 0, this
-	for x.isGetProp() {
-		n += 1 + len(x.getString())
-		x = x.ns_().first
-	}
-	left := x.getQualifiedName()
-	if left == "" {
-		return ""
-	}
-	name := strRoomOf_(len(left) + n)
-	n = len(name)
-	for x = this; x.isGetProp(); x = x.ns_().first {
-		prop := x.getString()
-		n -= len(prop)
-		copy(name[n:], prop)
-		n--
-		name[n] = '.'
-	}
-	copy(name, left)
-	return sameStr_(name)
 }
 
 func (this Node) getOriginalQualifiedName() string {

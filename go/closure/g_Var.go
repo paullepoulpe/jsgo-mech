@@ -25,7 +25,7 @@ func (this *Var) zero_Var() {
 	this.AbstractVar.zero_AbstractVar()
 }
 
-func (this *Var) init_Var(name string, nameNode Node, scope *Scope, index int32, input *CompilerInput, implicitGoogNamespaceDefinition Node) {
+func (this *Var) init_Var(name strId_, nameNode Node, scope *Scope, index int32, input *CompilerInput, implicitGoogNamespaceDefinition Node) {
 	this.AbstractVar.init_AbstractVar(name, nameNode, index, input, implicitGoogNamespaceDefinition)
 	this.scope_ = scope
 	if nameNode != 0 {
@@ -37,7 +37,7 @@ func (this *Var) init_Var(name string, nameNode Node, scope *Scope, index int32,
 	}
 }
 
-func new_Var(name string, nameNode Node, scope *Scope, index int32, input *CompilerInput, implicitGoogNamespaceDefinition Node) *Var {
+func new_Var(name strId_, nameNode Node, scope *Scope, index int32, input *CompilerInput, implicitGoogNamespaceDefinition Node) *Var {
 	this := &Var{}
 	this.self_ = this
 	this.zero_Var()
@@ -46,7 +46,7 @@ func new_Var(name string, nameNode Node, scope *Scope, index int32, input *Compi
 }
 
 func Var_createImplicitGoogNamespace(name string, scope *Scope, definition Node) *Var {
-	return new_Var(name, 0, scope, -1, nil, definition)
+	return new_Var(strId_(strid_(name)), 0, scope, -1, nil, definition)
 }
 
 func (this *Var) toString() string {

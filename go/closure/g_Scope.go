@@ -73,10 +73,15 @@ func (this *Scope) getParent_rScope() *Scope {
 }
 
 func (this *Scope) declare(name string, nameNode Node, input *CompilerInput) *Var {
-	if name == "" {
+	return this.declareId_(strId_(strid_(name)), nameNode, input)
+}
+
+// declareId_ is declare of the name with this id (post-flip).
+func (this *Scope) declareId_(name strId_, nameNode Node, input *CompilerInput) *Var {
+	if name == 1 { // the empty string
 		panic(new_IllegalArgumentException_0())
 	}
-	if this.getOwnSlotId_(strId_(strid_(name))) != nil {
+	if this.getOwnSlotId_(name) != nil {
 		panic(new_IllegalStateException_0())
 	}
 	var var_ *Var
@@ -96,7 +101,7 @@ func (this *Scope) declare(name string, nameNode Node, input *CompilerInput) *Va
 	} else {
 		var_ = new_Var(name, nameNode, this, this.getVarCount(), input, 0)
 	}
-	this.declareInternal(name, var_)
+	this.declareInternal(var_)
 	return var_
 }
 
@@ -110,7 +115,7 @@ func (this *Scope) declareImplicitGoogNamespaceIfAbsent(name string, definition 
 	var var_ *Var = this.getOwnSlot_String_rAbstractVar_rVar(name)
 	if var_ == nil {
 		var_ = Var_createImplicitGoogNamespace(name, this, definition)
-		this.declareInternal(name, var_)
+		this.declareInternal(var_)
 	} else if var_.isImplicitGoogNamespace() {
 		var_.addImplicitGoogNamespaceDefinition(definition)
 	}
@@ -118,7 +123,7 @@ func (this *Scope) declareImplicitGoogNamespaceIfAbsent(name string, definition 
 }
 
 func (this *Scope) makeImplicitVar_ImplicitVar_rVar(var_ AbstractScope_ImplicitVar) *Var {
-	return new_Var(AbstractScope_ImplicitVar_nameField_[var_-1], 0, this, -1, nil, 0)
+	return new_Var(strId_(var_)+1, 0, this, -1, nil, 0)
 }
 
 func (this *Scope) contains(other *Scope) bool {
@@ -163,15 +168,15 @@ func (this *Scope) undeclareInteral(var_ *Var) {
 
 // declareInternal is called after getOwnSlot found nothing: of its conditions the one left is that
 // of canDeclare on the parent (post-flip).
-func (this *Scope) declareInternal(name string, var_ *Var) {
-	if this.isFunctionBlockScope() && this.getParent_rScope().hasOwnSlotId_(var_.nameId_) && !this.isBleedingFunctionName(name) {
+func (this *Scope) declareInternal(var_ *Var) {
+	if this.isFunctionBlockScope() && this.getParent_rScope().hasOwnSlotId_(var_.nameId_) && !this.isBleedingFunctionName(var_.getName()) {
 		panic(new_IllegalStateException_String(Strings_lenientFormat("Illegal shadow: %s", var_.getNode().box_())))
 	}
 	var emptySentinel *TMap[strId_, *Var] = tmapEmptyImm_(tc_strId, tc_p_Var)
 	if this.vars == emptySentinel {
 		this.vars = newTMapN_(tc_strId, tc_p_Var, 1)
 	}
-	this.vars.putNew_(var_.nameId_, var_)
+	this.vars.insert_(var_.nameId_, var_)
 }
 
 func (this *Scope) clearVarsInternal_impl() {

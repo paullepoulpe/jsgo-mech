@@ -48,12 +48,12 @@ func (this *AbstractVar) up_ScopedName() *ScopedName {
 func (this *AbstractVar) zero_AbstractVar() {
 }
 
-func (this *AbstractVar) init_AbstractVar(name string, nameNode Node, index int32, input *CompilerInput, implicitGoogNamespaceDefinition Node) {
+func (this *AbstractVar) init_AbstractVar(name strId_, nameNode Node, index int32, input *CompilerInput, implicitGoogNamespaceDefinition Node) {
 	this.ScopedName.init_ScopedName()
 	if index < -1 {
 		panic(new_IllegalArgumentException_String(objstr_(int32(index))))
 	}
-	this.nameId_ = strId_(strid_(name))
+	this.nameId_ = name
 	if implicitGoogNamespaceDefinition != 0 {
 		this.nameNode_ = 0
 		this.implicitGoogNamespaceStrength = AbstractVar_strengthOf(implicitGoogNamespaceDefinition)

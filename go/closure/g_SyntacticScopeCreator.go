@@ -323,7 +323,7 @@ func (this *SyntacticScopeCreator_ScopeScanner) declareVar(s *Scope, n Node) {
 	if ((v != nil) || !SyntacticScopeCreator_ScopeScanner_isShadowingAllowed(id, s)) || ((s.isFunctionScope() || s.isFunctionBlockScope()) && (name == SyntacticScopeCreator_ARGUMENTS)) {
 		this.redeclarationHandler.onRedeclaration(s, name, n, input)
 	} else {
-		s.declare(name, n, input)
+		s.declareId_(id, n, input)
 	}
 }
 

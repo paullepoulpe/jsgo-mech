@@ -35,7 +35,7 @@ func (this *TypedVar) finit_TypedVar() {
 }
 
 func (this *TypedVar) init_TypedVar(inferred bool, name string, nameNode Node, type_ *JSType, scope *TypedScope, index int32, input *CompilerInput) {
-	this.AbstractVar.init_AbstractVar(name, nameNode, index, input, 0)
+	this.AbstractVar.init_AbstractVar(strId_(strid_(name)), nameNode, index, input, 0)
 	this.finit_TypedVar()
 	this.scope_ = scope
 	if nameNode != 0 {

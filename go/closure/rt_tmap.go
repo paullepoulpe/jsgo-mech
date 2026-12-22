@@ -347,6 +347,14 @@ func (m *TMap[K, V]) Put(k K, v V) V {
 		m.vals[i] = v
 		return old
 	}
+	return m.insert_(k, v)
+}
+
+// insert_ is Put of a key that find did not find.
+func (m *TMap[K, V]) insert_(k K, v V) V {
+	if m.x != nil && m.x.sort != nil {
+		return m.putSorted(k, v)
+	}
 	if m.keys == nil {
 		m.room(4) // as the runtime's tables: most stay this small
 	}
@@ -380,17 +388,6 @@ func (m *TMap[K, V]) Put(k K, v V) V {
 	return m.vc.null
 }
 
-// putNew_ is Put of a key the map does not have (keys compared by ==).
-func (m *TMap[K, V]) putNew_(k K, v V) {
-	if m.imm || m.x != nil || m.keys == nil || len(m.keys) >= tsmall_ {
-		m.Put(k, v)
-		return
-	}
-	m.keys = append(m.keys, k)
-	m.vals = append(m.vals, v)
-	m.live++
-}
-
 // reindex builds the index of the live keys (keys compared by ==).
 func (m *TMap[K, V]) reindex() {
 	x := m.ext()
@@ -417,8 +414,9 @@ func (m *TMap[K, V]) PutIfAbsent(k K, v V) V {
 		if old := m.vals[i]; !m.vc.isNull(old) {
 			return old
 		}
+		return m.Put(k, v)
 	}
-	return m.Put(k, v)
+	return m.insert_(k, v)
 }
 
 // remove deletes the mapping of k and returns its value (null if there was none).
@@ -544,14 +542,20 @@ func (m *TMap[K, V]) ComputeIfAbsent(k K, f func(K) V) V {
 	if m.imm {
 		throwUOE_()
 	}
-	if i := m.find(k); i >= 0 && !m.vc.isNull(m.vals[i]) {
+	i := m.find(k)
+	if i >= 0 && !m.vc.isNull(m.vals[i]) {
 		return m.vals[i]
 	}
+	n, live := len(m.keys), m.live
 	v := f(k)
 	if m.vc.isNull(v) {
 		return m.vc.null
 	}
-	m.Put(k, v)
+	if i < 0 && n == len(m.keys) && live == m.live { // f did not change the map
+		m.insert_(k, v)
+	} else {
+		m.Put(k, v)
+	}
 	return v
 }
 
@@ -789,7 +793,7 @@ func (s *TSet[K]) Add(k K) bool {
 	if s.find(k) >= 0 {
 		return false
 	}
-	s.Put(k, struct{}{})
+	s.insert_(k, struct{}{})
 	return true
 }
 
