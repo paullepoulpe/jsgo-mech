@@ -20,7 +20,8 @@ import com.google.javascript.jscomp.NodeTraversal.AbstractPostOrderCallback;
 import com.google.javascript.rhino.Node;
 import com.google.javascript.rhino.jstype.FunctionType;
 import com.google.javascript.rhino.jstype.JSType;
-import java.util.Optional;
+import com.google.javascript.rhino.jstype.ObjectType;
+import java.util.Map;
 
 /**
  * Performs correctness checks which are specific to J2CL-generated patterns.
@@ -47,20 +48,28 @@ public class J2clChecksPass extends AbstractPostOrderCallback implements Compile
 
   @Override
   public void visit(NodeTraversal unused, Node n, Node parent) {
-    for (String typeName : REFERENCE_EQUALITY_TYPE_PATTERNS.keySet()) {
-      checkReferenceEquality(n, typeName, REFERENCE_EQUALITY_TYPE_PATTERNS.get(typeName));
+    if (n.isSHEQ() || n.isEQ() || n.isSHNE() || n.isNE()) {
+      checkReferenceEquality(n);
     }
   }
 
-  /** Reports an error if the node is a reference equality check of the specified type. */
-  private void checkReferenceEquality(Node n, String typeName, String fileName) {
-    if (n.isSHEQ() || n.isEQ() || n.isSHNE() || n.isNE()) {
-      JSType firstJsType = n.getFirstChild().getJSType();
-      JSType lastJsType = n.getLastChild().getJSType();
-      boolean hasType = isType(firstJsType, fileName) || isType(lastJsType, fileName);
-      boolean hasNullType = isNullType(firstJsType) || isNullType(lastJsType);
-      if (hasType && !hasNullType) {
-        compiler.report(JSError.make(n, J2CL_REFERENCE_EQUALITY, typeName));
+  /** Reports an error if the node is a reference equality check of a type that forbids it. */
+  private void checkReferenceEquality(Node n) {
+    JSType firstJsType = n.getFirstChild().getJSType();
+    JSType lastJsType = n.getLastChild().getJSType();
+    if (isNullType(firstJsType) || isNullType(lastJsType)) {
+      return;
+    }
+    // The file of a type does not depend on the pattern: find it once.
+    String firstSourceName = getTypeSourceName(firstJsType);
+    String lastSourceName = getTypeSourceName(lastJsType);
+    if (firstSourceName.isEmpty() && lastSourceName.isEmpty()) {
+      return;
+    }
+    for (Map.Entry<String, String> pattern : REFERENCE_EQUALITY_TYPE_PATTERNS.entrySet()) {
+      String fileName = pattern.getValue();
+      if (firstSourceName.endsWith(fileName) || lastSourceName.endsWith(fileName)) {
+        compiler.report(JSError.make(n, J2CL_REFERENCE_EQUALITY, pattern.getKey()));
       }
     }
   }
@@ -72,24 +81,17 @@ public class J2clChecksPass extends AbstractPostOrderCallback implements Compile
     return jsType.isNullType() || jsType.isVoidType();
   }
 
-  private boolean isType(JSType jsType, String fileName) {
+  /** The file that declares the constructor of the type, or "" if there is none. */
+  private static String getTypeSourceName(JSType jsType) {
     if (jsType == null) {
-      return false;
+      return "";
     }
-    jsType = jsType.restrictByNotNullOrUndefined();
-    if (jsType.toMaybeObjectType() == null) {
-      return false;
+    ObjectType objectType = jsType.restrictByNotNullOrUndefined().toMaybeObjectType();
+    if (objectType == null) {
+      return "";
     }
-    Optional<String> sourceName = getSourceName(jsType);
-    return sourceName.isPresent() && sourceName.get().endsWith(fileName);
-  }
-
-  private Optional<String> getSourceName(JSType jsType) {
-    FunctionType constructor = jsType.toMaybeObjectType().getConstructor();
-    if (constructor == null) {
-      return Optional.of("");
-    }
-    return Optional.of(NodeUtil.getSourceName(constructor.getSource())).filter(s -> !s.isEmpty());
+    FunctionType constructor = objectType.getConstructor();
+    return constructor == null ? "" : NodeUtil.getSourceName(constructor.getSource());
   }
 
   @Override
