@@ -222,7 +222,7 @@ needs a change to what a step may do (phase D, or passes restructured by hand), 
 Still open in Phase S: S2, S4 (the rest), S5, S6. The stop condition of section 6 (compiled code in CHECKS
 under 13 s) is not reached; it has to be measured again on one host, both trees in the same rounds.
 
-## 4b. Progress, steps 587 to 611: not creating the objects (2026-12-22)
+## 4b. Progress, steps 587 to 612: not creating the objects (2026-12-22)
 
 Phase D as agreed: a Java prep patch that passes gate 0 (all JUnit suites, four byte comparisons), then its
 port to Go, method for method, as a recorded step; the next flip translates the patch itself.
@@ -264,6 +264,8 @@ port to Go, method for method, as a recorded step; the next flip translates the 
     610       inlinefld -slices: 105 lists of 72 classes are kept in the object, not behind a pointer
     611       a control flow graph is built in the memory of one that is done; open blocks are dropped
               after each parsed file
+    612       not made per function: the inference object, its lists, its work queue and comparator, a
+              module resolver equal to the scope creator's
 
 **What a block may hold.** A block lives as long as any object in it, and a dead neighbour keeps all that it
 points to. The first version of 609 gave every collection a block: a third fewer objects, but 45 to 80% more
@@ -289,6 +291,7 @@ Allocated in all three stages, 1,800 files:
     after step 606        37.5 M             6.70 GB
     after step 610        27.0 M             6.67 GB
     after step 611        26.5 M             6.36 GB
+    after step 612        25.7 M             6.31 GB
 
 Time against the binary before it, 1,800 files, interleaved, median of the per-round ratios:
 
@@ -307,6 +310,7 @@ Time against the binary before it, 1,800 files, interleaved, median of the per-r
     step 611 against 606     wall 0.95   CPU 0.94    5 rounds, 0.91 to 1.05 (slower in two): a noisy host;
                                                      peak memory, medians: CHECKS 1290 MB (was 1289),
                                                      OPTIMIZATIONS 1061 (1112), FINALIZATIONS 344 (328)
+    step 612 against 611     wall 1.00   CPU 1.00    5 rounds, 0.92 to 1.04: no measured gain; memory the same
 
 Milestone after step 599, 5 rounds with Java on a quiet host, wall s (medians):
 
