@@ -1100,6 +1100,8 @@ type InlineFunctions_Reference struct {
 	inlined               bool
 }
 
+var InlineFunctions_Reference_slab_ slab_[InlineFunctions_Reference]
+
 func (this *InlineFunctions_Reference) up_FunctionInjector_Reference() *FunctionInjector_Reference {
 	if this == nil {
 		return nil
@@ -1118,7 +1120,7 @@ func (this *InlineFunctions_Reference) init_InlineFunctions_Reference(callNode N
 }
 
 func new_InlineFunctions_Reference(callNode Node, scope *Scope, chunk *JSChunk, mode FunctionInjector_InliningMode) *InlineFunctions_Reference {
-	this := &InlineFunctions_Reference{}
+	this := InlineFunctions_Reference_slab_.next()
 	this.self_ = this
 	this.init_InlineFunctions_Reference(callNode, scope, chunk, mode)
 	return this

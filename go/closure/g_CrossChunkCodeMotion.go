@@ -232,6 +232,8 @@ type CrossChunkCodeMotion_GlobalSymbol struct {
 	isMoveDeclarationStatementsDone              bool
 }
 
+var CrossChunkCodeMotion_GlobalSymbol_slab_ slab_[CrossChunkCodeMotion_GlobalSymbol]
+
 func (this *CrossChunkCodeMotion_GlobalSymbol) finit_CrossChunkCodeMotion_GlobalSymbol() {
 	this.dsgStack = newTDeque_(tc_p_CrossChunkCodeMotion_DeclarationStatementGroup)
 	this.chunksWithImmovableReferences = new_BitSet_int(this.outer_.graph.getChunkCount())
@@ -248,7 +250,7 @@ func (this *CrossChunkCodeMotion_GlobalSymbol) init_CrossChunkCodeMotion_GlobalS
 }
 
 func new_CrossChunkCodeMotion_GlobalSymbol(outer_ *CrossChunkCodeMotion, var_ *Var) *CrossChunkCodeMotion_GlobalSymbol {
-	this := &CrossChunkCodeMotion_GlobalSymbol{}
+	this := CrossChunkCodeMotion_GlobalSymbol_slab_.next()
 	this.outer_ = outer_
 	this.init_CrossChunkCodeMotion_GlobalSymbol(var_)
 	return this

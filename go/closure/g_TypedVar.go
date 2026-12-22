@@ -8,6 +8,8 @@ type TypedVar struct {
 	scope_ *TypedScope
 }
 
+var TypedVar_slab_ slab_[TypedVar]
+
 func (this *TypedVar) up_AbstractVar() *AbstractVar {
 	if this == nil {
 		return nil
@@ -45,7 +47,7 @@ func (this *TypedVar) init_TypedVar(inferred bool, name string, nameNode Node, t
 }
 
 func new_TypedVar(inferred bool, name string, nameNode Node, type_ *JSType, scope *TypedScope, index int32, input *CompilerInput) *TypedVar {
-	this := &TypedVar{}
+	this := TypedVar_slab_.next()
 	this.self_ = this
 	this.zero_TypedVar()
 	this.init_TypedVar(inferred, name, nameNode, type_, scope, index, input)

@@ -15,6 +15,8 @@ type TypedScope struct {
 	isBottomField bool
 }
 
+var TypedScope_slab_ slab_[TypedScope]
+
 func (this *TypedScope) up_AbstractScope() *AbstractScope {
 	if this == nil {
 		return nil
@@ -38,7 +40,7 @@ func (this *TypedScope) init_TypedScope_TypedScope_Node_Set_Module(parent *Typed
 }
 
 func new_TypedScope_TypedScope_Node_Set_Module(parent *TypedScope, rootNode Node, reservedNames *TSet[string], module *Module) *TypedScope {
-	this := &TypedScope{}
+	this := TypedScope_slab_.next()
 	this.self_ = this
 	this.init_TypedScope_TypedScope_Node_Set_Module(parent, rootNode, reservedNames, module)
 	return this
@@ -56,7 +58,7 @@ func (this *TypedScope) init_TypedScope_Node_boolean(rootNode Node, isBottom boo
 }
 
 func new_TypedScope_Node_boolean(rootNode Node, isBottom bool) *TypedScope {
-	this := &TypedScope{}
+	this := TypedScope_slab_.next()
 	this.self_ = this
 	this.init_TypedScope_Node_boolean(rootNode, isBottom)
 	return this

@@ -568,6 +568,8 @@ type MakeDeclaredNamesUnique_ContextualRenamer struct {
 	global       bool
 }
 
+var MakeDeclaredNamesUnique_ContextualRenamer_slab_ slab_[MakeDeclaredNamesUnique_ContextualRenamer]
+
 // MakeDeclaredNamesUnique_ContextualRenamer_I holds the methods the dispatchers of MakeDeclaredNamesUnique_ContextualRenamer's hierarchy call on the most derived
 // object (self_); every class of the hierarchy implements them (post-flip).
 type MakeDeclaredNamesUnique_ContextualRenamer_I interface {
@@ -609,7 +611,7 @@ func (this *MakeDeclaredNamesUnique_ContextualRenamer) init_MakeDeclaredNamesUni
 }
 
 func new_MakeDeclaredNamesUnique_ContextualRenamer_0() *MakeDeclaredNamesUnique_ContextualRenamer {
-	this := &MakeDeclaredNamesUnique_ContextualRenamer{}
+	this := MakeDeclaredNamesUnique_ContextualRenamer_slab_.next()
 	this.self_ = this
 	this.init_MakeDeclaredNamesUnique_ContextualRenamer_0()
 	return this
@@ -642,7 +644,7 @@ func (this *MakeDeclaredNamesUnique_ContextualRenamer) init_MakeDeclaredNamesUni
 }
 
 func new_MakeDeclaredNamesUnique_ContextualRenamer_Node_SimpleMultiset_boolean_Renamer(scopeRoot Node, nameUsage *SimpleMultiset[string], hoistingTargetScope bool, parent MakeDeclaredNamesUnique_Renamer) *MakeDeclaredNamesUnique_ContextualRenamer {
-	this := &MakeDeclaredNamesUnique_ContextualRenamer{}
+	this := MakeDeclaredNamesUnique_ContextualRenamer_slab_.next()
 	this.self_ = this
 	this.init_MakeDeclaredNamesUnique_ContextualRenamer_Node_SimpleMultiset_boolean_Renamer(scopeRoot, nameUsage, hoistingTargetScope, parent)
 	return this

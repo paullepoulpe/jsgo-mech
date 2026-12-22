@@ -7,6 +7,8 @@ type BlockTree struct {
 	statements *TList[*ParseTree]
 }
 
+var BlockTree_slab_ slab_[BlockTree]
+
 func (this *BlockTree) up_ParseTree() *ParseTree {
 	if this == nil {
 		return nil
@@ -20,7 +22,7 @@ func (this *BlockTree) init_BlockTree(location SourceRange, statements *TList[*P
 }
 
 func new_BlockTree(location SourceRange, statements *TList[*ParseTree]) *BlockTree {
-	this := &BlockTree{}
+	this := BlockTree_slab_.next()
 	this.init_BlockTree(location, statements)
 	return this
 }

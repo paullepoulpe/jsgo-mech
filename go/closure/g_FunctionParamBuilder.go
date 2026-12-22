@@ -7,13 +7,15 @@ type FunctionParamBuilder struct {
 	parameters *TList[*FunctionType_Parameter]
 }
 
+var FunctionParamBuilder_slab_ slab_[FunctionParamBuilder]
+
 func (this *FunctionParamBuilder) init_FunctionParamBuilder_JSTypeRegistry(registry *JSTypeRegistry) {
 	this.registry = registry
 	this.parameters = newTList_(tc_p_FunctionType_Parameter)
 }
 
 func new_FunctionParamBuilder_JSTypeRegistry(registry *JSTypeRegistry) *FunctionParamBuilder {
-	this := &FunctionParamBuilder{}
+	this := FunctionParamBuilder_slab_.next()
 	this.init_FunctionParamBuilder_JSTypeRegistry(registry)
 	return this
 }
@@ -24,7 +26,7 @@ func (this *FunctionParamBuilder) init_FunctionParamBuilder_JSTypeRegistry_int(r
 }
 
 func new_FunctionParamBuilder_JSTypeRegistry_int(registry *JSTypeRegistry, initialParameterCapacity int32) *FunctionParamBuilder {
-	this := &FunctionParamBuilder{}
+	this := FunctionParamBuilder_slab_.next()
 	this.init_FunctionParamBuilder_JSTypeRegistry_int(registry, initialParameterCapacity)
 	return this
 }

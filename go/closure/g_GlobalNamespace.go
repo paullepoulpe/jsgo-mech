@@ -1111,6 +1111,8 @@ type GlobalNamespace_Name struct {
 	oneRef_                                         *TSet[*GlobalNamespace_Ref] // what getRefs gave for a single ref (post-flip)
 }
 
+var GlobalNamespace_Name_slab_ slab_[GlobalNamespace_Name]
+
 func (this *GlobalNamespace_Name) zero_GlobalNamespace_Name() {
 	this.baseName = nullstr_
 }
@@ -1142,7 +1144,7 @@ func (this *GlobalNamespace_Name) init_GlobalNamespace_Name(name string, parent 
 }
 
 func new_GlobalNamespace_Name(outer_ *GlobalNamespace, name string, parent *GlobalNamespace_Name, sourceKind GlobalNamespace_SourceKind) *GlobalNamespace_Name {
-	this := &GlobalNamespace_Name{}
+	this := GlobalNamespace_Name_slab_.next()
 	this.zero_GlobalNamespace_Name()
 	this.outer_ = outer_
 	this.init_GlobalNamespace_Name(name, parent, sourceKind)

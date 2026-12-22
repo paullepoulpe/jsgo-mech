@@ -38,6 +38,8 @@ type FunctionTypeBuilder struct {
 	isKnownAmbiguous             bool
 }
 
+var FunctionTypeBuilder_slab_ slab_[FunctionTypeBuilder]
+
 func (this *FunctionTypeBuilder) zero_FunctionTypeBuilder() {
 	this.fnName = nullstr_
 	this.syntacticFnName = nullstr_
@@ -81,7 +83,7 @@ func (this *FunctionTypeBuilder) init_FunctionTypeBuilder(fnName string, compile
 }
 
 func new_FunctionTypeBuilder(fnName string, compiler *AbstractCompiler, errorRoot Node, scope *TypedScope) *FunctionTypeBuilder {
-	this := &FunctionTypeBuilder{}
+	this := FunctionTypeBuilder_slab_.next()
 	this.zero_FunctionTypeBuilder()
 	this.init_FunctionTypeBuilder(fnName, compiler, errorRoot, scope)
 	return this

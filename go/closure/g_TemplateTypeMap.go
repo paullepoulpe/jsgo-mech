@@ -12,6 +12,8 @@ type TemplateTypeMap struct {
 	registry               *JSTypeRegistry
 }
 
+var TemplateTypeMap_slab_ slab_[TemplateTypeMap]
+
 func (this *TemplateTypeMap) init_TemplateTypeMap(registry *JSTypeRegistry, templateKeys *TList[*TemplateType], templateValues *TList[*JSType], subMapStarts *BitSet) {
 	if templateKeys == nil {
 		panic(new_NullPointerException_0())
@@ -69,7 +71,7 @@ func (this *TemplateTypeMap) init_TemplateTypeMap(registry *JSTypeRegistry, temp
 }
 
 func new_TemplateTypeMap(registry *JSTypeRegistry, templateKeys *TList[*TemplateType], templateValues *TList[*JSType], subMapStarts *BitSet) *TemplateTypeMap {
-	this := &TemplateTypeMap{}
+	this := TemplateTypeMap_slab_.next()
 	this.init_TemplateTypeMap(registry, templateKeys, templateValues, subMapStarts)
 	return this
 }

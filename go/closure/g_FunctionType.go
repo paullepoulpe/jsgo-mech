@@ -22,6 +22,8 @@ type FunctionType struct {
 	isAbstractField            bool
 }
 
+var FunctionType_slab_ slab_[FunctionType]
+
 // FunctionType_as is implemented by FunctionType and the classes that extend it: a cast to FunctionType asserts to it
 // (post-flip).
 type FunctionType_as interface {
@@ -143,7 +145,7 @@ func (this *FunctionType) init_FunctionType(builder *FunctionType_Builder) {
 }
 
 func new_FunctionType(builder *FunctionType_Builder) *FunctionType {
-	this := &FunctionType{}
+	this := FunctionType_slab_.next()
 	this.self_ = this
 	this.const_ = FunctionType_const_
 	this.zero_FunctionType()
@@ -1253,6 +1255,8 @@ type FunctionType_Builder struct {
 	returnsOwnInstanceType  bool
 }
 
+var FunctionType_Builder_slab_ slab_[FunctionType_Builder]
+
 // setNameT_ is setName for a FunctionType_Builder receiver: setName returns its receiver (Java's self type T = FunctionType_Builder), so the result is this (selftype).
 func (this *FunctionType_Builder) setNameT_(p0 string) *FunctionType_Builder {
 	this.setName(p0)
@@ -1313,7 +1317,7 @@ func (this *FunctionType_Builder) init_FunctionType_Builder(registry *JSTypeRegi
 }
 
 func new_FunctionType_Builder(registry *JSTypeRegistry) *FunctionType_Builder {
-	this := &FunctionType_Builder{}
+	this := FunctionType_Builder_slab_.next()
 	this.self_ = this
 	this.zero_FunctionType_Builder()
 	this.init_FunctionType_Builder(registry)
@@ -1480,6 +1484,8 @@ type FunctionType_Parameter struct {
 	isVariadic_ bool
 }
 
+var FunctionType_Parameter_slab_ slab_[FunctionType_Parameter]
+
 func (this *FunctionType_Parameter) init_FunctionType_Parameter(getJSType *JSType, isOptional bool, isVariadic bool) {
 	if getJSType == nil {
 		panic(new_NullPointerException_String("getJSType"))
@@ -1490,7 +1496,7 @@ func (this *FunctionType_Parameter) init_FunctionType_Parameter(getJSType *JSTyp
 }
 
 func new_FunctionType_Parameter(getJSType *JSType, isOptional bool, isVariadic bool) *FunctionType_Parameter {
-	this := &FunctionType_Parameter{}
+	this := FunctionType_Parameter_slab_.next()
 	this.init_FunctionType_Parameter(getJSType, isOptional, isVariadic)
 	return this
 }

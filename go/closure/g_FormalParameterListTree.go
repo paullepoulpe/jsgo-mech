@@ -9,6 +9,8 @@ type FormalParameterListTree struct {
 	hasTrailingComma_ bool
 }
 
+var FormalParameterListTree_slab_ slab_[FormalParameterListTree]
+
 func (this *FormalParameterListTree) up_ParseTree() *ParseTree {
 	if this == nil {
 		return nil
@@ -29,7 +31,7 @@ func (this *FormalParameterListTree) init_FormalParameterListTree(location Sourc
 }
 
 func new_FormalParameterListTree(location SourceRange, parameters *TList[*ParseTree], hasTrailingComma bool, commaPositions *TList[SourcePosition_util]) *FormalParameterListTree {
-	this := &FormalParameterListTree{}
+	this := FormalParameterListTree_slab_.next()
 	this.init_FormalParameterListTree(location, parameters, hasTrailingComma, commaPositions)
 	return this
 }

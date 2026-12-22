@@ -363,12 +363,14 @@ type SourceMap_Mapping struct {
 	node_  Node
 }
 
+var SourceMap_Mapping_slab_ slab_[SourceMap_Mapping]
+
 func (this *SourceMap_Mapping) init_SourceMap_Mapping() {
 
 }
 
 func new_SourceMap_Mapping() *SourceMap_Mapping {
-	this := &SourceMap_Mapping{}
+	this := SourceMap_Mapping_slab_.next()
 	this.init_SourceMap_Mapping()
 	return this
 }

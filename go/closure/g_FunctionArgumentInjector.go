@@ -487,6 +487,8 @@ type FunctionArgumentInjector_ParamArgPair struct {
 	arg_       Node
 }
 
+var FunctionArgumentInjector_ParamArgPair_slab_ slab_[FunctionArgumentInjector_ParamArgPair]
+
 func (this *FunctionArgumentInjector_ParamArgPair) init_FunctionArgumentInjector_ParamArgPair(paramNode Node, arg Node) {
 	if paramNode == 0 {
 		panic(new_NullPointerException_0())
@@ -499,7 +501,7 @@ func (this *FunctionArgumentInjector_ParamArgPair) init_FunctionArgumentInjector
 }
 
 func new_FunctionArgumentInjector_ParamArgPair(paramNode Node, arg Node) *FunctionArgumentInjector_ParamArgPair {
-	this := &FunctionArgumentInjector_ParamArgPair{}
+	this := FunctionArgumentInjector_ParamArgPair_slab_.next()
 	this.init_FunctionArgumentInjector_ParamArgPair(paramNode, arg)
 	return this
 }

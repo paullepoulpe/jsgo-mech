@@ -383,6 +383,8 @@ type CrossChunkReferenceCollector_TopLevelStatementDraft struct {
 	declaredNameNode         Node
 }
 
+var CrossChunkReferenceCollector_TopLevelStatementDraft_slab_ slab_[CrossChunkReferenceCollector_TopLevelStatementDraft]
+
 func (this *CrossChunkReferenceCollector_TopLevelStatementDraft) finit_CrossChunkReferenceCollector_TopLevelStatementDraft() {
 	this.nonDeclarationReferences = &[]*Reference{}
 	this.declaredValueNode = 0
@@ -398,7 +400,7 @@ func (this *CrossChunkReferenceCollector_TopLevelStatementDraft) init_CrossChunk
 }
 
 func new_CrossChunkReferenceCollector_TopLevelStatementDraft(originalOrder int32, chunk *JSChunk, statementNode Node) *CrossChunkReferenceCollector_TopLevelStatementDraft {
-	this := &CrossChunkReferenceCollector_TopLevelStatementDraft{}
+	this := CrossChunkReferenceCollector_TopLevelStatementDraft_slab_.next()
 	this.init_CrossChunkReferenceCollector_TopLevelStatementDraft(originalOrder, chunk, statementNode)
 	return this
 }

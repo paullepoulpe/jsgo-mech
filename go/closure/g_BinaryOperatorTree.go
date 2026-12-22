@@ -9,6 +9,8 @@ type BinaryOperatorTree struct {
 	right    *ParseTree
 }
 
+var BinaryOperatorTree_slab_ slab_[BinaryOperatorTree]
+
 func (this *BinaryOperatorTree) up_ParseTree() *ParseTree {
 	if this == nil {
 		return nil
@@ -24,7 +26,7 @@ func (this *BinaryOperatorTree) init_BinaryOperatorTree(location SourceRange, le
 }
 
 func new_BinaryOperatorTree(location SourceRange, left *ParseTree, operator *Token_parser, right *ParseTree) *BinaryOperatorTree {
-	this := &BinaryOperatorTree{}
+	this := BinaryOperatorTree_slab_.next()
 	this.init_BinaryOperatorTree(location, left, operator, right)
 	return this
 }

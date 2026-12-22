@@ -891,13 +891,15 @@ type OptimizeParameters_CandidateAnalysis struct {
 	isSafeToOptimizeField  bool
 }
 
+var OptimizeParameters_CandidateAnalysis_slab_ slab_[OptimizeParameters_CandidateAnalysis]
+
 func (this *OptimizeParameters_CandidateAnalysis) init_OptimizeParameters_CandidateAnalysis(builder *OptimizeParameters_CandidateAnalysisBuilder) {
 	this.taggedTemplateLiterals = builder.taggedTemplateLiterals
 	this.isSafeToOptimizeField = builder.isSafeToOptimize_
 }
 
 func new_OptimizeParameters_CandidateAnalysis(outer_ *OptimizeParameters, builder *OptimizeParameters_CandidateAnalysisBuilder) *OptimizeParameters_CandidateAnalysis {
-	this := &OptimizeParameters_CandidateAnalysis{}
+	this := OptimizeParameters_CandidateAnalysis_slab_.next()
 	this.outer_ = outer_
 	this.init_OptimizeParameters_CandidateAnalysis(builder)
 	return this
@@ -924,6 +926,8 @@ type OptimizeParameters_CandidateAnalysisBuilder struct {
 	isSafeToOptimize_      bool
 }
 
+var OptimizeParameters_CandidateAnalysisBuilder_slab_ slab_[OptimizeParameters_CandidateAnalysisBuilder]
+
 func (this *OptimizeParameters_CandidateAnalysisBuilder) finit_OptimizeParameters_CandidateAnalysisBuilder() {
 	this.taggedTemplateLiterals = &[]Node{}
 	this.isSafeToOptimize_ = false
@@ -934,7 +938,7 @@ func (this *OptimizeParameters_CandidateAnalysisBuilder) init_OptimizeParameters
 }
 
 func new_OptimizeParameters_CandidateAnalysisBuilder(outer_ *OptimizeParameters) *OptimizeParameters_CandidateAnalysisBuilder {
-	this := &OptimizeParameters_CandidateAnalysisBuilder{}
+	this := OptimizeParameters_CandidateAnalysisBuilder_slab_.next()
 	this.outer_ = outer_
 	this.init_OptimizeParameters_CandidateAnalysisBuilder()
 	return this

@@ -7,6 +7,8 @@ type LiteralToken struct {
 	value_ string
 }
 
+var LiteralToken_slab_ slab_[LiteralToken]
+
 // LiteralToken_as is implemented by LiteralToken and the classes that extend it: a cast to LiteralToken asserts to it
 // (post-flip).
 type LiteralToken_as interface {
@@ -53,7 +55,7 @@ func (this *LiteralToken) init_LiteralToken(type_ TokenType, value string, locat
 }
 
 func new_LiteralToken(type_ TokenType, value string, location SourceRange) *LiteralToken {
-	this := &LiteralToken{}
+	this := LiteralToken_slab_.next()
 	this.class_ = tokenLiteral_
 	this.zero_LiteralToken()
 	this.init_LiteralToken(type_, value, location)

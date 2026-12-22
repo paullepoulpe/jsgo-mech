@@ -163,6 +163,8 @@ type QualifiedName_StringListQname struct {
 	size_ int32
 }
 
+var QualifiedName_StringListQname_slab_ slab_[QualifiedName_StringListQname]
+
 func (this *QualifiedName_StringListQname) up_QualifiedName() *QualifiedName {
 	if this == nil {
 		return nil
@@ -177,7 +179,7 @@ func (this *QualifiedName_StringListQname) init_QualifiedName_StringListQname(te
 }
 
 func new_QualifiedName_StringListQname(terms *TList[string], size int32) *QualifiedName_StringListQname {
-	this := &QualifiedName_StringListQname{}
+	this := QualifiedName_StringListQname_slab_.next()
 	this.self_ = this
 	this.init_QualifiedName_StringListQname(terms, size)
 	return this

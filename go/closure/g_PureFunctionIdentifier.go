@@ -768,6 +768,8 @@ type PureFunctionIdentifier_FunctionBodyAnalyzer_FunctionStackEntry struct {
 	isArtificiallyPure bool
 }
 
+var PureFunctionIdentifier_FunctionBodyAnalyzer_FunctionStackEntry_slab_ slab_[PureFunctionIdentifier_FunctionBodyAnalyzer_FunctionStackEntry]
+
 func (this *PureFunctionIdentifier_FunctionBodyAnalyzer_FunctionStackEntry) finit_PureFunctionIdentifier_FunctionBodyAnalyzer_FunctionStackEntry() {
 	this.skiplistedVars = map[varKey_]struct{}{}
 	this.taintedVars = map[varKey_]struct{}{}
@@ -781,7 +783,7 @@ func (this *PureFunctionIdentifier_FunctionBodyAnalyzer_FunctionStackEntry) init
 }
 
 func new_PureFunctionIdentifier_FunctionBodyAnalyzer_FunctionStackEntry(root Node, isArtificiallyPure bool) *PureFunctionIdentifier_FunctionBodyAnalyzer_FunctionStackEntry {
-	this := &PureFunctionIdentifier_FunctionBodyAnalyzer_FunctionStackEntry{}
+	this := PureFunctionIdentifier_FunctionBodyAnalyzer_FunctionStackEntry_slab_.next()
 	this.init_PureFunctionIdentifier_FunctionBodyAnalyzer_FunctionStackEntry(root, isArtificiallyPure)
 	return this
 }
@@ -800,6 +802,8 @@ type PureFunctionIdentifier_SideEffectPropagation struct {
 	argumentsMatchParameters_  bool
 }
 
+var PureFunctionIdentifier_SideEffectPropagation_slab_ slab_[PureFunctionIdentifier_SideEffectPropagation]
+
 func (this *PureFunctionIdentifier_SideEffectPropagation) init_PureFunctionIdentifier_SideEffectPropagation(callerIsAlias bool, calleeThisEqualsCallerThis bool, propagateThrows bool, invocation Node, callScope *Scope, callerEntry *PureFunctionIdentifier_FunctionBodyAnalyzer_FunctionStackEntry, argumentsMatchParameters bool) {
 	if invocation != 0 && !NodeUtil_isInvocation(invocation) {
 		panic(new_IllegalArgumentException_String(tostr_(invocation)))
@@ -814,7 +818,7 @@ func (this *PureFunctionIdentifier_SideEffectPropagation) init_PureFunctionIdent
 }
 
 func new_PureFunctionIdentifier_SideEffectPropagation(callerIsAlias bool, calleeThisEqualsCallerThis bool, propagateThrows bool, invocation Node, callScope *Scope, callerEntry *PureFunctionIdentifier_FunctionBodyAnalyzer_FunctionStackEntry, argumentsMatchParameters bool) *PureFunctionIdentifier_SideEffectPropagation {
-	this := &PureFunctionIdentifier_SideEffectPropagation{}
+	this := PureFunctionIdentifier_SideEffectPropagation_slab_.next()
 	this.init_PureFunctionIdentifier_SideEffectPropagation(callerIsAlias, calleeThisEqualsCallerThis, propagateThrows, invocation, callScope, callerEntry, argumentsMatchParameters)
 	return this
 }
@@ -928,6 +932,8 @@ type PureFunctionIdentifier_AmbiguatedFunctionSummary struct {
 	alone                             *TList[*PureFunctionIdentifier_AmbiguatedFunctionSummary] // see alone_ (post-flip)
 }
 
+var PureFunctionIdentifier_AmbiguatedFunctionSummary_slab_ slab_[PureFunctionIdentifier_AmbiguatedFunctionSummary]
+
 func (this *PureFunctionIdentifier_AmbiguatedFunctionSummary) zero_PureFunctionIdentifier_AmbiguatedFunctionSummary() {
 	this.name_ = nullstr_
 }
@@ -944,7 +950,7 @@ func (this *PureFunctionIdentifier_AmbiguatedFunctionSummary) init_PureFunctionI
 }
 
 func new_PureFunctionIdentifier_AmbiguatedFunctionSummary(graph *DiGraph[*PureFunctionIdentifier_AmbiguatedFunctionSummary, *PureFunctionIdentifier_SideEffectPropagation], name string) *PureFunctionIdentifier_AmbiguatedFunctionSummary {
-	this := &PureFunctionIdentifier_AmbiguatedFunctionSummary{}
+	this := PureFunctionIdentifier_AmbiguatedFunctionSummary_slab_.next()
 	this.zero_PureFunctionIdentifier_AmbiguatedFunctionSummary()
 	this.init_PureFunctionIdentifier_AmbiguatedFunctionSummary(graph, name)
 	return this

@@ -13,6 +13,8 @@ type Property struct {
 	inferred     bool
 }
 
+var Property_slab_ slab_[Property]
+
 func (this *Property) finit_Property() {
 	this.docInfo = nil
 }
@@ -32,7 +34,7 @@ func (this *Property) init_Property(name any, type_ *JSType, inferred bool, prop
 }
 
 func new_Property(name any, type_ *JSType, inferred bool, propertyNode Node) *Property {
-	this := &Property{}
+	this := Property_slab_.next()
 	this.init_Property(name, type_, inferred, propertyNode)
 	return this
 }

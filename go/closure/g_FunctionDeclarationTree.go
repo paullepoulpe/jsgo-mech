@@ -15,6 +15,8 @@ type FunctionDeclarationTree struct {
 	isAsync             bool
 }
 
+var FunctionDeclarationTree_slab_ slab_[FunctionDeclarationTree]
+
 func (this *FunctionDeclarationTree) up_ParseTree() *ParseTree {
 	if this == nil {
 		return nil
@@ -45,7 +47,7 @@ func (this *FunctionDeclarationTree) init_FunctionDeclarationTree(builder *Funct
 }
 
 func new_FunctionDeclarationTree(builder *FunctionDeclarationTree_Builder) *FunctionDeclarationTree {
-	this := &FunctionDeclarationTree{}
+	this := FunctionDeclarationTree_slab_.next()
 	this.init_FunctionDeclarationTree(builder)
 	return this
 }
