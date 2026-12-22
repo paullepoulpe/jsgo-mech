@@ -1,0 +1,67 @@
+package closure
+
+type Item struct {
+	self_ any
+	n     int
+}
+
+func new_Item(n int) *Item {
+	this := &Item{}
+	this.self_ = this
+	this.n = n
+	return this
+}
+
+func new_Item_0() *Item {
+	this := &Item{}
+	this.self_ = this
+	return this
+}
+
+type Other struct{ n int }
+
+func new_Other(n int) *Other {
+	this := &Other{}
+	this.n = n
+	return this
+}
+
+type Plain struct{ n int }
+
+func new_Plain(n int) *Plain {
+	this := &Plain{}
+	this.n = n
+	return this
+}
+
+type Lit struct{ n int }
+
+func new_Lit(n int) *Lit { return &Lit{n: n} }
+
+type Box[K comparable, V any] struct {
+	last *Box_Entry[K, V]
+}
+
+type Box_Entry[K comparable, V any] struct {
+	k K
+	v V
+}
+
+func new_Box_Entry[K comparable, V any](k K, v V) *Box_Entry[K, V] {
+	this := &Box_Entry[K, V]{}
+	this.k = k
+	this.v = v
+	return this
+}
+
+func (this *Box[K, V]) put(k K, v V) {
+	this.last = new_Box_Entry[K, V](k, v)
+}
+
+func free[K comparable, V any](k K, v V) *Box_Entry[K, V] { return new_Box_Entry[K, V](k, v) }
+
+type Copied[K comparable] struct{ e *Box_Entry[K, K] }
+
+func (this *Copied[K]) put(k K) { this.e = new_Box_Entry[K, K](k, k) }
+
+func dup(c *Copied[int]) Copied[int] { return *c }

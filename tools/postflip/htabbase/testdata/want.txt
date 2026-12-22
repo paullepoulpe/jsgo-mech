@@ -1,0 +1,5 @@
+  left: a read without the flag's test before it (g_cases.go:26:39)
+  left: a read without the flag's test before it (g_cases.go:33:9)
+  left: a read without the flag's test before it (g_cases.go:40:9)
+htabbase: 1 reads, 1 classes
+htabbase: files changed: 1

@@ -1,0 +1,12 @@
+package closure
+
+type C struct{ stack []string }
+
+func (this *C) Pop() string {
+	if sliceGetLast_(*&this.stack) == "" {
+		return ""
+	}
+	return sliceRemoveLast_(&this.stack)
+}
+
+func Last(l list_[string]) string { return SequencedCollection_getLastT_[string](l) }

@@ -107,6 +107,9 @@ func main() {
 	fields := map[*ast.TypeSpec][]string{}
 	for _, x := range names {
 		x, o := x, owner[x]
+		if scope.Lookup(x+"_slab_") != nil || o != "" && hasField(scope, o, "slab_"+strings.TrimPrefix(x, o+"_")+"_") {
+			continue // an earlier run's
+		}
 		ts := types_[x]
 		if ts == nil || len(news[x]) == 0 {
 			fail("no class %s made by a new_ function of the known shape", x)
@@ -195,6 +198,19 @@ func main() {
 		return
 	}
 	fmt.Fprintf(os.Stderr, "slabs: files changed: %d\n", rw.SaveChecked())
+}
+
+func hasField(scope *types.Scope, class, field string) bool {
+	if tn, ok := scope.Lookup(class).(*types.TypeName); ok {
+		if st, ok := tn.Type().Underlying().(*types.Struct); ok {
+			for i := 0; i < st.NumFields(); i++ {
+				if st.Field(i).Name() == field {
+					return true
+				}
+			}
+		}
+	}
+	return false
 }
 
 // after registers text after a declaration.

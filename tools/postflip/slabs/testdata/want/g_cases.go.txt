@@ -1,0 +1,77 @@
+package closure
+
+type Item struct {
+	self_ any
+	n     int
+}
+
+var Item_slab_ slab_[Item]
+
+func new_Item(n int) *Item {
+	this := Item_slab_.next()
+	this.self_ = this
+	this.n = n
+	return this
+}
+
+func new_Item_0() *Item {
+	this := Item_slab_.next()
+	this.self_ = this
+	return this
+}
+
+type Other struct{ n int }
+
+func new_Other(n int) *Other {
+	this := &Other{}
+	this.n = n
+	return this
+}
+
+type Plain struct{ n int }
+
+func new_Plain(n int) *Plain {
+	this := &Plain{}
+	this.n = n
+	return this
+}
+
+type Lit struct{ n int }
+
+func new_Lit(n int) *Lit { return &Lit{n: n} }
+
+type Box[K comparable, V any] struct {
+	last        *Box_Entry[K, V]
+	slab_Entry_ slab_[Box_Entry[K, V]]
+}
+
+type Box_Entry[K comparable, V any] struct {
+	k K
+	v V
+}
+
+func new_Box_Entry[K comparable, V any](k K, v V) *Box_Entry[K, V] {
+	this := &Box_Entry[K, V]{}
+	this.k = k
+	this.v = v
+	return this
+}
+
+// place_new_Box_Entry is new_Box_Entry on memory that nothing has used; it returns it.
+func place_new_Box_Entry[K comparable, V any](this *Box_Entry[K, V], k K, v V) *Box_Entry[K, V] {
+	this.k = k
+	this.v = v
+	return this
+}
+
+func (this *Box[K, V]) put(k K, v V) {
+	this.last = place_new_Box_Entry[K, V](this.slab_Entry_.next(), k, v)
+}
+
+func free[K comparable, V any](k K, v V) *Box_Entry[K, V] { return new_Box_Entry[K, V](k, v) }
+
+type Copied[K comparable] struct{ e *Box_Entry[K, K] }
+
+func (this *Copied[K]) put(k K) { this.e = new_Box_Entry[K, K](k, k) }
+
+func dup(c *Copied[int]) Copied[int] { return *c }

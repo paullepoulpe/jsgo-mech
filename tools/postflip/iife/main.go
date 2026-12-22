@@ -303,7 +303,7 @@ func tail(l []ast.Stmt, x string) {
 	for i, s := range l[:len(l)-1] {
 		if f, ok := s.(*ast.IfStmt); ok && f.Else == nil {
 			if _, ok := count(f.Body.List); ok {
-				tail(f.Body.List, x)
+				nested(f.Body, x)
 				rest := l[i+1:]
 				tail(rest, x)
 				rw.Rewrite[f] = func() string {
@@ -329,19 +329,57 @@ func tail(l []ast.Stmt, x string) {
 		done[s] = true
 		rw.Rewrite[s] = func() string { return x + " = " + rw.Render(e) }
 	case *ast.BlockStmt:
-		tail(s.List, x)
+		nested(s, x)
 	case *ast.IfStmt:
-		tail(s.Body.List, x)
+		nested(s.Body, x)
 		tail([]ast.Stmt{s.Else}, x)
 	case *ast.SwitchStmt:
 		for _, c := range s.Body.List {
-			tail(c.(*ast.CaseClause).Body, x)
+			clause(c.(*ast.CaseClause), x)
 		}
 	case *ast.TypeSwitchStmt:
 		for _, c := range s.Body.List {
-			tail(c.(*ast.CaseClause).Body, x)
+			clause(c.(*ast.CaseClause), x)
 		}
 	}
+}
+
+// nested is tail for a block that is rendered with the statement around it: where an if has taken
+// in the statements after it, the block is rendered without them.
+func nested(b *ast.BlockStmt, x string) {
+	tail(b.List, x)
+	if takesIn(b.List) {
+		rw.Rewrite[b] = func() string { return "{\n" + stmts(b.List, x) + "\n}" }
+	}
+}
+
+// clause is nested for the body of a case.
+func clause(c *ast.CaseClause, x string) {
+	tail(c.Body, x)
+	if takesIn(c.Body) {
+		rw.Rewrite[c] = func() string {
+			if c.List == nil {
+				return "default:\n" + stmts(c.Body, x)
+			}
+			es := []string{}
+			for _, e := range c.List {
+				es = append(es, rw.Render(e))
+			}
+			return "case " + strings.Join(es, ", ") + ":\n" + stmts(c.Body, x)
+		}
+	}
+}
+
+// takesIn: an if of l takes in the statements after it.
+func takesIn(l []ast.Stmt) bool {
+	for _, s := range l[:len(l)-1] {
+		if f, ok := s.(*ast.IfStmt); ok && f.Else == nil {
+			if _, ok := count(f.Body.List); ok {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // done: returns that have become assignments (a return the walk meets again inside is no return).

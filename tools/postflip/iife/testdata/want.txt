@@ -1,0 +1,7 @@
+  left:    1 assignment: a return that is not last
+  left:    1 assignment: captured by a literal (by value only while it is assigned once)
+  left:    1 return: another result type
+  left:    1 return: defers
+  left:    1 var: names a variable like it
+iife: 3 returned literals, 5 assigned ones
+iife: files changed: 1
