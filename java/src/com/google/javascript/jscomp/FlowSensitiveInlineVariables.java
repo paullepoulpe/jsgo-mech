@@ -19,6 +19,7 @@ package com.google.javascript.jscomp;
 import static com.google.common.base.Preconditions.checkArgument;
 import static com.google.common.base.Preconditions.checkNotNull;
 import static com.google.common.base.Preconditions.checkState;
+import static com.google.javascript.jscomp.base.JSCompObjects.identical;
 
 import com.google.common.base.Predicate;
 import com.google.common.base.Predicates;
@@ -76,6 +77,10 @@ class FlowSensitiveInlineVariables implements CompilerPass, ScopedCallback {
   // scope.
   private ControlFlowGraph<Node> cfg;
   private Set<Candidate> candidates;
+
+  /** The names isCandidateFunction has found, kept for its room. */
+  private final LinkedHashSet<String> inlinableNames = new LinkedHashSet<>();
+
   private MustBeReachingVariableDef reachingDef;
   private MaybeReachingVariableUse reachingUses;
 
@@ -236,38 +241,87 @@ class FlowSensitiveInlineVariables implements CompilerPass, ScopedCallback {
     }
   }
 
+  /**
+   * Whether the function has a definition that {@link Candidate#canInline} could accept and,
+   * outside of loops, a read of a variable of that name. The tests are those that need no analysis
+   * of the function, so false means that no candidate of it can be inlined.
+   */
   private boolean isCandidateFunction(Node fn) {
     Node fnBody = fn.getLastChild();
-    return containsCandidateExpressions(fnBody);
+    inlinableNames.clear();
+    collectInlinableNames(fnBody);
+    return !inlinableNames.isEmpty() && readsInlinableName(fnBody);
   }
 
-  private static boolean containsCandidateExpressions(Node n) {
-    if (n.isFunction()) {
-      // don't recurse into inner functions or into expressions the can't contain declarations.
-      return false;
-    }
-
-    if (NodeUtil.isNameDeclaration(n) || isAssignmentToName(n)) {
-      // if it is a simple assignment
-      if (n.getFirstChild().isName()) {
-        return true;
-      }
-    }
-
+  /** Collects the names that are given a value that may be inlined, but not in inner functions. */
+  private void collectInlinableNames(Node n) {
     for (Node c = n.getFirstChild(); c != null; c = c.getNext()) {
-      if (containsCandidateExpressions(c)) {
+      if (c.isFunction() || !c.hasChildren()) {
+        continue;
+      }
+      if (c.isName()) {
+        addIfInlinable(c, c.getFirstChild());
+      } else if (c.isAssign() && n.isExprResult() && c.getFirstChild().isName()) {
+        addIfInlinable(c.getFirstChild(), c.getSecondChild());
+      }
+      collectInlinableNames(c);
+    }
+  }
+
+  private void addIfInlinable(Node name, Node value) {
+    if (isSafeValue(value) && !compiler.getAstAnalyzer().mayHaveSideEffects(value)) {
+      inlinableNames.add(name.getString());
+    }
+  }
+
+  private boolean readsInlinableName(Node n) {
+    for (Node c = n.getFirstChild(); c != null; c = c.getNext()) {
+      if (c.isName()) {
+        boolean isWritten =
+            NodeUtil.isNameDeclaration(n)
+                || (NodeUtil.isAssignmentOp(n) && identical(c, n.getFirstChild()));
+        if (!isWritten && inlinableNames.contains(c.getString())) {
+          return true;
+        }
+      }
+      if (c.isFunction()) {
+        if (inlinableNames.contains(c.getFirstChild().getString())) {
+          return true;
+        }
+      } else if (c.hasChildren() && !NodeUtil.isLoopStructure(c) && readsInlinableName(c)) {
         return true;
       }
     }
     return false;
   }
 
-  private static boolean isAssignmentToName(Node n) {
-    if (NodeUtil.isAssignmentOp(n) || n.isDec() || n.isInc()) {
-      // if it is a simple assignment
-      return (n.getFirstChild().isName());
+  /**
+   * Whether the value has nothing that creates an object or that reads one, inner functions aside.
+   */
+  private static boolean isSafeValue(Node n) {
+    switch (n.getToken()) {
+      case GETELEM,
+          GETPROP,
+          OPTCHAIN_GETPROP,
+          OPTCHAIN_GETELEM,
+          CLASS,
+          ARRAYLIT,
+          OBJECTLIT,
+          REGEXP,
+          NEW -> {
+        return false;
+      }
+      case FUNCTION -> {
+        return true;
+      }
+      default -> {}
     }
-    return false;
+    for (Node c = n.getFirstChild(); c != null; c = c.getNext()) {
+      if (!isSafeValue(c)) {
+        return false;
+      }
+    }
+    return true;
   }
 
   @Override
@@ -616,28 +670,7 @@ class FlowSensitiveInlineVariables implements CompilerPass, ScopedCallback {
       // Example:
       // var x = a.b.c; j.c = 1; print(x);
       // Inlining print(a.b.c) is not safe - consider if j were an alias to a.b.
-      if (NodeUtil.has(
-          def.getLastChild(),
-          (Node input) -> {
-            switch (input.getToken()) {
-              case GETELEM,
-                  GETPROP,
-                  OPTCHAIN_GETPROP,
-                  OPTCHAIN_GETELEM,
-                  CLASS,
-                  ARRAYLIT,
-                  OBJECTLIT,
-                  REGEXP,
-                  NEW -> {
-                return true;
-                // unsafe to inline.
-              }
-              default -> {}
-            }
-            return false;
-          },
-          // Recurse if the node is not a function.
-          (Node input) -> !input.isFunction())) {
+      if (!isSafeValue(def.getLastChild())) {
         return false;
       }
 
