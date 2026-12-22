@@ -133,6 +133,10 @@ final class EqualityChecker {
   }
 
   private boolean areEqualCaching(JSType left, JSType right) {
+    if (identical(left, right)) {
+      return true;
+    }
+
     // Wait to instantiate/use the cache until we have some hint that there may be recursion.
     if (this.recursionDepth > POTENTIALLY_CYCLIC_RECURSION_DEPTH) {
       if (this.eqCache == null) {
@@ -275,6 +279,11 @@ final class EqualityChecker {
     for (int i = 0; i < rightAlternates.size(); i++) {
       JSType rightAlt = rightAlternates.get(i);
 
+      // Look for the same object first: comparing structures is far more expensive.
+      if (containsIdentical(leftAlternates, rightAlt)) {
+        continue;
+      }
+
       for (int k = 0; k < leftAlternates.size(); k++) {
         JSType leftAlt = leftAlternates.get(k);
         if (this.areEqualCaching(leftAlt, rightAlt)) {
@@ -286,6 +295,15 @@ final class EqualityChecker {
     }
 
     return true;
+  }
+
+  private static boolean containsIdentical(ImmutableList<JSType> types, JSType type) {
+    for (int k = 0; k < types.size(); k++) {
+      if (identical(types.get(k), type)) {
+        return true;
+      }
+    }
+    return false;
   }
 
   private static String getGoogModuleId(ObjectType type) {
