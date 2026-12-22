@@ -1,0 +1,450 @@
+diff --git a/go/closure/g_CheckMissingReturn.go b/go/closure/g_CheckMissingReturn.go
+index 7907df10b..10f6ae273 100644
+--- a/go/closure/g_CheckMissingReturn.go
++++ b/go/closure/g_CheckMissingReturn.go
+@@ -56,6 +56,9 @@ func (this *CheckMissingReturn) enterScopeWithCfg_impl(t *NodeTraversal) {
+ 			return
+ 		}
+ 	}
++	if NodeUtil_isStraightLineFunction(n) && CheckMissingReturn_endsWithReturn(n) {
++		return
++	}
+ 	var cfg *ControlFlowGraph[Node] = this.getControlFlowGraph(this.compiler_)
+ 	if this.fastAllPathsReturnCheck(cfg) {
+ 		return
+@@ -68,6 +71,14 @@ func (this *CheckMissingReturn) enterScopeWithCfg_impl(t *NodeTraversal) {
+ 	}
+ }
+ 
++func CheckMissingReturn_endsWithReturn(fn Node) bool {
++	var last Node = fn.getLastChild().getLastChild()
++	for (last != 0) && last.isFunction() {
++		last = last.getPrevious()
++	}
++	return ((last != 0) && last.isReturn())
++}
++
+ func (this *CheckMissingReturn) fastAllPathsReturnCheck(cfg *ControlFlowGraph[Node]) bool {
+ 	it_1 := foreach_(cfg.getImplicitReturn().getInEdges())
+ 	for it_1.next() {
+diff --git a/go/closure/g_CheckUnreachableCode.go b/go/closure/g_CheckUnreachableCode.go
+index f6e059a5d..b6192b3f9 100644
+--- a/go/closure/g_CheckUnreachableCode.go
++++ b/go/closure/g_CheckUnreachableCode.go
+@@ -4,7 +4,8 @@ package closure
+ 
+ type CheckUnreachableCode struct {
+ 	NodeTraversal_AbstractCfgCallback
+-	compiler_ *AbstractCompiler
++	compiler_           *AbstractCompiler
++	hasUnreachableNodes []bool
+ }
+ 
+ func (this *CheckUnreachableCode) up_NodeTraversal_AbstractCfgCallback() *NodeTraversal_AbstractCfgCallback {
+@@ -27,26 +28,48 @@ func new_CheckUnreachableCode(compiler *AbstractCompiler) *CheckUnreachableCode
+ }
+ 
+ func (this *CheckUnreachableCode) enterScopeWithCfg_impl(t *NodeTraversal) {
++	var root Node = t.getScopeRoot()
++	if NodeUtil_isValidCfgRoot(root) {
++		this.hasUnreachableNodes = append(this.hasUnreachableNodes, !NodeUtil_isStraightLineFunction(root) && CheckUnreachableCode_initScope(this.getControlFlowGraph(this.compiler_)))
++	}
++}
++
++func (this *CheckUnreachableCode) exitScopeWithCfg_impl(t *NodeTraversal) {
+ 	if NodeUtil_isValidCfgRoot(t.getScopeRoot()) {
+-		this.initScope(this.getControlFlowGraph(this.compiler_))
++		this.hasUnreachableNodes = this.hasUnreachableNodes[:len(this.hasUnreachableNodes)-1]
+ 	}
+ }
+ 
+ func (this *CheckUnreachableCode) shouldTraverse_impl(t *NodeTraversal, n Node, parent Node) bool {
++	if !this.hasUnreachableNodes[len(this.hasUnreachableNodes)-1] {
++		return true
++	}
+ 	var cfg *ControlFlowGraph[Node] = this.getControlFlowGraph(this.compiler_)
+-	var gNode GraphNode[Node, ControlFlowGraph_Branch] = icast_GraphNode_Node_ControlFlowGraph_Branch(cfg.getNode_Object_rDiGraphNode_rLinkedDiGraphNode(n).self())
+-	if (gNode != nil) && (Annotatable_getAnnotation(Annotatable(gNode)) != GraphReachability_REACHABLE) {
+-		if ((n.getLineno() != -1) && !n.isEmpty()) && !n.isBreak() {
+-			this.compiler_.report(JSError_make_Node_DiagnosticType_StringArr(n, CheckUnreachableCode_UNREACHABLE_CODE, []string{}))
+-			new_GraphReachability_DiGraph[Node, ControlFlowGraph_Branch](cfg.up_DiGraph()).recompute(n)
+-			return false
+-		}
++	var gNode *LinkedDirectedGraph_LinkedDiGraphNode[Node, ControlFlowGraph_Branch] = cfg.getNode_Object_rDiGraphNode_rLinkedDiGraphNode(n)
++	if (gNode != nil) && CheckUnreachableCode_isUnreachable(gNode) {
++		this.compiler_.report(JSError_make_Node_DiagnosticType_StringArr(n, CheckUnreachableCode_UNREACHABLE_CODE, []string{}))
++		new_GraphReachability_DiGraph[Node, ControlFlowGraph_Branch](cfg.up_DiGraph()).recompute(n)
++		return false
+ 	}
+ 	return true
+ }
+ 
+-func (this *CheckUnreachableCode) initScope(controlFlowGraph *ControlFlowGraph[Node]) {
++func CheckUnreachableCode_isUnreachable(gNode *LinkedDirectedGraph_LinkedDiGraphNode[Node, ControlFlowGraph_Branch]) bool {
++	if gNode.getAnnotationUntyped() == GraphReachability_REACHABLE {
++		return false
++	}
++	var n Node = gNode.getValue()
++	return (((n != 0) && (n.getLineno() != -1)) && !n.isEmpty()) && !n.isBreak()
++}
++
++func CheckUnreachableCode_initScope(controlFlowGraph *ControlFlowGraph[Node]) bool {
+ 	new_GraphReachability_DiGraph_Predicate[Node, ControlFlowGraph_Branch](controlFlowGraph.up_DiGraph(), Predicate_base[*GraphReachability_EdgeTuple[Node, ControlFlowGraph_Branch]](CheckUnreachableCode_isReachable)).compute(controlFlowGraph.getEntry().getValue())
++	for gNode := range elemsT_(controlFlowGraph.getNodes_rCollectionOf_DiGraphNode_rCollectionOf_LinkedDiGraphNode()) {
++		if CheckUnreachableCode_isUnreachable(gNode) {
++			return true
++		}
++	}
++	return false
+ }
+ 
+ func CheckUnreachableCode_isReachable(input *GraphReachability_EdgeTuple[Node, ControlFlowGraph_Branch]) bool {
+diff --git a/go/closure/g_DefaultPassConfig.go b/go/closure/g_DefaultPassConfig.go
+index 773479422..6eab42e63 100644
+--- a/go/closure/g_DefaultPassConfig.go
++++ b/go/closure/g_DefaultPassConfig.go
+@@ -327,11 +327,17 @@ func (this *DefaultPassConfig) finit_DefaultPassConfig() {
+ 	})).build()
+ 	this.checkControlFlow = PassFactory_builder().setName("checkControlFlow").setInternalFactory(Function[*AbstractCompiler, CompilerPass](func(compiler *AbstractCompiler) CompilerPass {
+ 		var callbacks *TList[NodeTraversal_Callback] = newTList_(tc_NodeTraversal_Callback)
++		var checkUnreachableCode *CheckUnreachableCode
+ 		if !this.options_.disables(DiagnosticGroups_CHECK_USELESS_CODE) {
+-			callbacks.add(NodeTraversal_Callback(new_CheckUnreachableCode(compiler)))
++			checkUnreachableCode = new_CheckUnreachableCode(compiler)
++			callbacks.add(NodeTraversal_Callback(checkUnreachableCode))
+ 		}
+ 		if !this.options_.disables(DiagnosticGroups_MISSING_RETURN) {
+-			callbacks.add(NodeTraversal_Callback(new_CheckMissingReturn(compiler)))
++			var checkMissingReturn *CheckMissingReturn = new_CheckMissingReturn(compiler)
++			if checkUnreachableCode != nil {
++				checkMissingReturn.shareControlFlowGraphs(checkUnreachableCode.up_NodeTraversal_AbstractCfgCallback())
++			}
++			callbacks.add(NodeTraversal_Callback(checkMissingReturn))
+ 		}
+ 		return DefaultPassConfig_combineChecks(compiler, callbacks)
+ 	})).build()
+diff --git a/go/closure/g_FlowSensitiveInlineVariables.go b/go/closure/g_FlowSensitiveInlineVariables.go
+index f3fe1d04e..237178445 100644
+--- a/go/closure/g_FlowSensitiveInlineVariables.go
++++ b/go/closure/g_FlowSensitiveInlineVariables.go
+@@ -9,11 +9,13 @@ type FlowSensitiveInlineVariables struct {
+ 	candidates          *TSet[*FlowSensitiveInlineVariables_Candidate]
+ 	reachingDef         *MustBeReachingVariableDef
+ 	reachingUses        *MaybeReachingVariableUse
++	inlinableNames      *TSet[string]
+ }
+ 
+ func (this *FlowSensitiveInlineVariables) init_FlowSensitiveInlineVariables(compiler *AbstractCompiler) {
+ 	this.compiler_ = compiler
+ 	this.sideEffectPredicate = new_FlowSensitiveInlineVariables_SideEffectPredicate_0(this)
++	this.inlinableNames = newTSet_(tc_string)
+ }
+ 
+ func new_FlowSensitiveInlineVariables(compiler *AbstractCompiler) *FlowSensitiveInlineVariables {
+@@ -89,34 +91,64 @@ func (this *FlowSensitiveInlineVariables) enterScope(t *NodeTraversal) {
+ 
+ func (this *FlowSensitiveInlineVariables) isCandidateFunction(fn Node) bool {
+ 	var fnBody Node = fn.getLastChild()
+-	return FlowSensitiveInlineVariables_containsCandidateExpressions(fnBody)
++	this.inlinableNames.Clear()
++	this.collectInlinableNames(fnBody)
++	return (!this.inlinableNames.IsEmpty() && this.readsInlinableName(fnBody))
+ }
+ 
+-func FlowSensitiveInlineVariables_containsCandidateExpressions(n Node) bool {
+-	if n.isFunction() {
+-		return false
+-	}
+-	if NodeUtil_isNameDeclaration(n) || FlowSensitiveInlineVariables_isAssignmentToName(n) {
+-		if n.getFirstChild().isName() {
+-			return true
++func (this *FlowSensitiveInlineVariables) collectInlinableNames(n Node) {
++	for c := n.getFirstChild(); c != 0; c = c.getNext() {
++		if c.isFunction() || !c.hasChildren() {
++			continue
++		}
++		if c.isName() {
++			this.addIfInlinable(c, c.getFirstChild())
++		} else if (c.isAssign() && n.isExprResult()) && c.getFirstChild().isName() {
++			this.addIfInlinable(c.getFirstChild(), c.getSecondChild())
+ 		}
++		this.collectInlinableNames(c)
+ 	}
+-	{
+-		var c Node = n.getFirstChild()
+-		for ; c != 0; c = c.getNext() {
+-			if FlowSensitiveInlineVariables_containsCandidateExpressions(c) {
++}
++
++func (this *FlowSensitiveInlineVariables) addIfInlinable(name Node, value Node) {
++	if FlowSensitiveInlineVariables_isSafeValue(value) && !this.compiler_.getAstAnalyzer().mayHaveSideEffects(value) {
++		this.inlinableNames.Add(name.getString())
++	}
++}
++
++func (this *FlowSensitiveInlineVariables) readsInlinableName(n Node) bool {
++	for c := n.getFirstChild(); c != 0; c = c.getNext() {
++		if c.isName() {
++			var isWritten bool = (NodeUtil_isNameDeclaration(n) || (NodeUtil_isAssignmentOp(n) && (c == n.getFirstChild())))
++			if !isWritten && this.inlinableNames.Has(c.getString()) {
+ 				return true
+ 			}
+ 		}
++		if c.isFunction() {
++			if this.inlinableNames.Has(c.getFirstChild().getString()) {
++				return true
++			}
++		} else if (c.hasChildren() && !NodeUtil_isLoopStructure(c)) && this.readsInlinableName(c) {
++			return true
++		}
+ 	}
+ 	return false
+ }
+ 
+-func FlowSensitiveInlineVariables_isAssignmentToName(n Node) bool {
+-	if (NodeUtil_isAssignmentOp(n) || n.isDec()) || n.isInc() {
+-		return n.getFirstChild().isName()
++func FlowSensitiveInlineVariables_isSafeValue(n Node) bool {
++	switch n.ns_().token {
++	case tokOrd1_GETELEM, tokOrd1_GETPROP, tokOrd1_OPTCHAIN_GETPROP, tokOrd1_OPTCHAIN_GETELEM, tokOrd1_CLASS, tokOrd1_ARRAYLIT, tokOrd1_OBJECTLIT, tokOrd1_REGEXP, tokOrd1_NEW:
++		return false
++	case tokOrd1_FUNCTION:
++		return true
++	default:
+ 	}
+-	return false
++	for c := n.getFirstChild(); c != 0; c = c.getNext() {
++		if !FlowSensitiveInlineVariables_isSafeValue(c) {
++			return false
++		}
++	}
++	return true
+ }
+ 
+ func (this *FlowSensitiveInlineVariables) exitScope(t *NodeTraversal) {
+@@ -487,16 +519,7 @@ func (this *FlowSensitiveInlineVariables_Candidate) getNumUseInUseCfgNode(cfgNod
+ }
+ 
+ func (this *FlowSensitiveInlineVariables_Candidate) isRhsSafeToInline(usageScope *Scope) bool {
+-	if NodeUtil_has(this.def.getLastChild(), Predicate_base[Node](func(input Node) bool {
+-		switch input.ns_().token {
+-		case tokOrd1_GETELEM, tokOrd1_GETPROP, tokOrd1_OPTCHAIN_GETPROP, tokOrd1_OPTCHAIN_GETELEM, tokOrd1_CLASS, tokOrd1_ARRAYLIT, tokOrd1_OBJECTLIT, tokOrd1_REGEXP, tokOrd1_NEW:
+-			return true
+-		default:
+-		}
+-		return false
+-	}), Predicate_base[Node](func(input Node) bool {
+-		return !input.isFunction()
+-	})) {
++	if !FlowSensitiveInlineVariables_isSafeValue(this.def.getLastChild()) {
+ 		return false
+ 	}
+ 	if NodeUtil_has(this.def.getLastChild(), Predicate_base[Node](func(input Node) bool {
+diff --git a/go/closure/g_InlineObjectLiterals.go b/go/closure/g_InlineObjectLiterals.go
+index 31583ab7b..5aa23eaf8 100644
+--- a/go/closure/g_InlineObjectLiterals.go
++++ b/go/closure/g_InlineObjectLiterals.go
+@@ -19,10 +19,50 @@ func new_InlineObjectLiterals(compiler *AbstractCompiler, safeNameIdSupplier Sup
+ }
+ 
+ func (this *InlineObjectLiterals) process_2(externs Node, root Node) {
++	var names *TSet[string] = newTSet_(tc_string)
++	if !InlineObjectLiterals_collectObjectLiteralNames(root, names) {
++		return
++	}
+ 	var callback *ReferenceCollector = new_ReferenceCollector_AbstractCompiler_Behavior_ScopeCreator(this.compiler_, ReferenceCollector_Behavior(new_InlineObjectLiterals_InliningBehavior(this)), ScopeCreator(new_SyntacticScopeCreator_AbstractCompiler(this.compiler_)))
++	InlineObjectLiterals_collectHoistedFunctionNames(root, names)
++	callback.collectOnlyNames(names)
+ 	callback.process_2(externs, root)
+ }
+ 
++func InlineObjectLiterals_collectObjectLiteralNames(n Node, names *TSet[string]) bool {
++	var found bool = false
++	for c := n.getFirstChild(); c != 0; c = c.getNext() {
++		if c.isObjectLit() {
++			var name Node = n
++			if n.isAssign() {
++				name = n.getFirstChild()
++			}
++			if name.isName() {
++				var statement Node = n.getParent()
++				if !statement.getParent().isScript() {
++					names.Add(name.getString())
++					found = true
++				}
++			}
++		}
++		if c.hasChildren() && InlineObjectLiterals_collectObjectLiteralNames(c, names) {
++			found = true
++		}
++	}
++	return found
++}
++
++func InlineObjectLiterals_collectHoistedFunctionNames(n Node, names *TSet[string]) {
++	for c := n.getFirstChild(); c != 0; c = c.getNext() {
++		if NodeUtil_isHoistedFunctionDeclaration(c) {
++			names.Add(c.getFirstChild().getString())
++		}
++		if c.hasChildren() {
++			InlineObjectLiterals_collectHoistedFunctionNames(c, names)
++		}
++	}
++}
++
+ const InlineObjectLiterals_VAR_PREFIX string = "JSCompiler_object_inline_"
+ const InlineObjectLiterals_STRING_KEY_IDENTIFIER string = "string_key"
+ 
+diff --git a/go/closure/g_NodeTraversal.go b/go/closure/g_NodeTraversal.go
+index fcb434abb..0aa6b47d7 100644
+--- a/go/closure/g_NodeTraversal.go
++++ b/go/closure/g_NodeTraversal.go
+@@ -1148,8 +1148,9 @@ func (this *NodeTraversal_AbstractScopedCallback) visit(p0 *NodeTraversal, p1 No
+ }
+ 
+ type NodeTraversal_AbstractCfgCallback struct {
+-	self_ NodeTraversal_AbstractCfgCallback_I
+-	cfgs  *[]any
++	self_     NodeTraversal_AbstractCfgCallback_I
++	cfgs      *[]any
++	cfgSource *NodeTraversal_AbstractCfgCallback
+ }
+ 
+ // NodeTraversal_AbstractCfgCallback_I holds the methods the dispatchers of NodeTraversal_AbstractCfgCallback's hierarchy call on the most derived
+@@ -1180,6 +1181,25 @@ func (this *NodeTraversal_AbstractCfgCallback) init_NodeTraversal_AbstractCfgCal
+ 	this.finit_NodeTraversal_AbstractCfgCallback()
+ }
+ 
++func (this *NodeTraversal_AbstractCfgCallback) shareControlFlowGraphs(source *NodeTraversal_AbstractCfgCallback) {
++	this.cfgSource = source
++}
++
++func (this *NodeTraversal_AbstractCfgCallback) getComputedControlFlowGraph(cfgRoot Node) *ControlFlowGraph[Node] {
++	var o any = slicePeekTop_(tc_any, *this.cfgs)
++	if o == nil {
++		return nil
++	}
++	if _, ok := o.(Node); ok {
++		return nil
++	}
++	var cfg *ControlFlowGraph[Node] = to_ControlFlowGraph[Node](o)
++	if cfg.getEntry().getValue() == ControlFlowAnalysis_computeFallThrough(cfgRoot) {
++		return cfg
++	}
++	return nil
++}
++
+ func (this *NodeTraversal_AbstractCfgCallback) getControlFlowGraph(compiler *AbstractCompiler) *ControlFlowGraph[Node] {
+ 	var result *ControlFlowGraph[Node]
+ 	var o any = slicePeekTop_(tc_any, *this.cfgs)
+@@ -1196,7 +1216,12 @@ func (this *NodeTraversal_AbstractCfgCallback) getControlFlowGraph(compiler *Abs
+ 		cfgRoot = Node_of_(v_)
+ 		return true
+ 	}() {
+-		result = ControlFlowAnalysis_builder().setCompiler(compiler).setCfgRoot(cfgRoot).setIncludeEdgeAnnotations(true).computeCfg()
++		if this.cfgSource != nil {
++			result = this.cfgSource.getComputedControlFlowGraph(cfgRoot)
++		}
++		if result == nil {
++			result = ControlFlowAnalysis_builder().setCompiler(compiler).setCfgRoot(cfgRoot).setIncludeEdgeAnnotations(true).computeCfg()
++		}
+ 		slicePop_(tc_any, this.cfgs)
+ 		*this.cfgs = append(*this.cfgs, result.self())
+ 	} else {
+diff --git a/go/closure/g_NodeUtil.go b/go/closure/g_NodeUtil.go
+index 3dda5734e..650673586 100644
+--- a/go/closure/g_NodeUtil.go
++++ b/go/closure/g_NodeUtil.go
+@@ -1676,6 +1676,39 @@ func NodeUtil_createsScope(n Node) bool {
+ 	return (((((NodeUtil_createsBlockScope(n) || n.isFunction()) || n.isModuleBody()) || n.isMemberFieldDef()) || n.isComputedFieldDef()) || (n.isRoot() && (n.getParent() == 0)))
+ }
+ 
++func NodeUtil_isStraightLineFunction(fn Node) bool {
++	if !fn.isFunction() {
++		return false
++	}
++	for param := fn.getSecondChild().getFirstChild(); param != 0; param = param.getNext() {
++		if !param.isName() {
++			return false
++		}
++	}
++	var body Node = fn.getLastChild()
++	if !body.isBlock() || body.isSyntheticBlock() {
++		return false
++	}
++	var ended bool = false
++	for stmt := body.getFirstChild(); stmt != 0; stmt = stmt.getNext() {
++		switch stmt.ns_().token {
++		case tokOrd1_FUNCTION:
++		case tokOrd1_EXPR_RESULT, tokOrd1_VAR, tokOrd1_LET, tokOrd1_CONST, tokOrd1_EMPTY:
++			if ended {
++				return false
++			}
++		case tokOrd1_RETURN, tokOrd1_THROW:
++			if ended {
++				return false
++			}
++			ended = true
++		default:
++			return false
++		}
++	}
++	return true
++}
++
+ func NodeUtil_isValidCfgRoot(n Node) bool {
+ 	return (NodeUtil_DEFINITE_CFG_ROOTS_has_(n.getToken()) || NodeUtil_isClassStaticBlock(n))
+ }
+diff --git a/go/closure/g_ProcessDefines.go b/go/closure/g_ProcessDefines.go
+index aee4f4929..0e1380537 100644
+--- a/go/closure/g_ProcessDefines.go
++++ b/go/closure/g_ProcessDefines.go
+@@ -301,7 +301,7 @@ func (this *ProcessDefines) reportInvalidDefineLocations(root Node) {
+ 	if !ProcessDefines_Mode_check__[this.mode_-1] {
+ 		return
+ 	}
+-	NodeTraversal_builder().setCompiler(this.compiler_).setCallbackAbstractPostOrderCallbackInterface(func(t *NodeTraversal, n Node, parent Node) {
++	NodeUtil_visitPostOrder_Node_Visitor(root, func(n Node) {
+ 		var jsdoc *JSDocInfo = n.getJSDocInfo()
+ 		if ((jsdoc != nil) && jsdoc.isDefine()) && setAdd_(this.knownDefineJsdocs, jsdoc) {
+ 			this.compiler_.report(JSError_make_Node_DiagnosticType_StringArr(n, ProcessDefines_INVALID_DEFINE_LOCATION, []string{}))
+@@ -309,10 +309,10 @@ func (this *ProcessDefines) reportInvalidDefineLocations(root Node) {
+ 		if this.isGoogDefineCall(n) && setAdd_(this.knownGoogDefineCalls, n) {
+ 			this.verifyGoogDefine(n)
+ 		}
+-		if (n.matchesName("CLOSURE_DEFINES") && (NodeUtil_isNameDeclaration(parent) || (parent.isGetElem() && parent.getParent().isAssign()))) && !NodeUtil_getEnclosingScopeRoot(n).isRoot() {
++		if (n.matchesName("CLOSURE_DEFINES") && (NodeUtil_isNameDeclaration(n.getParent()) || (n.getParent().isGetElem() && n.getGrandparent().isAssign()))) && !NodeUtil_getEnclosingScopeRoot(n).isRoot() {
+ 			this.compiler_.report(JSError_make_Node_DiagnosticType_StringArr(n, ProcessDefines_NON_GLOBAL_CLOSURE_DEFINES_ERROR, []string{}))
+ 		}
+-	}).traverse(root)
++	})
+ }
+ 
+ func (this *ProcessDefines) handleClosureDefinesValue(stringNode Node, valueNode Node, errorNode Node) {
+diff --git a/go/closure/g_ReferenceCollector.go b/go/closure/g_ReferenceCollector.go
+index 078ebe4e1..d45725f43 100644
+--- a/go/closure/g_ReferenceCollector.go
++++ b/go/closure/g_ReferenceCollector.go
+@@ -11,6 +11,7 @@ type ReferenceCollector struct {
+ 	varFilter                               Predicate_base[*Var]
+ 	callback                                ReferenceCollector_CollectorCallback
+ 	collectedHoistedFunctions               map[Node]struct{}
++	onlyNames                               *TSet[string]
+ 	narrowScope_                            *Scope
+ 	collectHoistedFunctionsInReferenceOrder bool
+ 	slab_Reference_                         slab_[Reference] // what one collector finds is dropped together (post-flip)
+@@ -226,9 +227,13 @@ func (this *ReferenceCollector_CollectorCallback) exitScope(t *NodeTraversal) {
+ 	this.outer_.behavior.afterExitScope(t, ReferenceCollector_as_ReferenceMap(this.outer_))
+ }
+ 
++func (this *ReferenceCollector) collectOnlyNames(names *TSet[string]) {
++	this.onlyNames = names
++}
++
+ func (this *ReferenceCollector_CollectorCallback) visit(t *NodeTraversal, n Node, parent Node) {
+ 	var addedReference *Reference = nil
+-	if (n.isName() || n.isImportStar()) && !ReferenceCollector_isNonLocalModuleSpecifierName(n, parent) {
++	if (n.isName() || n.isImportStar()) && !ReferenceCollector_isNonLocalModuleSpecifierName(n, parent) && ((this.outer_.onlyNames == nil) || this.outer_.onlyNames.Has(n.getString())) {
+ 		var v *Var = t.getVar(n.getString())
+ 		if v != nil {
+ 			addedReference = this.outer_.addReference(v, n, t)
