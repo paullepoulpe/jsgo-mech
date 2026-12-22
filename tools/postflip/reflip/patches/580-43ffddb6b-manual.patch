@@ -1,0 +1,1058 @@
+diff --git a/go/closure/g_Compiler.go b/go/closure/g_Compiler.go
+index 13dbc4228..e53b4a926 100644
+--- a/go/closure/g_Compiler.go
++++ b/go/closure/g_Compiler.go
+@@ -9,6 +9,7 @@ import (
+ 
+ type Compiler struct {
+ 	AbstractCompiler
++	astAnalyzer_                   *AstAnalyzer // the last one made; it never changes, so it serves while its inputs are the same (post-flip)
+ 	options_                       *CompilerOptions
+ 	passes                         *PassConfig
+ 	externs                        *TList[*CompilerInput]
+@@ -949,7 +950,12 @@ func (this *Compiler) createAstFactoryWithoutTypes_impl() *AstFactory {
+ func (this *Compiler) getAstAnalyzer_impl() *AstAnalyzer {
+ 	var options *CompilerOptions = this.getOptions()
+ 	var analysisSettings AstAnalyzer_Options = AstAnalyzer_Options_builder().setUseTypesForLocalOptimization(options.shouldUseTypesForLocalOptimization()).setAssumeGettersArePure(options.getAssumeGettersArePure()).setHasRegexpGlobalReferences(this.hasRegExpGlobalReferences()).setAssumeKnownBuiltinsArePure(options.getAssumePropertiesAreStaticallyAnalyzable()).build()
+-	return new_AstAnalyzer(analysisSettings, this.typeRegistry, this.getAccessorSummary())
++	analyzer := AstAnalyzer{}
++	analyzer.init_AstAnalyzer(analysisSettings, this.typeRegistry, this.getAccessorSummary())
++	if this.astAnalyzer_ == nil || *this.astAnalyzer_ != analyzer {
++		this.astAnalyzer_ = new_AstAnalyzer(analysisSettings, this.typeRegistry, this.getAccessorSummary())
++	}
++	return this.astAnalyzer_
+ }
+ 
+ func (this *Compiler) createDefaultExpressionDecomposer_impl() *ExpressionDecomposer {
+diff --git a/go/closure/g_DataFlowAnalysis.go b/go/closure/g_DataFlowAnalysis.go
+index 5daabf310..1991a3a51 100644
+--- a/go/closure/g_DataFlowAnalysis.go
++++ b/go/closure/g_DataFlowAnalysis.go
+@@ -122,9 +122,14 @@ func (this *DataFlowAnalysis[N, L]) analyze() {
+ 
+ func (this *DataFlowAnalysis[N, L]) initialize() {
+ 	this.workQueue.clear()
+-	for el_1 := range elemsT_(this.cfg.getNodes_rCollectionOf_DiGraphNode_rCollectionOf_LinkedDiGraphNode()) {
++	nodes := this.cfg.getNodes_rCollectionOf_DiGraphNode_rCollectionOf_LinkedDiGraphNode()
++	states := make([]DataFlowAnalysis_LinearFlowState[L], nodes.size()) // one for each node, dropped together (post-flip)
++	for el_1 := range elemsT_(nodes) {
+ 		var node *LinkedDirectedGraph_LinkedDiGraphNode[N, ControlFlowGraph_Branch] = el_1
+-		node.setAnnotation(Annotation_graph(new_DataFlowAnalysis_LinearFlowState(this.createInitialEstimateLattice(), this.createInitialEstimateLattice())))
++		state := &states[0]
++		states = states[1:]
++		state.init_DataFlowAnalysis_LinearFlowState(this.createInitialEstimateLattice(), this.createInitialEstimateLattice())
++		node.setAnnotation(Annotation_graph(state))
+ 		if node != this.cfg.getImplicitReturn() {
+ 			this.workQueue.add(node)
+ 		}
+diff --git a/go/closure/g_DefaultNameGenerator.go b/go/closure/g_DefaultNameGenerator.go
+index eeac0252d..7a840bcaa 100644
+--- a/go/closure/g_DefaultNameGenerator.go
++++ b/go/closure/g_DefaultNameGenerator.go
+@@ -71,8 +71,10 @@ func new_DefaultNameGenerator_Set_String_Set_Set_Map(reservedNames *TSet[string]
+ func (this *DefaultNameGenerator) buildPriorityLookupMap() {
+ 	this.priorityLookupMap = newTMapN_(tc_Character, tc_p_DefaultNameGenerator_CharPriority, int32(len(DefaultNameGenerator_NONFIRST_CHAR)))
+ 	var order int32 = 0
++	priorities := make([]DefaultNameGenerator_CharPriority, len(DefaultNameGenerator_NONFIRST_CHAR))
+ 	for _, c := range DefaultNameGenerator_NONFIRST_CHAR {
+-		this.priorityLookupMap.Put(uint16(c), new_DefaultNameGenerator_CharPriority(c, order))
++		priorities[order].init_DefaultNameGenerator_CharPriority(c, order)
++		this.priorityLookupMap.Put(uint16(c), &priorities[order])
+ 		order++
+ 	}
+ }
+diff --git a/go/closure/g_DotFormatter.go b/go/closure/g_DotFormatter.go
+index 4f2504f5d..05a4113d3 100644
+--- a/go/closure/g_DotFormatter.go
++++ b/go/closure/g_DotFormatter.go
+@@ -87,7 +87,7 @@ func DotFormatter_toDot_GraphvizGraph(graph GraphvizGraph) string {
+ 		builder.append(";\n")
+ 	}
+ 	var edges *TList[GraphvizGraph_GraphvizEdge] = graph.getGraphvizEdges()
+-	List_sortT_[GraphvizGraph_GraphvizEdge](edges.asListT(), Comparator_comparing[GraphvizGraph_GraphvizEdge, string](Function[GraphvizGraph_GraphvizEdge, string]((GraphvizGraph_GraphvizEdge).getNode1Id)).thenComparing(Function[GraphvizGraph_GraphvizEdge, any](func(p0 GraphvizGraph_GraphvizEdge) any { return strobj_(p0.getNode2Id()) })))
++	sortByStrings_(edges.items, GraphvizGraph_GraphvizEdge.getNode1Id, GraphvizGraph_GraphvizEdge.getNode2Id)
+ 	for edge := range edges.All() {
+ 		builder.append(DotFormatter_INDENT)
+ 		builder.append(edge.getNode1Id())
+diff --git a/go/closure/g_FunctionArgumentInjector.go b/go/closure/g_FunctionArgumentInjector.go
+index da51a93fb..5b91d2de9 100644
+--- a/go/closure/g_FunctionArgumentInjector.go
++++ b/go/closure/g_FunctionArgumentInjector.go
+@@ -144,6 +144,13 @@ func (this *FunctionArgumentInjector) findModifiedParameters(fnNode Node) *TSet[
+ 
+ func FunctionArgumentInjector_findModifiedParameters(n Node, names *TSet[string], inInnerClosure bool) *TSet[string] {
+ 	var unsafe *TSet[string] = newTSet_(tc_string)
++	FunctionArgumentInjector_findModifiedParametersIn_(n, names, inInnerClosure, unsafe)
++	return unsafe
++}
++
++// FunctionArgumentInjector_findModifiedParametersIn_ adds to one set, in the order in which the sets of the
++// children were added to their parents' (post-flip).
++func FunctionArgumentInjector_findModifiedParametersIn_(n Node, names *TSet[string], inInnerClosure bool, unsafe *TSet[string]) {
+ 	if NodeUtil_isFunctionOrNonStaticClassFieldInitializer(n) {
+ 		inInnerClosure = true
+ 	}
+@@ -155,10 +162,9 @@ func FunctionArgumentInjector_findModifiedParameters(n Node, names *TSet[string]
+ 	{
+ 		var c Node = n.getFirstChild()
+ 		for ; c != 0; c = c.getNext() {
+-			tsetAddSetT_(unsafe, FunctionArgumentInjector_findModifiedParameters(c, names, inInnerClosure))
++			FunctionArgumentInjector_findModifiedParametersIn_(c, names, inInnerClosure, unsafe)
+ 		}
+ 	}
+-	return unsafe
+ }
+ 
+ func FunctionArgumentInjector_canNameValueChange(n Node) bool {
+diff --git a/go/closure/g_InvocationTemplateTypeMatcher.go b/go/closure/g_InvocationTemplateTypeMatcher.go
+index 4a87234f4..6f2d29de0 100644
+--- a/go/closure/g_InvocationTemplateTypeMatcher.go
++++ b/go/closure/g_InvocationTemplateTypeMatcher.go
+@@ -155,6 +155,18 @@ func (this *InvocationTemplateTypeMatcher) recordTemplateMatch(template *Templat
+ }
+ 
+ func (this *InvocationTemplateTypeMatcher) copyMatchedTypes() *TMap[*TemplateType, *JSType] {
++	n := this.matchedTypes.iterationOrder.items
++	if len(n) == 0 {
++		return tmapEmptyImm_(tch_p_TemplateType, tc_p_JSType)
++	}
++	copied := newTMapN_(tch_p_TemplateType, tc_p_JSType, int32(len(n)))
++	for _, e := range n {
++		copied.Put(e.key_, e.value_)
++	}
++	if int(copied.Len()) == len(n) { // else two are equal, which the builder refuses (post-flip)
++		copied.imm = true
++		return copied
++	}
+ 	var builder *ImmutableMap_Builder[*TemplateType, *JSType] = immutableMapBuilder_(tc_p_TemplateType, tc_p_JSType)
+ 	this.matchedTypes.forEach(BiConsumer[*TemplateType, *JSType](func(p0 *TemplateType, p1 *JSType) { builder.put(p0, p1) }))
+ 	return tmapImm_(tch_p_TemplateType, tc_p_JSType, builder.buildOrThrowErased())
+diff --git a/go/closure/g_JSTypeRegistry.go b/go/closure/g_JSTypeRegistry.go
+index 411c4d042..389acc114 100644
+--- a/go/closure/g_JSTypeRegistry.go
++++ b/go/closure/g_JSTypeRegistry.go
+@@ -666,7 +666,7 @@ func (this *JSTypeRegistry) resolveViaProperties(declarationScope StaticTypedSco
+ 	if slot == nil {
+ 		return nil
+ 	}
+-	var componentNames *TList[string] = immutableListCopyOf_(tc_string, Iterables_skip(JSTypeRegistry_DOT_SPLITTER.split_s(qualifiedName), 1))
++	var componentNames *TList[string] = immutableListOfRest_(tc_string, JSTypeRegistry_DOT_SPLITTER.splitStrs_(qualifiedName), 1)
+ 	var slotType *JSType = slot.getType()
+ 	return this.resolveViaPropertyGivenSlot(slotType, 0, componentNames)
+ }
+diff --git a/go/closure/g_MakeDeclaredNamesUnique.go b/go/closure/g_MakeDeclaredNamesUnique.go
+index 07e16c228..8139e0c8a 100644
+--- a/go/closure/g_MakeDeclaredNamesUnique.go
++++ b/go/closure/g_MakeDeclaredNamesUnique.go
+@@ -559,7 +559,7 @@ type MakeDeclaredNamesUnique_ContextualRenameInverter_VariableInfo interface {
+ type MakeDeclaredNamesUnique_ContextualRenamer struct {
+ 	self_        MakeDeclaredNamesUnique_ContextualRenamer_I
+ 	nameUsage    *SimpleMultiset[string]
+-	declarations MapT[string, Optional[string]]
++	declarations TMap[string, Optional[string]]
+ 	hoistRenamer MakeDeclaredNamesUnique_Renamer
+ 	scopeRoot    Node
+ 	global       bool
+@@ -594,7 +594,7 @@ func (this *MakeDeclaredNamesUnique_ContextualRenamer) self() any {
+ }
+ 
+ func (this *MakeDeclaredNamesUnique_ContextualRenamer) finit_MakeDeclaredNamesUnique_ContextualRenamer() {
+-	this.declarations = mapAs_(tc_string, tc_Optional_string_, Map(new_LinkedHashMap()))
++	initTMap_(&this.declarations, tc_string, tc_Optional_string_)
+ }
+ 
+ func (this *MakeDeclaredNamesUnique_ContextualRenamer) init_MakeDeclaredNamesUnique_ContextualRenamer_0() {
+@@ -646,7 +646,7 @@ func new_MakeDeclaredNamesUnique_ContextualRenamer_Node_SimpleMultiset_boolean_R
+ }
+ 
+ func (this *MakeDeclaredNamesUnique_ContextualRenamer) toString() string {
+-	return tostrR_(MoreObjects_toStringHelper(this.self()).add("scopeRoot", this.scopeRoot.box_()).add("nameUsage", obj_(this.nameUsage)).add("declarations", lgBox_(this.declarations)).add_String_boolean("global", this.global))
++	return tostrR_(MoreObjects_toStringHelper(this.self()).add("scopeRoot", this.scopeRoot.box_()).add("nameUsage", obj_(this.nameUsage)).add("declarations", this.declarations.asMap()).add_String_boolean("global", this.global))
+ }
+ 
+ func (this *MakeDeclaredNamesUnique_ContextualRenamer) createForChildScope_impl(scopeRoot Node, hoistingTargetScope bool) MakeDeclaredNamesUnique_Renamer {
+@@ -661,7 +661,7 @@ func (this *MakeDeclaredNamesUnique_ContextualRenamer) addDeclaredName(name stri
+ 			if this.global {
+ 				this.reserveName(optstrOf_(name))
+ 			} else {
+-				if !Map_containsKey_s(Map_un_(this.declarations), name) {
++				if !this.declarations.Has(name) {
+ 					var id int32 = this.incrementNameCount(optstrOf_(name))
+ 					var newName string = nullstr_
+ 					if id != 0 {
+@@ -672,7 +672,7 @@ func (this *MakeDeclaredNamesUnique_ContextualRenamer) addDeclaredName(name stri
+ 						}
+ 						this.reserveName(newName)
+ 					}
+-					this.declarations.put_t(name, optOf_[string](optstrBox_(newName)))
++					this.declarations.Put(name, optOf_[string](optstrBox_(newName)))
+ 				}
+ 			}
+ 		}
+@@ -680,7 +680,10 @@ func (this *MakeDeclaredNamesUnique_ContextualRenamer) addDeclaredName(name stri
+ }
+ 
+ func (this *MakeDeclaredNamesUnique_ContextualRenamer) getReplacementName(oldName string) string {
+-	return optstrUnbox_(Map_getOrDefault_s(Map_un_(this.declarations), oldName, optstrBox_(nullstr_)))
++	if !this.declarations.Has(oldName) {
++		return nullstr_
++	}
++	return optstrUnbox_(this.declarations.Get(oldName).box_())
+ }
+ 
+ func MakeDeclaredNamesUnique_ContextualRenamer_getUniqueName(name string, id int32) string {
+diff --git a/go/closure/g_NodeTraversal.go b/go/closure/g_NodeTraversal.go
+index a38e92416..282248c2b 100644
+--- a/go/closure/g_NodeTraversal.go
++++ b/go/closure/g_NodeTraversal.go
+@@ -7,7 +7,7 @@ type NodeTraversal struct {
+ 	callback                                       NodeTraversal_Callback
+ 	scopeCallback                                  NodeTraversal_ScopedCallback
+ 	scopeCreator                                   ScopeCreator
+-	scopes                                         *[]any
++	scopes                                         *[]NodeTraversal_scope_
+ 	inputId                                        *InputId
+ 	compilerInput                                  *CompilerInput
+ 	sourceName_                                    string
+@@ -18,10 +18,13 @@ type NodeTraversal struct {
+ 	currentChangeScope                             Node
+ 	obeyDestructuringAndDefaultValueExecutionOrder bool
+ 	mayContainSyntheticBlocks                      bool
++	scopes_                                        []NodeTraversal_scope_ // what scopes points to, and its first room (post-flip)
++	room_                                          [6]NodeTraversal_scope_
+ }
+ 
+ func (this *NodeTraversal) finit_NodeTraversal() {
+-	this.scopes = &[]any{}
++	this.scopes_ = this.room_[:0]
++	this.scopes = &this.scopes_
+ 	this.sourceName_ = nullstr_
+ }
+ 
+@@ -578,7 +581,7 @@ func (this *NodeTraversal) pushScope(node Node) {
+ 	if node == 0 {
+ 		panic(new_NullPointerException_0())
+ 	}
+-	*this.scopes = append(*this.scopes, node.box_())
++	*this.scopes = append(*this.scopes, NodeTraversal_scope_{node: node})
+ 	if this.scopeCallback != nil {
+ 		this.scopeCallback.enterScope(this)
+ 	}
+@@ -592,7 +595,7 @@ func (this *NodeTraversal) pushScope_2(s *AbstractScope, quietly bool) {
+ 	if this.currentNode == 0 {
+ 		panic(new_NullPointerException_0())
+ 	}
+-	*this.scopes = append(*this.scopes, s.self())
++	*this.scopes = append(*this.scopes, NodeTraversal_scope_{scope: s})
+ 	if !quietly && (this.scopeCallback != nil) {
+ 		this.scopeCallback.enterScope(this)
+ 	}
+@@ -609,20 +612,17 @@ func (this *NodeTraversal) popScope_1(quietly bool) {
+ 	sliceRemoveAt_(this.scopes, (int32(len(*this.scopes)) - 1))
+ }
+ 
+-func (this *NodeTraversal) getNodeRootFromScopeObj(root any) Node {
+-	var node Node
+-	_ = node
+-	if func() bool {
+-		v_ := root
+-		if _, ok := v_.(Node); !ok {
+-			return false
+-		}
+-		node = Node_of_(v_)
+-		return true
+-	}() {
+-		return node
++// NodeTraversal_scope_ is an element of scopes: the root of a scope not made yet, or the scope (post-flip).
++type NodeTraversal_scope_ struct {
++	node  Node
++	scope *AbstractScope
++}
++
++func (this *NodeTraversal) getNodeRootFromScopeObj(root NodeTraversal_scope_) Node {
++	if root.node != 0 {
++		return root.node
+ 	}
+-	return to_AbstractScope(root).getRootNode()
++	return root.scope.getRootNode()
+ }
+ 
+ func (this *NodeTraversal) getScopeRoot() Node {
+@@ -655,17 +655,8 @@ func (this *NodeTraversal) getAbstractScope() *AbstractScope {
+ }
+ 
+ func (this *NodeTraversal) getAbstractScope_1(rootDepth int32) *AbstractScope {
+-	var o any = sliceAt_(*this.scopes, rootDepth)
+-	var node Node
+-	_ = node
+-	if func() bool {
+-		v_ := o
+-		if _, ok := v_.(Node); !ok {
+-			return false
+-		}
+-		node = Node_of_(v_)
+-		return true
+-	}() {
++	var o NodeTraversal_scope_ = sliceAt_(*this.scopes, rootDepth)
++	if node := o.node; node != 0 {
+ 		var parentScope *AbstractScope
+ 		if rootDepth > 0 {
+ 			parentScope = this.getAbstractScope_1((rootDepth - 1))
+@@ -673,10 +664,10 @@ func (this *NodeTraversal) getAbstractScope_1(rootDepth int32) *AbstractScope {
+ 			parentScope = nil
+ 		}
+ 		var scope *AbstractScope = this.scopeCreator.createScopeAbstractScope_Node_AbstractScope(node, parentScope)
+-		(*this.scopes)[rootDepth] = scope.self()
++		(*this.scopes)[rootDepth] = NodeTraversal_scope_{scope: scope}
+ 		return scope
+ 	} else {
+-		return to_AbstractScope(o)
++		return o.scope
+ 	}
+ }
+ 
+diff --git a/go/closure/g_PropertyMap.go b/go/closure/g_PropertyMap.go
+index 398d4bf26..589dc72c4 100644
+--- a/go/closure/g_PropertyMap.go
++++ b/go/closure/g_PropertyMap.go
+@@ -82,13 +82,22 @@ func (this *PropertyMap) findClosestString(name string) *Property_OwnedProperty
+ 	return this.findClosest(Property_Key(new_Property_StringKey(name)))
+ }
+ 
++// findClosest is inlined into its callers, which drop the result: it stays on their stack (post-flip).
+ func (this *PropertyMap) findClosest(name Property_Key) *Property_OwnedProperty {
++	owner, prop := this.findClosestIn_(name)
++	if prop == nil {
++		return nil
++	}
++	return new_Property_OwnedProperty(owner, prop)
++}
++
++func (this *PropertyMap) findClosestIn_(name Property_Key) (*ObjectType, *Property) {
+ 	{
+ 		var map_ *PropertyMap = this
+ 		for ; map_ != nil; map_ = map_.getPrimaryParent() {
+ 			var prop *Property = map_.getOwnProperty(name)
+ 			if prop != nil {
+-				return new_Property_OwnedProperty(map_.parentSource, prop)
++				return map_.parentSource, prop
+ 			}
+ 		}
+ 	}
+@@ -100,15 +109,15 @@ func (this *PropertyMap) findClosest(name Property_Key) *Property_OwnedProperty
+ 				var o *ObjectType = it_3.v
+ 				var parent *PropertyMap = o.getPropertyMap()
+ 				if parent != nil {
+-					var e *Property_OwnedProperty = parent.findClosest(name)
++					owner, e := parent.findClosestIn_(name)
+ 					if e != nil {
+-						return e
++						return owner, e
+ 					}
+ 				}
+ 			}
+ 		}
+ 	}
+-	return nil
++	return nil, nil
+ }
+ 
+ func (this *PropertyMap) getOwnPropertyString(propertyName string) *Property {
+diff --git a/go/closure/g_ReferenceCollection.go b/go/closure/g_ReferenceCollection.go
+index 47192ef99..90dcde3fe 100644
+--- a/go/closure/g_ReferenceCollection.go
++++ b/go/closure/g_ReferenceCollection.go
+@@ -4,10 +4,11 @@ package closure
+ 
+ type ReferenceCollection struct {
+ 	references TList[*Reference]
++	first_     [4]*Reference // the room of the first of them (post-flip)
+ }
+ 
+ func (this *ReferenceCollection) finit_ReferenceCollection() {
+-	initTList_(&this.references, tc_p_Reference)
++	initTListIn_(&this.references, tc_p_Reference, this.first_[:0])
+ }
+ 
+ func (this *ReferenceCollection) init_ReferenceCollection() {
+diff --git a/go/closure/g_ReferenceCollector.go b/go/closure/g_ReferenceCollector.go
+index 02911ec32..43eb5c547 100644
+--- a/go/closure/g_ReferenceCollector.go
++++ b/go/closure/g_ReferenceCollector.go
+@@ -13,6 +13,8 @@ type ReferenceCollector struct {
+ 	collectedHoistedFunctions               map[Node]struct{}
+ 	narrowScope_                            *Scope
+ 	collectHoistedFunctionsInReferenceOrder bool
++	slab_Reference_                         slab_[Reference] // what one collector finds is dropped together (post-flip)
++	slab_BasicBlock_                        slab_[BasicBlock]
+ }
+ 
+ func (this *ReferenceCollector) finit_ReferenceCollector() {
+@@ -122,7 +124,9 @@ func ReferenceCollector_isNonLocalModuleSpecifierName(n Node, parent Node) bool
+ }
+ 
+ func (this *ReferenceCollector) pushNewBlock(root Node) {
+-	*this.blockStack = append(*this.blockStack, new_BasicBlock(slicePeekTop_(tc_p_BasicBlock, *this.blockStack), root))
++	var block *BasicBlock = this.slab_BasicBlock_.next()
++	block.init_BasicBlock(slicePeekTop_(tc_p_BasicBlock, *this.blockStack), root)
++	*this.blockStack = append(*this.blockStack, block)
+ }
+ 
+ func (this *ReferenceCollector) popLastBlock(root Node) {
+@@ -152,7 +156,8 @@ func (this *ReferenceCollector) addReference(v *Var, n Node, t *NodeTraversal) *
+ 	var collection *ReferenceCollection = this.referenceMap.ComputeIfAbsent(v, Function[*Var, *ReferenceCollection](func(k *Var) *ReferenceCollection {
+ 		return new_ReferenceCollection()
+ 	}))
+-	var reference *Reference = new_Reference_Node_NodeTraversal_BasicBlock(n, t, sliceTop_(tc_p_BasicBlock, *this.blockStack))
++	var reference *Reference = this.slab_Reference_.next()
++	reference.init_Reference_Node_NodeTraversal_BasicBlock(n, t, sliceTop_(tc_p_BasicBlock, *this.blockStack))
+ 	collection.add(reference)
+ 	return reference
+ }
+diff --git a/go/closure/g_RemoveUnusedCode.go b/go/closure/g_RemoveUnusedCode.go
+index 83c2093f9..006233c19 100644
+--- a/go/closure/g_RemoveUnusedCode.go
++++ b/go/closure/g_RemoveUnusedCode.go
+@@ -194,9 +194,11 @@ func (this *RemoveUnusedCode) traverseNode(n Node, scope *Scope) {
+ 			if (parent.isFunction() || parent.isClass()) && (parent.getFirstChild() == n) {
+ 				panic(new_IllegalStateException_0())
+ 			}
+-			this.traverseNameNode(n, scope).setIsExplicitlyNotRemovable(Supplier[string](func() string {
+-				return ("reference found: " + sstr_(n.getLocation()))
+-			}))
++			if varInfo := this.traverseNameNode(n, scope); varInfo.isRemovable() { // else the call does nothing
++				varInfo.setIsExplicitlyNotRemovable(Supplier[string](func() string {
++					return ("reference found: " + sstr_(n.getLocation()))
++				}))
++			}
+ 		}
+ 	case Token_rhino_GETPROP, Token_rhino_OPTCHAIN_GETPROP:
+ 		this.traverseNormalOrOptChainGetProp(n, scope)
+diff --git a/go/closure/g_Scope.go b/go/closure/g_Scope.go
+index ddaedfb14..00b8b150e 100644
+--- a/go/closure/g_Scope.go
++++ b/go/closure/g_Scope.go
+@@ -184,7 +184,7 @@ func (this *Scope) getOwnImplicitSlot(name AbstractScope_ImplicitVar) *Var {
+ 	}
+ 	var emptySentinel *TMap[AbstractScope_ImplicitVar, *Var] = tmapEmptyImm_(tc_p_AbstractScope_ImplicitVar, tc_p_Var)
+ 	if lgBox_(this.implicitVars) == emptySentinel.asMap() {
+-		this.implicitVars = mapAs_(tc_p_AbstractScope_ImplicitVar, tc_p_Var, Map(new_EnumMap(classOf_("com.google.javascript.jscomp.AbstractScope.ImplicitVar"))))
++		this.implicitVars = newTMapN_(tc_p_AbstractScope_ImplicitVar, tc_p_Var, 1).asMapT() // no one depends on its order
+ 	}
+ 	return Map_computeIfAbsentT_[AbstractScope_ImplicitVar, *Var](this.implicitVars, name, Function[AbstractScope_ImplicitVar, *Var](func(p0 AbstractScope_ImplicitVar) *Var { return this.makeImplicitVar_ImplicitVar_rVar(p0) }))
+ }
+diff --git a/go/closure/g_SimpleListMultimap.go b/go/closure/g_SimpleListMultimap.go
+index 79f54b0df..a213f08ea 100644
+--- a/go/closure/g_SimpleListMultimap.go
++++ b/go/closure/g_SimpleListMultimap.go
+@@ -172,7 +172,7 @@ func new_SimpleListMultimap_1[K comparable, V comparable](outer_ *SimpleListMult
+ }
+ 
+ func (this *SimpleListMultimap_1[K, V]) iterator() Iterator {
+-	return Iterator_un_(iterableAs_(tcT_[V](), Iterables_unmodifiableIterable(Iterables_concat_Iterable(Iterable(Collection_un_(this.outer_.map__.valuesT()))))).iterator_t())
++	return &concatIter_[V]{lists: this.outer_.map__.valuesT().iterator_t()}
+ }
+ 
+ func (this *SimpleListMultimap_1[K, V]) size() int32 {
+diff --git a/go/closure/g_TypeInference.go b/go/closure/g_TypeInference.go
+index 9eb7ea963..ae0227dd3 100644
+--- a/go/closure/g_TypeInference.go
++++ b/go/closure/g_TypeInference.go
+@@ -16,6 +16,7 @@ type TypeInference struct {
+ 	inferredUnboundVars     map[*TypedScope]struct{}
+ 	unknownType             *ObjectType
+ 	numberAdditionSupertype *JSType
++	brancher_               TypeInference_1 // of createFlowBrancher: a node is done before the next asks for one (post-flip)
+ }
+ 
+ func (this *TypeInference) up_DataFlowAnalysis() *DataFlowAnalysis[Node, FlowScope] {
+@@ -76,7 +77,10 @@ func (this *TypeInference) inferDeclarativelyUnboundVarsWithoutTypes(flow FlowSc
+ 	if !setAdd_(this.inferredUnboundVars, scope) {
+ 		return flow
+ 	}
+-	for var_ := range elemsT_(scope.getDeclarativelyUnboundVarsWithoutTypes()) {
++	for var_ := range elemsT_(scope.getVarIterable_rIterableOf_TypedVar()) {
++		if !scope.isDeclarativelyUnboundVarWithoutType(var_) { // getDeclarativelyUnboundVarsWithoutTypes, without its iterators
++			continue
++		}
+ 		if this.isUnflowable(var_) {
+ 			continue
+ 		}
+@@ -285,10 +289,8 @@ func (this *TypeInference) createFlowJoiner_impl() DataFlowAnalysis_FlowJoiner[F
+ }
+ 
+ func (this *TypeInference) createFlowBrancher_impl(source Node, output FlowScope) DataFlowAnalysis_FlowBrancher[FlowScope] {
+-	if v := new_TypeInference_1(this, source, output); v != nil {
+-		return v
+-	}
+-	return nil
++	this.brancher_ = TypeInference_1{outer_: this, cap_source: source, cap_output: output}
++	return &this.brancher_
+ }
+ 
+ func (this *TypeInference) traverse(n Node, scope FlowScope) FlowScope {
+diff --git a/go/closure/g_TypeValidator.go b/go/closure/g_TypeValidator.go
+index 1dfa77710..c8a33de7b 100644
+--- a/go/closure/g_TypeValidator.go
++++ b/go/closure/g_TypeValidator.go
+@@ -13,6 +13,7 @@ type TypeValidator struct {
+ 	iterableOrAsyncIterable *JSType
+ 	subtypingMode           JSType_SubtypingMode
+ 	mismatches              TypeMismatch_Accumulator
++	verifier_               *TypeValidator_WellFormedTemplatizedTypeVerifier // of expectWellFormedTemplatizedType, for one node at a time (post-flip)
+ }
+ 
+ func (this *TypeValidator) finit_TypeValidator() {
+@@ -652,7 +653,12 @@ func TypeValidator_hasDuplicateDeclarationSuppression(compiler *AbstractCompiler
+ 
+ func (this *TypeValidator) expectWellFormedTemplatizedType(n Node) {
+ 	if n.getJSType() != nil {
+-		var verifier *TypeValidator_WellFormedTemplatizedTypeVerifier = new_TypeValidator_WellFormedTemplatizedTypeVerifier(this, n)
++		var verifier *TypeValidator_WellFormedTemplatizedTypeVerifier = this.verifier_
++		if verifier == nil {
++			verifier = new_TypeValidator_WellFormedTemplatizedTypeVerifier(this, n)
++			this.verifier_ = verifier
++		}
++		verifier.node_ = n
+ 		JSType_visit(n.getJSType(), TypeValidator_WellFormedTemplatizedTypeVerifier_as_Visitor(verifier))
+ 	}
+ }
+diff --git a/go/closure/g_TypedScope.go b/go/closure/g_TypedScope.go
+index aae57ff7e..f0ace502b 100644
+--- a/go/closure/g_TypedScope.go
++++ b/go/closure/g_TypedScope.go
+@@ -325,7 +325,7 @@ func (this *TypedScope) getOwnImplicitSlot(name AbstractScope_ImplicitVar) *Type
+ 	}
+ 	var emptySentinel *TMap[AbstractScope_ImplicitVar, *TypedVar] = tmapEmptyImm_(tc_p_AbstractScope_ImplicitVar, tc_p_TypedVar)
+ 	if lgBox_(this.implicitVars) == emptySentinel.asMap() {
+-		this.implicitVars = mapAs_(tc_p_AbstractScope_ImplicitVar, tc_p_TypedVar, Map(new_EnumMap(classOf_("com.google.javascript.jscomp.AbstractScope.ImplicitVar"))))
++		this.implicitVars = newTMapN_(tc_p_AbstractScope_ImplicitVar, tc_p_TypedVar, 1).asMapT() // no one depends on its order
+ 	}
+ 	return Map_computeIfAbsentT_[AbstractScope_ImplicitVar, *TypedVar](this.implicitVars, name, Function[AbstractScope_ImplicitVar, *TypedVar](func(p0 AbstractScope_ImplicitVar) *TypedVar { return this.makeImplicitVar_ImplicitVar_rTypedVar(p0) }))
+ }
+diff --git a/go/closure/rt_blocks_test.go b/go/closure/rt_blocks_test.go
+index 2c1e1f2f6..9de4f6f12 100644
+--- a/go/closure/rt_blocks_test.go
++++ b/go/closure/rt_blocks_test.go
+@@ -51,3 +51,88 @@ func TestStringKeyReuse(t *testing.T) {
+ 		t.Error("empty")
+ 	}
+ }
++
++// Copies, bulk puts and forEach of typed maps, at the sizes where the storage changes.
++func TestMapStorage(t *testing.T) {
++	ints := &tconv_[int32]{box: func(v int32) any { return v }, unbox: func(v any) int32 { return v.(int32) }}
++	for _, n := range []int{0, 1, 4, 5, 8, 9, 40} {
++		m := newTMap_(tc_string, ints)
++		for i := 0; i < n+2; i++ {
++			m.Put(strings.Repeat("k", i+1), int32(i))
++		}
++		m.Delete("k") // the first and a later one: removed entries are not copied
++		m.Delete("kk")
++		c := tmapCopy_(m.kc, m.vc, m)
++		v := newTMap_(m.kc, m.vc)
++		v.asMapT().putAll(m.asMapT())
++		sum, keys := int32(0), 0
++		Map_forEachT_[string, int32](m.asMapT(), func(k string, x int32) { sum += x; keys += len(k) })
++		for _, o := range []*TMap[string, int32]{c, v} {
++			if int(o.Len()) != n {
++				t.Fatal(n, "entries, copied", o.Len())
++			}
++			for i := 2; i < n+2; i++ {
++				if o.Get(strings.Repeat("k", i+1)) != int32(i) {
++					t.Fatal(n, "wrong value at", i)
++				}
++			}
++			o.Put("new", 7)
++			if m.Has("new") {
++				t.Fatal("the copy shares its storage")
++			}
++		}
++		if want := n * (n + 3) / 2; int(sum) != want || keys != want+n {
++			t.Fatal(n, "forEach saw", sum, keys)
++		}
++	}
++}
++
++func TestStrBuilderCap(t *testing.T) {
++	for _, n := range []int32{-1, 0, 1, 32, 33, 64, 65, 128, 129, 256, 257} {
++		b := strBuilderCap_(n)
++		for i := 0; i < 300; i++ {
++			b.append("x")
++		}
++		if b.toString() != strings.Repeat("x", 300) {
++			t.Error(n)
++		}
++	}
++}
++
++func TestSortByStrings(t *testing.T) {
++	xs := []string{"b2x", "a9y", "b1z", "a9a", "b2a"} // the first two characters are the keys
++	sortByStrings_(xs, func(s string) string { return s[:1] }, func(s string) string { return s[1:2] })
++	if got := strings.Join(xs, " "); got != "a9y a9a b1z b2x b2a" {
++		t.Error(got)
++	}
++}
++
++func TestConcatIter(t *testing.T) {
++	strs := tcT_[string]()
++	lists := newTList_(tcT_[ListT[string]]())
++	for _, l := range [][]string{{}, {"a", "b"}, {}, {"c"}, {}} {
++		x := newTList_(strs)
++		x.items = l
++		lists.add(x.asListT())
++	}
++	got := ""
++	it := &concatIter_[string]{lists: lists.iterator_t()}
++	for it.hasNext() {
++		got += it.next().(string)
++	}
++	if got != "abc" {
++		t.Error(got)
++	}
++}
++
++func TestBitSetWords(t *testing.T) {
++	for _, n := range []int32{0, 1, 64, 128, 129, 1000} {
++		b := new_BitSet_int(n)
++		b.set(n)
++		c := b.clone().(*BitSet)
++		c.set(n + 300)
++		if !c.get(n) || b.get(n+300) || !b.get(n) {
++			t.Error(n)
++		}
++	}
++}
+diff --git a/go/closure/rt_coll2.go b/go/closure/rt_coll2.go
+index 5c53ddb88..9a4491d30 100644
+--- a/go/closure/rt_coll2.go
++++ b/go/closure/rt_coll2.go
+@@ -873,7 +873,20 @@ type BitSet struct {
+ }
+ 
+ func new_BitSet() *BitSet            { return &BitSet{} }
+-func new_BitSet_int(n int32) *BitSet { return &BitSet{w: make([]uint64, 0, (n+63)/64)} }
++func new_BitSet_int(n int32) *BitSet { return newBitSetWords_(int(n+63) / 64) }
++
++// newBitSetWords_ is an empty set with room for n words; up to 2 in the same object.
++func newBitSetWords_(n int) *BitSet {
++	if n <= 2 {
++		b := &struct {
++			BitSet
++			a [2]uint64
++		}{}
++		b.w = b.a[:0]
++		return &b.BitSet
++	}
++	return &BitSet{w: make([]uint64, 0, n)}
++}
+ 
+ func (this *BitSet) grow(i int32) {
+ 	for int(i>>6) >= len(this.w) {
+@@ -1048,7 +1061,11 @@ func (this *BitSet) hashCode() int32 {
+ 	return int32(h>>32) ^ int32(h)
+ }
+ 
+-func (this *BitSet) clone() any { return &BitSet{w: append([]uint64(nil), this.w...)} }
++func (this *BitSet) clone() any {
++	b := newBitSetWords_(len(this.w))
++	b.w = append(b.w, this.w...)
++	return b
++}
+ 
+ // ---- bases that translated classes extend
+ 
+diff --git a/go/closure/rt_concat.go b/go/closure/rt_concat.go
+new file mode 100644
+index 000000000..c6ca79d3b
+--- /dev/null
++++ b/go/closure/rt_concat.go
+@@ -0,0 +1,52 @@
++package closure
++
++import "slices"
++
++// concatIter_ is Iterables.unmodifiableIterable(Iterables.concat(lists)).iterator().
++type concatIter_[V any] struct {
++	lists IteratorT[ListT[V]]
++	l     ListT[V]
++	i     int32
++}
++
++func (it *concatIter_[V]) hasNext() bool {
++	for it.l == nil || it.i >= it.l.size() {
++		if !it.lists.hasNext() {
++			return false
++		}
++		it.l, it.i = it.lists.next_t(), 0
++	}
++	return true
++}
++
++func (it *concatIter_[V]) next() any {
++	if !it.hasNext() {
++		panic(new_NoSuchElementException_0().self())
++	}
++	it.i++
++	return boxT_(it.l.get_t(it.i - 1))
++}
++
++func (it *concatIter_[V]) remove() { throwUOE_() }
++
++// sortByStrings_ is xs.sort(comparing(k1).thenComparing(k2)), for keys that do not change during
++// the sort: each is made once.
++func sortByStrings_[T any](xs []T, k1, k2 func(T) string) {
++	type keyed struct {
++		a, b string
++		x    T
++	}
++	ks := make([]keyed, len(xs))
++	for i, x := range xs {
++		ks[i] = keyed{k1(x), k2(x), x}
++	}
++	slices.SortStableFunc(ks, func(p, q keyed) int {
++		if c := compareStrNat_(p.a, q.a); c != 0 {
++			return int(c)
++		}
++		return int(compareStrNat_(p.b, q.b))
++	})
++	for i, k := range ks {
++		xs[i] = k.x
++	}
++}
+diff --git a/go/closure/rt_lg_t2.go b/go/closure/rt_lg_t2.go
+index bd3bb9298..b0474e9da 100644
+--- a/go/closure/rt_lg_t2.go
++++ b/go/closure/rt_lg_t2.go
+@@ -11,7 +11,19 @@ package closure
+ 
+ // tenumSetNoneOf_ is EnumSet.noneOf(c).
+ func tenumSetNoneOf_[K comparable](c *tconv_[K], cl *Class) *TSet[K] {
+-	return newTSortedSetC_(c, ordinalCmp_())
++	if c.ordinals == nil {
++		c.ordinals = ttreeCmp_(c, ordinalCmp_())
++	}
++	s := &struct { // as newTSortedSetC_ makes it, in one object
++		TSet[K]
++		x tmapExt_[K, struct{}]
++		o tsort_[K]
++	}{}
++	initTSet_(&s.TSet, c)
++	s.TSet.x = &s.x
++	s.x.sort = &s.o
++	s.o.ecmp, s.o.cmp = ordinalCmp_(), c.ordinals
++	return &s.TSet
+ }
+ 
+ // tenumSetAllOf_ is EnumSet.allOf(c): the constants in their declaration order.
+diff --git a/go/closure/rt_lgfn.go b/go/closure/rt_lgfn.go
+index efa810cda..8f9ec44a6 100644
+--- a/go/closure/rt_lgfn.go
++++ b/go/closure/rt_lgfn.go
+@@ -208,6 +208,9 @@ func naturalT_[T any](a, b T) int32 {
+ 
+ // Map_forEachT_ is Map.forEach (Map_forEach).
+ func Map_forEachT_[K, V any](m MapT[K, V], f BiConsumer[K, V]) {
++	if t, ok := m.(interface{ forEachIn_(f func(K, V)) bool }); ok && t.forEachIn_(f) {
++		return
++	}
+ 	for it := m.entrySet_t().iterator_t(); it.hasNext(); {
+ 		e := it.next_t()
+ 		f(e.getKey_t(), e.getValue_t())
+diff --git a/go/closure/rt_strbuf.go b/go/closure/rt_strbuf.go
+index ea494ab95..505a4a114 100644
+--- a/go/closure/rt_strbuf.go
++++ b/go/closure/rt_strbuf.go
+@@ -54,25 +54,40 @@ func (this *strBuilder_) own() {
+ // strBuilderCap_ is new StringBuilder(n).
+ // A short one is made together with its bytes.
+ func strBuilderCap_(n int32) *strBuilder_ {
+-	if n > 0 && n <= 64 {
+-		if n <= 32 {
+-			b := &struct {
+-				strBuilder_
+-				a [32]byte
+-			}{}
+-			b.b = b.a[:0]
+-			return &b.strBuilder_
+-		}
++	switch {
++	case n <= 0 || n > 256:
++		b := &strBuilder_{}
++		b.grow(n)
++		return b
++	case n <= 32:
++		b := &struct {
++			strBuilder_
++			a [32]byte
++		}{}
++		b.b = b.a[:0]
++		return &b.strBuilder_
++	case n <= 64:
+ 		b := &struct {
+ 			strBuilder_
+ 			a [64]byte
+ 		}{}
+ 		b.b = b.a[:0]
+ 		return &b.strBuilder_
++	case n <= 128:
++		b := &struct {
++			strBuilder_
++			a [128]byte
++		}{}
++		b.b = b.a[:0]
++		return &b.strBuilder_
++	default:
++		b := &struct {
++			strBuilder_
++			a [256]byte
++		}{}
++		b.b = b.a[:0]
++		return &b.strBuilder_
+ 	}
+-	b := &strBuilder_{}
+-	b.grow(n)
+-	return b
+ }
+ 
+ // strBuilderOf_ is new StringBuilder(s).
+diff --git a/go/closure/rt_string.go b/go/closure/rt_string.go
+index 2b0b673e6..fa986c109 100644
+--- a/go/closure/rt_string.go
++++ b/go/closure/rt_string.go
+@@ -479,7 +479,8 @@ func new_String_charArr_int_int(u []uint16, off int32, n int32) string {
+ }
+ 
+ func new_String_intArr_int_int(cps []int32, off int32, n int32) string {
+-	var b []byte
++	var room [64]byte
++	b := room[:0]
+ 	for _, cp := range cps[off : off+n] {
+ 		b = appendCP_(b, cp)
+ 	}
+diff --git a/go/closure/rt_timm.go b/go/closure/rt_timm.go
+index b76fceb69..e20970d1b 100644
+--- a/go/closure/rt_timm.go
++++ b/go/closure/rt_timm.go
+@@ -46,6 +46,10 @@ func immNull_[T any](c *tconv_[T], x T) bool {
+ 	if p, ok := any(&x).(*string); ok {
+ 		return *p == nullstr_
+ 	}
++	switch any(&x).(type) {
++	case *SourcePosition_util, *SourceRange: // values: never null, and boxing one copies it
++		return false
++	}
+ 	return c.box(x) == nil
+ }
+ 
+@@ -102,6 +106,15 @@ func immutableListCopyOf_[T any](c *tconv_[T], from Iterable) *ImmutableList[T]
+ 	return &TList[T]{items: unboxAll_(c, src), c: c, imm: true}
+ }
+ 
++// immutableListOfRest_ is the ImmutableList of the elements of a from n on; it keeps a, which
++// nothing else has.
++func immutableListOfRest_[T any](c *tconv_[T], a []T, n int) *ImmutableList[T] {
++	if len(a) <= n {
++		return tlistEmptyImm_(c)
++	}
++	return &TList[T]{items: a[n:], c: c, imm: true}
++}
++
+ // immutableListCopyOfArr_ is ImmutableList.copyOf(a) of an array (or a slice) a: its elements,
+ // checked for null, are copied, since the array can change later.
+ func immutableListCopyOfArr_[T any](c *tconv_[T], a []T) *ImmutableList[T] {
+@@ -113,7 +126,10 @@ func immutableListCopyOfArr_[T any](c *tconv_[T], a []T) *ImmutableList[T] {
+ 			throwNPE_("at index " + istr_(int64(i)))
+ 		}
+ 	}
+-	return &TList[T]{items: append([]T(nil), a...), c: c, imm: true}
++	l := newTListN_(c, int32(len(a)))
++	l.items = append(l.items, a...)
++	l.imm = true
++	return l
+ }
+ 
+ // asImm is an immutable list as erased code sees it: its ErasedImmutableList twin.
+@@ -232,9 +248,19 @@ func tsetMake_[K comparable](kc *tconv_[K], xs []K) *ImmutableSet[K] {
+ 	if len(xs) == 0 {
+ 		return tsetEmptyImm_(kc)
+ 	}
+-	s := newTSet_(kc)
+-	s.keys = make([]K, 0, len(xs))
+-	s.vals = make([]struct{}, 0, len(xs))
++	var s *TSet[K]
++	if len(xs) <= 4 {
++		o := &struct {
++			TSet[K]
++			k [4]K
++		}{}
++		s = &o.TSet
++		initTSet_(s, kc)
++		s.keys, s.vals = o.k[:0], make([]struct{}, 0, 4)
++	} else {
++		s = newTSet_(kc)
++		s.room(len(xs))
++	}
+ 	for _, x := range xs {
+ 		if s.find(x) < 0 {
+ 			s.Put(x, struct{}{})
+diff --git a/go/closure/rt_tinit_test.go b/go/closure/rt_tinit_test.go
+index e0fa06f6c..025d24d7a 100644
+--- a/go/closure/rt_tinit_test.go
++++ b/go/closure/rt_tinit_test.go
+@@ -27,9 +27,18 @@ func TestInPlaceCollections(t *testing.T) {
+ 			t.Errorf("initTListN_(%d) = %+v, want %+v", n, h.l, *want)
+ 		}
+ 		initTMapN_(&h.m, tc_string, tc_int32, n)
+-		if want := newTMapN_(tc_string, tc_int32, n); !reflect.DeepEqual(h.m, *want) {
++		if want := newTMap_(tc_string, tc_int32); !reflect.DeepEqual(h.m, *want) {
+ 			t.Errorf("initTMapN_(%d) = %+v, want %+v", n, h.m, *want)
+ 		}
++		// newTMapN_ makes the same map, for a few entries with the room for them
++		m := newTMapN_(tc_string, tc_int32, n)
++		if room := n > 0 && n <= 4; len(m.keys) != 0 || len(m.vals) != 0 || (m.keys != nil) != room || cap(m.keys) != cap(m.vals) {
++			t.Errorf("newTMapN_(%d): room for %d, %d", n, cap(m.keys), cap(m.vals))
++		}
++		m.keys, m.vals = nil, nil
++		if !reflect.DeepEqual(h.m, *m) {
++			t.Errorf("newTMapN_(%d) = %+v, want %+v", n, *m, h.m)
++		}
+ 		initTSetN_(&h.s, tc_string, n)
+ 		if want := newTSetN_(tc_string, n); !reflect.DeepEqual(h.s, *want) {
+ 			t.Errorf("initTSetN_(%d) = %+v, want %+v", n, h.s, *want)
+diff --git a/go/closure/rt_tlist.go b/go/closure/rt_tlist.go
+index f516dd176..ff6667bb8 100644
+--- a/go/closure/rt_tlist.go
++++ b/go/closure/rt_tlist.go
+@@ -26,6 +26,8 @@ type tconv_[T any] struct {
+ 	// a.equals(b) for a non-null a. Nil for keys compared by ==.
+ 	hash func(T) int32
+ 	eq   func(a, b T) bool
++	// Of an enum: the order of its constants (tenumSetNoneOf_), made on first use.
++	ordinals func(a, b T) int32
+ 	// The empty immutable list, set and map of this element type (of a map: of this value
+ 	// type), made on first use (rt_timm.go): ImmutableList.of() is one object in Guava.
+ 	emptyL *TList[T]
+@@ -178,6 +180,9 @@ func (l *TList[T]) add(v T) bool {
+ 	if l.imm {
+ 		throwUOE_()
+ 	}
++	if l.items == nil {
++		l.items = make([]T, 0, 4) // not 1, 2, 4
++	}
+ 	l.items = append(l.items, v)
+ 	return true
+ }
+@@ -289,6 +294,10 @@ func (v *tlistView_[T]) addAll(c Collection) bool {
+ 	if v.tl().imm {
+ 		throwUOE_()
+ 	}
++	if o, ok := c.(*tlistView_[T]); ok && o.tl().c == v.tl().c {
++		v.tl().items = append(v.tl().items, o.tl().items...)
++		return len(o.tl().items) > 0
++	}
+ 	src := toSlice_(c)
+ 	for _, x := range src {
+ 		v.tl().items = append(v.tl().items, v.tl().c.unbox(x))
+diff --git a/go/closure/rt_tmap.go b/go/closure/rt_tmap.go
+index c172620b5..5aec516db 100644
+--- a/go/closure/rt_tmap.go
++++ b/go/closure/rt_tmap.go
+@@ -85,6 +85,15 @@ func newTMap_[K comparable, V any](kc *tconv_[K], vc *tconv_[V]) *TMap[K, V] {
+ 
+ // newTMapN_ is new LinkedHashMap<>(n): the capacity is not used (j2go).
+ func newTMapN_[K comparable, V any](kc *tconv_[K], vc *tconv_[V], n int32) *TMap[K, V] {
++	if n > 0 && n <= 4 { // a few entries are expected: the map is made together with their arrays
++		m := &struct {
++			TMap[K, V]
++			v [4]V
++			k [4]K
++		}{}
++		m.kc, m.vc, m.keys, m.vals = kc, vc, m.k[:0], m.v[:0]
++		return &m.TMap
++	}
+ 	return &TMap[K, V]{kc: kc, vc: vc}
+ }
+ 
+@@ -105,11 +114,34 @@ func tmapCopy_[K comparable, V any](kc *tconv_[K], vc *tconv_[V], from *TMap[K,
+ 	return m
+ }
+ 
++// room makes the arrays of a map without entries, for n of them; up to 8 in one object.
++func (m *TMap[K, V]) room(n int) {
++	switch {
++	case n <= 4:
++		a := &struct {
++			v [4]V
++			k [4]K
++		}{}
++		m.keys, m.vals = a.k[:0], a.v[:0]
++	case n <= 8:
++		a := &struct {
++			v [8]V
++			k [8]K
++		}{}
++		m.keys, m.vals = a.k[:0], a.v[:0]
++	default:
++		m.keys, m.vals = make([]K, 0, n), make([]V, 0, n)
++	}
++}
++
+ // putAllT is putAll of another typed map of the same types (j2go).
+ func (m *TMap[K, V]) putAllT(o *TMap[K, V]) {
+ 	if m.imm {
+ 		throwUOE_()
+ 	}
++	if m.keys == nil && o.live > 0 {
++		m.room(int(o.live))
++	}
+ 	for i, k := range o.keys {
+ 		if !o.isDead(i) {
+ 			m.Put(k, o.vals[i])
+@@ -308,8 +340,7 @@ func (m *TMap[K, V]) Put(k K, v V) V {
+ 		return old
+ 	}
+ 	if m.keys == nil {
+-		m.keys = make([]K, 0, 4) // as the runtime's tables: most stay this small
+-		m.vals = make([]V, 0, 4)
++		m.room(4) // as the runtime's tables: most stay this small
+ 	}
+ 	m.keys = append(m.keys, k)
+ 	m.vals = append(m.vals, v)
+@@ -666,6 +697,9 @@ func initTSetN_[K comparable](s *TSet[K], kc *tconv_[K], n int32) { initTSet_(s,
+ // tsetCopy_ is new LinkedHashSet<>(from) of another typed set of the same element type (j2go).
+ func tsetCopy_[K comparable](kc *tconv_[K], from *TSet[K]) *TSet[K] {
+ 	s := newTSet_(kc)
++	if from.live > 0 {
++		s.room(int(from.live))
++	}
+ 	for i, k := range from.keys {
+ 		if !from.isDead(i) {
+ 			s.Add(k)
+@@ -861,6 +895,10 @@ func (v *tmapView_[K, V]) put(k any, x any) any {
+ 	return v.tm().vc.box(v.tm().Put(v.tm().kc.unbox(k), v.tm().vc.unbox(x)))
+ }
+ func (v *tmapView_[K, V]) putAll(o Map) {
++	if t, ok := o.(*tmapView_[K, V]); ok && t != v && t.tm().kc == v.tm().kc && t.tm().vc == v.tm().vc {
++		v.tm().putAllT(t.tm())
++		return
++	}
+ 	for it := o.entrySet().iterator(); it.hasNext(); {
+ 		e := it.next().(Map_Entry)
+ 		v.put(e.getKey(), e.getValue())
+@@ -1211,3 +1249,15 @@ func (s *TSet[K]) AddAll(o *TSet[K]) bool {
+ 	}
+ 	return changed
+ }
++
++// forEachIn_ calls f on the entries of a map, for Map_forEachT_, without an object for each. As
++// the iterator it reads the map as it is at each step.
++func (v *tmapView_[K, V]) forEachIn_(f func(K, V)) bool {
++	m := v.tm()
++	for i := m.first(); i < len(m.keys); i++ {
++		if !m.isDead(i) {
++			f(m.keys[i], m.vals[i])
++		}
++	}
++	return true
++}

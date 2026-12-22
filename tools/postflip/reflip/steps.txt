@@ -1103,3 +1103,9 @@ d0732d460 run t constbits && f
 7f179ab51 patch 577-7f179ab51-manual.patch
 # 578. postflip (runtime and manual): fewer objects: a JSDoc builder makes its map at first use, AST messages and their child arrays come from blocks, a map reconciler is a function, work lists read the edges, string keys are reused
 2542a5631 patch 578-2542a5631-manual.patch
+# 579. postflip step: soleimpl: PMap is HamtPMap, its only implementation
+#: 41 types, 2 casts; a direct cast to the class and type arguments of the interface are handled
+8d4f78ef7 tools 8d4f78ef7
+8d4f78ef7 run t soleimpl && f
+# 580. postflip (runtime and manual): fewer objects: a small map, set, list, bit set, enum set or string builder is one object with its first storage; scope stacks, references, blocks, flow states and name priorities are kept in place or in arrays; edges are sorted by keys made once
+43ffddb6b patch 580-43ffddb6b-manual.patch
