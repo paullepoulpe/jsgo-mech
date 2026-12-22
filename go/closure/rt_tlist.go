@@ -76,6 +76,12 @@ func initTListN_[T any](l *TList[T], c *tconv_[T], n int32) {
 	*l = TList[T]{c: c, items: make([]T, 0, n)}
 }
 
+// initTListIn_ is initTListN_ with the first elements kept in buf, an array of the object that has
+// the list as a field.
+func initTListIn_[T any](l *TList[T], c *tconv_[T], buf []T) {
+	*l = TList[T]{c: c, items: buf[:0]}
+}
+
 // tlistImm_ is an immutable list (ImmutableList.of, copyOf, build) as a typed list.
 func tlistImm_[T any](c *tconv_[T], from Collection) *TList[T] {
 	if isNil_(from) {

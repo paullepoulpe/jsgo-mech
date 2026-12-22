@@ -395,6 +395,8 @@ type LinkedDirectedGraph_LinkedDiGraphNode[N comparable, E comparable] struct {
 	self_       LinkedDirectedGraph_LinkedDiGraphNode_vt_[N, E]
 	inEdgeList  TList[*LinkedDirectedGraph_LinkedDiGraphEdge[N, E]]
 	outEdgeList TList[*LinkedDirectedGraph_LinkedDiGraphEdge[N, E]]
+	inEdge0_    [1]*LinkedDirectedGraph_LinkedDiGraphEdge[N, E] // the first element of inEdgeList, of outEdgeList (post-flip)
+	outEdge0_   [1]*LinkedDirectedGraph_LinkedDiGraphEdge[N, E]
 	value_      N
 	priority    int32
 }
@@ -444,8 +446,8 @@ func (this *LinkedDirectedGraph_LinkedDiGraphNode[N, E]) zero_LinkedDirectedGrap
 }
 
 func (this *LinkedDirectedGraph_LinkedDiGraphNode[N, E]) finit_LinkedDirectedGraph_LinkedDiGraphNode() {
-	initTListN_(&this.inEdgeList, tc_p_LinkedDirectedGraph_LinkedDiGraphEdge_N__E_[N, E](), 1)
-	initTListN_(&this.outEdgeList, tc_p_LinkedDirectedGraph_LinkedDiGraphEdge_N__E_[N, E](), 1)
+	initTListIn_(&this.inEdgeList, tc_p_LinkedDirectedGraph_LinkedDiGraphEdge_N__E_[N, E](), this.inEdge0_[:])
+	initTListIn_(&this.outEdgeList, tc_p_LinkedDirectedGraph_LinkedDiGraphEdge_N__E_[N, E](), this.outEdge0_[:])
 	this.priority = -1
 }
 

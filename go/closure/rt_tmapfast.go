@@ -36,7 +36,7 @@ func fastKind_[K comparable]() uint8 {
 func fastHash_[K comparable](hk uint8, k *K) uint32 {
 	switch hk {
 	case fastStr_:
-		return uint32(maphash.String(fastSeed_, *(*string)(unsafe.Pointer(k))))
+		return strHash_(*(*string)(unsafe.Pointer(k)))
 	case fast32_:
 		return uint32(uint64(*(*uint32)(unsafe.Pointer(k))) * 0x9E3779B97F4A7C15 >> 32)
 	case fastAny_:
@@ -44,6 +44,31 @@ func fastHash_[K comparable](hk uint8, k *K) uint32 {
 	default:
 		return uint32(*(*uint64)(unsafe.Pointer(k)) >> 3 * 0x9E3779B97F4A7C15 >> 32)
 	}
+}
+
+// strHashes_ remembers the hashes of the strings hashed lately by the address and length of their
+// bytes, as strIdCache_ does their ids: a name is looked up in one scope after another, and read
+// from a map just before it is put there. An entry holds the bytes alive.
+var strHashes_ [2048]struct {
+	p *byte
+	n int32
+	h uint32
+}
+
+func strHash_(s string) uint32 {
+	if len(s) == 0 {
+		return 0 // an empty string may have any address
+	}
+	p := unsafe.StringData(s)
+	e := &strHashes_[(uintptr(unsafe.Pointer(p))>>3^uintptr(len(s)))&uintptr(len(strHashes_)-1)]
+	if e.p == p && int(e.n) == len(s) {
+		return e.h
+	}
+	h := uint32(maphash.String(fastSeed_, s))
+	if len(s) < 1<<31 {
+		e.p, e.n, e.h = p, int32(len(s)), h
+	}
+	return h
 }
 
 // findF is find through that index. A removed key keeps its slot until the index is rebuilt; its
