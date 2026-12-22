@@ -1177,3 +1177,5 @@ cd64020e4 patch 605-cd64020e4-manual.patch
 #: 105 fields of 72 classes
 ccb57ffc1 tools ccb57ffc1
 ccb57ffc1 run t inlinefld -slices && f
+# 611. postflip (runtime and manual): The control flow graph of a function is built in the memory of one that is done, with the states of its analysis; open blocks are dropped after each parsed file too
+f4f25a0e9 patch 611-f4f25a0e9-manual.patch

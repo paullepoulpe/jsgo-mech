@@ -1,0 +1,355 @@
+diff --git a/go/closure/g_ControlFlowAnalysis.go b/go/closure/g_ControlFlowAnalysis.go
+index 3013ba1f1..d06e3e920 100644
+--- a/go/closure/g_ControlFlowAnalysis.go
++++ b/go/closure/g_ControlFlowAnalysis.go
+@@ -837,7 +837,7 @@ func (this *ControlFlowAnalysis_AstControlFlowGraph) init_ControlFlowAnalysis_As
+ }
+ 
+ func new_ControlFlowAnalysis_AstControlFlowGraph(entry Node, edgeAnnotations bool) *ControlFlowAnalysis_AstControlFlowGraph {
+-	this := &ControlFlowAnalysis_AstControlFlowGraph{}
++	this := cfgNext_()
+ 	this.self_ = this
+ 	this.vt_ControlFlowGraph_ = this
+ 	this.vt_DiGraph_ = this
+diff --git a/go/closure/g_ControlFlowGraph.go b/go/closure/g_ControlFlowGraph.go
+index 265ce6b75..b35f41466 100644
+--- a/go/closure/g_ControlFlowGraph.go
++++ b/go/closure/g_ControlFlowGraph.go
+@@ -7,6 +7,7 @@ type ControlFlowGraph[N comparable] struct {
+ 	vt_ControlFlowGraph_ ControlFlowGraph_vt_[N]
+ 	implicitReturn       *LinkedDirectedGraph_LinkedDiGraphNode[N, ControlFlowGraph_Branch]
+ 	entry                *LinkedDirectedGraph_LinkedDiGraphNode[N, ControlFlowGraph_Branch]
++	states_              interface{ free_() } // room for the states of an analysis (post-flip)
+ }
+ 
+ type ControlFlowGraph_vt_[N comparable] interface {
+diff --git a/go/closure/g_DataFlowAnalysis.go b/go/closure/g_DataFlowAnalysis.go
+index 8cdfb98e6..7fb2dad28 100644
+--- a/go/closure/g_DataFlowAnalysis.go
++++ b/go/closure/g_DataFlowAnalysis.go
+@@ -123,7 +123,7 @@ func (this *DataFlowAnalysis[N, L]) analyze() {
+ func (this *DataFlowAnalysis[N, L]) initialize() {
+ 	this.workQueue.clear()
+ 	nodes := this.cfg.getNodes_rCollectionOf_DiGraphNode_rCollectionOf_LinkedDiGraphNode()
+-	states := make([]DataFlowAnalysis_LinearFlowState[L], nodes.size()) // one for each node, dropped together (post-flip)
++	states := flowStates_[L](&this.cfg.states_, int(nodes.size())) // one for each node, dropped together (post-flip)
+ 	for el_1 := range elemsT_(nodes) {
+ 		var node *LinkedDirectedGraph_LinkedDiGraphNode[N, ControlFlowGraph_Branch] = el_1
+ 		state := &states[0]
+diff --git a/go/closure/g_LinkedDirectedGraph.go b/go/closure/g_LinkedDirectedGraph.go
+index 610a6cb7c..5dc3070b6 100644
+--- a/go/closure/g_LinkedDirectedGraph.go
++++ b/go/closure/g_LinkedDirectedGraph.go
+@@ -7,8 +7,8 @@ type LinkedDirectedGraph[N comparable, E comparable] struct {
+ 	nodes_                           TMap[N, *LinkedDirectedGraph_LinkedDiGraphNode[N, E]]
+ 	useNodeAnnotations               bool
+ 	useEdgeAnnotations               bool
+-	slab_AnnotatedLinkedDiGraphEdge_ slab_[LinkedDirectedGraph_AnnotatedLinkedDiGraphEdge[N, E]]
+-	slab_AnnotatedLinkedDiGraphNode_ slab_[LinkedDirectedGraph_AnnotatedLinkedDiGraphNode[N, E]]
++	slab_AnnotatedLinkedDiGraphEdge_ rslab_[LinkedDirectedGraph_AnnotatedLinkedDiGraphEdge[N, E]]
++	slab_AnnotatedLinkedDiGraphNode_ rslab_[LinkedDirectedGraph_AnnotatedLinkedDiGraphNode[N, E]]
+ 	keys8_                           [8]N // the first room of nodes_ (post-flip)
+ 	vals8_                           [8]*LinkedDirectedGraph_LinkedDiGraphNode[N, E]
+ }
+@@ -54,6 +54,9 @@ func (this *LinkedDirectedGraph[N, E]) up_Graph() *Graph[N, E] {
+ }
+ 
+ func (this *LinkedDirectedGraph[N, E]) finit_LinkedDirectedGraph() {
++	if this.nodes_.keys != nil {
++		return // a graph used again (rt_cfgpool.go): its table is empty
++	}
+ 	initTMap_(&this.nodes_, tchT_[N](), tc_p_LinkedDirectedGraph_LinkedDiGraphNode_N__E_[N, E]())
+ 	this.nodes_.keys, this.nodes_.vals = this.keys8_[:0], this.vals8_[:0]
+ }
+diff --git a/go/closure/g_NodeTraversal.go b/go/closure/g_NodeTraversal.go
+index 5a57ef53e..65f8b8b42 100644
+--- a/go/closure/g_NodeTraversal.go
++++ b/go/closure/g_NodeTraversal.go
+@@ -1259,7 +1259,9 @@ func (this *NodeTraversal_AbstractCfgCallback) exitScope(t *NodeTraversal) {
+ 	this.exitScopeWithCfg(t)
+ 	var currentScopeRoot Node = t.getScopeRoot()
+ 	if NodeUtil_isValidCfgRoot(currentScopeRoot) {
+-		slicePop_(tc_any, &this.cfgs)
++		if cfg, ok := slicePop_(tc_any, &this.cfgs).(ControlFlowGraph_as[Node]); ok && this.cfgSource == nil {
++			releaseCfg_(cfg.as_ControlFlowGraph()) // the callback computed it for this scope (post-flip)
++		}
+ 	}
+ }
+ 
+diff --git a/go/closure/g_ParserRunner.go b/go/closure/g_ParserRunner.go
+index f347f735a..2813abc72 100644
+--- a/go/closure/g_ParserRunner.go
++++ b/go/closure/g_ParserRunner.go
+@@ -91,6 +91,7 @@ func ParserRunner_parse(sourceFile StaticSourceFile, sourceString string, config
+ 			topLevelStatementRanges = builder.build()
+ 		}
+ 	}
++	dropSlabs_() // (post-flip)
+ 	return new_ParserRunner_ParseResult_Node_List_ImmutableList_FeatureSet_Optional(root, comments, topLevelStatementRanges, features, p.getSourceMapURL())
+ }
+ 
+diff --git a/go/closure/g_TypeInferencePass.go b/go/closure/g_TypeInferencePass.go
+index bc799e21c..10688fa8b 100644
+--- a/go/closure/g_TypeInferencePass.go
++++ b/go/closure/g_TypeInferencePass.go
+@@ -97,6 +97,7 @@ func (this *TypeInferencePass) inferScope(n Node, scope *TypedScope) {
+ 			})).add(node.getValue().getToken())
+ 		}
+ 	}
++	releaseCfg_(cfg) // (post-flip)
+ }
+ 
+ func (this *TypeInferencePass) computeCfg(n Node) *ControlFlowGraph[Node] {
+diff --git a/go/closure/rt_cfgpool.go b/go/closure/rt_cfgpool.go
+new file mode 100644
+index 000000000..1ac732aa3
+--- /dev/null
++++ b/go/closure/rt_cfgpool.go
+@@ -0,0 +1,73 @@
++package closure
++
++// The control flow graph of a function is dropped when the function's analysis or traversal ends;
++// the next function's is built in the same memory (post-flip). Java makes a graph per function.
++
++var cfgFree_ []*ControlFlowAnalysis_AstControlFlowGraph
++
++// cfgNext_ is a graph as &ControlFlowAnalysis_AstControlFlowGraph{} is, maybe with room.
++func cfgNext_() *ControlFlowAnalysis_AstControlFlowGraph {
++	n := len(cfgFree_)
++	if n == 0 {
++		return &ControlFlowAnalysis_AstControlFlowGraph{}
++	}
++	g := cfgFree_[n-1]
++	cfgFree_[n-1] = nil
++	cfgFree_ = cfgFree_[:n-1]
++	return g
++}
++
++// releaseCfg_ takes back a graph that nothing refers to any more, its nodes and edges included.
++func releaseCfg_(cfg *ControlFlowGraph[Node]) {
++	g, ok := cfg.self().(*ControlFlowAnalysis_AstControlFlowGraph)
++	if !ok || len(g.nodes_.keys) > 2048 || len(cfgFree_) == 16 { // a huge one is not worth keeping
++		return
++	}
++	d := g.up_LinkedDirectedGraph()
++	d.slab_AnnotatedLinkedDiGraphEdge_.reset()
++	d.slab_AnnotatedLinkedDiGraphNode_.reset()
++	d.nodes_.reuse_()
++	nodes, edges, m := d.slab_AnnotatedLinkedDiGraphNode_, d.slab_AnnotatedLinkedDiGraphEdge_, d.nodes_
++	states := g.states_
++	if states != nil {
++		states.free_()
++	}
++	*g = ControlFlowAnalysis_AstControlFlowGraph{}
++	d.slab_AnnotatedLinkedDiGraphNode_, d.slab_AnnotatedLinkedDiGraphEdge_, d.nodes_, g.states_ = nodes, edges, m, states
++	cfgFree_ = append(cfgFree_, g)
++}
++
++// reuse_ is Clear for a map of the same use: its index keeps its size.
++func (m *TMap[K, V]) reuse_() {
++	var slots []uint64
++	if m.x != nil {
++		slots = m.x.slots
++	}
++	if m.Clear(); slots != nil {
++		clear(slots)
++		m.x.slots = slots
++	}
++}
++
++// flowRoom_ holds the states of the nodes of a graph for one lattice.
++type flowRoom_[L comparable] struct {
++	s    []DataFlowAnalysis_LinearFlowState[L]
++	free bool
++}
++
++func (r *flowRoom_[L]) free_() {
++	clear(r.s)
++	r.s, r.free = r.s[:0], true
++}
++
++// flowStates_ is n zeroed states, in the room of a graph used before if no analysis has it.
++func flowStates_[L comparable](room *interface{ free_() }, n int) []DataFlowAnalysis_LinearFlowState[L] {
++	r, ok := (*room).(*flowRoom_[L])
++	if !ok || !r.free || cap(r.s) < n {
++		r = &flowRoom_[L]{s: make([]DataFlowAnalysis_LinearFlowState[L], n)}
++		*room = r
++		return r.s
++	}
++	r.s, r.free = r.s[:n], false
++	return r.s
++}
+diff --git a/go/closure/rt_cfgpool_test.go b/go/closure/rt_cfgpool_test.go
+new file mode 100644
+index 000000000..dd25746ab
+--- /dev/null
++++ b/go/closure/rt_cfgpool_test.go
+@@ -0,0 +1,83 @@
++package closure
++
++import (
++	"fmt"
++	"testing"
++)
++
++func TestRslab(t *testing.T) {
++	type item struct{ a, b int }
++	var s rslab_[item]
++	first := map[*item]bool{}
++	for round := 0; round < 3; round++ {
++		seen := map[*item]bool{}
++		for i := 0; i < 100; i++ {
++			x := s.next()
++			if *x != (item{}) || seen[x] || round > 0 && !first[x] {
++				t.Fatalf("round %d, object %d: %v", round, i, *x)
++			}
++			seen[x] = true
++			*x = item{i, round}
++		}
++		if round == 0 {
++			first = seen
++		}
++		s.reset()
++	}
++	for x := range first {
++		if *x != (item{}) {
++			t.Fatal("reset left", *x)
++		}
++	}
++}
++
++// TestCfgReuse builds graphs in turn, each in the memory of the one before.
++func TestCfgReuse(t *testing.T) {
++	cfgFree_ = nil
++	show := func(n int) (*ControlFlowAnalysis_AstControlFlowGraph, string) {
++		g := new_ControlFlowAnalysis_AstControlFlowGraph(Node(1), true)
++		for i := 2; i <= n; i++ {
++			g.createNode_Object_rDiGraphNode_rLinkedDiGraphNode(Node(i))
++			g.up_DiGraph().connect(Node(i-1), ControlFlowGraph_Branch_UNCOND, Node(i))
++		}
++		out := ""
++		for i := 1; i <= n+1; i++ {
++			if x := g.getNode_Object_rDiGraphNode_rLinkedDiGraphNode(Node(i)); x == nil {
++				out += "- "
++			} else {
++				out += fmt.Sprint(x.getValue(), x.getInEdges_rListOf_LinkedDiGraphEdge().size(), x.getOutEdges_rListOf_LinkedDiGraphEdge().size(), x.getAnnotationUntyped(), " ")
++			}
++		}
++		return g, out
++	}
++	var last *ControlFlowAnalysis_AstControlFlowGraph
++	for _, n := range []int{3, 40, 5, 200, 2, 12} {
++		cfgFree_ = nil
++		_, want := show(n)
++		if last != nil {
++			releaseCfg_(last.up_ControlFlowGraph())
++		}
++		g, got := show(n)
++		if got != want {
++			t.Fatalf("%d nodes: %s, want %s", n, got, want)
++		}
++		if last != nil && g != last {
++			t.Fatal("not used again")
++		}
++		if int(g.getNodes_rCollectionOf_DiGraphNode_rCollectionOf_LinkedDiGraphNode().size()) != n+1 {
++			t.Fatal("size")
++		}
++		s := flowStates_[Node](&g.states_, n)
++		for i := range s {
++			if s[i] != (DataFlowAnalysis_LinearFlowState[Node]{}) {
++				t.Fatal("a state is not new")
++			}
++			s[i].in = Node(7)
++		}
++		if n > 1 && &flowStates_[Node](&g.states_, n)[0] == &s[0] {
++			t.Fatal("the states of two analyses are one")
++		}
++		last = g
++	}
++	cfgFree_ = nil
++}
+diff --git a/go/closure/rt_pools.go b/go/closure/rt_pools.go
+index dd25ad177..43fe232ab 100644
+--- a/go/closure/rt_pools.go
++++ b/go/closure/rt_pools.go
+@@ -19,14 +19,21 @@ type tpools_[T any] struct {
+ 	maps   []any // *slab_[TMap[T, V]] of the value types met so far
+ }
+ 
++// pools_ are those whose elements refer to other objects; dropSlabs_ lets go of their open blocks.
++var pools_ = []interface{ drop_() }{
++	&tc_p_JSType.pools, &tch_p_JSType.pools, &tc_p_ObjectType.pools, &tch_p_ObjectType.pools,
++	&tc_p_TemplateType.pools, &tch_p_TemplateType.pools, &tc_p_FunctionType_Parameter.pools,
++	&tc_p_Property.pools, &tc_p_Color.pools, &tch_p_Color.pools,
++	&tc_p_ParseTree.pools, &tc_p_Comment.pools,
++}
++
++func (p *tpools_[T]) drop_() { *p = tpools_[T]{on: true} }
++
+ func init() {
+ 	tc_string.pools.on, tc_Node.pools.on, tc_strId.pools.on, tunit_.pools.on = true, true, true, true
+-	tc_p_JSType.pools.on, tch_p_JSType.pools.on = true, true
+-	tc_p_ObjectType.pools.on, tch_p_ObjectType.pools.on = true, true
+-	tc_p_TemplateType.pools.on, tch_p_TemplateType.pools.on = true, true
+-	tc_p_FunctionType_Parameter.pools.on, tc_p_Property.pools.on = true, true
+-	tc_p_Color.pools.on, tch_p_Color.pools.on = true, true
+-	tc_p_ParseTree.pools.on, tc_p_Comment.pools.on = true, true
++	for _, p := range pools_ {
++		p.drop_()
++	}
+ }
+ 
+ type tset4_[K comparable] struct {
+diff --git a/go/closure/rt_slab.go b/go/closure/rt_slab.go
+index 6b61b0f58..c39cc8eda 100644
+--- a/go/closure/rt_slab.go
++++ b/go/closure/rt_slab.go
+@@ -46,10 +46,47 @@ func (s *gslab_[T]) drop_() { *s = gslab_[T]{} }
+ 
+ var openSlabs_ []interface{ drop_() }
+ 
+-// dropSlabs_ is called after each pass.
++// dropSlabs_ is called after each pass and each parsed file. A block with objects of two files
++// would keep the first one's trees as long as the second one's, and so on from file to file.
+ func dropSlabs_() {
++	for _, p := range pools_ {
++		p.drop_()
++	}
+ 	for _, s := range openSlabs_ {
+ 		s.drop_()
+ 	}
+ 	openSlabs_ = openSlabs_[:0]
+ }
++
++// rslab_ is slab_ for an owner that is used again: reset takes all its objects back, zeroed.
++type rslab_[T any] struct {
++	block  []T
++	n      int // objects of block handed out
++	blocks [][]T
++	used   int // blocks of blocks handed out, block being the last
++}
++
++func (s *rslab_[T]) next() *T {
++	if s.n == len(s.block) {
++		s.more()
++	}
++	x := &s.block[s.n]
++	s.n++
++	return x
++}
++
++//go:noinline
++func (s *rslab_[T]) more() {
++	if s.used == len(s.blocks) {
++		s.blocks = append(s.blocks, make([]T, min(max(2*len(s.block), 4), 32)))
++	}
++	s.block, s.n = s.blocks[s.used], 0
++	s.used++
++}
++
++func (s *rslab_[T]) reset() {
++	for _, b := range s.blocks[:s.used] {
++		clear(b)
++	}
++	s.block, s.n, s.used = nil, 0, 0
++}
