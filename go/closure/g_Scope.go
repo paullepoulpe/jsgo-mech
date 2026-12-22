@@ -8,7 +8,7 @@ type Scope struct {
 	vars          *TMap[strId_, *Var]
 	names_        scopeNames_ // of the ids in vars (post-flip)
 	implicitVars_ *[5]*Var    // by AbstractScope_ImplicitVar; nil until one is asked for (post-flip)
-	depth         int32
+	pool_         *scopePool_ // of the root scope
 }
 
 func (this *Scope) up_AbstractScope() *AbstractScope {
@@ -31,7 +31,8 @@ func (this *Scope) init_Scope_Scope_Node(parent *Scope, rootNode Node) {
 }
 
 func new_Scope_Scope_Node(parent *Scope, rootNode Node) *Scope {
-	this := &Scope{}
+	this := parent.pool_.scopes.next()
+	this.pool_ = parent.pool_
 	this.self_ = this
 	this.init_Scope_Scope_Node(parent, rootNode)
 	return this
@@ -46,7 +47,12 @@ func (this *Scope) init_Scope_Node(rootNode Node) {
 }
 
 func new_Scope_Node(rootNode Node) *Scope {
-	this := &Scope{}
+	o := &struct {
+		Scope
+		pool scopePool_
+	}{}
+	this := &o.Scope
+	this.pool_ = &o.pool
 	this.self_ = this
 	this.init_Scope_Node(rootNode)
 	return this
@@ -86,12 +92,7 @@ func (this *Scope) declareId_(name strId_, nameNode Node, input *CompilerInput) 
 	}
 	var var_ *Var
 	if this.vars == tmapEmptyImm_(tc_strId, tc_p_Var) { // the first one is made together with the map (post-flip)
-		o := &struct {
-			TMap[strId_, *Var]
-			v     [4]*Var
-			k     [4]strId_
-			first Var
-		}{}
+		o := this.pool_.vars.next()
 		o.kc, o.vc, o.keys, o.vals = tc_strId, tc_p_Var, o.k[:0], o.v[:0]
 		var_ = &o.first
 		var_.self_ = var_

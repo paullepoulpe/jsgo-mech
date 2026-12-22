@@ -21,7 +21,7 @@ type Compiler struct {
 	warningsGuard                  *WarningsGuard
 	allowableFeatures              *FeatureSet
 	inputsById                     MapT[*InputId, *CompilerInput]
-	lastInput_                     atomic.Pointer[lastInput_]
+	lastInput_                     atomic.Pointer[CompilerInput] // what getInput found last, until inputsById changes (post-flip)
 	scriptNodeByFilename           MapT[string, Node]
 	hoistedExternsByChunk          *SimpleSetMultimap[*JSChunk, *CompilerInput]
 	inputPathByWebpackId           *TMap[string, string]
@@ -1249,21 +1249,14 @@ func (this *Compiler) getInput_impl(id *InputId) *CompilerInput {
 	if id == nil {
 		return nil
 	}
-	if last := this.lastInput_.Load(); last != nil && last.id == id {
-		return last.input
+	if last := this.lastInput_.Load(); last != nil && last.id.equals_InputId(id) {
+		return last
 	}
 	input := Map_getK_[*InputId, *CompilerInput](this.inputsById, id)
 	if input != nil {
-		this.lastInput_.Store(&lastInput_{id, input})
+		this.lastInput_.Store(input)
 	}
 	return input
-}
-
-// lastInput_ is what getInput found last, until inputsById changes (post-flip); one object, since
-// the threads of the parser ask too.
-type lastInput_ struct {
-	id    *InputId
-	input *CompilerInput
 }
 
 func (this *Compiler) putCompilerInput(input *CompilerInput) *CompilerInput {

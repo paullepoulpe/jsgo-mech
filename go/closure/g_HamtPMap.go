@@ -2,8 +2,13 @@
 
 package closure
 
+import (
+	"math/bits"
+	"unsafe"
+)
+
 type HamtPMap[K comparable, V comparable] struct {
-	children_ []*HamtPMap[K, V]
+	first_    **HamtPMap[K, V] // the children, as many as mask has bits: see children (post-flip)
 	key_      K
 	value_    V
 	hashField int32
@@ -22,8 +27,15 @@ func (this *HamtPMap[K, V]) init_HamtPMap(key K, hash int32, value V, mask int32
 	this.hashField = hash
 	this.value_ = value
 	this.mask = mask
-	this.children_ = children
-	this.checkInvariants()
+	if len(children) != 0 {
+		this.first_ = &children[0]
+	}
+	this.checkInvariants(children)
+}
+
+// children is a slice of the children; the node holds only its start, for its mask knows the length.
+func (this *HamtPMap[K, V]) children() []*HamtPMap[K, V] {
+	return unsafe.Slice(this.first_, bits.OnesCount32(uint32(this.mask)))
 }
 
 func new_HamtPMap[K comparable, V comparable](key K, hash int32, value V, mask int32, children []*HamtPMap[K, V]) *HamtPMap[K, V] {
@@ -33,11 +45,11 @@ func new_HamtPMap[K comparable, V comparable](key K, hash int32, value V, mask i
 	return this
 }
 
-func (this *HamtPMap[K, V]) checkInvariants() {
-	if Integer_bitCount(this.mask) != int32(len(this.children_)) {
+func (this *HamtPMap[K, V]) checkInvariants(children []*HamtPMap[K, V]) {
+	if Integer_bitCount(this.mask) != int32(len(children)) {
 		panic(new_IllegalStateException_0())
 	}
-	for _, child := range this.children_ {
+	for _, child := range children {
 		if child == nil {
 			panic(new_NullPointerException_0())
 		}
@@ -65,7 +77,7 @@ func (this *HamtPMap[K, V]) appendTo(sb *strBuilder_) {
 		sb.append(", ")
 	}
 	sb.append_Object(boxT_(this.key_)).append(": ").append_Object(boxT_(this.value_))
-	for _, child := range this.children_ {
+	for _, child := range this.children() {
 		child.appendTo(sb)
 	}
 }
@@ -110,7 +122,7 @@ func (this *HamtPMap[K, V]) get_2(key K, hash int32) V {
 	var bucket int32 = HamtPMap_bucket(hash)
 	var bucketMask int32 = (int32(1) << (uint32(bucket) & 31))
 	if (this.mask & bucketMask) != 0 {
-		return this.children_[this.index(bucketMask)].get_2(key, HamtPMap_shift(hash))
+		return this.children()[this.index(bucketMask)].get_2(key, HamtPMap_shift(hash))
 	}
 	return jnull_[V]()
 }
@@ -130,7 +142,7 @@ func (this *HamtPMap[K, V]) plus_3(key K, hash int32, value V) *HamtPMap[K, V] {
 		if equalsTT_(value, this.value_) {
 			return this
 		}
-		return new_HamtPMap[K, V](key, hash, value, this.mask, this.children_)
+		return new_HamtPMap[K, V](key, hash, value, this.mask, this.children())
 	}
 	if HamtPMap_compareUnsigned(hash, this.hashField) < 0 {
 		return this.replaceRoot(key, hash, value)
@@ -140,15 +152,15 @@ func (this *HamtPMap[K, V]) plus_3(key K, hash int32, value V) *HamtPMap[K, V] {
 	var bucketMask int32 = (int32(1) << (uint32(bucket) & 31))
 	var index int32 = this.index(bucketMask)
 	if (this.mask & bucketMask) != 0 {
-		var child *HamtPMap[K, V] = this.children_[index]
+		var child *HamtPMap[K, V] = this.children()[index]
 		var newChild *HamtPMap[K, V] = child.plus_3(key, hash, value)
 		if child == newChild {
 			return this
 		}
-		return this.withChildren(this.mask, HamtPMap_replaceChild[K, V](this.children_, index, newChild))
+		return this.withChildren(this.mask, HamtPMap_replaceChild[K, V](this.children(), index, newChild))
 	} else {
 		var newChild *HamtPMap[K, V] = new_HamtPMap[K, V](key, hash, value, 0, HamtPMap_emptyChildren[K, V]())
-		return this.withChildren((this.mask | bucketMask), HamtPMap_insertChild[K, V](this.children_, index, newChild))
+		return this.withChildren((this.mask | bucketMask), HamtPMap_insertChild[K, V](this.children(), index, newChild))
 	}
 }
 
@@ -159,10 +171,10 @@ func (this *HamtPMap[K, V]) replaceRoot(key K, hash int32, value V) *HamtPMap[K,
 	var index int32 = this.index(bucketMask)
 	var newChildren []*HamtPMap[K, V]
 	if (this.mask & bucketMask) != 0 {
-		newChildren = HamtPMap_replaceChild[K, V](this.children_, index, this.children_[index].plus_3(this.key_, leafHash, this.value_))
+		newChildren = HamtPMap_replaceChild[K, V](this.children(), index, this.children()[index].plus_3(this.key_, leafHash, this.value_))
 	} else {
 		var newChild *HamtPMap[K, V] = new_HamtPMap[K, V](this.key_, leafHash, this.value_, 0, HamtPMap_emptyChildren[K, V]())
-		newChildren = HamtPMap_insertChild[K, V](this.children_, index, newChild)
+		newChildren = HamtPMap_insertChild[K, V](this.children(), index, newChild)
 	}
 	return new_HamtPMap[K, V](key, hash, value, (this.mask | bucketMask), newChildren)
 }
@@ -176,7 +188,7 @@ func (this *HamtPMap[K, V]) minus_Object_rHamtPMap(key K) *HamtPMap[K, V] {
 
 func (this *HamtPMap[K, V]) minus_3(key K, hash int32, value []V) *HamtPMap[K, V] {
 	if (hash == this.hashField) && equalsTT_(key, this.key_) {
-		var result *HamtPMap[K, V] = HamtPMap_deleteRoot[K, V](this.mask, this.children_)
+		var result *HamtPMap[K, V] = HamtPMap_deleteRoot[K, V](this.mask, this.children())
 		if value != nil {
 			value[0] = this.value_
 		}
@@ -192,14 +204,14 @@ func (this *HamtPMap[K, V]) minus_3(key K, hash int32, value []V) *HamtPMap[K, V
 	}
 	hash = HamtPMap_shift(hash)
 	var index int32 = this.index(bucketMask)
-	var child *HamtPMap[K, V] = this.children_[index]
+	var child *HamtPMap[K, V] = this.children()[index]
 	var newChild *HamtPMap[K, V] = child.minus_3(key, hash, value)
 	if newChild == child {
 		return this
 	} else if newChild == HamtPMap_EMPTY[K, V]() {
-		return this.withChildren((this.mask & (^bucketMask)), HamtPMap_deleteChild[K, V](this.children_, index))
+		return this.withChildren((this.mask & (^bucketMask)), HamtPMap_deleteChild[K, V](this.children(), index))
 	} else {
-		return this.withChildren(this.mask, HamtPMap_replaceChild[K, V](this.children_, index, newChild))
+		return this.withChildren(this.mask, HamtPMap_replaceChild[K, V](this.children(), index, newChild))
 	}
 }
 
@@ -231,25 +243,9 @@ func HamtPMap_reconcile[K comparable, V comparable](t1 *HamtPMap[K, V], t2 *Hamt
 	if t1 == t2 {
 		return t1
 	} else if t1 == nil {
-		var newValue V = joiner.merge(t2.key_, jnull_[V](), t2.value_)
-		var newChildren []*HamtPMap[K, V] = arrcopyOf_(t2.children_, int32(len(t2.children_)))
-		for i := int32(0); i < int32(len(newChildren)); i++ {
-			newChildren[i] = HamtPMap_reconcile[K, V](nil, newChildren[i], joiner)
-		}
-		if !jisnull_(newValue) {
-			return new_HamtPMap[K, V](t2.key_, t2.hashField, newValue, t2.mask, newChildren)
-		}
-		return HamtPMap_deleteRoot[K, V](t2.mask, newChildren)
+		return HamtPMap_reconcileOneSided[K, V](t2, joiner, false)
 	} else if t2 == nil {
-		var newValue V = joiner.merge(t1.key_, t1.value_, jnull_[V]())
-		var newChildren []*HamtPMap[K, V] = arrcopyOf_(t1.children_, int32(len(t1.children_)))
-		for i := int32(0); i < int32(len(newChildren)); i++ {
-			newChildren[i] = HamtPMap_reconcile[K, V](newChildren[i], nil, joiner)
-		}
-		if !jisnull_(newValue) {
-			return new_HamtPMap[K, V](t1.key_, t1.hashField, newValue, t1.mask, newChildren)
-		}
-		return HamtPMap_deleteRoot[K, V](t1.mask, newChildren)
+		return HamtPMap_reconcileOneSided[K, V](t1, joiner, true)
 	}
 	var sameChildrenAs1 bool = true
 	var sameChildrenAs2 bool = true
@@ -283,11 +279,6 @@ func HamtPMap_reconcile[K comparable, V comparable](t1 *HamtPMap[K, V], t2 *Hamt
 	sameChildrenAs1 = band_(sameChildrenAs1, (newMask == t1.mask))
 	sameChildrenAs2 = band_(sameChildrenAs2, (newMask == t2.mask))
 	var newChildren []*HamtPMap[K, V]
-	if newMask != 0 {
-		newChildren = make([]*HamtPMap[K, V], Integer_bitCount(newMask))
-	} else {
-		newChildren = HamtPMap_emptyChildren[K, V]()
-	}
 	var mask int32 = newMask
 	var index int32 = 0
 	for mask != 0 {
@@ -295,10 +286,22 @@ func HamtPMap_reconcile[K comparable, V comparable](t1 *HamtPMap[K, V], t2 *Hamt
 		mask &= (^childBit)
 		var child1 *HamtPMap[K, V] = t1.getChild(childBit)
 		var child2 *HamtPMap[K, V] = t2.getChild(childBit)
-		newChildren[index] = HamtPMap_reconcile[K, V](child1, child2, joiner)
-		sameChildrenAs1 = band_(sameChildrenAs1, (newChildren[index] == child1))
-		sameChildrenAs2 = band_(sameChildrenAs2, (newChildren[index] == child2))
-		if newChildren[index] != nil {
+		var newChild *HamtPMap[K, V] = HamtPMap_reconcile[K, V](child1, child2, joiner)
+		if ((newChildren == nil) && !(sameChildrenAs1 && (newChild == child1))) && !(sameChildrenAs2 && (newChild == child2)) {
+			var children []*HamtPMap[K, V]
+			if sameChildrenAs1 {
+				children = t1.children()
+			} else {
+				children = t2.children()
+			}
+			newChildren = HamtPMap_copyFirstChildren[K, V](children, index, Integer_bitCount(newMask))
+		}
+		sameChildrenAs1 = band_(sameChildrenAs1, (newChild == child1))
+		sameChildrenAs2 = band_(sameChildrenAs2, (newChild == child2))
+		if newChildren != nil {
+			newChildren[index] = newChild
+		}
+		if newChild != nil {
 			index++
 		} else {
 			newMask &= (^childBit)
@@ -308,10 +311,56 @@ func HamtPMap_reconcile[K comparable, V comparable](t1 *HamtPMap[K, V], t2 *Hamt
 		return t1
 	} else if sameChildrenAs2 && equalsTT_(t2.value_, newValue) {
 		return t2
-	} else if jisnull_(newValue) {
+	}
+	if newChildren == nil {
+		if sameChildrenAs1 {
+			newChildren = t1.children()
+		} else if sameChildrenAs2 {
+			newChildren = t2.children()
+		} else {
+			newChildren = HamtPMap_emptyChildren[K, V]()
+		}
+	}
+	if jisnull_(newValue) {
 		return HamtPMap_deleteRoot[K, V](newMask, newChildren)
 	}
 	return new_HamtPMap[K, V](key, hash, newValue, newMask, newChildren)
+}
+
+func HamtPMap_copyFirstChildren[K comparable, V comparable](children []*HamtPMap[K, V], count int32, length int32) []*HamtPMap[K, V] {
+	var result []*HamtPMap[K, V] = make([]*HamtPMap[K, V], length)
+	copy(result, children[:count])
+	return result
+}
+
+func HamtPMap_reconcileOneSided[K comparable, V comparable](t *HamtPMap[K, V], joiner PMap_Reconciler[K, V], isFirst bool) *HamtPMap[K, V] {
+	var newValue V
+	if isFirst {
+		newValue = joiner.merge(t.key_, t.value_, jnull_[V]())
+	} else {
+		newValue = joiner.merge(t.key_, jnull_[V](), t.value_)
+	}
+	var children []*HamtPMap[K, V] = t.children()
+	var newChildren []*HamtPMap[K, V] // nil while they are the children (post-flip)
+	for i, child := range children {
+		var newChild *HamtPMap[K, V] = HamtPMap_reconcileOneSided[K, V](child, joiner, isFirst)
+		if newChild != child {
+			if newChildren == nil {
+				newChildren = arrcopyOf_(children, int32(len(children)))
+			}
+			newChildren[i] = newChild
+		}
+	}
+	if newChildren == nil {
+		if equalsTT_(t.value_, newValue) {
+			return t
+		}
+		newChildren = children
+	}
+	if !jisnull_(newValue) {
+		return new_HamtPMap[K, V](t.key_, t.hashField, newValue, t.mask, newChildren)
+	}
+	return HamtPMap_deleteRoot[K, V](t.mask, newChildren)
 }
 
 func (this *HamtPMap[K, V]) equivalent(that *HamtPMap[K, V], equivalence BiPredicate[V, V]) bool {
@@ -362,7 +411,7 @@ func (this *HamtPMap[K, V]) index(bit int32) int32 {
 
 func (this *HamtPMap[K, V]) getChild(bit int32) *HamtPMap[K, V] {
 	if (this.mask & bit) != 0 {
-		return this.children_[this.index(bit)]
+		return this.children()[this.index(bit)]
 	}
 	return nil
 }
@@ -402,7 +451,7 @@ func (this *HamtPMap[K, V]) pivot(key K, hash int32) *HamtPMap[K, V] {
 
 func (this *HamtPMap[K, V]) pivot_4(key K, hash int32, parent *HamtPMap[K, V], result []V) *HamtPMap[K, V] {
 	var newMask int32 = this.mask
-	var newChildren []*HamtPMap[K, V] = this.children_
+	var newChildren []*HamtPMap[K, V] = this.children()
 	if (hash == this.hashField) && equalsTT_(key, this.key_) {
 		result[0] = this.value_
 	} else {
@@ -452,15 +501,15 @@ func (this *HamtPMap[K, V]) vacateRoot() *HamtPMap[K, V] {
 	var bucketMask int32 = (int32(1) << (uint32(bucket) & 31))
 	var index int32 = this.index(bucketMask)
 	if (this.mask & bucketMask) != 0 {
-		var newChild *HamtPMap[K, V] = this.children_[index].plus_3(this.key_, HamtPMap_shift(this.hashField), this.value_)
-		return new_HamtPMap[K, V](jnull_[K](), 0, jnull_[V](), this.mask, HamtPMap_replaceChild[K, V](this.children_, index, newChild))
+		var newChild *HamtPMap[K, V] = this.children()[index].plus_3(this.key_, HamtPMap_shift(this.hashField), this.value_)
+		return new_HamtPMap[K, V](jnull_[K](), 0, jnull_[V](), this.mask, HamtPMap_replaceChild[K, V](this.children(), index, newChild))
 	}
 	var newChild *HamtPMap[K, V] = new_HamtPMap[K, V](this.key_, HamtPMap_shift(this.hashField), this.value_, 0, HamtPMap_emptyChildren[K, V]())
-	return new_HamtPMap[K, V](jnull_[K](), 0, jnull_[V](), (this.mask | bucketMask), HamtPMap_insertChild[K, V](this.children_, index, newChild))
+	return new_HamtPMap[K, V](jnull_[K](), 0, jnull_[V](), (this.mask | bucketMask), HamtPMap_insertChild[K, V](this.children(), index, newChild))
 }
 
 func (this *HamtPMap[K, V]) withChildren(mask int32, children []*HamtPMap[K, V]) *HamtPMap[K, V] {
-	if (mask == this.mask) && samearr_(children, this.children_) {
+	if (mask == this.mask) && samearr_(children, this.children()) {
 		return this
 	}
 	return new_HamtPMap[K, V](this.key_, this.hashField, this.value_, mask, children)
@@ -473,7 +522,7 @@ func HamtPMap_deleteRoot[K comparable, V comparable](mask int32, children []*Ham
 	var child *HamtPMap[K, V] = children[0]
 	var hashBits int32 = Integer_numberOfTrailingZeros(mask)
 	var newHash int32 = HamtPMap_unshift(child.hashField, hashBits)
-	var newChild *HamtPMap[K, V] = HamtPMap_deleteRoot[K, V](child.mask, child.children_)
+	var newChild *HamtPMap[K, V] = HamtPMap_deleteRoot[K, V](child.mask, child.children())
 	if newChild == nil {
 		var newMask int32 = (mask & (^Integer_lowestOneBit(mask)))
 		return new_HamtPMap[K, V](child.key_, newHash, child.value_, newMask, HamtPMap_deleteChild[K, V](children, 0))
@@ -511,12 +560,12 @@ func (this *HamtPMap[K, V]) assertCorrectStructure() *HamtPMap[K, V] {
 		return this
 	}
 	var hash int32 = HamtPMap_hashOf_(this.key_)
-	for i := int32(0); i < int32(len(this.children_)); i++ {
-		var childHash int32 = HamtPMap_hashOf_(this.children_[i].key_)
+	for i := int32(0); i < int32(len(this.children())); i++ {
+		var childHash int32 = HamtPMap_hashOf_(this.children()[i].key_)
 		if HamtPMap_compareUnsigned(childHash, hash) < 0 {
-			panic(new_AssertionError_Object(strobj_(("Invalid map has decreasing hash " + objstr_(boxT_(this.children_[i].key_)) + "(" + sstr_(Integer_toHexString(childHash)) + ") beneath " + objstr_(boxT_(this.key_)) + "(" + sstr_(Integer_toHexString(hash)) + ": " + jtostr_(this)))))
+			panic(new_AssertionError_Object(strobj_(("Invalid map has decreasing hash " + objstr_(boxT_(this.children()[i].key_)) + "(" + sstr_(Integer_toHexString(childHash)) + ") beneath " + objstr_(boxT_(this.key_)) + "(" + sstr_(Integer_toHexString(hash)) + ": " + jtostr_(this)))))
 		}
-		this.children_[i].assertCorrectStructure()
+		this.children()[i].assertCorrectStructure()
 	}
 	return this
 }
@@ -594,8 +643,8 @@ func (this *HamtPMap_Iter[K, V, O]) hasNext() bool {
 
 func (this *HamtPMap_Iter[K, V, O]) next_t() O {
 	var top *HamtPMap[K, V] = this.queue.popFirst_()
-	for i := int32((int32(len(top.children_)) - 1)); i >= 0; i-- {
-		this.queue.add(top.children_[i])
+	for i := int32((int32(len(top.children())) - 1)); i >= 0; i-- {
+		this.queue.add(top.children()[i])
 	}
 	return this.transformer.apply(top)
 }

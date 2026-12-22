@@ -273,7 +273,7 @@ func LinkedFlowScope_join(linkedA *LinkedFlowScope, linkedB *LinkedFlowScope, co
 				}
 			}
 		}
-		return new_LinkedFlowScope_OverlayScope_TypedScope_PMap(bestScope, slotsA.reconcile_PMap_Reconciler(slotsB, PMap_Reconciler[strId_, *LinkedFlowScope_OverlaySlot](func(slotKey strId_, slotA *LinkedFlowScope_OverlaySlot, slotB *LinkedFlowScope_OverlaySlot) *LinkedFlowScope_OverlaySlot {
+		var slots *HamtPMap[strId_, *LinkedFlowScope_OverlaySlot] = slotsA.reconcile_PMap_Reconciler(slotsB, PMap_Reconciler[strId_, *LinkedFlowScope_OverlaySlot](func(slotKey strId_, slotA *LinkedFlowScope_OverlaySlot, slotB *LinkedFlowScope_OverlaySlot) *LinkedFlowScope_OverlaySlot {
 			var name strId_ = slotKey // the slot is kept under its name
 			if (slotB == nil) || (slotB.getType() == nil) {
 				var fnSlot *TypedVar = func() *TypedVar {
@@ -328,7 +328,13 @@ func LinkedFlowScope_join(linkedA *LinkedFlowScope, linkedB *LinkedFlowScope, co
 				return slotA
 			}
 			return new_LinkedFlowScope_OverlaySlot(name, joinedType)
-		})))
+		}))
+		if (scopeA != nil) && (slots == slotsA) {
+			return scopeA
+		} else if (scopeB != nil) && (slots == slotsB) {
+			return scopeB
+		}
+		return new_LinkedFlowScope_OverlayScope_TypedScope_PMap(bestScope, slots)
 	}))
 }
 
@@ -411,12 +417,17 @@ func (this *LinkedFlowScope_FlowScopeJoinOp) joinFlow(input FlowScope) {
 		return
 	}
 	var common *TypedScope = LinkedFlowScope_getCommonParentDeclarationScope(this.result, linkedInput)
-	this.result = new_LinkedFlowScope(this.inputProvider, LinkedFlowScope_join(this.result, linkedInput, common), common, func() *TypedScope {
-		if this.result.flowsFromBottom() {
-			return linkedInput.functionScope
-		}
-		return this.result.functionScope
-	}())
+	var scopes *HamtPMap[*TypedScope, *LinkedFlowScope_OverlayScope] = LinkedFlowScope_join(this.result, linkedInput, common)
+	var functionScope *TypedScope
+	if this.result.flowsFromBottom() {
+		functionScope = linkedInput.functionScope
+	} else {
+		functionScope = this.result.functionScope
+	}
+	if ((scopes == this.result.scopes) && (common == this.result.syntacticScope)) && (functionScope == this.result.functionScope) {
+		return
+	}
+	this.result = new_LinkedFlowScope(this.inputProvider, scopes, common, functionScope)
 }
 
 func (this *LinkedFlowScope_FlowScopeJoinOp) finish() FlowScope {

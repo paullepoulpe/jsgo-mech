@@ -5,6 +5,7 @@ package closure
 type AbstractScope struct {
 	self_     AbstractScope_I
 	rootNode_ Node
+	depth     int32 // of both kinds of scopes, beside the node (post-flip)
 }
 
 // AbstractScope_I holds the methods the dispatchers of AbstractScope's hierarchy call on the most derived

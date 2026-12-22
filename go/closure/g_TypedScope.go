@@ -12,7 +12,6 @@ type TypedScope struct {
 	vars          *TMap[strId_, *TypedVar]
 	names_        scopeNames_   // of the ids in vars (post-flip)
 	implicitVars_ *[5]*TypedVar // by AbstractScope_ImplicitVar; nil until one is asked for (post-flip)
-	depth         int32
 	isBottomField bool
 }
 

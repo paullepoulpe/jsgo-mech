@@ -218,7 +218,9 @@ func (this *LinkedDirectedGraph[N, E]) getEdges_rListOf_DiGraphEdge_rListOf_Link
 	}
 	var result *TList[*LinkedDirectedGraph_LinkedDiGraphEdge[N, E]] = newTListN_(tc_p_LinkedDirectedGraph_LinkedDiGraphEdge_N__E_[N, E](), int32(n))
 	for node := range this.nodes_.Values() {
-		result.asListT().addAll(Collection(List_un_(node.getOutEdges_rListOf_LinkedDiGraphEdge().list(tc_p_LinkedDirectedGraph_LinkedDiGraphEdge_N__E_[N, E]()).asListT())))
+		for edge := range node.getOutEdges_rListOf_LinkedDiGraphEdge().All() {
+			result.add(edge)
+		}
 	}
 	return result
 }

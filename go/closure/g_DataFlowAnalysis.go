@@ -135,9 +135,10 @@ func (this *DataFlowAnalysis[N, L]) initialize() {
 		}
 	}
 	if this.isBranched() {
-		for el_3 := range this.cfg.getEdges_rListOf_DiGraphEdge_rListOf_LinkedDiGraphEdge().All() {
-			var edge *LinkedDirectedGraph_LinkedDiGraphEdge[N, ControlFlowGraph_Branch] = el_3
-			edge.setAnnotation(icast_Annotation_graph(boxT_(this.createInitialEstimateLattice())))
+		for node := range elemsT_(nodes) { // each edge, without a list of them (post-flip)
+			for edge := range node.getOutEdges_rListOf_LinkedDiGraphEdge().All() {
+				edge.setAnnotation(icast_Annotation_graph(boxT_(this.createInitialEstimateLattice())))
+			}
 		}
 	}
 }

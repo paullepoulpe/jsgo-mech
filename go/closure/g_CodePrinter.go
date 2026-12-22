@@ -581,7 +581,6 @@ type CodePrinter_Builder struct {
 }
 
 func (this *CodePrinter_Builder) finit_CodePrinter_Builder() {
-	this.options_ = new_CompilerOptions()
 	this.outputTypes = false
 	this.codeGeneratorFactory = new_CodePrinter_Builder_1(this).getCodeGenerator
 }
@@ -651,6 +650,9 @@ func (this *CodePrinter_Builder) build() string {
 func (this *CodePrinter_Builder) buildWithSourceMappings() *CodePrinter_SourceAndMappings {
 	if this.root == 0 {
 		panic(new_IllegalStateException_String("Cannot build without root node being specified"))
+	}
+	if this.options_ == nil {
+		this.options_ = new_CompilerOptions()
 	}
 	return CodePrinter_toSource(this.root, CodePrinter_Format_fromOptions(this.options_, this.outputTypes, this.prettyPrint), this.options_, this.licenseTracker, this.tagAsTypeSummary_, this.tagAsStrict_, this.lineBreak, this.codeGeneratorFactory)
 }
