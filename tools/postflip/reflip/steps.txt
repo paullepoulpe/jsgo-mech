@@ -1173,3 +1173,7 @@ cd64020e4 patch 605-cd64020e4-manual.patch
 4ccd0bd33 run t slabs && f
 # 609. postflip (runtime and manual): Small lists, sets and maps of strings, numbers, types and colors in blocks, also boxed strings, bit sets and map entries; the block a class keeps is dropped after each pass
 2295ee2b2 patch 609-2295ee2b2-manual.patch
+# 610. postflip step: inlinefld -slices: the private lists and stacks of a class are kept in the object, not behind a pointer
+#: 108 fields of 75 classes
+ccb57ffc1 tools ccb57ffc1
+ccb57ffc1 run t inlinefld -slices && f
