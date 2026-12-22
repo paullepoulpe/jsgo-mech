@@ -154,8 +154,6 @@ type ScopedName_Simple struct {
 	scopeRoot Node
 }
 
-var ScopedName_Simple_slab_ slab_[ScopedName_Simple]
-
 func (this *ScopedName_Simple) up_ScopedName() *ScopedName {
 	if this == nil {
 		return nil
@@ -174,7 +172,7 @@ func (this *ScopedName_Simple) init_ScopedName_Simple(name string, scopeRoot Nod
 }
 
 func new_ScopedName_Simple(name string, scopeRoot Node) *ScopedName_Simple {
-	this := ScopedName_Simple_slab_.next()
+	this := &ScopedName_Simple{}
 	this.self_ = this
 	this.zero_ScopedName_Simple()
 	this.init_ScopedName_Simple(name, scopeRoot)

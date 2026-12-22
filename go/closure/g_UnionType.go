@@ -9,8 +9,6 @@ type UnionType struct {
 	alternatesResolvedBeforeBuild bool
 }
 
-var UnionType_slab_ slab_[UnionType]
-
 func (this *UnionType) up_JSType() *JSType {
 	if this == nil {
 		return nil
@@ -30,7 +28,7 @@ func (this *UnionType) init_UnionType(builder *UnionType_Builder) {
 }
 
 func new_UnionType(builder *UnionType_Builder) *UnionType {
-	this := UnionType_slab_.next()
+	this := &UnionType{}
 	this.self_ = this
 	this.init_UnionType(builder)
 	return this

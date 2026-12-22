@@ -1718,15 +1718,13 @@ type JSType_TypePair struct {
 	typeB *JSType
 }
 
-var JSType_TypePair_slab_ slab_[JSType_TypePair]
-
 func (this *JSType_TypePair) init_JSType_TypePair(typeA *JSType, typeB *JSType) {
 	this.typeA = typeA
 	this.typeB = typeB
 }
 
 func new_JSType_TypePair(typeA *JSType, typeB *JSType) *JSType_TypePair {
-	this := JSType_TypePair_slab_.next()
+	this := &JSType_TypePair{}
 	this.init_JSType_TypePair(typeA, typeB)
 	return this
 }

@@ -1,33 +1,11 @@
 # Classes whose objects are made in bulk (over 150,000 in one stage on 1,800 files of
-# googleapis-bench) and hold no large structure of their own: a block is kept while one of its
-# objects is, so a class that owns a graph, a compiler or a traversal is not listed.
+# googleapis-bench) and die together: a block is kept while one of its objects is. With the
+# other classes of that size too (Var, Scope, Reference, Property, LinkedFlowScope, ... 36 in
+# all) the optimization stage kept a third more memory and was no faster.
 # X        every new_X takes its object from a block of X
 # X in O   (X generic) O keeps the block: the calls of new_X in O's methods take from it
-BasicBlock
-GlobalNamespace_Ref
-InlineVariables_InliningBehavior_StandardVarExpert
-JSTypeExpression
-JSType_TypePair
-LinkedFlowScope
-LinkedFlowScope_OverlayScope
-LinkedFlowScope_OverlaySlot
-MinimizedCondition_MeasuredNode
-Node_IntPropListItem
-Property
-Property_OwnedProperty
-Property_StringKey
-Reference
-ReferenceCollection
-RemoveUnusedCode_Assign
-RemoveUnusedCode_Continuation
-RemoveUnusedCode_NameDeclarationStatement
-RemoveUnusedCode_RealVarInfo
-Scope
-ScopedName_Simple
-TypedVar
-UnionType
-Var
-# the parser's tokens and trees
+#
+# the parser's tokens and trees: garbage when the file's AST is built
 ArgumentListTree
 CallExpressionTree
 Comment

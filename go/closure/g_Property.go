@@ -10,8 +10,6 @@ type Property struct {
 	inferred     bool
 }
 
-var Property_slab_ slab_[Property]
-
 func (this *Property) finit_Property() {
 	this.docInfo = nil
 }
@@ -31,7 +29,7 @@ func (this *Property) init_Property(name any, type_ *JSType, inferred bool, prop
 }
 
 func new_Property(name any, type_ *JSType, inferred bool, propertyNode Node) *Property {
-	this := Property_slab_.next()
+	this := &Property{}
 	this.init_Property(name, type_, inferred, propertyNode)
 	return this
 }
@@ -242,8 +240,6 @@ type Property_StringKey struct {
 	hashMemo_ int32 // hashCode, once computed, when it is not 0 (post-flip step hashmemo)
 }
 
-var Property_StringKey_slab_ slab_[Property_StringKey]
-
 func (this *Property_StringKey) zero_Property_StringKey() {
 	this.string_ = nullstr_
 }
@@ -253,7 +249,7 @@ func (this *Property_StringKey) init_Property_StringKey(string_ string) {
 }
 
 func new_Property_StringKey(string_ string) *Property_StringKey {
-	this := Property_StringKey_slab_.next()
+	this := &Property_StringKey{}
 	this.zero_Property_StringKey()
 	this.init_Property_StringKey(string_)
 	return this
@@ -367,15 +363,13 @@ type Property_OwnedProperty struct {
 	value_ *Property
 }
 
-var Property_OwnedProperty_slab_ slab_[Property_OwnedProperty]
-
 func (this *Property_OwnedProperty) init_Property_OwnedProperty(owner *ObjectType, value *Property) {
 	this.owner_ = owner
 	this.value_ = value
 }
 
 func new_Property_OwnedProperty(owner *ObjectType, value *Property) *Property_OwnedProperty {
-	this := Property_OwnedProperty_slab_.next()
+	this := &Property_OwnedProperty{}
 	this.init_Property_OwnedProperty(owner, value)
 	return this
 }
