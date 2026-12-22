@@ -130,6 +130,35 @@ leaves functions with nothing to find early, and reuses one graph between passes
 translated from today's Java. Each such patch changes an algorithm, so each needs the owner's
 agreement; none is written in Go.
 
+## 4a. Progress (2026-12-22)
+
+Each line: against the binary before it, 1,800 files, interleaved, median; output identical; all gates of
+section 5 passed; replay identical.
+
+    steps     what                                                        wall     CPU     rounds
+    572-573   S1 soleimpl; typed priority queue and work lists            -4.9%    -5.1%   3
+    574-575   typed views declared as what they hold (concret); string    -2.8%    -2.0%   3
+              hash by address (part of S4); first edges in the node
+    576-577   S3 constbits: constant answers from a bit mask; empty       -1.5%    -2.2%   8, CHECKS only
+              map without the lock
+
+Milestone, 3 rounds with Java, the binary before step 572 and the one after step 577 in each (median of
+the per-round ratios):
+
+    Java/Go before step 572: 0.96      after step 577: 1.02      (after against before: 1.06)
+
+This was measured after the container moved to a slower host (Xeon 2.1 GHz; the same binary went from 40 to
+54 s). On the first host the tree after step 573 measured 1.09. Ratios from the two hosts must not be mixed.
+
+**What this says about the plan.** The gain per step is falling (5, 3, 2%). 2x needs the Go time halved;
+at 2% a step that is about 35 more steps, at 3% about 23. The time in translated code is spread over 591
+functions; the top 100 have 10.8 of 17.4 s in both large stages. No single remaining item in section 4
+is budgeted above about 5%. So Phases S and A alone are not shown to reach 2x, and the claim that
+they can rests on the hand port, whose code was written, not produced by steps like these.
+
+Still open in Phase S: S2, S4 (the rest), S5, S6. The stop condition of section 6 (compiled code in CHECKS
+under 13 s) is not reached; it has to be measured again on one host, both trees in the same rounds.
+
 ## 5. Gates
 
  - every step: type check, the tool's golden test (reviewed output, compiles, second run changes
