@@ -89,7 +89,11 @@ var (
 func strIdsInit_() map[string]uint32 {
 	strTab_.add(nullstr_)
 	strTab_.add("")
-	return map[string]uint32{nullstr_: 0, "": 1}
+	m := map[string]uint32{nullstr_: 0, "": 1}
+	for _, s := range implicitVarNames_ {
+		m[s] = strTab_.add(s)
+	}
+	return m
 }
 
 // strid_ is the id of string s, interning it on first use.

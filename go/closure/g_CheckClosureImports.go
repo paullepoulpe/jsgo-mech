@@ -269,7 +269,7 @@ func (this *CheckClosureImports_Checker) kindOfCall(callNode Node) CheckClosureI
 }
 
 func (this *CheckClosureImports_Checker) checkValidImportCodeReference(t *NodeTraversal, nameNode Node) {
-	var var_ *Var = t.getVar(nameNode.getString())
+	var var_ *Var = t.getVarId_(strId_(nameNode.getStringId_()))
 	if (var_ == nil) || (var_.getNameNode() == nameNode) {
 		return
 	}

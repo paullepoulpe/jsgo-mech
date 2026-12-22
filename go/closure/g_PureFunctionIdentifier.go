@@ -570,7 +570,7 @@ func (this *PureFunctionIdentifier_FunctionBodyAnalyzer) updateSideEffectsForNod
 			var value Node = node.getFirstChild()
 			if (value != 0) && !NodeUtil_evaluatesToLocalValue(value) {
 				var scope *Scope = traversal.getScope()
-				var var_ *Var = scope.getVar_String_rVar(node.getString())
+				var var_ *Var = scope.getVarId_(strId_(node.getStringId_()))
 				sliceTop_(tc_p_PureFunctionIdentifier_FunctionBodyAnalyzer_FunctionStackEntry, *this.functionScopeStack).skiplistedVars[vkey_(var_)] = struct{}{}
 			}
 		}
@@ -697,7 +697,7 @@ func (this *PureFunctionIdentifier_FunctionBodyAnalyzer) visitLhsNode(encloserSu
 		} else {
 			var objectNode Node = lhs.getFirstChild()
 			if objectNode.isName() {
-				var var_ *Var = scope.getVar_String_rVar(objectNode.getString())
+				var var_ *Var = scope.getVarId_(strId_(objectNode.getStringId_()))
 				if PureFunctionIdentifier_FunctionBodyAnalyzer_isVarDeclaredInSameContainerScope(var_, scope) {
 					sliceTop_(tc_p_PureFunctionIdentifier_FunctionBodyAnalyzer_FunctionStackEntry, *this.functionScopeStack).taintedVars[vkey_(var_)] = struct{}{}
 				} else {
@@ -711,7 +711,7 @@ func (this *PureFunctionIdentifier_FunctionBodyAnalyzer) visitLhsNode(encloserSu
 		if !lhs.isName() {
 			panic(new_IllegalStateException_String(tostr_(lhs)))
 		}
-		var var_ *Var = scope.getVar_String_rVar(lhs.getString())
+		var var_ *Var = scope.getVarId_(strId_(lhs.getStringId_()))
 		if PureFunctionIdentifier_FunctionBodyAnalyzer_isVarDeclaredInSameContainerScope(var_, scope) {
 			if !hasLocalRhs.test(lhs) {
 				sliceTop_(tc_p_PureFunctionIdentifier_FunctionBodyAnalyzer_FunctionStackEntry, *this.functionScopeStack).skiplistedVars[vkey_(var_)] = struct{}{}
@@ -829,7 +829,7 @@ func PureFunctionIdentifier_SideEffectPropagation_forInvocation(invocation Node,
 }
 
 func (this *PureFunctionIdentifier_SideEffectPropagation) holdsLocalValue(expr Node) bool {
-	return (NodeUtil_evaluatesToLocalValue(expr) || (expr.isName() && this.callerEntry.isLocalVar(this.callScope.getVar_String_rVar(expr.getString()), this.callScope)))
+	return (NodeUtil_evaluatesToLocalValue(expr) || (expr.isName() && this.callerEntry.isLocalVar(this.callScope.getVarId_(strId_(expr.getStringId_())), this.callScope)))
 }
 
 func (this *PureFunctionIdentifier_SideEffectPropagation) mutatedArgumentsAreLocal(mutatedParamMask int64) bool {

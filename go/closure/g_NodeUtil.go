@@ -3261,7 +3261,7 @@ func NodeUtil_isConstantVar(node Node, scope *Scope) bool {
 	if !node.isName() || (scope == nil) {
 		return false
 	}
-	var var_ *Var = scope.getVar_String_rVar(node.getString())
+	var var_ *Var = scope.getVarId_(strId_(node.getStringId_()))
 	return ((var_ != nil) && (var_.isDeclaredOrInferredConst() || var_.isConst()))
 }
 
@@ -3898,7 +3898,7 @@ func NodeUtil_isGoogModuleExportsReference(scope *Scope, possibleName Node) bool
 	if !possibleName.isName() || !(possibleName.getStringIs_(sid_exports)) {
 		return false
 	}
-	var var_ *Var = scope.getVar_String_rVar(possibleName.getString())
+	var var_ *Var = scope.getVarId_(strId_(possibleName.getStringId_()))
 	var scopeRoot Node
 	if var_ != nil {
 		scopeRoot = var_.getScopeRoot()

@@ -272,7 +272,7 @@ func (this *VarCheck_NameRefInExternsCheck) visit(t *NodeTraversal, n Node, pare
 		case tokOrd1_GETPROP:
 			if n == parent.getFirstChild() {
 				var scope *Scope = t.getScope()
-				var var_ *Var = scope.getVar_String_rVar(n.getString())
+				var var_ *Var = scope.getVarId_(strId_(n.getStringId_()))
 				if var_ != nil {
 					return
 				}
@@ -299,7 +299,7 @@ func (this *VarCheck_NameRefInExternsCheck) visit(t *NodeTraversal, n Node, pare
 		}
 		t.report(n, VarCheck_NAME_REFERENCE_IN_EXTERNS_ERROR, []string{n.getString()})
 		var scope *Scope = t.getScope()
-		var var_ *Var = scope.getVar_String_rVar(n.getString())
+		var var_ *Var = scope.getVarId_(strId_(n.getStringId_()))
 		if var_ == nil {
 			this.outer_.undefinedNamesFromExterns.Add(n.getString())
 		}

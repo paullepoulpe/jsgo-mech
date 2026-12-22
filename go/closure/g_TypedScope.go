@@ -9,7 +9,7 @@ type TypedScope struct {
 	parent        *TypedScope
 	module_       *Module
 	reservedNames *TSet[string]
-	vars          *TMap[string, *TypedVar]
+	vars          *TMap[strId_, *TypedVar]
 	implicitVars  MapT[AbstractScope_ImplicitVar, *TypedVar]
 	depth         int32
 	isBottomField bool
@@ -23,7 +23,7 @@ func (this *TypedScope) up_AbstractScope() *AbstractScope {
 }
 
 func (this *TypedScope) finit_TypedScope() {
-	this.vars = tmapEmptyImm_(tc_string, tc_p_TypedVar)
+	this.vars = tmapEmptyImm_(tc_strId, tc_p_TypedVar)
 	this.implicitVars = tmapEmptyImm_(tc_p_AbstractScope_ImplicitVar, tc_p_TypedVar).asMapT()
 }
 
@@ -194,23 +194,24 @@ func (this *TypedScope) isDeclarativelyUnboundVarWithoutType(var_ *TypedVar) boo
 }
 
 func (this *TypedScope) getVar_String_rTypedVar(name string) *TypedVar {
-	var ownSlot *TypedVar = this.getOwnSlot_String_rAbstractVar_rTypedVar(name)
+	return this.getTypedVarId_(strId_(strid_(name)))
+}
+
+// getTypedVarId_ is getVar of the name with this id (post-flip).
+func (this *TypedScope) getTypedVarId_(id strId_) *TypedVar {
+	var ownSlot *TypedVar = this.getOwnSlotId_(id)
 	if ownSlot != nil {
 		return ownSlot
 	} else if this.getParent_rTypedScope() == nil {
 		return nil
 	}
+	var name string = strid_str_(uint32(id))
 	var dot int32 = int32(strings.IndexByte(name, '.'))
-	var rootName string
 	if dot < 0 {
-		rootName = name
-	} else {
-		rootName = name[:dot]
+		return this.getParent_rTypedScope().getVarSuperId_(id)
 	}
-	var rootVar *TypedVar = this.getVarSuper(rootName)
-	if dot < 0 {
-		return rootVar
-	} else if rootVar == nil {
+	var rootVar *TypedVar = this.getVarSuper(name[:dot])
+	if rootVar == nil {
 		return this.getParent_rTypedScope().getGlobalScope_rTypedScope().getOwnSlot_String_rAbstractVar_rTypedVar(name)
 	} else {
 		return rootVar.getScope_rAbstractScope_rTypedScope().getOwnSlot_String_rAbstractVar_rTypedVar(name)
@@ -276,25 +277,25 @@ func (this *TypedScope) undeclare(var_ *TypedVar) {
 	if var_.getScope_rAbstractScope_rTypedScope() != this {
 		panic(new_IllegalStateException_0())
 	}
-	if !this.vars.Get(var_.getName()).equals_ScopedName(var_.up_ScopedName()) {
+	if !this.vars.Get(strId_(strid_(var_.getName()))).equals_ScopedName(var_.up_ScopedName()) {
 		panic(new_IllegalStateException_0())
 	}
 	this.undeclareInteral(var_)
 }
 
 func (this *TypedScope) undeclareInteral(var_ *TypedVar) {
-	this.vars.Delete(var_.getName())
+	this.vars.Delete(strId_(strid_(var_.getName())))
 }
 
 func (this *TypedScope) declareInternal(name string, var_ *TypedVar) {
 	if ok_, a1_ := (this.hasOwnSlot(name) || this.canDeclare(name)), var_.getNode(); !ok_ {
 		panic(new_IllegalStateException_String(Strings_lenientFormat("Illegal shadow: %s", a1_.box_())))
 	}
-	var emptySentinel *TMap[string, *TypedVar] = tmapEmptyImm_(tc_string, tc_p_TypedVar)
+	var emptySentinel *TMap[strId_, *TypedVar] = tmapEmptyImm_(tc_strId, tc_p_TypedVar)
 	if this.vars == emptySentinel {
-		this.vars = newTMapN_(tc_string, tc_p_TypedVar, 1)
+		this.vars = newTMapN_(tc_strId, tc_p_TypedVar, 1)
 	}
-	this.vars.Put(name, var_)
+	this.vars.Put(strId_(strid_(name)), var_)
 }
 
 func (this *TypedScope) clearVarsInternal_impl() {
@@ -304,7 +305,8 @@ func (this *TypedScope) clearVarsInternal_impl() {
 }
 
 func (this *TypedScope) hasOwnSlot_impl(name string) bool {
-	return (this.vars.Has(name) || this.hasOwnImplicitSlot(AbstractScope_ImplicitVar_of(name)))
+	var id strId_ = strId_(strid_(name))
+	return (this.vars.Has(id) || this.hasOwnImplicitSlot(implicitVarOf_(id)))
 }
 
 func (this *TypedScope) hasSlot_impl(name string) bool {
@@ -331,11 +333,15 @@ func (this *TypedScope) getOwnImplicitSlot(name AbstractScope_ImplicitVar) *Type
 }
 
 func (this *TypedScope) getOwnSlot_String_rAbstractVar_rTypedVar(name string) *TypedVar {
-	var var_ *TypedVar = this.vars.Get(name)
+	return this.getOwnSlotId_(strId_(strid_(name)))
+}
+
+func (this *TypedScope) getOwnSlotId_(id strId_) *TypedVar {
+	var var_ *TypedVar = this.vars.Get(id)
 	if var_ != nil {
 		return var_
 	}
-	return this.getOwnImplicitSlot(AbstractScope_ImplicitVar_of(name))
+	return this.getOwnImplicitSlot(implicitVarOf_(id))
 }
 
 func (this *TypedScope) getSlot_String_rAbstractVar_rTypedVar(name string) *TypedVar {
@@ -343,16 +349,7 @@ func (this *TypedScope) getSlot_String_rAbstractVar_rTypedVar(name string) *Type
 }
 
 func (this *TypedScope) getVarSuper(name string) *TypedVar {
-	{
-		var scope *TypedScope = this
-		for ; scope != nil; scope = scope.getParent_rTypedScope() {
-			var var_ *TypedVar = scope.getOwnSlot_String_rAbstractVar_rTypedVar(name)
-			if var_ != nil {
-				return var_
-			}
-		}
-	}
-	return nil
+	return this.getVarSuperId_(strId_(strid_(name)))
 }
 
 func (this *TypedScope) getArgumentsVar_rTypedVar() *TypedVar {

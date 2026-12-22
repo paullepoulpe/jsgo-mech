@@ -1755,7 +1755,7 @@ func (this *SymbolTable_VisibilityCollector) visitName(t *NodeTraversal, n Node)
 	if symbol.getVisibility() != 0 {
 		return
 	}
-	var var_ *Var = t.getVar(n.getString())
+	var var_ *Var = t.getVarId_(strId_(n.getStringId_()))
 	if var_ == nil {
 		return
 	}

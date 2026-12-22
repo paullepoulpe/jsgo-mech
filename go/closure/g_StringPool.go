@@ -72,13 +72,14 @@ func StringPool_clinit() {
 }
 
 type StringPool_Builder struct {
-	pool      TMap[string, any]
+	pool      *TList[string]
+	offsets   []int32 // 1 + the offset of each string, by its id (post-flip)
 	maxLength int32
 }
 
 func (this *StringPool_Builder) finit_StringPool_Builder() {
 	this.maxLength = 0
-	initTMap_(&this.pool, tc_string, tc_Integer)
+	this.pool = newTList_(tc_string)
 }
 
 func (this *StringPool_Builder) init_StringPool_Builder() {
@@ -93,13 +94,24 @@ func new_StringPool_Builder() *StringPool_Builder {
 }
 
 func (this *StringPool_Builder) put(string_ string) int32 {
-	string_U16 := utf16Of_(string_)
-	if string_U16.length() > this.maxLength {
-		this.maxLength = string_U16.length()
+	return this.putId_(strid_(string_))
+}
+
+// putId_ is put of the string with this id (post-flip).
+func (this *StringPool_Builder) putId_(id uint32) int32 {
+	if int(id) >= len(this.offsets) {
+		this.offsets = append(this.offsets, make([]int32, int(strTab_.n)-len(this.offsets))...)
 	}
-	return unbox_[int32](this.pool.ComputeIfAbsent(string_, Function[string, any](func(unused string) any {
-		return int32(this.pool.Len())
-	})))
+	if o := this.offsets[id]; o != 0 {
+		return (o - 1)
+	}
+	var string_ string = strid_str_(id)
+	if n := String_length(string_); n > this.maxLength {
+		this.maxLength = n
+	}
+	this.pool.add(string_)
+	this.offsets[id] = this.pool.size()
+	return (this.pool.size() - 1)
 }
 
 func (this *StringPool_Builder) putAnd(string_ string) *StringPool_Builder {
@@ -108,5 +120,5 @@ func (this *StringPool_Builder) putAnd(string_ string) *StringPool_Builder {
 }
 
 func (this *StringPool_Builder) build() *StringPool {
-	return new_StringPool(this.maxLength, tlistFrom_(tc_string, Collection(Set_un_(this.pool.keySetT()))))
+	return new_StringPool(this.maxLength, this.pool)
 }

@@ -384,7 +384,7 @@ func (this *AnalyzePrototypeProperties_ProcessProperties) processMemberDef(t *No
 	var classNameNode Node = NodeUtil_getNameNode(n.getGrandparent())
 	var var_ *Var
 	if (classNameNode != 0) && classNameNode.isName() {
-		var_ = t.getVar(classNameNode.getString())
+		var_ = t.getVarId_(strId_(classNameNode.getStringId_()))
 	} else {
 		var_ = nil
 	}
@@ -393,7 +393,7 @@ func (this *AnalyzePrototypeProperties_ProcessProperties) processMemberDef(t *No
 
 func (this *AnalyzePrototypeProperties_ProcessProperties) maybeGetVar(t *NodeTraversal, maybeName Node) *Var {
 	if maybeName.isName() {
-		return t.getVar(maybeName.getString())
+		return t.getVarId_(strId_(maybeName.getStringId_()))
 	}
 	return nil
 }

@@ -207,7 +207,7 @@ func (this *ReplaceStrings) buildReplacement(t *NodeTraversal, expr Node, prefix
 		keyBuilder.append(expr.getString())
 		return prefix
 	case Token_rhino_NAME:
-		var var_ *Var = t.getVar(expr.getString())
+		var var_ *Var = t.getVarId_(strId_(expr.getStringId_()))
 		if (var_ != nil) && (var_.isDeclaredOrInferredConst() || var_.isConst()) {
 			var initialValue Node = var_.getInitialValue()
 			if initialValue != 0 {

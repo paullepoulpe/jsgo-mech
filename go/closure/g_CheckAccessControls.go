@@ -193,7 +193,7 @@ func (this *CheckAccessControls) checkNameDeprecation(t *NodeTraversal, n Node) 
 	if !this.shouldEmitDeprecationWarning(t, n) {
 		return
 	}
-	var var_ *Var = t.getVar(n.getString())
+	var var_ *Var = t.getVarId_(strId_(n.getStringId_()))
 	var docInfo *JSDocInfo
 	if var_ == nil {
 		docInfo = nil
@@ -234,7 +234,7 @@ func (this *CheckAccessControls) checkNameVisibility(scope *Scope, name Node) {
 	if !name.isName() {
 		return
 	}
-	var var_ *Var = scope.getVar_String_rVar(name.getString())
+	var var_ *Var = scope.getVarId_(strId_(name.getStringId_()))
 	if var_ == nil {
 		return
 	}

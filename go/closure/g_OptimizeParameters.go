@@ -486,7 +486,7 @@ func OptimizeParameters_isMovableValue(n Node, globalScope *Scope) bool {
 		if n.getStringIs_(sid_arguments) {
 			return false
 		} else {
-			var v *Var = globalScope.getVar_String_rVar(n.getString())
+			var v *Var = globalScope.getVarId_(strId_(n.getStringId_()))
 			if v == nil {
 				return false
 			}

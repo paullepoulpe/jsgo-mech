@@ -314,7 +314,7 @@ func Node_newString_String(str string) Node {
 
 func Node_newString_Token_String(token Token_rhino, str string) Node {
 	var n Node = new_Node_Token(token)
-	n.payload_sets_(RhinoStringPool_addOrGet(str))
+	n.payload_sets_(str)
 	return n
 }
 
@@ -1085,7 +1085,7 @@ func (this Node) setString(str string) {
 	if !this.payload_iss_() {
 		panic(this.payloadKindMismatch("string"))
 	}
-	this.payload_sets_(RhinoStringPool_addOrGet(str))
+	this.payload_sets_(str)
 }
 
 func (this Node) setStringFromStringPool(stringPool RhinoStringPool_LazyInternedStringList, offset int32) {

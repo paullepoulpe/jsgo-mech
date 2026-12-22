@@ -466,7 +466,7 @@ func (this *RemoveUnusedCode) traverseObjectDefinePropertiesLiteral(propertyDefi
 }
 
 func (this *RemoveUnusedCode) getVarForNameNode(nameNode Node, scope *Scope) *Var {
-	nn_ := scope.getVar_String_rVar(nameNode.getString())
+	nn_ := scope.getVarId_(strId_(nameNode.getStringId_()))
 	if nn_ == nil {
 		panic(new_NullPointerException_String(tostr_(nameNode)))
 	}

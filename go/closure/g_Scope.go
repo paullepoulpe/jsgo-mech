@@ -5,7 +5,7 @@ package closure
 type Scope struct {
 	AbstractScope
 	parent       *Scope
-	vars         *TMap[string, *Var]
+	vars         *TMap[strId_, *Var]
 	implicitVars MapT[AbstractScope_ImplicitVar, *Var]
 	depth        int32
 }
@@ -18,7 +18,7 @@ func (this *Scope) up_AbstractScope() *AbstractScope {
 }
 
 func (this *Scope) finit_Scope() {
-	this.vars = tmapEmptyImm_(tc_string, tc_p_Var)
+	this.vars = tmapEmptyImm_(tc_strId, tc_p_Var)
 	this.implicitVars = tmapEmptyImm_(tc_p_AbstractScope_ImplicitVar, tc_p_Var).asMapT()
 }
 
@@ -80,14 +80,14 @@ func (this *Scope) declare(name string, nameNode Node, input *CompilerInput) *Va
 		panic(new_IllegalStateException_0())
 	}
 	var var_ *Var
-	if this.vars == tmapEmptyImm_(tc_string, tc_p_Var) { // the first one is made together with the map (post-flip)
+	if this.vars == tmapEmptyImm_(tc_strId, tc_p_Var) { // the first one is made together with the map (post-flip)
 		o := &struct {
-			TMap[string, *Var]
+			TMap[strId_, *Var]
 			v     [4]*Var
-			k     [4]string
+			k     [4]strId_
 			first Var
 		}{}
-		o.kc, o.vc, o.keys, o.vals = tc_string, tc_p_Var, o.k[:0], o.v[:0]
+		o.kc, o.vc, o.keys, o.vals = tc_strId, tc_p_Var, o.k[:0], o.v[:0]
 		var_ = &o.first
 		var_.self_ = var_
 		var_.zero_Var()
@@ -151,25 +151,25 @@ func (this *Scope) undeclare(var_ *Var) {
 	if var_.getScope_rAbstractScope_rScope() != this {
 		panic(new_IllegalStateException_0())
 	}
-	if !this.vars.Get(var_.getName()).equals_ScopedName(var_.up_ScopedName()) {
+	if !this.vars.Get(strId_(strid_(var_.getName()))).equals_ScopedName(var_.up_ScopedName()) {
 		panic(new_IllegalStateException_0())
 	}
 	this.undeclareInteral(var_)
 }
 
 func (this *Scope) undeclareInteral(var_ *Var) {
-	this.vars.Delete(var_.getName())
+	this.vars.Delete(strId_(strid_(var_.getName())))
 }
 
 func (this *Scope) declareInternal(name string, var_ *Var) {
 	if ok_, a1_ := (this.hasOwnSlot(name) || this.canDeclare(name)), var_.getNode(); !ok_ {
 		panic(new_IllegalStateException_String(Strings_lenientFormat("Illegal shadow: %s", a1_.box_())))
 	}
-	var emptySentinel *TMap[string, *Var] = tmapEmptyImm_(tc_string, tc_p_Var)
+	var emptySentinel *TMap[strId_, *Var] = tmapEmptyImm_(tc_strId, tc_p_Var)
 	if this.vars == emptySentinel {
-		this.vars = newTMapN_(tc_string, tc_p_Var, 1)
+		this.vars = newTMapN_(tc_strId, tc_p_Var, 1)
 	}
-	this.vars.Put(name, var_)
+	this.vars.Put(strId_(strid_(name)), var_)
 }
 
 func (this *Scope) clearVarsInternal_impl() {
@@ -179,7 +179,8 @@ func (this *Scope) clearVarsInternal_impl() {
 }
 
 func (this *Scope) hasOwnSlot_impl(name string) bool {
-	return (this.vars.Has(name) || this.hasOwnImplicitSlot(AbstractScope_ImplicitVar_of(name)))
+	var id strId_ = strId_(strid_(name))
+	return (this.vars.Has(id) || this.hasOwnImplicitSlot(implicitVarOf_(id)))
 }
 
 func (this *Scope) hasSlot_impl(name string) bool {
@@ -211,11 +212,12 @@ func (this *Scope) getOwnImplicitSlot(name AbstractScope_ImplicitVar) *Var {
 }
 
 func (this *Scope) getOwnSlot_String_rAbstractVar_rVar(name string) *Var {
-	var var_ *Var = this.vars.Get(name)
+	var id strId_ = strId_(strid_(name))
+	var var_ *Var = this.vars.Get(id)
 	if var_ != nil {
 		return var_
 	}
-	return this.getOwnImplicitSlot(AbstractScope_ImplicitVar_of(name))
+	return this.getOwnImplicitSlot(implicitVarOf_(id))
 }
 
 func (this *Scope) getSlot_String_rAbstractVar_rVar(name string) *Var {
@@ -223,16 +225,7 @@ func (this *Scope) getSlot_String_rAbstractVar_rVar(name string) *Var {
 }
 
 func (this *Scope) getVar_String_rVar(name string) *Var {
-	{
-		var scope *Scope = this
-		for ; scope != nil; scope = scope.getParent_rScope() {
-			var var_ *Var = scope.getOwnSlot_String_rAbstractVar_rVar(name)
-			if var_ != nil {
-				return var_
-			}
-		}
-	}
-	return nil
+	return this.getVarId_(strId_(strid_(name)))
 }
 
 func (this *Scope) getArgumentsVar_rVar() *Var {

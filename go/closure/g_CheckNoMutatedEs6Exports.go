@@ -97,7 +97,7 @@ func (this *CheckNoMutatedEs6Exports) visitExport(export Node) {
 func (this *CheckNoMutatedEs6Exports) visitName(t *NodeTraversal, name Node) {
 	var scope *Scope = t.getScope()
 	if NodeUtil_isLValue(name) && !scope.getClosestHoistScope_rScope().isModuleScope() {
-		var var_ *Var = scope.getVar_String_rVar(name.getString())
+		var var_ *Var = scope.getVarId_(strId_(name.getStringId_()))
 		if (var_ != nil) && var_.getScope_rAbstractScope_rScope().isModuleScope() {
 			this.mutatedNames.put(name.getString(), name)
 		}

@@ -234,7 +234,7 @@ func (this *ReferenceCollector) collectOnlyNames(names *TSet[string]) {
 func (this *ReferenceCollector_CollectorCallback) visit(t *NodeTraversal, n Node, parent Node) {
 	var addedReference *Reference = nil
 	if (n.isName() || n.isImportStar()) && !ReferenceCollector_isNonLocalModuleSpecifierName(n, parent) && ((this.outer_.onlyNames == nil) || this.outer_.onlyNames.Has(n.getString())) {
-		var v *Var = t.getVar(n.getString())
+		var v *Var = t.getVarId_(strId_(n.getStringId_()))
 		if v != nil {
 			addedReference = this.outer_.addReference(v, n, t)
 			if this.outer_.collectHoistedFunctionsInReferenceOrder {

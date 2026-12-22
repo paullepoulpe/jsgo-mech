@@ -169,7 +169,7 @@ func (this *TypedAstSerializer) addType(n Node, builder *AstNode_Builder) {
 func (this *TypedAstSerializer) valueTranslator(builder *AstNode_Builder, n Node) {
 	switch n.ns_().token {
 	case tokOrd1_GETPROP, tokOrd1_OPTCHAIN_GETPROP, tokOrd1_MEMBER_FUNCTION_DEF, tokOrd1_MEMBER_FIELD_DEF, tokOrd1_NAME, tokOrd1_STRINGLIT, tokOrd1_STRING_KEY, tokOrd1_GETTER_DEF, tokOrd1_SETTER_DEF, tokOrd1_LABEL_NAME, tokOrd1_IMPORT_STAR:
-		builder.setStringValuePointer(this.stringPool.put(n.getString()))
+		builder.setStringValuePointer(this.stringPool.putId_(n.getStringId_()))
 		return
 	case tokOrd1_TEMPLATELIT_STRING:
 		builder.setTemplateStringValue(TemplateStringValue_newBuilder().setRawStringPointer(this.stringPool.put(n.getRawString())).setCookedStringPointer(func() int32 {

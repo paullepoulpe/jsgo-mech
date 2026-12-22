@@ -707,7 +707,7 @@ func (this *ClosureRewriteModule) maybeUpdateExportDeclToNode(t *NodeTraversal, 
 	}
 	if value.isName() {
 		var currentScope *Scope = t.getScope()
-		var v *Var = t.getVar(value.getString())
+		var v *Var = t.getVarId_(strId_(value.getStringId_()))
 		if v != nil {
 			var varScope *AbstractScope = v.getScope_rAbstractScope_rScope().up_AbstractScope()
 			if varScope.getDepth() == currentScope.getDepth() {
@@ -1366,7 +1366,7 @@ func ClosureRewriteModule_ExportDefinition_newNamedExport(t *NodeTraversal, name
 	newExport.exportName_ = name
 	newExport.rhs = rhs
 	if (rhs != 0) && (rhs.isName() || rhs.isStringKey()) {
-		newExport.nameDecl = t.getVar(rhs.getString())
+		newExport.nameDecl = t.getVarId_(strId_(rhs.getStringId_()))
 	}
 	return newExport
 }

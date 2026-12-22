@@ -710,10 +710,7 @@ func (this *NodeTraversal) getInnermostNonEmptyDepth() int32 {
 }
 
 func (this *NodeTraversal) getVar(name string) *Var {
-	if AbstractScope_ImplicitVar_of(name) == 0 {
-		return this.getAbstractScope_1(this.getInnermostNonEmptyDepth()).untyped().getVar_String_rVar(name)
-	}
-	return this.getScope().getVar_String_rVar(name)
+	return this.getVarId_(strId_(strid_(name)))
 }
 
 func (this *NodeTraversal) isScopeEmpty() bool {

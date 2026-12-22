@@ -116,7 +116,7 @@ func (this *Normalize_PropagateConstantPropertyOverVars) visit(t *NodeTraversal,
 	if !n.isName() || n.getStringIs_(sidx_) {
 		return
 	}
-	var var_ *Var = t.getVar(n.getString())
+	var var_ *Var = t.getVarId_(strId_(n.getStringId_()))
 	var info *JSDocInfo
 	if var_ != nil {
 		info = var_.getJSDocInfo()

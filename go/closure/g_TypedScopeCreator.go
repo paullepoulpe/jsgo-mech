@@ -1556,7 +1556,7 @@ func (this *TypedScopeCreator_AbstractScopeBuilder) getLValueRootScope(n Node) *
 				if this.isGoogModuleExports(root) {
 					return this.currentScope
 				}
-				var var_ *TypedVar = this.currentScope.getVar_String_rTypedVar(root.getString())
+				var var_ *TypedVar = this.currentScope.getTypedVarId_(strId_(root.getStringId_()))
 				if var_ != nil {
 					return var_.getScope_rAbstractScope_rTypedScope()
 				}

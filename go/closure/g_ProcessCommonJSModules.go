@@ -167,7 +167,7 @@ func ProcessCommonJSModules_isCommonJsExport(t *NodeTraversal, export Node, reso
 			return true
 		}
 	} else if export.isName() && (export.getStringIs_(sid_exports)) {
-		var v *Var = t.getVar(export.getString())
+		var v *Var = t.getVarId_(strId_(export.getStringId_()))
 		if (v == nil) || v.isGlobal() {
 			return true
 		}
@@ -994,7 +994,7 @@ func (this *ProcessCommonJSModules_RewriteModule) visit_impl(t *NodeTraversal, n
 		}
 	case tokOrd1_TYPEOF:
 		if (this.allowFullRewrite && n.getFirstChild().isName()) && ((n.getFirstChild().getStringIs_(sid_module)) || (n.getFirstChild().getStringIs_(sid_exports))) {
-			var v *Var = t.getVar(n.getFirstChild().getString())
+			var v *Var = t.getVarId_(strId_(n.getFirstChild().getStringId_()))
 			if (v == nil) || v.isExtern() {
 				n.replaceWith(IR_string("object"))
 			}
@@ -1427,7 +1427,7 @@ func (this *ProcessCommonJSModules_RewriteModule) getExportedNameNode(info *Proc
 	if !rValue.isName() {
 		return 0
 	}
-	var var_ *Var = info.scope_.getVar_String_rVar(rValue.getString())
+	var var_ *Var = info.scope_.getVarId_(strId_(rValue.getStringId_()))
 	if var_ == nil {
 		return 0
 	}

@@ -20,10 +20,8 @@ func RhinoStringPool_uncheckedEquals(a string, b string) bool {
 }
 
 func RhinoStringPool_addOrGet(s string) string {
-	return Interner_intern_s(RhinoStringPool_INTERNER, s)
+	return strid_str_(strid_(s)) // the table of interned strings nodes hold ids into (post-flip)
 }
-
-var RhinoStringPool_INTERNER Interner
 
 var RhinoStringPool_clinit_done bool
 
@@ -32,8 +30,6 @@ func RhinoStringPool_clinit() {
 		return
 	}
 	RhinoStringPool_clinit_done = true
-	RhinoStringPool_INTERNER = Interners_newWeakInterner()
-
 }
 
 type RhinoStringPool_LazyInternedStringList struct {

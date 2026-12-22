@@ -239,7 +239,7 @@ func (this *LiveVariablesAnalysis) markAllParametersEscaped() {
 		var param Node = paramList.getFirstChild()
 		for ; param != 0; param = param.getNext() {
 			if param.isName() {
-				this.escaped[vkey_(this.jsScope.getVar_String_rVar(param.getString()))] = struct{}{}
+				this.escaped[vkey_(this.jsScope.getVarId_(strId_(param.getStringId_())))] = struct{}{}
 			}
 		}
 	}

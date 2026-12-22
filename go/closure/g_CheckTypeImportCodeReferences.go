@@ -34,7 +34,7 @@ func (this *CheckTypeImportCodeReferences) visit_impl(t *NodeTraversal, n Node, 
 	if !n.isName() {
 		return
 	}
-	var var_ *Var = t.getVar(n.getString())
+	var var_ *Var = t.getVarId_(strId_(n.getStringId_()))
 	if var_ == nil {
 		return
 	}

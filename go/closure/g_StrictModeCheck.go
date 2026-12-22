@@ -80,7 +80,7 @@ func (this *StrictModeCheck) checkAssignment(n Node) {
 
 func (this *StrictModeCheck) checkDelete(t *NodeTraversal, n Node) {
 	if n.getFirstChild().isName() {
-		var v *Var = t.getVar(n.getFirstChild().getString())
+		var v *Var = t.getVarId_(strId_(n.getFirstChild().getStringId_()))
 		if v != nil {
 			this.report(n, StrictModeCheck_DELETE_VARIABLE, []string{})
 		}

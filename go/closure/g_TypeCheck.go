@@ -152,7 +152,7 @@ func (this *TypeCheck) shouldTraverse(t *NodeTraversal, n Node, parent Node) boo
 		this.validator.setSubtypingMode(this.subtypingMode)
 	} else if n.isFunction() {
 		var outerScope *TypedScope = t.getTypedScope()
-		var var_ *TypedVar = outerScope.getVar_String_rTypedVar(n.getFirstChild().getString())
+		var var_ *TypedVar = outerScope.getTypedVarId_(strId_(n.getFirstChild().getStringId_()))
 		if (((var_ != nil) && var_.getScope_rAbstractScope_rTypedScope().hasSameContainerScope(outerScope)) && !is_FunctionType(var_.getType().self())) && !TypeValidator_hasDuplicateDeclarationSuppression(this.compiler_, var_.getNameNode()) {
 			this.report(n, TypeCheck_FUNCTION_MASKS_VARIABLE, []string{var_.getName()})
 		}
@@ -962,7 +962,7 @@ func (this *TypeCheck) visitName(t *NodeTraversal, n Node, parent Node) bool {
 	var type_ *JSType = n.getJSType()
 	if type_ == nil {
 		type_ = this.getNativeType(JSTypeNative_UNKNOWN_TYPE)
-		var var_ *TypedVar = t.getTypedScope().getVar_String_rTypedVar(n.getString())
+		var var_ *TypedVar = t.getTypedScope().getTypedVarId_(strId_(n.getStringId_()))
 		if var_ != nil {
 			type_ = var_.getType()
 			if type_ == nil {

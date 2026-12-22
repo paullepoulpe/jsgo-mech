@@ -231,7 +231,7 @@ func (this *CrossChunkReferenceCollector) canMoveValue(scope *Scope, valueNode N
 		}
 		return true
 	case Token_rhino_NAME:
-		var v *Var = scope.getVar_String_rVar(valueNode.getString())
+		var v *Var = scope.getVarId_(strId_(valueNode.getStringId_()))
 		if (v != nil) && v.isGlobal() {
 			var refCollection *ReferenceCollection = this.getReferences(v)
 			if ((refCollection != nil) && refCollection.isWellDefined()) && refCollection.isAssignedOnceInLifetime() {

@@ -160,7 +160,7 @@ func (this *TypeInference) inferParameters(entryFlowScope FlowScope) FlowScope {
 
 func (this *TypeInference) updateDestructuringParameter(pattern Node, inferredType *JSType, entryFlowScope FlowScope) FlowScope {
 	entryFlowScope = this.traverseDestructuringPatternHelper(pattern, entryFlowScope, inferredType, func(scope FlowScope, lvalue Node, type_ *JSType) FlowScope {
-		var var_ *TypedVar = this.containerScope.getVar_String_rTypedVar(lvalue.getString())
+		var var_ *TypedVar = this.containerScope.getTypedVarId_(strId_(lvalue.getStringId_()))
 		if var_ == nil {
 			panic(new_NullPointerException_0())
 		}
@@ -177,7 +177,7 @@ func (this *TypeInference) updateDestructuringParameter(pattern Node, inferredTy
 }
 
 func (this *TypeInference) updateNamedParameter(paramName Node, hasDefaultValue bool, inferredType *JSType, entryFlowScope FlowScope) FlowScope {
-	var var_ *TypedVar = this.containerScope.getVar_String_rTypedVar(paramName.getString())
+	var var_ *TypedVar = this.containerScope.getTypedVarId_(strId_(paramName.getStringId_()))
 	if var_ == nil {
 		panic(new_NullPointerException_String(Strings_lenientFormat("Missing var for parameter %s", paramName.box_())))
 	}

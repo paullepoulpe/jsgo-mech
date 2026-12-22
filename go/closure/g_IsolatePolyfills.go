@@ -171,7 +171,7 @@ func (this *IsolatePolyfills) createPolyfillMethodLookup(receiver Node, methodNa
 func (this *IsolatePolyfills) cleanUpJscompLookupPolyfilledValue() {
 	var syntheticExternsRoot Node = this.compiler_.getSynthesizedExternsInput().getAstRoot(this.compiler_)
 	var syntheticExternsScope *Scope = new_SyntacticScopeCreator_AbstractCompiler(this.compiler_).createScope(syntheticExternsRoot, nil)
-	var externVar *Var = syntheticExternsScope.getVar_String_rVar(this.jscompLookupMethod.getString())
+	var externVar *Var = syntheticExternsScope.getVarId_(strId_(this.jscompLookupMethod.getStringId_()))
 	if externVar == nil {
 		panic(new_NullPointerException_String("Failed to find synthetic $jscomp$lookupPolyfilledValue extern"))
 	}
@@ -180,7 +180,7 @@ func (this *IsolatePolyfills) cleanUpJscompLookupPolyfilledValue() {
 		return
 	}
 	var syntheticCodeScope *Scope = new_SyntacticScopeCreator_AbstractCompiler(this.compiler_).createScope(this.compiler_.getNodeForCodeInsertion(nil), nil)
-	var syntheticVar *Var = syntheticCodeScope.getVar_String_rVar(this.jscompLookupMethod.getString())
+	var syntheticVar *Var = syntheticCodeScope.getVarId_(strId_(this.jscompLookupMethod.getStringId_()))
 	if syntheticVar != nil {
 		NodeUtil_deleteNode(syntheticVar.getParentNode(), this.compiler_)
 	}
