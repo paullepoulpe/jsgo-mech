@@ -1,0 +1,676 @@
+diff --git a/go/closure/g_CheckJSDoc.go b/go/closure/g_CheckJSDoc.go
+index 90ec5b4a2..727a1c452 100644
+--- a/go/closure/g_CheckJSDoc.go
++++ b/go/closure/g_CheckJSDoc.go
+@@ -49,7 +49,7 @@ func (this *CheckJSDoc) checkJsDocInBlockComments(fileName string) {
+ 	for comment := range elemsT_(this.compiler_.getComments(fileName)) {
+ 		if comment.type__ == Comment_Type_BLOCK {
+ 			if CheckJSDoc_COMMENT_PATTERN.matcher_s(comment.value_).find() {
+-				this.compiler_.report(JSError_make_Optional_int_int_DiagnosticType_StringArr(fileName, (comment.location_.startLine + 1), comment.location_.startColumn, CheckJSDoc_JSDOC_IN_BLOCK_COMMENT, []string{}))
++				this.compiler_.report(JSError_make_Optional_int_int_DiagnosticType_StringArr(fileName, (comment.location_.startLine() + 1), comment.location_.startColumn(), CheckJSDoc_JSDOC_IN_BLOCK_COMMENT, []string{}))
+ 			}
+ 		}
+ 	}
+diff --git a/go/closure/g_DataFlowAnalysis.go b/go/closure/g_DataFlowAnalysis.go
+index 392f2e014..18f4c0bd7 100644
+--- a/go/closure/g_DataFlowAnalysis.go
++++ b/go/closure/g_DataFlowAnalysis.go
+@@ -96,7 +96,7 @@ func (this *DataFlowAnalysis[N, L]) analyze() {
+ 		this.joinInputs(curNode)
+ 		if this.flow(curNode) {
+ 			var forward bool = this.isForward()
+-			var nextEdges *TList[*LinkedDirectedGraph_LinkedDiGraphEdge[N, ControlFlowGraph_Branch]]
++			var nextEdges *edgeList_[LinkedDirectedGraph_LinkedDiGraphEdge[N, ControlFlowGraph_Branch]]
+ 			if forward {
+ 				nextEdges = curNode.getOutEdges_rListOf_LinkedDiGraphEdge()
+ 			} else {
+@@ -172,7 +172,7 @@ func (this *DataFlowAnalysis[N, L]) joinInputs(node *LinkedDirectedGraph_LinkedD
+ 		state.setIn(this.createEntryLattice())
+ 		return
+ 	}
+-	var inEdges *TList[*LinkedDirectedGraph_LinkedDiGraphEdge[N, ControlFlowGraph_Branch]]
++	var inEdges *edgeList_[LinkedDirectedGraph_LinkedDiGraphEdge[N, ControlFlowGraph_Branch]]
+ 	if this.isForward() {
+ 		inEdges = node.getInEdges_rListOf_LinkedDiGraphEdge()
+ 	} else {
+diff --git a/go/closure/g_DotFormatter.go b/go/closure/g_DotFormatter.go
+index 05a4113d3..02c89fe85 100644
+--- a/go/closure/g_DotFormatter.go
++++ b/go/closure/g_DotFormatter.go
+@@ -124,7 +124,7 @@ func (this *DotFormatter) traverseNodes(parent Node) {
+ 		}
+ 	}
+ 	if (this.cfg != nil) && this.cfg.hasNode(parent) {
+-		var outEdges *TList[*LinkedDirectedGraph_LinkedDiGraphEdge[Node, ControlFlowGraph_Branch]] = this.cfg.getOutEdges_Object_rListOf_LinkedDiGraphEdge(parent)
++		var outEdges *edgeList_[LinkedDirectedGraph_LinkedDiGraphEdge[Node, ControlFlowGraph_Branch]] = this.cfg.getOutEdges_Object_rListOf_LinkedDiGraphEdge(parent)
+ 		var edgeList []string = newstrarr_(outEdges.size())
+ 		for i := int32(0); i < int32(len(edgeList)); i++ {
+ 			var edge *LinkedDirectedGraph_LinkedDiGraphEdge[Node, ControlFlowGraph_Branch] = outEdges.get(i)
+diff --git a/go/closure/g_IRFactory.go b/go/closure/g_IRFactory.go
+index 6b890b6cb..33bb062bf 100644
+--- a/go/closure/g_IRFactory.go
++++ b/go/closure/g_IRFactory.go
+@@ -99,7 +99,7 @@ func IRFactory_transformTree(tree *ProgramTree, sourceFile StaticSourceFile, con
+ 	if tree.sourceComments != nil {
+ 		for comment := range tree.sourceComments.All() {
+ 			if ((comment.type__ == Comment_Type_JSDOC) || (comment.type__ == Comment_Type_IMPORTANT)) && !has_(irFactory.parsedComments, comment) {
+-				var useLicensesOnlyConfig bool = irFactory.withinClosureUnawareCodeRange(comment.location_.startLine, comment.location_.startColumn)
++				var useLicensesOnlyConfig bool = irFactory.withinClosureUnawareCodeRange(comment.location_.startLine(), comment.location_.startColumn())
+ 				irFactory.handlePossibleFileOverviewJsDoc_2(comment, useLicensesOnlyConfig)
+ 			}
+ 		}
+@@ -465,7 +465,7 @@ func (this *IRFactory) parseJSDocInfoFrom(comment *Comment) *JSDocInfo {
+ 	if comment == nil {
+ 		return nil
+ 	}
+-	if this.withinClosureUnawareCodeRange(comment.location_.startLine, comment.location_.startColumn) {
++	if this.withinClosureUnawareCodeRange(comment.location_.startLine(), comment.location_.startColumn()) {
+ 		this.jsdocTracker.backtrack()
+ 		return nil
+ 	}
+@@ -535,7 +535,7 @@ func (this *IRFactory) parseNonJSDocCommentAt(pos SourcePosition_util, isInline
+ 			firstComment = currentComment
+ 		}
+ 		if lastComment != nil {
+-			for blankCount := int32((currentComment.location_.startLine - lastComment.location_.endLine)); blankCount > 0; blankCount-- {
++			for blankCount := int32((currentComment.location_.startLine() - lastComment.location_.endLine())); blankCount > 0; blankCount-- {
+ 				result.append("\n")
+ 			}
+ 		}
+@@ -569,7 +569,7 @@ func (this *IRFactory) parseTrailingNonJSDocCommentAt(tokenEnd SourcePosition_ut
+ 	}
+ 	var result strBuilder_
+ 	var comment *Comment = this.nonJsdocTracker.current()
+-	if tokenEnd.line_ != comment.location_.startLine {
++	if tokenEnd.line_ != comment.location_.startLine() {
+ 		return nil
+ 	}
+ 	if comment.location_.startOffset <= tokenEnd.offset {
+@@ -733,7 +733,7 @@ func IRFactory_languageFeatureWarningMessage(feature FeatureSet_Feature) string
+ 
+ func (this *IRFactory) maybeWarnForFeature(node *ParseTree, feature FeatureSet_Feature) {
+ 	this.features_ = this.features_.with(feature)
+-	if this.withinClosureUnawareCodeRange(node.location_.startLine, node.location_.startColumn) {
++	if this.withinClosureUnawareCodeRange(node.location_.startLine(), node.location_.startColumn()) {
+ 		return
+ 	}
+ 	if this.currentFileIsExterns {
+@@ -746,7 +746,7 @@ func (this *IRFactory) maybeWarnForFeature(node *ParseTree, feature FeatureSet_F
+ 
+ func (this *IRFactory) maybeWarnForFeatureToken(token *Token_parser, feature FeatureSet_Feature) {
+ 	this.features_ = this.features_.with(feature)
+-	if this.withinClosureUnawareCodeRange(token.location_.startLine, token.location_.startColumn) {
++	if this.withinClosureUnawareCodeRange(token.location_.startLine(), token.location_.startColumn()) {
+ 		return
+ 	}
+ 	if this.currentFileIsExterns {
+@@ -1425,9 +1425,9 @@ func IRFactory_clinit() {
+ 	IRFactory_ES5_RESERVED_KEYWORDS = immutableSetOf_[string](tc_string, "class", "const", "enum", "export", "extends", "import", "super")
+ 	IRFactory_ES5_STRICT_RESERVED_KEYWORDS = immutableSetOf_[string](tc_string, "class", "const", "enum", "export", "extends", "import", "super", "implements", "interface", "let", "package", "private", "protected", "public", "static", "yield")
+ 	IRFactory_COMMENT_START_POSITION_COMPARATOR = Comparator_comparingInt[*Comment](ToIntFunction[*Comment](func(x *Comment) int32 {
+-		return x.location_.startLine
++		return x.location_.startLine()
+ 	})).thenComparingInt(ToIntFunction[*Comment](func(x *Comment) int32 {
+-		return x.location_.startColumn
++		return x.location_.startColumn()
+ 	}))
+ 	IRFactory_GOOG_MODULE = QualifiedName_of("goog.module")
+ 
+@@ -1537,7 +1537,7 @@ func (this *IRFactory_CommentTracker) backtrack() {
+ 
+ func (this *IRFactory_CommentTracker) hasPendingCommentBefore(pos SourcePosition_util) bool {
+ 	var c *Comment = this.current()
+-	return (((c != nil) && (c.location_.endLine <= pos.line_)) && (c.location_.endOffset <= pos.offset))
++	return (((c != nil) && (c.location_.endLine() <= pos.line_)) && (c.location_.endOffset <= pos.offset))
+ }
+ 
+ type IRFactory_TransformDispatcher struct {
+@@ -1927,8 +1927,8 @@ func (this *IRFactory_TransformDispatcher) getEndOfArgCommentZones(args *TList[*
+ 	for arg := range args.All() {
+ 		if args.size() > (commaCount + 1) {
+ 			var nextParam *ParseTree = args.get((commaCount + 1))
+-			if nextParam.location_.startLine > arg.location_.endLine {
+-				var tempSourcePos SourcePosition_util = new_SourcePosition_util(nil, int32(2147483647), arg.location_.endLine, int32(2147483647))
++			if nextParam.location_.startLine() > arg.location_.endLine() {
++				var tempSourcePos SourcePosition_util = new_SourcePosition_util(nil, int32(2147483647), arg.location_.endLine(), int32(2147483647))
+ 				zones.add(tempSourcePos)
+ 			} else {
+ 				var commaPosition SourcePosition_util = commaPositions.get(commaCount)
+diff --git a/go/closure/g_LineNumberScanner.go b/go/closure/g_LineNumberScanner.go
+index c709aeb98..b93b7cf61 100644
+--- a/go/closure/g_LineNumberScanner.go
++++ b/go/closure/g_LineNumberScanner.go
+@@ -36,17 +36,24 @@ func new_LineNumberScanner(sourceFile *SourceFile_parser) *LineNumberScanner {
+ }
+ 
+ func (this *LineNumberScanner) getSourcePosition(offset int32) SourcePosition_util {
++	this.advanceTo_(offset)
++	return new_SourcePosition_util(this.sourceFile, offset, this.lastLine, (offset - this.lastLineStart))
++}
++
++// advanceTo_ goes on to the line of offset (post-flip).
++func (this *LineNumberScanner) advanceTo_(offset int32) {
+ 	if offset < this.lastLineStart {
+ 		panic(new_IllegalArgumentException_String(Strings_lenientFormat("Must call rewindTo before calling getSourcePosition for an earlier line (%s < %s)", offset, this.lastLineStart)))
+ 	}
+ 	for offset >= this.nextLineStart {
+ 		this.advanceLine()
+ 	}
+-	return new_SourcePosition_util(this.sourceFile, offset, this.lastLine, (offset - this.lastLineStart))
+ }
+ 
+ func (this *LineNumberScanner) getSourceRange(startOffset int32, endOffset int32) SourceRange {
+-	return new_SourceRange(this.getSourcePosition(startOffset), this.getSourcePosition(endOffset))
++	this.advanceTo_(startOffset)
++	this.advanceTo_(endOffset)
++	return SourceRange{this.sourceFile, startOffset, endOffset}
+ }
+ 
+ func (this *LineNumberScanner) rewindTo(position SourcePosition_util) {
+@@ -63,6 +70,7 @@ func (this *LineNumberScanner) rewindTo(position SourcePosition_util) {
+ func (this *LineNumberScanner) advanceLine() {
+ 	this.lastLine++
+ 	this.lastLineStart = this.nextLineStart
++	this.sourceFile.lines_.add(this.lastLine, this.lastLineStart)
+ 	contentsU16 := utf16Of_(this.contents)
+ 	for index := int32(this.lastLineStart); index < this.sourceLength; index++ {
+ 		index = contentsU16.lineEnd_(index)
+diff --git a/go/closure/g_LinkedDirectedGraph.go b/go/closure/g_LinkedDirectedGraph.go
+index 028ad3d9f..41af45ef6 100644
+--- a/go/closure/g_LinkedDirectedGraph.go
++++ b/go/closure/g_LinkedDirectedGraph.go
+@@ -133,13 +133,13 @@ func (this *LinkedDirectedGraph[N, E]) connectIfNotFoundLinkedDiGraphNode(src *L
+ func (this *LinkedDirectedGraph[N, E]) hasEdge_(source *LinkedDirectedGraph_LinkedDiGraphNode[N, E], edgeValue E, dest *LinkedDirectedGraph_LinkedDiGraphNode[N, E]) bool {
+ 	out, in := source.getOutEdges_rListOf_LinkedDiGraphEdge(), dest.getInEdges_rListOf_LinkedDiGraphEdge()
+ 	if out.size() < in.size() {
+-		for _, e := range out.items {
++		for e := range out.All() {
+ 			if e.getDestination() == dest && e.getValue() == edgeValue {
+ 				return true
+ 			}
+ 		}
+ 	} else {
+-		for _, e := range in.items {
++		for e := range in.All() {
+ 			if e.getSource() == source && e.getValue() == edgeValue {
+ 				return true
+ 			}
+@@ -158,8 +158,8 @@ func (this *LinkedDirectedGraph[N, E]) disconnectInDirection_impl(srcValue N, de
+ 	var dest *LinkedDirectedGraph_LinkedDiGraphNode[N, E] = this.nodeOrFail_(destValue)
+ 	for el_1 := range this.getEdgesInDirection_Object_Object_rListOf_LinkedDiGraphEdge(srcValue, destValue).All() {
+ 		var edge *LinkedDirectedGraph_LinkedDiGraphEdge[N, E] = el_1
+-		src.getOutEdges_rListOf_LinkedDiGraphEdge().asListT().remove_Object(edge.self())
+-		dest.getInEdges_rListOf_LinkedDiGraphEdge().asListT().remove_Object(edge.self())
++		src.getOutEdges_rListOf_LinkedDiGraphEdge().list(tc_p_LinkedDirectedGraph_LinkedDiGraphEdge_N__E_[N, E]()).asListT().remove_Object(edge.self())
++		dest.getInEdges_rListOf_LinkedDiGraphEdge().list(tc_p_LinkedDirectedGraph_LinkedDiGraphEdge_N__E_[N, E]()).asListT().remove_Object(edge.self())
+ 	}
+ }
+ 
+@@ -171,12 +171,12 @@ func (this *LinkedDirectedGraph[N, E]) getNode_Object_rDiGraphNode_rLinkedDiGrap
+ 	return this.nodes_.Get(nodeValue)
+ }
+ 
+-func (this *LinkedDirectedGraph[N, E]) getInEdges_Object_rListOf_LinkedDiGraphEdge(nodeValue N) *TList[*LinkedDirectedGraph_LinkedDiGraphEdge[N, E]] {
++func (this *LinkedDirectedGraph[N, E]) getInEdges_Object_rListOf_LinkedDiGraphEdge(nodeValue N) *edgeList_[LinkedDirectedGraph_LinkedDiGraphEdge[N, E]] {
+ 	var node *LinkedDirectedGraph_LinkedDiGraphNode[N, E] = this.nodeOrFail_(nodeValue)
+ 	return node.getInEdges_rListOf_LinkedDiGraphEdge()
+ }
+ 
+-func (this *LinkedDirectedGraph[N, E]) getOutEdges_Object_rListOf_LinkedDiGraphEdge(nodeValue N) *TList[*LinkedDirectedGraph_LinkedDiGraphEdge[N, E]] {
++func (this *LinkedDirectedGraph[N, E]) getOutEdges_Object_rListOf_LinkedDiGraphEdge(nodeValue N) *edgeList_[LinkedDirectedGraph_LinkedDiGraphEdge[N, E]] {
+ 	var node *LinkedDirectedGraph_LinkedDiGraphNode[N, E] = this.nodeOrFail_(nodeValue)
+ 	return node.getOutEdges_rListOf_LinkedDiGraphEdge()
+ }
+@@ -214,11 +214,11 @@ func (this *LinkedDirectedGraph[N, E]) getEdges_Object_Object_rListOf_DiGraphEdg
+ func (this *LinkedDirectedGraph[N, E]) getEdges_rListOf_DiGraphEdge_rListOf_LinkedDiGraphEdge() *TList[*LinkedDirectedGraph_LinkedDiGraphEdge[N, E]] {
+ 	n := 0
+ 	for node := range this.nodes_.Values() {
+-		n += len(node.outEdgeList.items)
++		n += int(node.outEdgeList.size())
+ 	}
+ 	var result *TList[*LinkedDirectedGraph_LinkedDiGraphEdge[N, E]] = newTListN_(tc_p_LinkedDirectedGraph_LinkedDiGraphEdge_N__E_[N, E](), int32(n))
+ 	for node := range this.nodes_.Values() {
+-		result.asListT().addAll(Collection(List_un_(node.getOutEdges_rListOf_LinkedDiGraphEdge().asListT())))
++		result.asListT().addAll(Collection(List_un_(node.getOutEdges_rListOf_LinkedDiGraphEdge().list(tc_p_LinkedDirectedGraph_LinkedDiGraphEdge_N__E_[N, E]()).asListT())))
+ 	}
+ 	return result
+ }
+@@ -264,9 +264,9 @@ func (this *LinkedDirectedGraph[N, E]) isConnectedInDirection_3_impl(source N, e
+ }
+ 
+ func (this *LinkedDirectedGraph[N, E]) isConnectedInDirectionLinkedDiGraphNode(source *LinkedDirectedGraph_LinkedDiGraphNode[N, E], edgeFilter Predicate_base[E], dest *LinkedDirectedGraph_LinkedDiGraphNode[N, E]) bool {
+-	var outEdges *TList[*LinkedDirectedGraph_LinkedDiGraphEdge[N, E]] = source.getOutEdges_rListOf_LinkedDiGraphEdge()
++	var outEdges *edgeList_[LinkedDirectedGraph_LinkedDiGraphEdge[N, E]] = source.getOutEdges_rListOf_LinkedDiGraphEdge()
+ 	var outEdgesLen int32 = outEdges.size()
+-	var inEdges *TList[*LinkedDirectedGraph_LinkedDiGraphEdge[N, E]] = dest.getInEdges_rListOf_LinkedDiGraphEdge()
++	var inEdges *edgeList_[LinkedDirectedGraph_LinkedDiGraphEdge[N, E]] = dest.getInEdges_rListOf_LinkedDiGraphEdge()
+ 	var inEdgesLen int32 = inEdges.size()
+ 	if outEdgesLen < inEdgesLen {
+ 		it_1 := outEdges.each()
+@@ -385,11 +385,11 @@ func (this *LinkedDirectedGraph[N, E]) getNode_Object_rDiGraphNode_impl(p0 N) *L
+ }
+ 
+ func (this *LinkedDirectedGraph[N, E]) getInEdges_Object_impl(p0 N) List {
+-	return List_un_(this.getInEdges_Object_rListOf_LinkedDiGraphEdge(p0).asListT())
++	return List_un_(this.getInEdges_Object_rListOf_LinkedDiGraphEdge(p0).list(tc_p_LinkedDirectedGraph_LinkedDiGraphEdge_N__E_[N, E]()).asListT())
+ }
+ 
+ func (this *LinkedDirectedGraph[N, E]) getOutEdges_Object_impl(p0 N) List {
+-	return List_un_(this.getOutEdges_Object_rListOf_LinkedDiGraphEdge(p0).asListT())
++	return List_un_(this.getOutEdges_Object_rListOf_LinkedDiGraphEdge(p0).list(tc_p_LinkedDirectedGraph_LinkedDiGraphEdge_N__E_[N, E]()).asListT())
+ }
+ 
+ func (this *LinkedDirectedGraph[N, E]) createNode_Object_rDiGraphNode_impl(p0 N) *LinkedDirectedGraph_LinkedDiGraphNode[N, E] {
+@@ -426,10 +426,8 @@ func (this *LinkedDirectedGraph[N, E]) getDirectedSuccNodesDiGraphNode_DiGraphNo
+ 
+ type LinkedDirectedGraph_LinkedDiGraphNode[N comparable, E comparable] struct {
+ 	self_       LinkedDirectedGraph_LinkedDiGraphNode_vt_[N, E]
+-	inEdgeList  TList[*LinkedDirectedGraph_LinkedDiGraphEdge[N, E]]
+-	outEdgeList TList[*LinkedDirectedGraph_LinkedDiGraphEdge[N, E]]
+-	inEdge0_    [1]*LinkedDirectedGraph_LinkedDiGraphEdge[N, E] // the first element of inEdgeList, of outEdgeList (post-flip)
+-	outEdge0_   [1]*LinkedDirectedGraph_LinkedDiGraphEdge[N, E]
++	inEdgeList  edgeList_[LinkedDirectedGraph_LinkedDiGraphEdge[N, E]] // post-flip: an ArrayList in Java
++	outEdgeList edgeList_[LinkedDirectedGraph_LinkedDiGraphEdge[N, E]]
+ 	value_      N
+ 	priority    int32
+ }
+@@ -479,8 +477,6 @@ func (this *LinkedDirectedGraph_LinkedDiGraphNode[N, E]) zero_LinkedDirectedGrap
+ }
+ 
+ func (this *LinkedDirectedGraph_LinkedDiGraphNode[N, E]) finit_LinkedDirectedGraph_LinkedDiGraphNode() {
+-	initTListIn_(&this.inEdgeList, tc_p_LinkedDirectedGraph_LinkedDiGraphEdge_N__E_[N, E](), this.inEdge0_[:])
+-	initTListIn_(&this.outEdgeList, tc_p_LinkedDirectedGraph_LinkedDiGraphEdge_N__E_[N, E](), this.outEdge0_[:])
+ 	this.priority = -1
+ }
+ 
+@@ -525,11 +521,11 @@ func (this *LinkedDirectedGraph_LinkedDiGraphNode[N, E]) toString() string {
+ 	return objstr_(boxT_(this.value_))
+ }
+ 
+-func (this *LinkedDirectedGraph_LinkedDiGraphNode[N, E]) getInEdges_rListOf_LinkedDiGraphEdge() *TList[*LinkedDirectedGraph_LinkedDiGraphEdge[N, E]] {
++func (this *LinkedDirectedGraph_LinkedDiGraphNode[N, E]) getInEdges_rListOf_LinkedDiGraphEdge() *edgeList_[LinkedDirectedGraph_LinkedDiGraphEdge[N, E]] {
+ 	return &this.inEdgeList
+ }
+ 
+-func (this *LinkedDirectedGraph_LinkedDiGraphNode[N, E]) getOutEdges_rListOf_LinkedDiGraphEdge() *TList[*LinkedDirectedGraph_LinkedDiGraphEdge[N, E]] {
++func (this *LinkedDirectedGraph_LinkedDiGraphNode[N, E]) getOutEdges_rListOf_LinkedDiGraphEdge() *edgeList_[LinkedDirectedGraph_LinkedDiGraphEdge[N, E]] {
+ 	return &this.outEdgeList
+ }
+ 
+@@ -564,11 +560,11 @@ func (this *LinkedDirectedGraph_LinkedDiGraphNode[N, E]) getLabel() string {
+ }
+ 
+ func (this *LinkedDirectedGraph_LinkedDiGraphNode[N, E]) getInEdges() List {
+-	return List_un_(this.getInEdges_rListOf_LinkedDiGraphEdge().asListT())
++	return List_un_(this.getInEdges_rListOf_LinkedDiGraphEdge().list(tc_p_LinkedDirectedGraph_LinkedDiGraphEdge_N__E_[N, E]()).asListT())
+ }
+ 
+ func (this *LinkedDirectedGraph_LinkedDiGraphNode[N, E]) getOutEdges() List {
+-	return List_un_(this.getOutEdges_rListOf_LinkedDiGraphEdge().asListT())
++	return List_un_(this.getOutEdges_rListOf_LinkedDiGraphEdge().list(tc_p_LinkedDirectedGraph_LinkedDiGraphEdge_N__E_[N, E]()).asListT())
+ }
+ 
+ type LinkedDirectedGraph_AnnotatedLinkedDiGraphNode[N comparable, E comparable] struct {
+diff --git a/go/closure/g_LiveVariablesAnalysis.go b/go/closure/g_LiveVariablesAnalysis.go
+index 0b31a967f..d25736ced 100644
+--- a/go/closure/g_LiveVariablesAnalysis.go
++++ b/go/closure/g_LiveVariablesAnalysis.go
+@@ -89,7 +89,7 @@ func (this *LiveVariablesAnalysis) flowThrough_impl(node Node, input *LiveVariab
+ 	gen, kill := &this.gen_, &this.kill_ // used up within this call: the arrays serve again (post-flip)
+ 	gen.w, kill.w = gen.w[:0], kill.w[:0]
+ 	var conditional bool = false
+-	var edgeList *TList[*LinkedDirectedGraph_LinkedDiGraphEdge[Node, ControlFlowGraph_Branch]] = this.getCfg().getOutEdges_Object_rListOf_LinkedDiGraphEdge(node)
++	var edgeList *edgeList_[LinkedDirectedGraph_LinkedDiGraphEdge[Node, ControlFlowGraph_Branch]] = this.getCfg().getOutEdges_Object_rListOf_LinkedDiGraphEdge(node)
+ 	for el_1 := range edgeList.All() {
+ 		var edge *LinkedDirectedGraph_LinkedDiGraphEdge[Node, ControlFlowGraph_Branch] = el_1
+ 		if ControlFlowGraph_Branch_ON_EX == edge.getValue() {
+diff --git a/go/closure/g_MaybeReachingVariableUse.go b/go/closure/g_MaybeReachingVariableUse.go
+index ec65aef37..df2b06e4e 100644
+--- a/go/closure/g_MaybeReachingVariableUse.go
++++ b/go/closure/g_MaybeReachingVariableUse.go
+@@ -55,7 +55,7 @@ func (this *MaybeReachingVariableUse) flowThrough_impl(n Node, input *MaybeReach
+ }
+ 
+ func (this *MaybeReachingVariableUse) hasExceptionHandler(cfgNode Node) bool {
+-	var branchEdges *TList[*LinkedDirectedGraph_LinkedDiGraphEdge[Node, ControlFlowGraph_Branch]] = this.getCfg().getOutEdges_Object_rListOf_LinkedDiGraphEdge(cfgNode)
++	var branchEdges *edgeList_[LinkedDirectedGraph_LinkedDiGraphEdge[Node, ControlFlowGraph_Branch]] = this.getCfg().getOutEdges_Object_rListOf_LinkedDiGraphEdge(cfgNode)
+ 	it_1 := branchEdges.each()
+ 	for it_1.next() {
+ 		var edge *LinkedDirectedGraph_LinkedDiGraphEdge[Node, ControlFlowGraph_Branch] = it_1.v
+diff --git a/go/closure/g_Parser.go b/go/closure/g_Parser.go
+index 5646c9f54..409cfc649 100644
+--- a/go/closure/g_Parser.go
++++ b/go/closure/g_Parser.go
+@@ -1641,7 +1641,7 @@ func (this *Parser) isStartOfAsyncArrowFunction(partialExpression *ParseTree) bo
+ 		var callExpression *CallExpressionTree = partialExpression.asCallExpression()
+ 		var callee *ParseTree = callExpression.operand
+ 		var arguments *ParseTree = callExpression.arguments.up_ParseTree()
+-		return (((((callee.type__ == ParseTreeType_IDENTIFIER_EXPRESSION) && callee.asIdentifierExpression().identifierToken.valueEquals(Parser_ASYNC)) && (callee.location_.endLine == arguments.location_.startLine)) && !this.peekImplicitSemiColon()) && this.peek(TokenType_ARROW))
++		return (((((callee.type__ == ParseTreeType_IDENTIFIER_EXPRESSION) && callee.asIdentifierExpression().identifierToken.valueEquals(Parser_ASYNC)) && (callee.location_.endLine() == arguments.location_.startLine())) && !this.peekImplicitSemiColon()) && this.peek(TokenType_ARROW))
+ 	} else {
+ 		return false
+ 	}
+@@ -1687,7 +1687,7 @@ func (this *Parser) completeAssignmentExpressionParseAtArrow(callExpression *Cal
+ 	var operand *ParseTree = callExpression.operand
+ 	var arguments *ParseTree = callExpression.arguments.up_ParseTree()
+ 	var result *ParseTree
+-	if operand.location_.endLine < arguments.location_.startLine {
++	if operand.location_.endLine() < arguments.location_.startLine() {
+ 		this.resetScannerAfter(operand)
+ 		result = operand
+ 	} else {
+@@ -2444,7 +2444,7 @@ func (this *Parser) peekImplicitSemiColon_1(index int32) bool {
+ 	if index == 0 {
+ 		lineAdvanced = (this.getNextLine() > this.getLastLine())
+ 	} else {
+-		lineAdvanced = (this.peekToken_1(index).location_.startLine > this.peekToken_1((index - 1)).location_.endLine)
++		lineAdvanced = (this.peekToken_1(index).location_.startLine() > this.peekToken_1((index - 1)).location_.endLine())
+ 	}
+ 	return (((lineAdvanced || this.peek_2(index, TokenType_SEMI_COLON)) || this.peek_2(index, TokenType_CLOSE_CURLY)) || this.peek_2(index, TokenType_END_OF_FILE))
+ }
+@@ -2454,7 +2454,7 @@ func (this *Parser) getLastLine() int32 {
+ }
+ 
+ func (this *Parser) getNextLine() int32 {
+-	return this.peekToken().location_.startLine
++	return this.peekToken().location_.startLine()
+ }
+ 
+ func (this *Parser) eatOpt(expectedTokenType TokenType) *Token_parser {
+diff --git a/go/closure/g_SourceFile_parser.go b/go/closure/g_SourceFile_parser.go
+index 9b6fa704c..3c88af176 100644
+--- a/go/closure/g_SourceFile_parser.go
++++ b/go/closure/g_SourceFile_parser.go
+@@ -6,6 +6,7 @@ type SourceFile_parser struct {
+ 	name_       string
+ 	contents    string
+ 	contentsU16 utf16_
++	lines_      lineStarts_ // of the lines scanned so far (post-flip)
+ }
+ 
+ func (this *SourceFile_parser) zero_SourceFile_parser() {
+diff --git a/go/closure/g_SourceRange.go b/go/closure/g_SourceRange.go
+index 3060276fa..23a1b6391 100644
+--- a/go/closure/g_SourceRange.go
++++ b/go/closure/g_SourceRange.go
+@@ -2,23 +2,23 @@
+ 
+ package closure
+ 
+-// SourceRange holds the file of its two positions once (post-flip): 32 bytes, not 48.
++// SourceRange holds the file and the offsets of its two positions (post-flip): 16 bytes, not 48. The file
++// knows where its lines start, so a line or a column is looked up when it is asked for.
+ type SourceRange struct {
+-	source                              *SourceFile_parser
+-	startOffset, startLine, startColumn int32
+-	endOffset, endLine, endColumn       int32
++	source                 *SourceFile_parser
++	startOffset, endOffset int32
+ }
+ 
+ func new_SourceRange(start SourcePosition_util, end SourcePosition_util) SourceRange {
+-	return SourceRange{start.source, start.offset, start.line_, start.column_, end.offset, end.line_, end.column_}
++	return SourceRange{start.source, start.offset, end.offset}
+ }
+ 
+ func (this *SourceRange) start() SourcePosition_util {
+-	return SourcePosition_util{this.source, this.startOffset, this.startLine, this.startColumn}
++	return this.source.position_(this.startOffset)
+ }
+ 
+ func (this *SourceRange) end() SourcePosition_util {
+-	return SourcePosition_util{this.source, this.endOffset, this.endLine, this.endColumn}
++	return this.source.position_(this.endOffset)
+ }
+ 
+ // ref_ is a pointer to a copy of the value, for the places that hold a nullable SourceRange (post-flip).
+@@ -27,3 +27,9 @@ func (this SourceRange) ref_() *SourceRange { return &this }
+ func (this SourceRange) toString() string {
+ 	return String_format("<%s - %s>", obj_(this.start().ref_()), obj_(this.end().ref_()))
+ }
++
++func (this *SourceRange) startLine() int32 { return this.source.lines_.lineOf(this.startOffset) }
++
++func (this *SourceRange) startColumn() int32 { return this.source.position_(this.startOffset).column_ }
++
++func (this *SourceRange) endLine() int32 { return this.source.lines_.lineOf(this.endOffset) }
+diff --git a/go/closure/rt_edgelist.go b/go/closure/rt_edgelist.go
+new file mode 100644
+index 000000000..1b1bc13dd
+--- /dev/null
++++ b/go/closure/rt_edgelist.go
+@@ -0,0 +1,106 @@
++package closure
++
++import "iter"
++
++// edgeList_ holds the edges at one end of a graph node (post-flip). Most nodes have one or two: those
++// are held in place. The third one, or a caller that needs a List, moves them all to a TList.
++type edgeList_[E any] struct {
++	a, b *E
++	more *TList[*E]
++}
++
++func (l *edgeList_[E]) size() int32 {
++	if l.more != nil {
++		return l.more.size()
++	}
++	if l.a == nil {
++		return 0
++	}
++	if l.b == nil {
++		return 1
++	}
++	return 2
++}
++
++func (l *edgeList_[E]) isEmpty() bool { return l.size() == 0 }
++
++func (l *edgeList_[E]) add(e *E) bool {
++	switch {
++	case l.more != nil:
++		return l.more.add(e)
++	case l.a == nil:
++		l.a = e
++	case l.b == nil:
++		l.b = e
++	default:
++		l.spill()
++		return l.more.add(e)
++	}
++	return true
++}
++
++func (l *edgeList_[E]) get(i int32) *E {
++	if l.more != nil {
++		return l.more.get(i)
++	}
++	if i < 0 || i >= l.size() {
++		panic(new_IndexOutOfBoundsException_String("Index " + istr_(int64(i)) + " out of bounds for length " + istr_(int64(l.size()))).self())
++	}
++	if i == 0 {
++		return l.a
++	}
++	return l.b
++}
++
++// list is the edges as a list, which from now on holds them.
++func (l *edgeList_[E]) list(c *tconv_[*E]) *TList[*E] {
++	if l.more == nil {
++		l.spill()
++	}
++	l.more.c = c // spill does not know it, and only a List's boxed elements need it
++	return l.more
++}
++
++func (l *edgeList_[E]) spill() {
++	o := &struct { // the list and its first room in one object
++		TList[*E]
++		v [5]*E
++	}{}
++	m := &o.TList
++	m.items = o.v[:0]
++	if l.a != nil {
++		m.items = append(m.items, l.a)
++	}
++	if l.b != nil {
++		m.items = append(m.items, l.b)
++	}
++	l.a, l.b, l.more = nil, nil, m
++}
++
++// All yields the edges; an edge added meanwhile is yielded too, as from a TList.
++func (l *edgeList_[E]) All() iter.Seq[*E] {
++	return func(yield func(*E) bool) {
++		for i := int32(0); i < l.size(); i++ {
++			if !yield(l.get(i)) {
++				return
++			}
++		}
++	}
++}
++
++type edgeEach_[E any] struct {
++	l *edgeList_[E]
++	i int32
++	v *E
++}
++
++func (l *edgeList_[E]) each() edgeEach_[E] { return edgeEach_[E]{l: l} }
++
++func (it *edgeEach_[E]) next() bool {
++	if it.i >= it.l.size() {
++		return false
++	}
++	it.v = it.l.get(it.i)
++	it.i++
++	return true
++}
+diff --git a/go/closure/rt_edgelist_test.go b/go/closure/rt_edgelist_test.go
+new file mode 100644
+index 000000000..4d708cd57
+--- /dev/null
++++ b/go/closure/rt_edgelist_test.go
+@@ -0,0 +1,42 @@
++package closure
++
++import "testing"
++
++func TestEdgeList(t *testing.T) {
++	type E = LinkedDirectedGraph_LinkedDiGraphEdge[Node, ControlFlowGraph_Branch]
++	all := []*E{{}, {}, {}, {}, {}}
++	for n := 0; n <= len(all); n++ {
++		var l edgeList_[E]
++		check := func(when string) {
++			t.Helper()
++			if int(l.size()) != n || l.isEmpty() != (n == 0) {
++				t.Fatalf("%s: size %d, want %d", when, l.size(), n)
++			}
++			i := 0
++			for e := range l.All() {
++				if e != all[i] || l.get(int32(i)) != e {
++					t.Fatalf("%s: edge %d of %d", when, i, n)
++				}
++				i++
++			}
++			it := l.each()
++			for i = 0; it.next(); i++ {
++				if it.v != all[i] {
++					t.Fatalf("%s: step %d of %d", when, i, n)
++				}
++			}
++			if i != n {
++				t.Fatalf("%s: %d steps, want %d", when, i, n)
++			}
++		}
++		for _, e := range all[:n] {
++			l.add(e)
++		}
++		check("added")
++		c := tc_p_LinkedDirectedGraph_LinkedDiGraphEdge_N__E_[Node, ControlFlowGraph_Branch]()
++		if m := l.list(c); m.c != c {
++			t.Fatal("the list does not know how to box an edge")
++		}
++		check("as a list")
++	}
++}
+diff --git a/go/closure/rt_linestarts.go b/go/closure/rt_linestarts.go
+new file mode 100644
+index 000000000..f9c5cd92a
+--- /dev/null
++++ b/go/closure/rt_linestarts.go
+@@ -0,0 +1,37 @@
++package closure
++
++import "sort"
++
++// lineStarts_ is the offset at which each line of a file starts, for the lines that a LineNumberScanner
++// went over (post-flip). A file is parsed by one thread and read by one thread afterwards.
++type lineStarts_ struct {
++	at   []int32
++	last int32 // the line found last: the next question is mostly about it or the one after
++}
++
++func (l *lineStarts_) add(line, start int32) {
++	if int(line) == len(l.at) { // else the scanner was rewound
++		l.at = append(l.at, start)
++	}
++}
++
++func (l *lineStarts_) has(line int, offset int32) bool {
++	return line < len(l.at) && l.at[line] <= offset && (line+1 == len(l.at) || offset < l.at[line+1])
++}
++
++func (l *lineStarts_) lineOf(offset int32) int32 {
++	i := int(l.last)
++	if l.has(i, offset) {
++		return l.last
++	}
++	if i++; !l.has(i, offset) {
++		i = sort.Search(len(l.at), func(i int) bool { return l.at[i] > offset }) - 1
++	}
++	l.last = int32(i)
++	return l.last
++}
++
++func (this *SourceFile_parser) position_(offset int32) SourcePosition_util {
++	line := this.lines_.lineOf(offset)
++	return SourcePosition_util{this, offset, line, offset - this.lines_.at[line]}
++}
+diff --git a/go/closure/rt_linestarts_test.go b/go/closure/rt_linestarts_test.go
+new file mode 100644
+index 000000000..44a6bb053
+--- /dev/null
++++ b/go/closure/rt_linestarts_test.go
+@@ -0,0 +1,31 @@
++package closure
++
++import "testing"
++
++func TestLineStarts(t *testing.T) {
++	text := "ab\ncd\r\n\n\u2028x\ry\n"
++	n := String_length(text)
++	f := new_SourceFile_parser("f", text)
++	scanner := new_LineNumberScanner(f)
++	var want []SourcePosition_util
++	for i := int32(0); i <= n; i++ {
++		want = append(want, scanner.getSourcePosition(i))
++	}
++	if want[n].line_ != 6 || want[n].column_ != 0 {
++		t.Errorf("the end is at %d:%d", want[n].line_, want[n].column_)
++	}
++	scanner.rewindTo(want[1])
++	scanner.getSourcePosition(n)
++	for i := range want {
++		for j := range want { // j after i, so that every remembered line is tried
++			if f.position_(want[i].offset) != want[i] || f.position_(want[j].offset) != want[j] {
++				t.Fatalf("position %d or %d", i, j)
++			}
++		}
++	}
++	r := new_SourceRange(want[1], want[8])
++	if r.start() != want[1] || r.end() != want[8] || r.startLine() != want[1].line_ ||
++		r.startColumn() != want[1].column_ || r.endLine() != want[8].line_ {
++		t.Error("a range does not give back its positions")
++	}
++}

@@ -1147,3 +1147,5 @@ f2c9a925b patch 596-f2c9a925b-manual.patch
 8c83e315f patch 597-8c83e315f-manual.patch
 # 598. postflip (runtime and manual): port of prep 34 (nodes are read from their bytes); a scope knows from one word that it does not declare a name; one JSDoc parser per file; references and changes are found by id, without boxes
 5d4b05023 patch 598-5d4b05023-manual.patch
+# 599. postflip (runtime and manual): a source range is 16 bytes and looks its lines up by offset; a graph node holds two edges in place
+d15216882 patch 599-d15216882-manual.patch
