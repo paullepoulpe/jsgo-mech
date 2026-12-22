@@ -24,6 +24,10 @@ func new_LinkedIdentityHashMap[K comparable, V comparable]() *LinkedIdentityHash
 	return this
 }
 
+func place_new_LinkedIdentityHashMap[K comparable, V comparable](this *LinkedIdentityHashMap[K, V]) {
+	this.init_LinkedIdentityHashMap()
+}
+
 func (this *LinkedIdentityHashMap[K, V]) get(key K) V {
 	var entry *LinkedIdentityHashMap_Entry[K, V] = this.innerMap.Get(key)
 	return func() V {

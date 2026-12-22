@@ -3,8 +3,8 @@
 package closure
 
 type InvocationTemplateTypeMatcher struct {
-	matchedTypes  *LinkedIdentityHashMap[*TemplateType, *JSType]
-	seenTypes     *LinkedIdentityHashSet[*JSType]
+	matchedTypes  LinkedIdentityHashMap[*TemplateType, *JSType]
+	seenTypes     LinkedIdentityHashSet[*JSType]
 	registry      *JSTypeRegistry
 	calleeType    *FunctionType
 	localThisType *JSType
@@ -13,8 +13,8 @@ type InvocationTemplateTypeMatcher struct {
 }
 
 func (this *InvocationTemplateTypeMatcher) finit_InvocationTemplateTypeMatcher() {
-	this.matchedTypes = new_LinkedIdentityHashMap[*TemplateType, *JSType]()
-	this.seenTypes = new_LinkedIdentityHashSet[*JSType]()
+	place_new_LinkedIdentityHashMap[*TemplateType, *JSType](&this.matchedTypes)
+	place_new_LinkedIdentityHashSet[*JSType](&this.seenTypes)
 }
 
 func (this *InvocationTemplateTypeMatcher) init_InvocationTemplateTypeMatcher(registry *JSTypeRegistry, calleeType *FunctionType, localThisType *JSType, invocation Node) {

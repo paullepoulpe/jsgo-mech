@@ -378,13 +378,13 @@ func (this *ScriptNodeDeserializer) filterOutCastProp(nodeProperties int64) int6
 
 type ScriptNodeDeserializer_Runner struct {
 	outer_           *ScriptNodeDeserializer
-	featureCollector *FeatureCollector
+	featureCollector FeatureCollector
 	previousLine     int32
 	previousColumn   int32
 }
 
 func (this *ScriptNodeDeserializer_Runner) finit_ScriptNodeDeserializer_Runner() {
-	this.featureCollector = new_FeatureCollector()
+	place_new_FeatureCollector(&this.featureCollector)
 	this.previousLine = 0
 	this.previousColumn = 0
 }

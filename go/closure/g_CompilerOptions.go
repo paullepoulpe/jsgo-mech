@@ -418,6 +418,11 @@ func new_CompilerOptions() *CompilerOptions {
 	return this
 }
 
+func place_new_CompilerOptions(this *CompilerOptions) {
+	this.zero_CompilerOptions()
+	this.init_CompilerOptions()
+}
+
 func CompilerOptions_getAngularPropertyReservedFirstChars() *TSet[any] {
 	return CompilerOptions_ANGULAR_PROPERTY_RESERVED_FIRST_CHARS
 }

@@ -6,12 +6,12 @@ type SerializeTypesToPointers struct {
 	compiler_                 *AbstractCompiler
 	jstypeReconserializer     *JSTypeReconserializer
 	propertiesReferencedInAst SetT[string]
-	typePointersByJstype      *LinkedIdentityHashMap[*JSType, any]
+	typePointersByJstype      LinkedIdentityHashMap[*JSType, any]
 	typePool                  *TypePool
 }
 
 func (this *SerializeTypesToPointers) finit_SerializeTypesToPointers() {
-	this.typePointersByJstype = new_LinkedIdentityHashMap[*JSType, any]()
+	place_new_LinkedIdentityHashMap[*JSType, any](&this.typePointersByJstype)
 	this.typePool = nil
 }
 
@@ -50,7 +50,7 @@ func (this *SerializeTypesToPointers) gatherTypesOnAst(root Node) {
 }
 
 func (this *SerializeTypesToPointers) getTypePointersByJstype() *LinkedIdentityHashMap[*JSType, any] {
-	return this.typePointersByJstype
+	return &this.typePointersByJstype
 }
 
 func (this *SerializeTypesToPointers) getTypePool() *TypePool {

@@ -22,6 +22,10 @@ func new_LinkedIdentityHashSet[E comparable]() *LinkedIdentityHashSet[E] {
 	return this
 }
 
+func place_new_LinkedIdentityHashSet[E comparable](this *LinkedIdentityHashSet[E]) {
+	this.init_LinkedIdentityHashSet()
+}
+
 func (this *LinkedIdentityHashSet[E]) contains(element E) bool {
 	return (this.innerMap.get(element) == LinkedIdentityHashSet_SENTINEL)
 }

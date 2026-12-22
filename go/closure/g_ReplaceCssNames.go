@@ -240,12 +240,12 @@ func (this *ReplaceCssNames_FindSetCssNameTraversal) visit_impl(t *NodeTraversal
 type ReplaceCssNames_GatherCssNamesTraversal struct {
 	outer_                 *ReplaceCssNames
 	listOfCssNameInstances *[]*ReplaceCssNames_GetCssNameInstance
-	traversalState         *ReplaceCssNames_GatherCssNamesTraversal_TraversalState
+	traversalState         ReplaceCssNames_GatherCssNamesTraversal_TraversalState
 }
 
 func (this *ReplaceCssNames_GatherCssNamesTraversal) finit_ReplaceCssNames_GatherCssNamesTraversal() {
 	this.listOfCssNameInstances = &[]*ReplaceCssNames_GetCssNameInstance{}
-	this.traversalState = new_ReplaceCssNames_GatherCssNamesTraversal_TraversalState()
+	place_new_ReplaceCssNames_GatherCssNamesTraversal_TraversalState(&this.traversalState)
 }
 
 func (this *ReplaceCssNames_GatherCssNamesTraversal) init_ReplaceCssNames_GatherCssNamesTraversal() {
@@ -343,6 +343,10 @@ func new_ReplaceCssNames_GatherCssNamesTraversal_TraversalState() *ReplaceCssNam
 	this := &ReplaceCssNames_GatherCssNamesTraversal_TraversalState{}
 	this.init_ReplaceCssNames_GatherCssNamesTraversal_TraversalState()
 	return this
+}
+
+func place_new_ReplaceCssNames_GatherCssNamesTraversal_TraversalState(this *ReplaceCssNames_GatherCssNamesTraversal_TraversalState) {
+	this.init_ReplaceCssNames_GatherCssNamesTraversal_TraversalState()
 }
 
 type ReplaceCssNames_GetCssNameInstance struct {

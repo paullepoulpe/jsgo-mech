@@ -224,6 +224,10 @@ func new_MaybeReachingVariableUse_ReachingUses_0() *MaybeReachingVariableUse_Rea
 	return this
 }
 
+func place_new_MaybeReachingVariableUse_ReachingUses_0(this *MaybeReachingVariableUse_ReachingUses) {
+	this.init_MaybeReachingVariableUse_ReachingUses_0()
+}
+
 func (this *MaybeReachingVariableUse_ReachingUses) init_MaybeReachingVariableUse_ReachingUses_ReachingUses(other *MaybeReachingVariableUse_ReachingUses) {
 	this.finit_MaybeReachingVariableUse_ReachingUses()
 	this.mayUsePMap = other.mayUsePMap
@@ -299,11 +303,11 @@ func (this *MaybeReachingVariableUse_ReachingUses) hashCode() int32 {
 }
 
 type MaybeReachingVariableUse_ReachingUsesJoinOp struct {
-	result *MaybeReachingVariableUse_ReachingUses
+	result MaybeReachingVariableUse_ReachingUses
 }
 
 func (this *MaybeReachingVariableUse_ReachingUsesJoinOp) finit_MaybeReachingVariableUse_ReachingUsesJoinOp() {
-	this.result = new_MaybeReachingVariableUse_ReachingUses_0()
+	place_new_MaybeReachingVariableUse_ReachingUses_0(&this.result)
 }
 
 func (this *MaybeReachingVariableUse_ReachingUsesJoinOp) init_MaybeReachingVariableUse_ReachingUsesJoinOp() {
@@ -321,5 +325,5 @@ func (this *MaybeReachingVariableUse_ReachingUsesJoinOp) joinFlow(uses *MaybeRea
 }
 
 func (this *MaybeReachingVariableUse_ReachingUsesJoinOp) finish() *MaybeReachingVariableUse_ReachingUses {
-	return this.result
+	return &this.result
 }

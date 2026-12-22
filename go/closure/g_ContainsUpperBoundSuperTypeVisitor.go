@@ -5,7 +5,7 @@ package closure
 type ContainsUpperBoundSuperTypeVisitor struct {
 	Visitor_WithDefaultCase[ContainsUpperBoundSuperTypeVisitor_Result]
 	target *JSType
-	seen   *LinkedIdentityHashSet[*JSType]
+	seen   LinkedIdentityHashSet[*JSType]
 }
 
 func (this *ContainsUpperBoundSuperTypeVisitor) up_Visitor_WithDefaultCase() *Visitor_WithDefaultCase[ContainsUpperBoundSuperTypeVisitor_Result] {
@@ -16,7 +16,7 @@ func (this *ContainsUpperBoundSuperTypeVisitor) up_Visitor_WithDefaultCase() *Vi
 }
 
 func (this *ContainsUpperBoundSuperTypeVisitor) finit_ContainsUpperBoundSuperTypeVisitor() {
-	this.seen = new_LinkedIdentityHashSet[*JSType]()
+	place_new_LinkedIdentityHashSet[*JSType](&this.seen)
 }
 
 func (this *ContainsUpperBoundSuperTypeVisitor) init_ContainsUpperBoundSuperTypeVisitor(target *JSType) {

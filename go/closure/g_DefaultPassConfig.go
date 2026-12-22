@@ -4,7 +4,7 @@ package closure
 
 type DefaultPassConfig struct {
 	PassConfig
-	preprocessorSymbolTableFactory               *PreprocessorSymbolTable_CachedInstanceFactory
+	preprocessorSymbolTableFactory               PreprocessorSymbolTable_CachedInstanceFactory
 	checkSideEffects                             *PassFactory
 	stripSideEffectProtection                    *PassFactory
 	suspiciousCode                               *PassFactory
@@ -151,7 +151,7 @@ func (this *DefaultPassConfig) up_PassConfig() *PassConfig {
 }
 
 func (this *DefaultPassConfig) finit_DefaultPassConfig() {
-	this.preprocessorSymbolTableFactory = new_PreprocessorSymbolTable_CachedInstanceFactory()
+	place_new_PreprocessorSymbolTable_CachedInstanceFactory(&this.preprocessorSymbolTableFactory)
 	this.checkSideEffects = PassFactory_builder().setName("checkSideEffects").setInternalFactory(Function[*AbstractCompiler, CompilerPass](func(compiler *AbstractCompiler) CompilerPass {
 		return CompilerPass(new_CheckSideEffects(compiler, this.options_.getCheckSuspiciousCode(), this.options_.shouldProtectHiddenSideEffects()))
 	})).build()
@@ -613,7 +613,7 @@ func (this *DefaultPassConfig) getTranspileOnlyPasses_impl() PassListBuilder {
 		passes.maybeAdd(this.rewriteGoogJsImports)
 		switch this.options_.getEs6ModuleTranspilation() {
 		case CompilerOptions_Es6ModuleTranspilation_COMPILE:
-			TranspilationPasses_addEs6ModulePass(passes, this.preprocessorSymbolTableFactory)
+			TranspilationPasses_addEs6ModulePass(passes, &this.preprocessorSymbolTableFactory)
 		case CompilerOptions_Es6ModuleTranspilation_TO_COMMON_JS_LIKE_MODULES:
 			TranspilationPasses_addEs6ModuleToCjsPass(passes)
 		case CompilerOptions_Es6ModuleTranspilation_RELATIVIZE_IMPORT_PATHS:
@@ -660,7 +660,7 @@ func (this *DefaultPassConfig) getWhitespaceOnlyPasses_impl() PassListBuilder {
 func (this *DefaultPassConfig) addModuleRewritingPasses(checks PassListBuilder, options *CompilerOptions) {
 	if options.getLanguageIn().toFeatureSet().has(FeatureSet_Feature_MODULES) {
 		checks.maybeAdd(this.rewriteGoogJsImports)
-		TranspilationPasses_addEs6ModulePass(checks, this.preprocessorSymbolTableFactory)
+		TranspilationPasses_addEs6ModulePass(checks, &this.preprocessorSymbolTableFactory)
 	}
 	if options.getClosurePass() {
 		checks.maybeAdd(this.closureRewriteModule)

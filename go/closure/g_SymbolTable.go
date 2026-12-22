@@ -11,7 +11,7 @@ type SymbolTable struct {
 	globalScope            *SymbolTable_SymbolScope
 	compiler_              *AbstractCompiler
 	registry               *JSTypeRegistry
-	symbolThatDeclaresType *LinkedIdentityHashMap[*JSType, *SymbolTable_Symbol]
+	symbolThatDeclaresType LinkedIdentityHashMap[*JSType, *SymbolTable_Symbol]
 	sourceNameOrdering     OrderingOf[string]
 	nodeOrdering           OrderingOf[Node]
 	lexicalScopeOrdering   OrderingOf[*SymbolTable_SymbolScope]
@@ -23,7 +23,7 @@ func (this *SymbolTable) finit_SymbolTable() {
 	initTMap_(&this.scopes, tc_Node, tc_p_SymbolTable_SymbolScope)
 	initTList_(&this.docInfos, tc_Node)
 	this.globalScope = nil
-	this.symbolThatDeclaresType = new_LinkedIdentityHashMap[*JSType, *SymbolTable_Symbol]()
+	place_new_LinkedIdentityHashMap[*JSType, *SymbolTable_Symbol](&this.symbolThatDeclaresType)
 	this.sourceNameOrdering = Ordering_natural().nullsFirst()
 	this.nodeOrdering = new_SymbolTable_5(this).up_Ordering()
 	this.lexicalScopeOrdering = new_SymbolTable_6(this).up_Ordering()

@@ -33,6 +33,11 @@ func new_JSChunk(name string) *JSChunk {
 	return this
 }
 
+func place_new_JSChunk(this *JSChunk, name string) {
+	this.zero_JSChunk()
+	this.init_JSChunk(name)
+}
+
 func (this *JSChunk) getName() string {
 	return this.name_
 }

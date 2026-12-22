@@ -8,7 +8,7 @@ type StripCode struct {
 	compiler_                      *AbstractCompiler
 	stripNameSuffixes              *TSet[string]
 	stripNamePrefixes              *TSet[string]
-	varsToRemove                   *LinkedIdentityHashSet[string]
+	varsToRemove                   LinkedIdentityHashSet[string]
 	stripTypesList                 []string
 	stripTypePrefixesList          []string
 	stripNamePrefixesLowerCaseList []string
@@ -16,7 +16,7 @@ type StripCode struct {
 }
 
 func (this *StripCode) finit_StripCode() {
-	this.varsToRemove = new_LinkedIdentityHashSet[string]()
+	place_new_LinkedIdentityHashSet[string](&this.varsToRemove)
 }
 
 func (this *StripCode) init_StripCode(compiler *AbstractCompiler, stripTypes *TSet[string], stripNameSuffixes *TSet[string], stripNamePrefixes *TSet[string], enableTweakStripping bool) {

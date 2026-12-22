@@ -151,6 +151,10 @@ func new_PreprocessorSymbolTable_CachedInstanceFactory() *PreprocessorSymbolTabl
 	return this
 }
 
+func place_new_PreprocessorSymbolTable_CachedInstanceFactory(this *PreprocessorSymbolTable_CachedInstanceFactory) {
+	this.init_PreprocessorSymbolTable_CachedInstanceFactory()
+}
+
 func (this *PreprocessorSymbolTable_CachedInstanceFactory) maybeInitialize(compiler *AbstractCompiler) {
 	if compiler.getOptions().preservesDetailedSourceInfo() {
 		var root Node = compiler.getRoot()

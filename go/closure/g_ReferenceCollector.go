@@ -9,7 +9,7 @@ type ReferenceCollector struct {
 	scopeCreator                            ScopeCreator
 	compiler_                               *AbstractCompiler
 	varFilter                               Predicate_base[*Var]
-	callback                                *ReferenceCollector_CollectorCallback
+	callback                                ReferenceCollector_CollectorCallback
 	collectedHoistedFunctions               map[Node]struct{}
 	narrowScope_                            *Scope
 	collectHoistedFunctionsInReferenceOrder bool
@@ -18,7 +18,7 @@ type ReferenceCollector struct {
 func (this *ReferenceCollector) finit_ReferenceCollector() {
 	initTMap_(&this.referenceMap, tch_p_Var, tc_p_ReferenceCollection)
 	this.blockStack = &[]*BasicBlock{}
-	this.callback = new_ReferenceCollector_CollectorCallback(this)
+	place_new_ReferenceCollector_CollectorCallback(&this.callback, this)
 	this.collectedHoistedFunctions = map[Node]struct{}{}
 }
 
@@ -79,7 +79,7 @@ func (this *ReferenceCollector) processScope(scope *Scope) {
 }
 
 func (this *ReferenceCollector) createTraversalBuilder() *NodeTraversal_Builder {
-	return NodeTraversal_builder().setCompiler(this.compiler_).setCallback(ReferenceCollector_CollectorCallback_as_NodeTraversal_Callback(this.callback)).setScopeCreator(this.scopeCreator).setObeyDestructuringAndDefaultValueExecutionOrder(true)
+	return NodeTraversal_builder().setCompiler(this.compiler_).setCallback(ReferenceCollector_CollectorCallback_as_NodeTraversal_Callback(&this.callback)).setScopeCreator(this.scopeCreator).setObeyDestructuringAndDefaultValueExecutionOrder(true)
 }
 
 func (this *ReferenceCollector) getAllSymbols() IterableT[*Var] {
@@ -187,6 +187,11 @@ func new_ReferenceCollector_CollectorCallback(outer_ *ReferenceCollector) *Refer
 	this.outer_ = outer_
 	this.init_ReferenceCollector_CollectorCallback()
 	return this
+}
+
+func place_new_ReferenceCollector_CollectorCallback(this *ReferenceCollector_CollectorCallback, outer_ *ReferenceCollector) {
+	this.outer_ = outer_
+	this.init_ReferenceCollector_CollectorCallback()
 }
 
 func (this *ReferenceCollector_CollectorCallback) shouldTraverse(nodeTraversal *NodeTraversal, n Node, parent Node) bool {

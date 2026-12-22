@@ -20,6 +20,10 @@ func new_FeatureCollector() *FeatureCollector {
 	return this
 }
 
+func place_new_FeatureCollector(this *FeatureCollector) {
+	this.init_FeatureCollector()
+}
+
 func (this *FeatureCollector) allFeatures() *FeatureSet {
 	return this.scriptFeatures
 }

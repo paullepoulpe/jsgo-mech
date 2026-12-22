@@ -1568,13 +1568,13 @@ func (this *IRFactory_CommentTracker) hasPendingCommentBefore(pos SourcePosition
 
 type IRFactory_TransformDispatcher struct {
 	outer_                *IRFactory
-	classScope            *IRFactory_TransformDispatcher_ScopeTracker
-	privateIdLhsOfInScope *IRFactory_TransformDispatcher_ScopeTracker
+	classScope            IRFactory_TransformDispatcher_ScopeTracker
+	privateIdLhsOfInScope IRFactory_TransformDispatcher_ScopeTracker
 }
 
 func (this *IRFactory_TransformDispatcher) finit_IRFactory_TransformDispatcher() {
-	this.classScope = new_IRFactory_TransformDispatcher_ScopeTracker()
-	this.privateIdLhsOfInScope = new_IRFactory_TransformDispatcher_ScopeTracker()
+	place_new_IRFactory_TransformDispatcher_ScopeTracker(&this.classScope)
+	place_new_IRFactory_TransformDispatcher_ScopeTracker(&this.privateIdLhsOfInScope)
 }
 
 func (this *IRFactory_TransformDispatcher) init_IRFactory_TransformDispatcher() {
@@ -3449,6 +3449,10 @@ func new_IRFactory_TransformDispatcher_ScopeTracker() *IRFactory_TransformDispat
 	this := &IRFactory_TransformDispatcher_ScopeTracker{}
 	this.init_IRFactory_TransformDispatcher_ScopeTracker()
 	return this
+}
+
+func place_new_IRFactory_TransformDispatcher_ScopeTracker(this *IRFactory_TransformDispatcher_ScopeTracker) {
+	this.init_IRFactory_TransformDispatcher_ScopeTracker()
 }
 
 func (this *IRFactory_TransformDispatcher_ScopeTracker) inScope() bool {

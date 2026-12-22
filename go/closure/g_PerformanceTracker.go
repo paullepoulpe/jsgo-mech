@@ -9,7 +9,7 @@ import (
 
 type PerformanceTracker struct {
 	mode_                          CompilerOptions_TracerMode
-	codeChange                     *RecentChange
+	codeChange                     RecentChange
 	startTime                      int64
 	endTime                        int64
 	currentPass                    *[]*PerformanceTracker_Stats
@@ -54,7 +54,7 @@ func (this *PerformanceTracker) zero_PerformanceTracker() {
 }
 
 func (this *PerformanceTracker) finit_PerformanceTracker() {
-	this.codeChange = new_RecentChange()
+	place_new_RecentChange(&this.codeChange)
 	this.initAstSize = PerformanceTracker_DEFAULT_WHEN_SIZE_UNTRACKED
 	this.initCodeSize = PerformanceTracker_DEFAULT_WHEN_SIZE_UNTRACKED
 	this.initGzCodeSize = PerformanceTracker_DEFAULT_WHEN_SIZE_UNTRACKED
@@ -105,7 +105,7 @@ func new_PerformanceTracker(externsRoot Node, jsRoot Node, mode CompilerOptions_
 }
 
 func (this *PerformanceTracker) getCodeChangeHandler() CodeChangeHandler {
-	return RecentChange_as_CodeChangeHandler(this.codeChange)
+	return RecentChange_as_CodeChangeHandler(&this.codeChange)
 }
 
 func (this *PerformanceTracker) recordPassStart(passName string, isOneTime bool) {

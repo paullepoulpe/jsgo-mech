@@ -5,7 +5,7 @@ package closure
 type PropertyClustering struct {
 	name_                  string
 	useSites               TMap[Node, *ColorGraphNode]
-	clusters               *StandardUnionFind[*ColorGraphNode]
+	clusters               StandardUnionFind[*ColorGraphNode]
 	originalNameClusterRep *ColorGraphNode
 	lastInvalidation       *Invalidation
 }
@@ -16,7 +16,7 @@ func (this *PropertyClustering) zero_PropertyClustering() {
 
 func (this *PropertyClustering) finit_PropertyClustering() {
 	initTMap_(&this.useSites, tc_Node, tc_p_ColorGraphNode)
-	this.clusters = new_StandardUnionFind_0[*ColorGraphNode]()
+	place_new_StandardUnionFind_0[*ColorGraphNode](&this.clusters)
 }
 
 func (this *PropertyClustering) init_PropertyClustering(name string) {
@@ -40,7 +40,7 @@ func (this *PropertyClustering) getUseSites() *TMap[Node, *ColorGraphNode] {
 }
 
 func (this *PropertyClustering) getClusters() *StandardUnionFind[*ColorGraphNode] {
-	return this.clusters
+	return &this.clusters
 }
 
 func (this *PropertyClustering) getOriginalNameClusterRep() *ColorGraphNode {

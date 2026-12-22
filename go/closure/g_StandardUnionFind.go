@@ -22,6 +22,10 @@ func new_StandardUnionFind_0[E comparable]() *StandardUnionFind[E] {
 	return this
 }
 
+func place_new_StandardUnionFind_0[E comparable](this *StandardUnionFind[E]) {
+	this.init_StandardUnionFind_0()
+}
+
 func (this *StandardUnionFind[E]) init_StandardUnionFind_UnionFind(other UnionFind[E]) {
 	this.finit_StandardUnionFind()
 	for elem := range elemsT_(other.elements()) {

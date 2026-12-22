@@ -262,6 +262,12 @@ func new_FlowSensitiveInlineVariables_GatherCandidatesCfgNodeCallback(outer_ *Fl
 	return this
 }
 
+func place_new_FlowSensitiveInlineVariables_GatherCandidatesCfgNodeCallback(this *FlowSensitiveInlineVariables_GatherCandidatesCfgNodeCallback, outer_ *FlowSensitiveInlineVariables) {
+	this.self_ = this
+	this.outer_ = outer_
+	this.init_FlowSensitiveInlineVariables_GatherCandidatesCfgNodeCallback()
+}
+
 func (this *FlowSensitiveInlineVariables_GatherCandidatesCfgNodeCallback) setCfgNode(cfgNode Node) {
 	this.cfgNode = cfgNode
 }
@@ -288,7 +294,7 @@ func (this *FlowSensitiveInlineVariables_GatherCandidatesCfgNodeCallback) visit_
 type FlowSensitiveInlineVariables_GatherCandidates struct {
 	NodeTraversal_AbstractShallowCallback
 	outer_   *FlowSensitiveInlineVariables
-	gatherCb *FlowSensitiveInlineVariables_GatherCandidatesCfgNodeCallback
+	gatherCb FlowSensitiveInlineVariables_GatherCandidatesCfgNodeCallback
 }
 
 func (this *FlowSensitiveInlineVariables_GatherCandidates) up_NodeTraversal_AbstractShallowCallback() *NodeTraversal_AbstractShallowCallback {
@@ -299,7 +305,7 @@ func (this *FlowSensitiveInlineVariables_GatherCandidates) up_NodeTraversal_Abst
 }
 
 func (this *FlowSensitiveInlineVariables_GatherCandidates) finit_FlowSensitiveInlineVariables_GatherCandidates() {
-	this.gatherCb = new_FlowSensitiveInlineVariables_GatherCandidatesCfgNodeCallback(this.outer_)
+	place_new_FlowSensitiveInlineVariables_GatherCandidatesCfgNodeCallback(&this.gatherCb, this.outer_)
 }
 
 func (this *FlowSensitiveInlineVariables_GatherCandidates) init_FlowSensitiveInlineVariables_GatherCandidates() {
@@ -322,7 +328,7 @@ func (this *FlowSensitiveInlineVariables_GatherCandidates) visit_impl(t *NodeTra
 	}
 	var cfgNode Node = n
 	this.gatherCb.setCfgNode(cfgNode)
-	NodeTraversal_traverse(this.outer_.compiler_, cfgNode, FlowSensitiveInlineVariables_GatherCandidatesCfgNodeCallback_as_NodeTraversal_Callback(this.gatherCb))
+	NodeTraversal_traverse(this.outer_.compiler_, cfgNode, FlowSensitiveInlineVariables_GatherCandidatesCfgNodeCallback_as_NodeTraversal_Callback(&this.gatherCb))
 }
 
 type FlowSensitiveInlineVariables_Candidate struct {

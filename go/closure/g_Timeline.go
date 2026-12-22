@@ -26,6 +26,10 @@ func new_Timeline[T comparable]() *Timeline[T] {
 	return this
 }
 
+func place_new_Timeline[T comparable](this *Timeline[T]) {
+	this.init_Timeline()
+}
+
 func (this *Timeline[T]) add(value T) {
 	this.addEvent(boxT_(value), this.eventsByValue.asMap())
 }

@@ -9,8 +9,8 @@ type AnalyzePrototypeProperties struct {
 	chunkGraph             *JSChunkGraph
 	firstChunk             *JSChunk
 	symbolGraph            *LinkedDirectedGraph[*AnalyzePrototypeProperties_NameInfo, *JSChunk]
-	globalNode             *AnalyzePrototypeProperties_NameInfo
-	externNode             *AnalyzePrototypeProperties_NameInfo
+	globalNode             AnalyzePrototypeProperties_NameInfo
+	externNode             AnalyzePrototypeProperties_NameInfo
 	anonymousNode          *AnalyzePrototypeProperties_NameInfo
 	propertyNameInfo       TMap[string, *AnalyzePrototypeProperties_NameInfo]
 	varNameInfo            TMap[string, *AnalyzePrototypeProperties_NameInfo]
@@ -21,8 +21,8 @@ type AnalyzePrototypeProperties struct {
 
 func (this *AnalyzePrototypeProperties) finit_AnalyzePrototypeProperties() {
 	this.symbolGraph = LinkedDirectedGraph_createWithoutAnnotations[*AnalyzePrototypeProperties_NameInfo, *JSChunk]()
-	this.globalNode = new_AnalyzePrototypeProperties_NameInfo(this, "[global]")
-	this.externNode = new_AnalyzePrototypeProperties_NameInfo(this, "[extern]")
+	place_new_AnalyzePrototypeProperties_NameInfo(&this.globalNode, this, "[global]")
+	place_new_AnalyzePrototypeProperties_NameInfo(&this.externNode, this, "[extern]")
 	this.anonymousNode = new_AnalyzePrototypeProperties_NameInfo(this, "[anonymous]")
 	initTMap_(&this.propertyNameInfo, tc_string, tc_p_AnalyzePrototypeProperties_NameInfo)
 	initTMap_(&this.varNameInfo, tc_string, tc_p_AnalyzePrototypeProperties_NameInfo)
@@ -42,15 +42,15 @@ func (this *AnalyzePrototypeProperties) init_AnalyzePrototypeProperties(compiler
 	}
 	this.globalNode.markReference(nil)
 	this.externNode.markReference(nil)
-	this.symbolGraph.createNode_Object_rDiGraphNode_rLinkedDiGraphNode(this.globalNode)
-	this.symbolGraph.createNode_Object_rDiGraphNode_rLinkedDiGraphNode(this.externNode)
+	this.symbolGraph.createNode_Object_rDiGraphNode_rLinkedDiGraphNode(&this.globalNode)
+	this.symbolGraph.createNode_Object_rDiGraphNode_rLinkedDiGraphNode(&this.externNode)
 	for property := range AnalyzePrototypeProperties_IMPLICITLY_USED_PROPERTIES.All() {
 		var nameInfo *AnalyzePrototypeProperties_NameInfo = this.getNameInfoForName(property, AnalyzePrototypeProperties_PROPERTY)
 		if chunkGraph == nil {
-			this.symbolGraph.connect(this.externNode, nil, nameInfo)
+			this.symbolGraph.connect(&this.externNode, nil, nameInfo)
 		} else {
 			for chunk := range elemsT_(chunkGraph.getAllChunks()) {
-				this.symbolGraph.connect(this.externNode, chunk, nameInfo)
+				this.symbolGraph.connect(&this.externNode, chunk, nameInfo)
 			}
 		}
 	}
@@ -76,7 +76,7 @@ func (this *AnalyzePrototypeProperties) process_2(externRoot Node, root Node) {
 		}
 		return nil
 	}())
-	t.computeFixedPointSet(this.symbolGraph.up_DiGraph(), immutableSetOf_[*AnalyzePrototypeProperties_NameInfo](tc_p_AnalyzePrototypeProperties_NameInfo, this.externNode, this.globalNode).asSetT())
+	t.computeFixedPointSet(this.symbolGraph.up_DiGraph(), immutableSetOf_[*AnalyzePrototypeProperties_NameInfo](tc_p_AnalyzePrototypeProperties_NameInfo, &this.externNode, &this.globalNode).asSetT())
 }
 
 func (this *AnalyzePrototypeProperties) getAllNameInfo() CollectionT[*AnalyzePrototypeProperties_NameInfo] {
@@ -160,7 +160,7 @@ func (this *AnalyzePrototypeProperties_ProcessProperties) enterScope(t *NodeTrav
 			*this.symbolStack = append(*this.symbolStack, new_AnalyzePrototypeProperties_NameContext(this.outer_.anonymousNode, scope))
 		}
 	} else if t.inGlobalScope() {
-		*this.symbolStack = append(*this.symbolStack, new_AnalyzePrototypeProperties_NameContext(this.outer_.globalNode, scope))
+		*this.symbolStack = append(*this.symbolStack, new_AnalyzePrototypeProperties_NameContext(&this.outer_.globalNode, scope))
 	} else {
 		if !(((NodeUtil_createsBlockScope(root) || root.isModuleBody()) || root.isComputedFieldDef()) || root.isMemberFieldDef()) {
 			panic(new_IllegalStateException_String(objstr_(scope)))
@@ -401,7 +401,7 @@ func (this *AnalyzePrototypeProperties_ProcessProperties) maybeGetVar(t *NodeTra
 }
 
 func (this *AnalyzePrototypeProperties_ProcessProperties) addGlobalUseOfSymbol(name string, chunk *JSChunk, type_ AnalyzePrototypeProperties_SymbolType) {
-	this.outer_.symbolGraph.connect(this.outer_.globalNode, chunk, this.outer_.getNameInfoForName(name, type_))
+	this.outer_.symbolGraph.connect(&this.outer_.globalNode, chunk, this.outer_.getNameInfoForName(name, type_))
 }
 
 type AnalyzePrototypeProperties_ProcessExternProperties struct {
@@ -430,9 +430,9 @@ func new_AnalyzePrototypeProperties_ProcessExternProperties(outer_ *AnalyzeProto
 
 func (this *AnalyzePrototypeProperties_ProcessExternProperties) visit_impl(t *NodeTraversal, n Node, parent Node) {
 	if n.isGetProp() {
-		this.outer_.symbolGraph.connect(this.outer_.externNode, this.outer_.firstChunk, this.outer_.getNameInfoForName(n.getString(), AnalyzePrototypeProperties_PROPERTY))
+		this.outer_.symbolGraph.connect(&this.outer_.externNode, this.outer_.firstChunk, this.outer_.getNameInfoForName(n.getString(), AnalyzePrototypeProperties_PROPERTY))
 	} else if (n.isMemberFunctionDef() || n.isGetterDef()) || n.isSetterDef() {
-		this.outer_.symbolGraph.connect(this.outer_.externNode, this.outer_.firstChunk, this.outer_.getNameInfoForName(n.getString(), AnalyzePrototypeProperties_PROPERTY))
+		this.outer_.symbolGraph.connect(&this.outer_.externNode, this.outer_.firstChunk, this.outer_.getNameInfoForName(n.getString(), AnalyzePrototypeProperties_PROPERTY))
 	}
 }
 
@@ -736,6 +736,12 @@ func new_AnalyzePrototypeProperties_NameInfo(outer_ *AnalyzePrototypeProperties,
 	this.outer_ = outer_
 	this.init_AnalyzePrototypeProperties_NameInfo(name)
 	return this
+}
+
+func place_new_AnalyzePrototypeProperties_NameInfo(this *AnalyzePrototypeProperties_NameInfo, outer_ *AnalyzePrototypeProperties, name string) {
+	this.zero_AnalyzePrototypeProperties_NameInfo()
+	this.outer_ = outer_
+	this.init_AnalyzePrototypeProperties_NameInfo(name)
 }
 
 func (this *AnalyzePrototypeProperties_NameInfo) toString() string {

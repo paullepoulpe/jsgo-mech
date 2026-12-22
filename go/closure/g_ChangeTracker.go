@@ -3,16 +3,16 @@
 package closure
 
 type ChangeTracker struct {
-	changeTimeline     *Timeline[Node]
-	recentChange       *RecentChange
+	changeTimeline     Timeline[Node]
+	recentChange       RecentChange
 	codeChangeHandlers *[]CodeChangeHandler
 	changeStamp        int32
 }
 
 func (this *ChangeTracker) finit_ChangeTracker() {
 	this.changeStamp = 1
-	this.changeTimeline = new_Timeline[Node]()
-	this.recentChange = new_RecentChange()
+	place_new_Timeline[Node](&this.changeTimeline)
+	place_new_RecentChange(&this.recentChange)
 	this.codeChangeHandlers = &[]CodeChangeHandler{}
 }
 
@@ -26,6 +26,10 @@ func new_ChangeTracker() *ChangeTracker {
 	return this
 }
 
+func place_new_ChangeTracker(this *ChangeTracker) {
+	this.init_ChangeTracker()
+}
+
 func (this *ChangeTracker) addChangeHandler(handler CodeChangeHandler) {
 	*this.codeChangeHandlers = append(*this.codeChangeHandlers, handler)
 }
@@ -35,7 +39,7 @@ func (this *ChangeTracker) removeChangeHandler(handler CodeChangeHandler) {
 }
 
 func (this *ChangeTracker) getRecentChange() *RecentChange {
-	return this.recentChange
+	return &this.recentChange
 }
 
 func (this *ChangeTracker) reportChangeToEnclosingScope(n Node) {

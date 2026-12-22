@@ -187,6 +187,11 @@ func new_RewriteAsyncFunctions_SuperPropertyWrappers(outer_ *RewriteAsyncFunctio
 	return this
 }
 
+func place_new_RewriteAsyncFunctions_SuperPropertyWrappers(this *RewriteAsyncFunctions_SuperPropertyWrappers, outer_ *RewriteAsyncFunctions) {
+	this.outer_ = outer_
+	this.init_RewriteAsyncFunctions_SuperPropertyWrappers()
+}
+
 func (this *RewriteAsyncFunctions_SuperPropertyWrappers) getOrCreateSuperPropertyWrapperInfo(superDotPropertyNode Node) *RewriteAsyncFunctions_SuperPropertyWrapperInfo {
 	if !superDotPropertyNode.isGetProp() {
 		panic(new_IllegalArgumentException_String(tostr_(superDotPropertyNode)))
@@ -397,7 +402,7 @@ type RewriteAsyncFunctions_FunctionContext struct {
 	RewriteAsyncFunctions_LexicalContext
 	outer_                        *RewriteAsyncFunctions
 	asyncThisAndArgumentsContext  *RewriteAsyncFunctions_FunctionContext
-	superPropertyWrappers         *RewriteAsyncFunctions_SuperPropertyWrappers
+	superPropertyWrappers         RewriteAsyncFunctions_SuperPropertyWrappers
 	typeOfThis                    AstFactory_Type
 	typeOfNewTarget               AstFactory_Type
 	mustAddAsyncThisVariable      bool
@@ -417,7 +422,7 @@ func (this *RewriteAsyncFunctions_FunctionContext) zero_RewriteAsyncFunctions_Fu
 }
 
 func (this *RewriteAsyncFunctions_FunctionContext) finit_RewriteAsyncFunctions_FunctionContext() {
-	this.superPropertyWrappers = new_RewriteAsyncFunctions_SuperPropertyWrappers(this.outer_)
+	place_new_RewriteAsyncFunctions_SuperPropertyWrappers(&this.superPropertyWrappers, this.outer_)
 	this.mustAddAsyncThisVariable = false
 	this.mustAddAsyncArgumentsVariable = false
 	this.mustAddAsyncNewTargetVariable = false

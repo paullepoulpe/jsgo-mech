@@ -8,7 +8,7 @@ type CompilerInput struct {
 	chunk_                     *JSChunk
 	id                         *InputId
 	sourceFile                 *SourceFile_jscomp
-	ast                        *CompilerInput_JsAst
+	ast                        CompilerInput_JsAst
 	dependencyInfo             DependencyInfo_
 	extraRequires              *[]*DependencyInfo_Require
 	extraProvides              *[]string
@@ -23,7 +23,7 @@ type CompilerInput struct {
 }
 
 func (this *CompilerInput) finit_CompilerInput() {
-	this.ast = new_CompilerInput_JsAst(this)
+	place_new_CompilerInput_JsAst(&this.ast, this)
 	this.extraRequires = &[]*DependencyInfo_Require{}
 	this.extraProvides = &[]string{}
 	initTList_(&this.orderedRequires, tc_p_DependencyInfo_Require)
@@ -569,6 +569,11 @@ func new_CompilerInput_JsAst(outer_ *CompilerInput) *CompilerInput_JsAst {
 	this.outer_ = outer_
 	this.init_CompilerInput_JsAst()
 	return this
+}
+
+func place_new_CompilerInput_JsAst(this *CompilerInput_JsAst, outer_ *CompilerInput) {
+	this.outer_ = outer_
+	this.init_CompilerInput_JsAst()
 }
 
 func (this *CompilerInput_JsAst) getAstRoot(compiler *AbstractCompiler) Node {

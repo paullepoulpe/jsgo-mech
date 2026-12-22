@@ -147,7 +147,7 @@ func (this *ColorPool_ShardView) updateStateAfterColorPoolIsBuilt(colorPool *Col
 }
 
 type ColorPool_Builder struct {
-	protoToShard            *LinkedIdentityHashMap[*TypePool, *ColorPool_ShardView]
+	protoToShard            LinkedIdentityHashMap[*TypePool, *ColorPool_ShardView]
 	idToColor               TMap[*ColorId, *Color]
 	registry                ColorRegistry_Builder
 	idToProto               *SimpleTable[*ColorId, *ColorPool_ShardView, *TypeProto]
@@ -156,7 +156,7 @@ type ColorPool_Builder struct {
 }
 
 func (this *ColorPool_Builder) finit_ColorPool_Builder() {
-	this.protoToShard = new_LinkedIdentityHashMap[*TypePool, *ColorPool_ShardView]()
+	place_new_LinkedIdentityHashMap[*TypePool, *ColorPool_ShardView](&this.protoToShard)
 	initTMap_(&this.idToColor, tch_p_ColorId, tc_p_Color)
 	this.registry = ColorRegistry_builder()
 	this.idToProto = SimpleTable_create[*ColorId, *ColorPool_ShardView, *TypeProto]()

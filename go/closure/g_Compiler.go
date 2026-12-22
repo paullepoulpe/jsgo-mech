@@ -46,8 +46,8 @@ type Compiler struct {
 	lastPassName                   string
 	externProperties               *TSet[string]
 	accessorSummary                *AccessorSummary
-	changeTracker                  *ChangeTracker
-	resolvedSourceMap              *Compiler_ResolvedSourceMap
+	changeTracker                  ChangeTracker
+	resolvedSourceMap              Compiler_ResolvedSourceMap
 	typedAstFilesystem             MapT[*SourceFile_jscomp, Supplier[Node]]
 	validityCheck                  *PassFactory
 	stage                          AbstractCompiler_LifeCycleStage
@@ -122,8 +122,8 @@ func (this *Compiler) finit_Compiler() {
 	this.compilerExecutor = this.createCompilerExecutor()
 	this.externProperties = nil
 	this.accessorSummary = nil
-	this.changeTracker = new_ChangeTracker()
-	this.resolvedSourceMap = new_Compiler_ResolvedSourceMap()
+	place_new_ChangeTracker(&this.changeTracker)
+	place_new_Compiler_ResolvedSourceMap(&this.resolvedSourceMap)
 	this.validityCheck = PassFactory_builder().setName("validityCheck").setRunInFixedPointLoop(true).setInternalFactory(Function[*AbstractCompiler, CompilerPass](func(p0 *AbstractCompiler) CompilerPass { return CompilerPass(new_ValidityCheck(p0)) })).setCondition(Function[*CompilerOptions, any](func(o *CompilerOptions) any {
 		panic(new_IllegalStateException_String("Unexpected"))
 	})).build()
@@ -156,6 +156,12 @@ func new_Compiler_0() *Compiler {
 	this.zero_Compiler()
 	this.init_Compiler_0()
 	return this
+}
+
+func place_new_Compiler_0(this *Compiler) {
+	this.self_ = this
+	this.zero_Compiler()
+	this.init_Compiler_0()
 }
 
 func (this *Compiler) init_Compiler_Output(outStream *Output) {
@@ -467,7 +473,7 @@ func (this *Compiler) initChunks(externs ListT[*SourceFile_jscomp], chunks ListT
 		defer closeResource_(chunkGraphLog.self())
 		chunkGraphLog.logString(DotFormatter_toDot_GraphvizGraph(iup_GraphvizGraph(this.chunkGraph.toGraphvizGraph())))
 	}()
-	this.runtimeJsLibManager = RuntimeJsLibManager_create(options.getRuntimeLibraryMode(), func(p0 string, p1 string) Node { return this.loadResourceContents(p0, p1) }, this.changeTracker, func() Supplier[Node] {
+	this.runtimeJsLibManager = RuntimeJsLibManager_create(options.getRuntimeLibraryMode(), func(p0 string, p1 string) Node { return this.loadResourceContents(p0, p1) }, &this.changeTracker, func() Supplier[Node] {
 		if options.getRuntimeLibraryMode() == RuntimeJsLibManager_RuntimeLibraryMode_EXTERN_FIELD_NAMES {
 			return Supplier[Node](func() Node { return this.getSynthesizedExternsRoot() })
 		}
@@ -2115,7 +2121,7 @@ func (this *Compiler) passListAfter(passes ListT[*PassFactory], passName string)
 }
 
 func (this *Compiler) getChangeTracker_impl() *ChangeTracker {
-	return this.changeTracker
+	return &this.changeTracker
 }
 
 func (this *Compiler) addIndexProvider_impl(indexProvider IndexProvider) {
@@ -3349,6 +3355,11 @@ func new_Compiler_ResolvedSourceMap() *Compiler_ResolvedSourceMap {
 	this.zero_Compiler_ResolvedSourceMap()
 	this.init_Compiler_ResolvedSourceMap()
 	return this
+}
+
+func place_new_Compiler_ResolvedSourceMap(this *Compiler_ResolvedSourceMap) {
+	this.zero_Compiler_ResolvedSourceMap()
+	this.init_Compiler_ResolvedSourceMap()
 }
 
 type Compiler_SeenSetLicenseTracker struct {

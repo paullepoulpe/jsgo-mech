@@ -6,7 +6,7 @@ import "strings"
 
 type CommandLineRunner struct {
 	AbstractCommandLineRunner
-	flags       *CommandLineRunner_Flags
+	flags       CommandLineRunner_Flags
 	errorStream *Output
 	bundler     *ClosureBundler
 	errors_     bool
@@ -25,7 +25,7 @@ func (this *CommandLineRunner) zero_CommandLineRunner() {
 }
 
 func (this *CommandLineRunner) finit_CommandLineRunner() {
-	this.flags = new_CommandLineRunner_Flags()
+	place_new_CommandLineRunner_Flags(&this.flags)
 	this.errors_ = false
 	this.runCompiler = false
 }
@@ -1457,6 +1457,11 @@ func new_CommandLineRunner_Flags() *CommandLineRunner_Flags {
 	this.zero_CommandLineRunner_Flags()
 	this.init_CommandLineRunner_Flags()
 	return this
+}
+
+func place_new_CommandLineRunner_Flags(this *CommandLineRunner_Flags) {
+	this.zero_CommandLineRunner_Flags()
+	this.init_CommandLineRunner_Flags()
 }
 
 func (this *CommandLineRunner_Flags) parse(args *[]string) *Outcome_base[any] {

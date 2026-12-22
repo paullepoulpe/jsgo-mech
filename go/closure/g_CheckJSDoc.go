@@ -7,7 +7,7 @@ import "strings"
 type CheckJSDoc struct {
 	NodeTraversal_AbstractPostOrderCallback
 	compiler_              *AbstractCompiler
-	checkJsDocTypesVisitor *CheckJSDoc_CheckJsdocTypes
+	checkJsDocTypesVisitor CheckJSDoc_CheckJsdocTypes
 	inExterns_             bool
 }
 
@@ -19,7 +19,7 @@ func (this *CheckJSDoc) up_NodeTraversal_AbstractPostOrderCallback() *NodeTraver
 }
 
 func (this *CheckJSDoc) finit_CheckJSDoc() {
-	this.checkJsDocTypesVisitor = new_CheckJSDoc_CheckJsdocTypes()
+	place_new_CheckJSDoc_CheckJsdocTypes(&this.checkJsDocTypesVisitor)
 }
 
 func (this *CheckJSDoc) init_CheckJSDoc(compiler *AbstractCompiler) {
@@ -495,7 +495,7 @@ func (this *CheckJSDoc) validateJsDocTypeNames(info *JSDocInfo) {
 		return
 	}
 	for typeNode := range elemsT_(info.getTypeNodes()) {
-		NodeUtil_visitPreOrder_Node_Visitor(typeNode, CheckJSDoc_CheckJsdocTypes_as_NodeUtil_Visitor(this.checkJsDocTypesVisitor))
+		NodeUtil_visitPreOrder_Node_Visitor(typeNode, CheckJSDoc_CheckJsdocTypes_as_NodeUtil_Visitor(&this.checkJsDocTypesVisitor))
 	}
 }
 
@@ -570,6 +570,10 @@ func new_CheckJSDoc_CheckJsdocTypes() *CheckJSDoc_CheckJsdocTypes {
 	this := &CheckJSDoc_CheckJsdocTypes{}
 	this.init_CheckJSDoc_CheckJsdocTypes()
 	return this
+}
+
+func place_new_CheckJSDoc_CheckJsdocTypes(this *CheckJSDoc_CheckJsdocTypes) {
+	this.init_CheckJSDoc_CheckJsdocTypes()
 }
 
 func (this *CheckJSDoc_CheckJsdocTypes) visit(typeRefNode Node) {

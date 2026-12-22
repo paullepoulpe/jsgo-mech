@@ -8,7 +8,7 @@ type Parser struct {
 	scanner              *Scanner_parser
 	errorReporter        *ErrorReporter_util
 	config               *Parser_Config
-	commentRecorder      *Parser_CommentRecorder
+	commentRecorder      Parser_CommentRecorder
 	functionContextStack *[]Parser_FunctionFlavor
 	features_            *FeatureSet
 	lastSourcePosition   SourcePosition_util
@@ -16,7 +16,7 @@ type Parser struct {
 }
 
 func (this *Parser) finit_Parser() {
-	this.commentRecorder = new_Parser_CommentRecorder(this)
+	place_new_Parser_CommentRecorder(&this.commentRecorder, this)
 	this.functionContextStack = &[]Parser_FunctionFlavor{}
 	this.features_ = FeatureSet_BARE_MINIMUM
 	this.sourceMapURL = nullstr_
@@ -26,7 +26,7 @@ func (this *Parser) init_Parser(config *Parser_Config, errorReporter *ErrorRepor
 	this.finit_Parser()
 	this.config = config
 	this.errorReporter = errorReporter
-	this.scanner = new_Scanner_parser(errorReporter, Parser_CommentRecorder_as_Scanner_CommentRecorder(this.commentRecorder), source, 0)
+	this.scanner = new_Scanner_parser(errorReporter, Parser_CommentRecorder_as_Scanner_CommentRecorder(&this.commentRecorder), source, 0)
 	*this.functionContextStack = append(*this.functionContextStack, Parser_FunctionFlavor_NORMAL)
 	this.lastSourcePosition = this.scanner.getPosition()
 }
@@ -2877,6 +2877,11 @@ func new_Parser_CommentRecorder(outer_ *Parser) *Parser_CommentRecorder {
 	this.outer_ = outer_
 	this.init_Parser_CommentRecorder()
 	return this
+}
+
+func place_new_Parser_CommentRecorder(this *Parser_CommentRecorder, outer_ *Parser) {
+	this.outer_ = outer_
+	this.init_Parser_CommentRecorder()
 }
 
 func (this *Parser_CommentRecorder) recordComment(type_ Comment_Type, range_ SourceRange, value string) {

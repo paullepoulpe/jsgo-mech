@@ -20,6 +20,10 @@ func new_RecentChange() *RecentChange {
 	return this
 }
 
+func place_new_RecentChange(this *RecentChange) {
+	this.init_RecentChange()
+}
+
 func (this *RecentChange) reportChange() {
 	this.hasChanged = true
 }

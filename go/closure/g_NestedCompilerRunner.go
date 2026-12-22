@@ -3,9 +3,9 @@
 package closure
 
 type NestedCompilerRunner struct {
-	shadowCompiler   *Compiler
+	shadowCompiler   Compiler
 	inputs           *[]*CompilerInput
-	baseChunk        *JSChunk
+	baseChunk        JSChunk
 	original_        *AbstractCompiler
 	shadowOptions    *CompilerOptions
 	mode_            NestedCompilerRunner_Mode
@@ -13,9 +13,9 @@ type NestedCompilerRunner struct {
 }
 
 func (this *NestedCompilerRunner) finit_NestedCompilerRunner() {
-	this.shadowCompiler = new_Compiler_0()
+	place_new_Compiler_0(&this.shadowCompiler)
 	this.inputs = &[]*CompilerInput{}
-	this.baseChunk = new_JSChunk("shadow_base")
+	place_new_JSChunk(&this.baseChunk, "shadow_base")
 }
 
 func (this *NestedCompilerRunner) init_NestedCompilerRunner(original *AbstractCompiler, shadowOptions *CompilerOptions, mode NestedCompilerRunner_Mode, shadowPassConfig *PassConfig) {
@@ -68,11 +68,11 @@ func (this *NestedCompilerRunner) initializeCompiler() {
 
 func (this *NestedCompilerRunner) createChunks() *TList[*JSChunk] {
 	this.baseChunk.addCompilerInput(new_CompilerInput_SourceFile(SourceFile_jscomp_fromCode_String_String_SourceKind("synthetic_base", "", StaticSourceFile_SourceKind_STRONG)))
-	var chunks *ImmutableList_Builder[*JSChunk] = immutableListBuilder_(tc_p_JSChunk).add(this.baseChunk)
+	var chunks *ImmutableList_Builder[*JSChunk] = immutableListBuilder_(tc_p_JSChunk).add(&this.baseChunk)
 	for input := range sliceAll_(this.inputs) {
 		var chunk *JSChunk = new_JSChunk(("shadow_chunk_" + sstr_(input.getSourceFile().getName())))
 		chunk.addCompilerInput(input)
-		chunk.addDependency(this.baseChunk)
+		chunk.addDependency(&this.baseChunk)
 		chunks.add(chunk)
 	}
 	return chunks.build()

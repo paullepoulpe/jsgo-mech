@@ -183,12 +183,12 @@ type MakeDeclaredNamesUnique_Renamer interface {
 type MakeDeclaredNamesUnique_ContextualRenameInverter struct {
 	compiler_              *AbstractCompiler
 	scopeContextStack      *[]*MakeDeclaredNamesUnique_ContextualRenameInverter_ScopeContext
-	variablesStackedByName *MakeDeclaredNamesUnique_ContextualRenameInverter_VariableInfoStackMap
+	variablesStackedByName MakeDeclaredNamesUnique_ContextualRenameInverter_VariableInfoStackMap
 }
 
 func (this *MakeDeclaredNamesUnique_ContextualRenameInverter) finit_MakeDeclaredNamesUnique_ContextualRenameInverter() {
 	this.scopeContextStack = &[]*MakeDeclaredNamesUnique_ContextualRenameInverter_ScopeContext{}
-	this.variablesStackedByName = new_MakeDeclaredNamesUnique_ContextualRenameInverter_VariableInfoStackMap(this)
+	place_new_MakeDeclaredNamesUnique_ContextualRenameInverter_VariableInfoStackMap(&this.variablesStackedByName, this)
 }
 
 func (this *MakeDeclaredNamesUnique_ContextualRenameInverter) init_MakeDeclaredNamesUnique_ContextualRenameInverter(compiler *AbstractCompiler) {
@@ -469,6 +469,11 @@ func new_MakeDeclaredNamesUnique_ContextualRenameInverter_VariableInfoStackMap(o
 	this.outer_ = outer_
 	this.init_MakeDeclaredNamesUnique_ContextualRenameInverter_VariableInfoStackMap()
 	return this
+}
+
+func place_new_MakeDeclaredNamesUnique_ContextualRenameInverter_VariableInfoStackMap(this *MakeDeclaredNamesUnique_ContextualRenameInverter_VariableInfoStackMap, outer_ *MakeDeclaredNamesUnique_ContextualRenameInverter) {
+	this.outer_ = outer_
+	this.init_MakeDeclaredNamesUnique_ContextualRenameInverter_VariableInfoStackMap()
 }
 
 func (this *MakeDeclaredNamesUnique_ContextualRenameInverter_VariableInfoStackMap) pushVariableInfo(info MakeDeclaredNamesUnique_ContextualRenameInverter_VariableInfo) {

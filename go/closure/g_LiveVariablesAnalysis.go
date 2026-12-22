@@ -250,11 +250,11 @@ const LiveVariablesAnalysis_MAX_VARIABLES_TO_ANALYZE int32 = 100
 
 type LiveVariablesAnalysis_LiveVariableJoinOp struct {
 	outer_ *LiveVariablesAnalysis
-	result *LiveVariablesAnalysis_LiveVariableLattice
+	result LiveVariablesAnalysis_LiveVariableLattice
 }
 
 func (this *LiveVariablesAnalysis_LiveVariableJoinOp) finit_LiveVariablesAnalysis_LiveVariableJoinOp() {
-	this.result = new_LiveVariablesAnalysis_LiveVariableLattice(new_BitSet_int(int32(len(*this.outer_.orderedVars))))
+	place_new_LiveVariablesAnalysis_LiveVariableLattice(&this.result, new_BitSet_int(int32(len(*this.outer_.orderedVars))))
 }
 
 func (this *LiveVariablesAnalysis_LiveVariableJoinOp) init_LiveVariablesAnalysis_LiveVariableJoinOp() {
@@ -273,7 +273,7 @@ func (this *LiveVariablesAnalysis_LiveVariableJoinOp) joinFlow(x *LiveVariablesA
 }
 
 func (this *LiveVariablesAnalysis_LiveVariableJoinOp) finish() *LiveVariablesAnalysis_LiveVariableLattice {
-	return this.result
+	return &this.result
 }
 
 type LiveVariablesAnalysis_LiveVariableLattice struct {
@@ -288,6 +288,10 @@ func new_LiveVariablesAnalysis_LiveVariableLattice(liveSet *BitSet) *LiveVariabl
 	this := &LiveVariablesAnalysis_LiveVariableLattice{}
 	this.init_LiveVariablesAnalysis_LiveVariableLattice(liveSet)
 	return this
+}
+
+func place_new_LiveVariablesAnalysis_LiveVariableLattice(this *LiveVariablesAnalysis_LiveVariableLattice, liveSet *BitSet) {
+	this.init_LiveVariablesAnalysis_LiveVariableLattice(liveSet)
 }
 
 func LiveVariablesAnalysis_LiveVariableLattice_createFromLattice(other *LiveVariablesAnalysis_LiveVariableLattice) *LiveVariablesAnalysis_LiveVariableLattice {

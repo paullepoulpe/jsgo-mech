@@ -356,6 +356,10 @@ func new_MustBeReachingVariableDef_MustDef_0() *MustBeReachingVariableDef_MustDe
 	return this
 }
 
+func place_new_MustBeReachingVariableDef_MustDef_0(this *MustBeReachingVariableDef_MustDef) {
+	this.init_MustBeReachingVariableDef_MustDef_0()
+}
+
 func (this *MustBeReachingVariableDef_MustDef) init_MustBeReachingVariableDef_MustDef_Collection(vars CollectionT[*Var]) {
 	this.finit_MustBeReachingVariableDef_MustDef()
 	for var_ := range elemsT_(vars) {
@@ -385,12 +389,12 @@ func (this *MustBeReachingVariableDef_MustDef) hashCode() int32 {
 }
 
 type MustBeReachingVariableDef_MustDefJoin struct {
-	result    *MustBeReachingVariableDef_MustDef
+	result    MustBeReachingVariableDef_MustDef
 	resultMap *TMap[*Var, *MustBeReachingVariableDef_Definition]
 }
 
 func (this *MustBeReachingVariableDef_MustDefJoin) finit_MustBeReachingVariableDef_MustDefJoin() {
-	this.result = new_MustBeReachingVariableDef_MustDef_0()
+	place_new_MustBeReachingVariableDef_MustDef_0(&this.result)
 	this.resultMap = &this.result.reachingDef
 }
 
@@ -423,7 +427,7 @@ func (this *MustBeReachingVariableDef_MustDefJoin) mergeVarDef(var_ *Var, def *M
 }
 
 func (this *MustBeReachingVariableDef_MustDefJoin) finish() *MustBeReachingVariableDef_MustDef {
-	return this.result
+	return &this.result
 }
 
 type MustBeReachingVariableDef_1 struct {

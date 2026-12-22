@@ -7,11 +7,11 @@ type JSChunkGraph struct {
 	selfPlusTransitiveDeps []*BitSet
 	subtreeSize            []int32
 	chunksByDepth          ListT[ListT[*JSChunk]]
-	dependencyMap          *LinkedIdentityHashMap[*JSChunk, SetT[*JSChunk]]
+	dependencyMap          LinkedIdentityHashMap[*JSChunk, SetT[*JSChunk]]
 }
 
 func (this *JSChunkGraph) finit_JSChunkGraph() {
-	this.dependencyMap = new_LinkedIdentityHashMap[*JSChunk, SetT[*JSChunk]]()
+	place_new_LinkedIdentityHashMap[*JSChunk, SetT[*JSChunk]](&this.dependencyMap)
 }
 
 func (this *JSChunkGraph) init_JSChunkGraph(chunks []*JSChunk, chunksByDepth ListT[ListT[*JSChunk]]) {

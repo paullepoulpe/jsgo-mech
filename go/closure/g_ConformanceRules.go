@@ -2478,7 +2478,7 @@ func (this *ConformanceRules_BanNullDeref) invalidDeref(n Node) bool {
 
 type ConformanceRules_BanUnknownThis struct {
 	ConformanceRules_AbstractTypeRestrictionRule
-	reports *LinkedIdentityHashSet[Node]
+	reports LinkedIdentityHashSet[Node]
 }
 
 func (this *ConformanceRules_BanUnknownThis) up_ConformanceRules_AbstractTypeRestrictionRule() *ConformanceRules_AbstractTypeRestrictionRule {
@@ -2500,7 +2500,7 @@ func (this *ConformanceRules_BanUnknownThis) zero_ConformanceRules_BanUnknownThi
 }
 
 func (this *ConformanceRules_BanUnknownThis) finit_ConformanceRules_BanUnknownThis() {
-	this.reports = new_LinkedIdentityHashSet[Node]()
+	place_new_LinkedIdentityHashSet[Node](&this.reports)
 }
 
 func (this *ConformanceRules_BanUnknownThis) init_ConformanceRules_BanUnknownThis() {

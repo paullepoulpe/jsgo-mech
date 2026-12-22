@@ -580,13 +580,13 @@ type InlineVariables_InliningBehavior_StandardVarExpert struct {
 	v                                   *Var
 	referenceInfo                       *ReferenceCollection
 	declaration_                        *Reference
-	isNeverAssignedField                *InlineVariables_InitiallyUnknown[any]
-	isWellDefinedField                  *InlineVariables_InitiallyUnknown[any]
-	isAssignedOnceInLifetimeField       *InlineVariables_InitiallyUnknown[any]
-	isReferencedWeaklyField             *InlineVariables_InitiallyUnknown[any]
-	isWellDefinedAssignedOnceField      *InlineVariables_InitiallyUnknown[any]
-	initializationReference             *InlineVariables_InitiallyUnknown[*Reference]
-	allReferencesAreValidField          *InlineVariables_InitiallyUnknown[any]
+	isNeverAssignedField                InlineVariables_InitiallyUnknown[any]
+	isWellDefinedField                  InlineVariables_InitiallyUnknown[any]
+	isAssignedOnceInLifetimeField       InlineVariables_InitiallyUnknown[any]
+	isReferencedWeaklyField             InlineVariables_InitiallyUnknown[any]
+	isWellDefinedAssignedOnceField      InlineVariables_InitiallyUnknown[any]
+	initializationReference             InlineVariables_InitiallyUnknown[*Reference]
+	allReferencesAreValidField          InlineVariables_InitiallyUnknown[any]
 	isDeclaredOrInferredConstant        bool
 	mayBeAParameterModifiedViaArguments bool
 }
@@ -599,13 +599,13 @@ func (this *InlineVariables_InliningBehavior_StandardVarExpert) up_InlineVariabl
 }
 
 func (this *InlineVariables_InliningBehavior_StandardVarExpert) finit_InlineVariables_InliningBehavior_StandardVarExpert() {
-	this.isNeverAssignedField = new_InlineVariables_InitiallyUnknown[any]()
-	this.isWellDefinedField = new_InlineVariables_InitiallyUnknown[any]()
-	this.isAssignedOnceInLifetimeField = new_InlineVariables_InitiallyUnknown[any]()
-	this.isReferencedWeaklyField = new_InlineVariables_InitiallyUnknown[any]()
-	this.isWellDefinedAssignedOnceField = new_InlineVariables_InitiallyUnknown[any]()
-	this.initializationReference = new_InlineVariables_InitiallyUnknown[*Reference]()
-	this.allReferencesAreValidField = new_InlineVariables_InitiallyUnknown[any]()
+	place_new_InlineVariables_InitiallyUnknown[any](&this.isNeverAssignedField)
+	place_new_InlineVariables_InitiallyUnknown[any](&this.isWellDefinedField)
+	place_new_InlineVariables_InitiallyUnknown[any](&this.isAssignedOnceInLifetimeField)
+	place_new_InlineVariables_InitiallyUnknown[any](&this.isReferencedWeaklyField)
+	place_new_InlineVariables_InitiallyUnknown[any](&this.isWellDefinedAssignedOnceField)
+	place_new_InlineVariables_InitiallyUnknown[*Reference](&this.initializationReference)
+	place_new_InlineVariables_InitiallyUnknown[any](&this.allReferencesAreValidField)
 }
 
 func (this *InlineVariables_InliningBehavior_StandardVarExpert) init_InlineVariables_InliningBehavior_StandardVarExpert(initData *InlineVariables_InliningBehavior_VarExpertInitData) {
@@ -807,14 +807,14 @@ func (this *InlineVariables_InliningBehavior_StandardVarExpert) reanalyzeAfterAl
 
 type InlineVariables_InliningBehavior_StandardVarExpert_InitialValueAnalysis struct {
 	outer_                *InlineVariables_InliningBehavior_StandardVarExpert
-	isImmutableValueField *InlineVariables_InitiallyUnknown[any]
-	aliasedVar            *InlineVariables_InitiallyUnknown[*Var]
+	isImmutableValueField InlineVariables_InitiallyUnknown[any]
+	aliasedVar            InlineVariables_InitiallyUnknown[*Var]
 	value_                Node
 }
 
 func (this *InlineVariables_InliningBehavior_StandardVarExpert_InitialValueAnalysis) finit_InlineVariables_InliningBehavior_StandardVarExpert_InitialValueAnalysis() {
-	this.isImmutableValueField = new_InlineVariables_InitiallyUnknown[any]()
-	this.aliasedVar = new_InlineVariables_InitiallyUnknown[*Var]()
+	place_new_InlineVariables_InitiallyUnknown[any](&this.isImmutableValueField)
+	place_new_InlineVariables_InitiallyUnknown[*Var](&this.aliasedVar)
 }
 
 func (this *InlineVariables_InliningBehavior_StandardVarExpert_InitialValueAnalysis) init_InlineVariables_InliningBehavior_StandardVarExpert_InitialValueAnalysis(value Node) {
@@ -972,6 +972,11 @@ func new_InlineVariables_InitiallyUnknown[T comparable]() *InlineVariables_Initi
 	this.zero_InlineVariables_InitiallyUnknown()
 	this.init_InlineVariables_InitiallyUnknown()
 	return this
+}
+
+func place_new_InlineVariables_InitiallyUnknown[T comparable](this *InlineVariables_InitiallyUnknown[T]) {
+	this.zero_InlineVariables_InitiallyUnknown()
+	this.init_InlineVariables_InitiallyUnknown()
 }
 
 func (this *InlineVariables_InitiallyUnknown[T]) isKnown() bool {

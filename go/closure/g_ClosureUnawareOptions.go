@@ -3,12 +3,12 @@
 package closure
 
 type ClosureUnawareOptions struct {
-	shadowOptions *CompilerOptions
+	shadowOptions CompilerOptions
 	original_     *CompilerOptions
 }
 
 func (this *ClosureUnawareOptions) finit_ClosureUnawareOptions() {
-	this.shadowOptions = new_CompilerOptions()
+	place_new_CompilerOptions(&this.shadowOptions)
 }
 
 func (this *ClosureUnawareOptions) init_ClosureUnawareOptions(original *CompilerOptions) {
@@ -32,7 +32,7 @@ func (this *ClosureUnawareOptions) toCompilerOptions() *CompilerOptions {
 	this.setSafeOptimizationAssumptions()
 	this.copyOutputOptions()
 	this.copyDebugOptions()
-	return this.shadowOptions
+	return &this.shadowOptions
 }
 
 func (this *ClosureUnawareOptions) setTranspilationOptions() {
@@ -53,7 +53,7 @@ func (this *ClosureUnawareOptions) setTranspilationOptions() {
 }
 
 func (this *ClosureUnawareOptions) setSafeOptimizationAssumptions() {
-	CompilationLevel_SIMPLE_OPTIMIZATIONS.setOptionsForCompilationLevel(this.shadowOptions)
+	CompilationLevel_SIMPLE_OPTIMIZATIONS.setOptionsForCompilationLevel(&this.shadowOptions)
 	this.shadowOptions.setRemoveUnusedVariables(CompilerOptions_Reach_ALL)
 	this.shadowOptions.setComputeFunctionSideEffects(false)
 	this.shadowOptions.setCodingConvention(CodingConventions_getDefault())
