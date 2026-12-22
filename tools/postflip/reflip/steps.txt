@@ -1095,3 +1095,9 @@ a2f486ecb run t slabs && f
 77f3c8886 run t concret && f
 # 575. postflip (runtime and manual): a string's hash is remembered by address, the ASCII test reads words, a graph node holds its first edges
 9b59323f7 patch 575-9b59323f7-manual.patch
+# 576. postflip step: constbits: a type answers its class questions from a bit mask where its class answers with a constant
+#: JSType: 25 classes, 44 methods
+d0732d460 tools d0732d460
+d0732d460 run t constbits && f
+# 577. postflip (runtime and manual): the second empty immutable map of a value type is found on its key type, without the lock
+7f179ab51 patch 577-7f179ab51-manual.patch
