@@ -46,7 +46,24 @@ type TList[T any] struct {
 
 func newTList_[T any](c *tconv_[T]) *TList[T] { return &TList[T]{c: c} }
 
+// newTListN_ is new ArrayList<>(n). A list for a few elements is made together with their array.
 func newTListN_[T any](c *tconv_[T], n int32) *TList[T] {
+	if n > 0 && n <= 4 {
+		if n <= 2 {
+			l := &struct {
+				TList[T]
+				a [2]T
+			}{}
+			l.c, l.items = c, l.a[:0:n]
+			return &l.TList
+		}
+		l := &struct {
+			TList[T]
+			a [4]T
+		}{}
+		l.c, l.items = c, l.a[:0:n]
+		return &l.TList
+	}
 	return &TList[T]{c: c, items: make([]T, 0, n)}
 }
 

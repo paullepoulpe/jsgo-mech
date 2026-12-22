@@ -1841,7 +1841,7 @@ func (this Node) getQualifiedNameObject() *QualifiedName {
 
 func (this Node) getQualifiedNameForGetProp(reserve int32) *strBuilder_ {
 	var propName string = this.getString()
-	reserve += (1 + String_length(propName))
+	reserve += (1 + int32(len(propName)))
 	var builder *strBuilder_
 	if this.ns_().first.isGetProp() {
 		builder = this.ns_().first.getQualifiedNameForGetProp(reserve)

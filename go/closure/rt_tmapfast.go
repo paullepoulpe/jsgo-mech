@@ -6,13 +6,12 @@ import (
 	"unsafe"
 )
 
-// The index of a typed map whose keys are compared by == and are strings, pointers or handles:
-// the open-addressed table of positions that maps keyed by equals have (tmapExt_.slots: the hash
+// The index of a typed map whose keys are compared by ==: the open-addressed table of positions that maps keyed by equals have (tmapExt_.slots: the hash
 // in the high 32 bits, 1 + the position in the low ones). The keys are in TMap.keys already, so
 // the index holds no key: a lookup reads one word of the table and compares one key.
 
 const (
-	fastNone_ = 1 + iota // any other type: Go's map (tmapExt_.idx)
+	fastAny_ = 1 + iota // any other type (an interface, a struct, a small number)
 	fastStr_
 	fast32_
 	fast64_
@@ -30,7 +29,7 @@ func fastKind_[K comparable]() uint8 {
 	case reflect.Pointer: // objects do not move: the address is the identity
 		return fast64_
 	}
-	return fastNone_
+	return fastAny_
 }
 
 // fastHash_ is the hash of *k, a key of kind hk.
@@ -40,6 +39,8 @@ func fastHash_[K comparable](hk uint8, k *K) uint32 {
 		return uint32(maphash.String(fastSeed_, *(*string)(unsafe.Pointer(k))))
 	case fast32_:
 		return uint32(uint64(*(*uint32)(unsafe.Pointer(k))) * 0x9E3779B97F4A7C15 >> 32)
+	case fastAny_:
+		return uint32(maphash.Comparable(fastSeed_, *k))
 	default:
 		return uint32(*(*uint64)(unsafe.Pointer(k)) >> 3 * 0x9E3779B97F4A7C15 >> 32)
 	}

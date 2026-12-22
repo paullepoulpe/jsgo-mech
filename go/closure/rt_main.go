@@ -29,9 +29,9 @@ func Main(args []string) (code int) {
 			code = 70
 		}
 	}()
-	// Measuring hooks: only in a build with the tag jsgo_measure (rt_measure.go).
-	if measure_ != nil {
-		measure_()
+	// Measuring hooks: only in a build with the tag jsgo_measure (cmd/mech/measure.go).
+	if Measure_ != nil {
+		Measure_()
 	}
 	if len(args) == 1 && args[0] == "-init-order" {
 		// An instrumented build prints the order to use for static initialization.
@@ -61,9 +61,9 @@ func Main(args []string) (code int) {
 		return 0
 	}
 	CommandLineRunner_main(args)
-	flushStd_()
+	FlushStd_()
 	return 0
 }
 
-// measure_ installs the measuring hooks (rt_measure.go); nil in the ordinary build.
-var measure_ func()
+// Measure_ installs the measuring hooks (cmd/mech/measure.go); nil in the ordinary build.
+var Measure_ func()

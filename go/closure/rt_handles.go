@@ -81,8 +81,8 @@ func init() {
 	if os.Getenv("JSGO_HANDLE_STATS") == "" {
 		return
 	}
-	flush := flushStd_
-	flushStd_ = func() {
+	flush := FlushStd_
+	FlushStd_ = func() {
 		flush()
 		for _, f := range handleStats_ {
 			fmt.Fprint(os.Stderr, f())

@@ -27,14 +27,13 @@ type TMap[K comparable, V any] struct {
 // maps and sets the compiler creates stay small (a TMap is 80 bytes).
 type tmapExt_[K comparable, V any] struct {
 	dead  []bool // beside keys once something was removed; else nil
-	idx   map[K]int32
 	ndead int32
 	head  int32 // every position below head is a removed entry (with dead; a hint for first)
 	// Keys compared by equals (kc.hash != nil): each key's hash code, beside keys, and once the
 	// map has more than tsmall_ entries an open-addressed index of them (hindex_'s layout:
 	// the mixed hash in the high 32 bits, 1 + the position in the low ones, 0 for free).
-	// Strings, pointers and handles (keys compared by ==, hk != 0) have the same index, by the
-	// hash fastHash_ gives them, without hs; idx is the index of the other keys.
+	// Keys compared by == (hk != 0) have the same index, by the hash fastHash_ gives them,
+	// without hs.
 	hs    []int32
 	slots []uint64
 	hk    uint8
@@ -44,7 +43,7 @@ type tmapExt_[K comparable, V any] struct {
 	hash   int32
 	hashed bool
 	// Of a sorted map or set (a TreeMap, a TreeSet in a typed declaration: rt_tsorted.go): its
-	// order. The keys are kept in that order and found by binary search; dead, idx, hs and slots
+	// order. The keys are kept in that order and found by binary search; dead, hs and slots
 	// are not used.
 	sort *tsort_[K]
 	// Of an immutable map: its key set as typed code sees it, once that is needed (keySetImm).
@@ -167,12 +166,6 @@ func (m *TMap[K, V]) find(k K) int32 {
 		if m.x.slots != nil {
 			return m.findF(k)
 		}
-		if m.x.idx != nil {
-			if i, ok := m.x.idx[k]; ok {
-				return i
-			}
-			return -1
-		}
 		if m.x.sort != nil {
 			return m.findSorted(k)
 		}
@@ -250,7 +243,7 @@ func (m *TMap[K, V]) putH(n int32) {
 		}
 		return
 	}
-	if 2*len(m.keys) > len(x.slots) {
+	if 4*len(m.keys) > 3*len(x.slots) {
 		m.reindexH()
 		return
 	}
@@ -271,7 +264,7 @@ func (m *TMap[K, V]) placeH(hv uint32, i int32) {
 func (m *TMap[K, V]) reindexH() {
 	x := m.x
 	n := 16
-	for n < 4*len(m.keys) {
+	for n < 2*len(m.keys) {
 		n *= 2
 	}
 	x.slots = make([]uint64, n)
@@ -333,12 +326,8 @@ func (m *TMap[K, V]) Put(k K, v V) V {
 		if x.dead != nil {
 			x.dead = append(x.dead, false)
 		}
-		if x.idx != nil {
-			x.idx[k] = n
-			return m.vc.null
-		}
 		if x.slots != nil {
-			if 2*len(m.keys) > len(x.slots) {
+			if 4*len(m.keys) > 3*len(x.slots) {
 				m.growF()
 			} else {
 				m.placeH(fastHash_(x.hk, &k), n)
@@ -358,23 +347,14 @@ func (m *TMap[K, V]) reindex() {
 	if x.hk == 0 {
 		x.hk = fastKind_[K]()
 	}
-	if x.hk != fastNone_ {
-		n := 16
-		for n < 4*len(m.keys) {
-			n *= 2
-		}
-		x.slots = make([]uint64, n)
-		for i := range m.keys {
-			if !m.isDead(i) {
-				m.placeH(fastHash_(x.hk, &m.keys[i]), int32(i))
-			}
-		}
-		return
+	n := 16
+	for n < 2*len(m.keys) {
+		n *= 2
 	}
-	x.idx = make(map[K]int32, len(m.keys))
-	for i, k := range m.keys {
+	x.slots = make([]uint64, n)
+	for i := range m.keys {
 		if !m.isDead(i) {
-			x.idx[k] = int32(i)
+			m.placeH(fastHash_(x.hk, &m.keys[i]), int32(i))
 		}
 	}
 }
@@ -416,9 +396,6 @@ func (m *TMap[K, V]) removeAt(i int32) V {
 		m.removeSorted(int(i))
 		return old
 	}
-	if x.idx != nil {
-		delete(x.idx, m.keys[i])
-	}
 	if x.dead == nil {
 		x.dead = make([]bool, len(m.keys), cap(m.keys))
 		x.head = 0
@@ -456,7 +433,7 @@ func (m *TMap[K, V]) compact() {
 	}
 	m.keys, m.vals = m.keys[:j], m.vals[:j]
 	m.x.dead, m.x.ndead, m.x.head = nil, 0, 0
-	if m.x.idx != nil || m.x.slots != nil && m.kc.hash == nil {
+	if m.x.slots != nil && m.kc.hash == nil {
 		m.reindex()
 	} else if m.x.slots != nil {
 		m.reindexH()
@@ -472,7 +449,7 @@ func (m *TMap[K, V]) Clear() {
 	m.keys, m.vals = m.keys[:0], m.vals[:0]
 	m.live = 0
 	if m.x != nil {
-		m.x.dead, m.x.idx, m.x.ndead, m.x.head = nil, nil, 0, 0
+		m.x.dead, m.x.ndead, m.x.head = nil, 0, 0
 		m.x.hs, m.x.slots = m.x.hs[:0], nil
 	}
 }

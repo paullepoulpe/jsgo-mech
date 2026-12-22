@@ -111,8 +111,8 @@ func closeResource_(r any) {
 	}
 }
 
-// flushStd_ flushes the standard streams before the process exits.
-var flushStd_ = func() {}
+// FlushStd_ flushes the standard streams before the process exits.
+var FlushStd_ = func() {}
 
 // ---- static initialization
 
