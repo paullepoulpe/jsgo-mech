@@ -487,7 +487,7 @@ type FunctionArgumentInjector_ParamArgPair struct {
 	arg_       Node
 }
 
-var FunctionArgumentInjector_ParamArgPair_slab_ slab_[FunctionArgumentInjector_ParamArgPair]
+var FunctionArgumentInjector_ParamArgPair_slab_ gslab_[FunctionArgumentInjector_ParamArgPair]
 
 func (this *FunctionArgumentInjector_ParamArgPair) init_FunctionArgumentInjector_ParamArgPair(paramNode Node, arg Node) {
 	if paramNode == 0 {

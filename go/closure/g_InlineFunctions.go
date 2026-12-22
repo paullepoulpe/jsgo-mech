@@ -1100,7 +1100,7 @@ type InlineFunctions_Reference struct {
 	inlined               bool
 }
 
-var InlineFunctions_Reference_slab_ slab_[InlineFunctions_Reference]
+var InlineFunctions_Reference_slab_ gslab_[InlineFunctions_Reference]
 
 func (this *InlineFunctions_Reference) up_FunctionInjector_Reference() *FunctionInjector_Reference {
 	if this == nil {

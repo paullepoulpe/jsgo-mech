@@ -232,7 +232,7 @@ type CrossChunkCodeMotion_GlobalSymbol struct {
 	isMoveDeclarationStatementsDone              bool
 }
 
-var CrossChunkCodeMotion_GlobalSymbol_slab_ slab_[CrossChunkCodeMotion_GlobalSymbol]
+var CrossChunkCodeMotion_GlobalSymbol_slab_ gslab_[CrossChunkCodeMotion_GlobalSymbol]
 
 func (this *CrossChunkCodeMotion_GlobalSymbol) finit_CrossChunkCodeMotion_GlobalSymbol() {
 	this.dsgStack = newTDeque_(tc_p_CrossChunkCodeMotion_DeclarationStatementGroup)

@@ -8,7 +8,7 @@ type Comment struct {
 	type__    Comment_Type
 }
 
-var Comment_slab_ slab_[Comment]
+var Comment_slab_ gslab_[Comment]
 
 func (this *Comment) zero_Comment() {
 	this.value_ = nullstr_

@@ -9,7 +9,7 @@ type ArgumentListTree struct {
 	hasTrailingComma_ bool
 }
 
-var ArgumentListTree_slab_ slab_[ArgumentListTree]
+var ArgumentListTree_slab_ gslab_[ArgumentListTree]
 
 func (this *ArgumentListTree) up_ParseTree() *ParseTree {
 	if this == nil {

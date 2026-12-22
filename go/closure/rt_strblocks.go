@@ -21,3 +21,19 @@ func (r *strBlocks_) ofCodePoints(cps []int32) string {
 	}
 	return unsafe.String(&r.b[at], len(r.b)-at)
 }
+
+// of is string(b).
+func (r *strBlocks_) of(b []byte) string {
+	if len(b) == 0 {
+		return ""
+	}
+	if cap(r.b)-len(r.b) < len(b) {
+		if len(b) > 1024 {
+			return string(b)
+		}
+		r.b = make([]byte, 0, 16384)
+	}
+	at := len(r.b)
+	r.b = append(r.b, b...)
+	return unsafe.String(&r.b[at], len(b))
+}

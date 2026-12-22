@@ -363,7 +363,7 @@ type SourceMap_Mapping struct {
 	node_  Node
 }
 
-var SourceMap_Mapping_slab_ slab_[SourceMap_Mapping]
+var SourceMap_Mapping_slab_ gslab_[SourceMap_Mapping]
 
 func (this *SourceMap_Mapping) init_SourceMap_Mapping() {
 

@@ -7,7 +7,7 @@ type IdentifierExpressionTree struct {
 	identifierToken *IdentifierToken
 }
 
-var IdentifierExpressionTree_slab_ slab_[IdentifierExpressionTree]
+var IdentifierExpressionTree_slab_ gslab_[IdentifierExpressionTree]
 
 func (this *IdentifierExpressionTree) up_ParseTree() *ParseTree {
 	if this == nil {

@@ -248,9 +248,10 @@ func (b *ImmutableList_Builder[T]) build() *ImmutableList[T] {
 	}
 	l := b.l
 	if b.l = nil; l == nil { // built before, or a builder with items of its own
-		l = &TList[T]{c: b.c}
+		l = newTList_(b.c)
 	}
-	l.items, l.imm = b.items[:len(b.items):len(b.items)], true
+	b.items = b.c.pools.trim(b.items) // no add writes behind the list's elements
+	l.items, l.imm = b.items, true
 	return l
 }
 
@@ -287,13 +288,8 @@ func tsetMake_[K comparable](kc *tconv_[K], xs []K) *ImmutableSet[K] {
 	}
 	var s *TSet[K]
 	if len(xs) <= 4 {
-		o := &struct {
-			TSet[K]
-			k [4]K
-		}{}
-		s = &o.TSet
-		initTSet_(s, kc)
-		s.keys, s.vals = o.k[:0], make([]struct{}, 0, 4)
+		s = tsetRoom_(kc)
+		s.vals = make([]struct{}, 0, 4)
 	} else {
 		s = newTSet_(kc)
 		s.room(len(xs))
@@ -378,7 +374,7 @@ func (b *ImmutableSet_Builder[K]) add(x K) *ImmutableSet_Builder[K] {
 		panic(new_NullPointerException_0().self()) // (Guava's checkNotNull: no message)
 	}
 	if cap(b.items) == 0 {
-		b.items = make([]K, 0, 4)
+		b.items = b.c.pools.of(4)
 	}
 	b.items = append(b.items, x)
 	return b
@@ -391,7 +387,7 @@ func (b *ImmutableSet_Builder[K]) addAll(from Iterable) *ImmutableSet_Builder[K]
 			panic(new_NullPointerException_0().self())
 		}
 		if cap(b.items) == 0 {
-			b.items = make([]K, 0, 4)
+			b.items = b.c.pools.of(4)
 		}
 		b.items = append(b.items, b.c.unbox(x))
 	}
@@ -460,8 +456,8 @@ func tmapMake_[K comparable, V any](kc *tconv_[K], vc *tconv_[V], keys []K, vals
 		}
 	}
 	m := newTMap_(kc, vc)
-	m.keys = make([]K, 0, len(keys))
-	m.vals = make([]V, 0, len(keys))
+	m.keys = kc.pools.of(len(keys))
+	m.vals = vc.pools.of(len(keys))
 	for i, k := range keys {
 		if j := m.find(k); j >= 0 {
 			if !keepLast {
@@ -553,6 +549,9 @@ func (b *ImmutableMap_Builder[K, V]) put(k K, v V) *ImmutableMap_Builder[K, V] {
 	}
 	if immNull_(b.vc, v) {
 		throwNPE_("null value in entry: " + objstr_(b.kc.box(k)) + "=null")
+	}
+	if cap(b.keys) == 0 {
+		b.keys, b.vals = b.kc.pools.of(4), b.vc.pools.of(4)
 	}
 	b.keys = append(b.keys, k)
 	b.vals = append(b.vals, v)

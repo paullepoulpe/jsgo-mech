@@ -12,6 +12,7 @@ import (
 var (
 	strRoom_    []byte
 	recentStrs_ [32768]string
+	sameBlocks_ strBlocks_
 	joinRoom_   []byte // the builder of the last QualifiedName.join
 )
 
@@ -30,7 +31,7 @@ func sameStr_(b []byte) string {
 	}
 	e := &recentStrs_[maphash.Bytes(fastSeed_, b)&uint64(len(recentStrs_)-1)]
 	if *e != unsafe.String(&b[0], len(b)) {
-		*e = string(b)
+		*e = sameBlocks_.of(b)
 	}
 	return *e
 }

@@ -9,7 +9,7 @@ type FormalParameterListTree struct {
 	hasTrailingComma_ bool
 }
 
-var FormalParameterListTree_slab_ slab_[FormalParameterListTree]
+var FormalParameterListTree_slab_ gslab_[FormalParameterListTree]
 
 func (this *FormalParameterListTree) up_ParseTree() *ParseTree {
 	if this == nil {

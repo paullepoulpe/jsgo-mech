@@ -2174,7 +2174,7 @@ type TypedScopeCreator_NormalScopeBuilder struct {
 	outer_ *TypedScopeCreator
 }
 
-var TypedScopeCreator_NormalScopeBuilder_slab_ slab_[TypedScopeCreator_NormalScopeBuilder]
+var TypedScopeCreator_NormalScopeBuilder_slab_ gslab_[TypedScopeCreator_NormalScopeBuilder]
 
 func (this *TypedScopeCreator_NormalScopeBuilder) up_TypedScopeCreator_AbstractScopeBuilder() *TypedScopeCreator_AbstractScopeBuilder {
 	if this == nil {

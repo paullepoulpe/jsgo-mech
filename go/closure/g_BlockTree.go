@@ -7,7 +7,7 @@ type BlockTree struct {
 	statements *TList[*ParseTree]
 }
 
-var BlockTree_slab_ slab_[BlockTree]
+var BlockTree_slab_ gslab_[BlockTree]
 
 func (this *BlockTree) up_ParseTree() *ParseTree {
 	if this == nil {

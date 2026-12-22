@@ -38,7 +38,7 @@ type FunctionTypeBuilder struct {
 	isKnownAmbiguous             bool
 }
 
-var FunctionTypeBuilder_slab_ slab_[FunctionTypeBuilder]
+var FunctionTypeBuilder_slab_ gslab_[FunctionTypeBuilder]
 
 func (this *FunctionTypeBuilder) zero_FunctionTypeBuilder() {
 	this.fnName = nullstr_
@@ -568,7 +568,7 @@ func (this *FunctionTypeBuilder) inferTemplateTypeName(info *JSDocInfo, ownerTyp
 		ownerTypeKeys = tlistEmptyImm_(tc_p_TemplateType)
 	}
 	if !this.templateTypeNames.isEmpty() || !ownerTypeKeys.isEmpty() {
-		this.registerTemplates(iterableAs_(tc_p_TemplateType, Iterables_concat(Iterable(this.templateTypeNames.asList()), Iterable(ownerTypeKeys.asList()))), this.contents.getSourceNode())
+		this.registerTemplates(tlistConcat_(tc_p_TemplateType, this.templateTypeNames, ownerTypeKeys).asIterable(), this.contents.getSourceNode())
 	}
 	return this
 }

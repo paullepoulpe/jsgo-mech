@@ -7,7 +7,7 @@ type ExpressionStatementTree struct {
 	expression *ParseTree
 }
 
-var ExpressionStatementTree_slab_ slab_[ExpressionStatementTree]
+var ExpressionStatementTree_slab_ gslab_[ExpressionStatementTree]
 
 func (this *ExpressionStatementTree) up_ParseTree() *ParseTree {
 	if this == nil {

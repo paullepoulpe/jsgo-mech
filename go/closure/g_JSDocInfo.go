@@ -8,7 +8,7 @@ type JSDocInfo struct {
 	propertyValues     any
 }
 
-var JSDocInfo_slab_ slab_[JSDocInfo]
+var JSDocInfo_slab_ gslab_[JSDocInfo]
 
 func (this *JSDocInfo) init_JSDocInfo(bits int64, props *TMap[*JSDocInfo_Property, any]) {
 	var keys int64 = 0

@@ -872,16 +872,20 @@ type BitSet struct {
 	w []uint64
 }
 
-func new_BitSet() *BitSet            { return &BitSet{} }
+func new_BitSet() *BitSet            { return newBitSetWords_(0) }
 func new_BitSet_int(n int32) *BitSet { return newBitSetWords_(int(n+63) / 64) }
+
+type bitSet2_ struct {
+	BitSet
+	a [2]uint64
+}
+
+var bitSets_ slab_[bitSet2_]
 
 // newBitSetWords_ is an empty set with room for n words; up to 2 in the same object.
 func newBitSetWords_(n int) *BitSet {
 	if n <= 2 {
-		b := &struct {
-			BitSet
-			a [2]uint64
-		}{}
+		b := bitSets_.next()
 		b.w = b.a[:0]
 		return &b.BitSet
 	}

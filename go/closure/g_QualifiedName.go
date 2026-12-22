@@ -163,7 +163,7 @@ type QualifiedName_StringListQname struct {
 	size_ int32
 }
 
-var QualifiedName_StringListQname_slab_ slab_[QualifiedName_StringListQname]
+var QualifiedName_StringListQname_slab_ gslab_[QualifiedName_StringListQname]
 
 func (this *QualifiedName_StringListQname) up_QualifiedName() *QualifiedName {
 	if this == nil {

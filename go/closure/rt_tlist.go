@@ -36,7 +36,8 @@ type tconv_[T any] struct {
 	emptyL *TList[T]
 	emptyS any
 	emptyM any
-	emptyK any // an empty immutable map with these keys: the one asked for last
+	emptyK any        // an empty immutable map with these keys: the one asked for last
+	pools  tpools_[T] // rt_pools.go
 }
 
 type TList[T any] struct {
@@ -50,10 +51,22 @@ type TList[T any] struct {
 	unmod bool
 }
 
-func newTList_[T any](c *tconv_[T]) *TList[T] { return &TList[T]{c: c} }
+func newTList_[T any](c *tconv_[T]) *TList[T] {
+	if !c.pools.on {
+		return &TList[T]{c: c}
+	}
+	l := c.pools.lists.next()
+	l.c = c
+	return l
+}
 
 // newTListN_ is new ArrayList<>(n). A list for a few elements is made together with their array.
 func newTListN_[T any](c *tconv_[T], n int32) *TList[T] {
+	if c.pools.on && n <= 8 {
+		l := c.pools.lists.next()
+		l.c, l.items = c, c.pools.of(int(n))
+		return l
+	}
 	if n > 0 && n <= 4 {
 		if n <= 2 {
 			l := &struct {
@@ -184,7 +197,7 @@ func (l *TList[T]) add(v T) bool {
 		throwUOE_()
 	}
 	if l.items == nil {
-		l.items = make([]T, 0, 4) // not 1, 2, 4
+		l.items = l.c.pools.of(4) // not 1, 2, 4
 	}
 	l.items = append(l.items, v)
 	return true

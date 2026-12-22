@@ -9,7 +9,7 @@ type BinaryOperatorTree struct {
 	right    *ParseTree
 }
 
-var BinaryOperatorTree_slab_ slab_[BinaryOperatorTree]
+var BinaryOperatorTree_slab_ gslab_[BinaryOperatorTree]
 
 func (this *BinaryOperatorTree) up_ParseTree() *ParseTree {
 	if this == nil {

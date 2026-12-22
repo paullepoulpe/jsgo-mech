@@ -15,7 +15,7 @@ type TypedScope struct {
 	isBottomField bool
 }
 
-var TypedScope_slab_ slab_[TypedScope]
+var TypedScope_slab_ gslab_[TypedScope]
 
 func (this *TypedScope) up_AbstractScope() *AbstractScope {
 	if this == nil {

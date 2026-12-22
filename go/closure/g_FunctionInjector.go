@@ -12,6 +12,7 @@ type FunctionInjector struct {
 	functionArgumentInjector_ *FunctionArgumentInjector
 	referencesEvalCache       map[Node]any
 	innerFunctionCache        map[Node]Node
+	innerFns_                 FunctionInjector_innerFns_ // of innerFunctionOf (post-flip)
 	allowDecomposition_       bool
 	assumeStrictThis_         bool
 }
@@ -344,6 +345,25 @@ func (this *FunctionInjector) referencesEval(fn Node) bool {
 	return result
 }
 
+// FunctionInjector_innerFns_ is the visitor of innerFunctionOf: the list it fills in Java is only
+// asked for its size and its first element (post-flip).
+type FunctionInjector_innerFns_ struct {
+	container, first Node
+	size             int32
+}
+
+func (this *FunctionInjector_innerFns_) visit(n Node) {
+	if equalsId_(n, this.container) {
+		return
+	}
+	if NodeUtil_isFunctionOrNonStaticClassFieldInitializer(n) {
+		if this.size == 0 {
+			this.first = n
+		}
+		this.size++
+	}
+}
+
 func (this *FunctionInjector) innerFunctionOf(containerFn Node) Node {
 	if !containerFn.isFunction() {
 		panic(new_IllegalStateException_0())
@@ -352,20 +372,14 @@ func (this *FunctionInjector) innerFunctionOf(containerFn Node) Node {
 	if cached != 0 {
 		return cached
 	}
-	var innerFns []Node = []Node{}
-	NodeUtil_visitPreOrder_Node_Visitor(containerFn, &NodeUtil_Visitor_fn{func(n Node) {
-		if equalsId_(n, containerFn) {
-			return
-		}
-		if NodeUtil_isFunctionOrNonStaticClassFieldInitializer(n) {
-			innerFns = append(innerFns, n)
-		}
-	}})
-	switch int32(len(innerFns)) {
+	fns := &this.innerFns_
+	*fns = FunctionInjector_innerFns_{container: containerFn}
+	NodeUtil_visitPreOrder_Node_Visitor(containerFn, fns)
+	switch fns.size {
 	case 0:
 		cached = FunctionInjector_NO_FUNCTIONS
 	case 1:
-		cached = sliceAt_(innerFns, 0)
+		cached = fns.first
 	default:
 		cached = FunctionInjector_MULTIPLE_FUNCTIONS
 	}

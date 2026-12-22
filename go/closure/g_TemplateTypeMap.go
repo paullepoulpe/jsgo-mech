@@ -12,7 +12,7 @@ type TemplateTypeMap struct {
 	registry               *JSTypeRegistry
 }
 
-var TemplateTypeMap_slab_ slab_[TemplateTypeMap]
+var TemplateTypeMap_slab_ gslab_[TemplateTypeMap]
 
 func (this *TemplateTypeMap) init_TemplateTypeMap(registry *JSTypeRegistry, templateKeys *TList[*TemplateType], templateValues *TList[*JSType], subMapStarts *BitSet) {
 	if templateKeys == nil {

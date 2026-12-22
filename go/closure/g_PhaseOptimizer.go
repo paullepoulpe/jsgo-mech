@@ -253,6 +253,7 @@ func (this *PhaseOptimizer_NamedPass) process_2(externs Node, root Node) {
 	this.tracer = new_Tracer_Optional_Optional("Compiler", optstrOf_(this.name_))
 	this.outer_.compiler_.beforePass(this.name_)
 	this.factory.create(this.outer_.compiler_).process_2(externs, root)
+	dropSlabs_() // (post-flip)
 	this.outer_.compiler_.afterPass(this.name_)
 	defer func() {
 		if r_ := recover(); r_ != nil {

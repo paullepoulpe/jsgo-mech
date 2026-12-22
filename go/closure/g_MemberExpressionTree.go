@@ -8,7 +8,7 @@ type MemberExpressionTree struct {
 	memberName *IdentifierToken
 }
 
-var MemberExpressionTree_slab_ slab_[MemberExpressionTree]
+var MemberExpressionTree_slab_ gslab_[MemberExpressionTree]
 
 func (this *MemberExpressionTree) up_ParseTree() *ParseTree {
 	if this == nil {

@@ -740,7 +740,10 @@ func (v *tentriesView_[K, V]) unwrap_() any {
 
 // The entry set of a typed map gives its entries as typed entries: the objects the erased
 // iterator gives (one per entry, as each entry of the Java map is an object).
-type tmapEntryIter_[K comparable, V any] struct{ tmapIter_[K, V] }
+type tmapEntryIter_[K comparable, V any] struct {
+	tmapIter_[K, V]
+	views slab_[tentryView_[K, V]]
+}
 
 func (it *tmapEntryIter_[K, V]) next_t() Map_EntryT[K, V] {
 	if !it.hasNext() {
@@ -748,17 +751,21 @@ func (it *tmapEntryIter_[K, V]) next_t() Map_EntryT[K, V] {
 	}
 	it.last = int32(it.i)
 	it.i++
-	return it.m.entryAt(int(it.last))
+	return it.m.entryIn(it.views.next(), int(it.last))
 }
 
 func (m *TMap[K, V]) entryAt(i int) *tentryView_[K, V] {
-	v := &tentryView_[K, V]{own: TEntry[K, V]{m: m, i: int32(i), k: m.keys[i], v: m.vals[i]}}
+	return m.entryIn(&tentryView_[K, V]{}, i)
+}
+
+func (m *TMap[K, V]) entryIn(v *tentryView_[K, V], i int) *tentryView_[K, V] {
+	v.own = TEntry[K, V]{m: m, i: int32(i), k: m.keys[i], v: m.vals[i]}
 	v.e = &v.own
 	return v
 }
 
 func (v *tentriesView_[K, V]) iterator_t() IteratorT[Map_EntryT[K, V]] {
-	return &tmapEntryIter_[K, V]{tmapIter_[K, V]{m: v.tm(), i: v.tm().first(), out: entryOut_[K, V]}}
+	return &tmapEntryIter_[K, V]{tmapIter_: tmapIter_[K, V]{m: v.tm(), i: v.tm().first(), out: entryOut_[K, V]}}
 }
 
 func (v *tentriesView_[K, V]) step_t(i int) (e Map_EntryT[K, V], next int, ok bool) {

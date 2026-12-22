@@ -99,7 +99,7 @@ type DeadPropertyAssignmentElimination_Property struct {
 	children_ TSet[*DeadPropertyAssignmentElimination_Property]
 }
 
-var DeadPropertyAssignmentElimination_Property_slab_ slab_[DeadPropertyAssignmentElimination_Property]
+var DeadPropertyAssignmentElimination_Property_slab_ gslab_[DeadPropertyAssignmentElimination_Property]
 
 func (this *DeadPropertyAssignmentElimination_Property) zero_DeadPropertyAssignmentElimination_Property() {
 	this.name_ = nullstr_

@@ -22,3 +22,34 @@ func (s *slab_[T]) more() {
 	s.block = make([]T, min(max(2*len(s.block), 4), 32))
 	s.n = 0
 }
+
+// gslab_ is slab_ for the block that a class keeps in a variable: dropSlabs_ lets go of it, else
+// the last objects of a pass would keep what they reach (post-flip).
+type gslab_[T any] struct {
+	slab_[T]
+	open bool // in openSlabs_
+}
+
+func (s *gslab_[T]) next() *T {
+	if s.n == len(s.block) {
+		if s.more(); !s.open {
+			s.open = true
+			openSlabs_ = append(openSlabs_, s)
+		}
+	}
+	x := &s.block[s.n]
+	s.n++
+	return x
+}
+
+func (s *gslab_[T]) drop_() { *s = gslab_[T]{} }
+
+var openSlabs_ []interface{ drop_() }
+
+// dropSlabs_ is called after each pass.
+func dropSlabs_() {
+	for _, s := range openSlabs_ {
+		s.drop_()
+	}
+	openSlabs_ = openSlabs_[:0]
+}

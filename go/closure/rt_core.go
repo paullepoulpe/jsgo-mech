@@ -50,7 +50,7 @@ func strobj_(s string) any {
 	if s == nullstr_ {
 		return nil
 	}
-	return s
+	return strbox_(s)
 }
 
 // isnull_ is `v == null` for a value of a type argument, as the erased code would see it once

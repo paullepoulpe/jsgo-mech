@@ -7,7 +7,7 @@ type LiteralExpressionTree struct {
 	literalToken *Token_parser
 }
 
-var LiteralExpressionTree_slab_ slab_[LiteralExpressionTree]
+var LiteralExpressionTree_slab_ gslab_[LiteralExpressionTree]
 
 func (this *LiteralExpressionTree) up_ParseTree() *ParseTree {
 	if this == nil {

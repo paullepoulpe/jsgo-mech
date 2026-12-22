@@ -7,7 +7,7 @@ type FunctionParamBuilder struct {
 	parameters *TList[*FunctionType_Parameter]
 }
 
-var FunctionParamBuilder_slab_ slab_[FunctionParamBuilder]
+var FunctionParamBuilder_slab_ gslab_[FunctionParamBuilder]
 
 func (this *FunctionParamBuilder) init_FunctionParamBuilder_JSTypeRegistry(registry *JSTypeRegistry) {
 	this.registry = registry

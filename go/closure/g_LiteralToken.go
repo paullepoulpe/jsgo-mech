@@ -7,7 +7,7 @@ type LiteralToken struct {
 	value_ string
 }
 
-var LiteralToken_slab_ slab_[LiteralToken]
+var LiteralToken_slab_ gslab_[LiteralToken]
 
 // LiteralToken_as is implemented by LiteralToken and the classes that extend it: a cast to LiteralToken asserts to it
 // (post-flip).

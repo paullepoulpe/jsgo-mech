@@ -206,7 +206,7 @@ type RenameLabels_LabelNamespace struct {
 	renameMap map[string]*RenameLabels_LabelInfo
 }
 
-var RenameLabels_LabelNamespace_slab_ slab_[RenameLabels_LabelNamespace]
+var RenameLabels_LabelNamespace_slab_ gslab_[RenameLabels_LabelNamespace]
 
 func (this *RenameLabels_LabelNamespace) finit_RenameLabels_LabelNamespace() {
 	this.renameMap = map[string]*RenameLabels_LabelInfo{}

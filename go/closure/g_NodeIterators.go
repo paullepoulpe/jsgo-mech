@@ -19,7 +19,7 @@ type NodeIterators_FunctionlessLocalScope struct {
 	ancestors *TDeque[Node]
 }
 
-var NodeIterators_FunctionlessLocalScope_slab_ slab_[NodeIterators_FunctionlessLocalScope]
+var NodeIterators_FunctionlessLocalScope_slab_ gslab_[NodeIterators_FunctionlessLocalScope]
 
 func (this *NodeIterators_FunctionlessLocalScope) finit_NodeIterators_FunctionlessLocalScope() {
 	this.ancestors = newTDequeRoom_(tc_Node)
@@ -105,7 +105,7 @@ type NodeIterators_LocalVarMotion struct {
 	valueHasSideEffects bool
 }
 
-var NodeIterators_LocalVarMotion_slab_ slab_[NodeIterators_LocalVarMotion]
+var NodeIterators_LocalVarMotion_slab_ gslab_[NodeIterators_LocalVarMotion]
 
 func (this *NodeIterators_LocalVarMotion) zero_NodeIterators_LocalVarMotion() {
 	this.varName_ = nullstr_

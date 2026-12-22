@@ -3272,7 +3272,7 @@ type Node_ObjectPropListItem struct {
 	objectValue any
 }
 
-var Node_ObjectPropListItem_slab_ slab_[Node_ObjectPropListItem]
+var Node_ObjectPropListItem_slab_ gslab_[Node_ObjectPropListItem]
 
 func (this *Node_ObjectPropListItem) up_Node_PropListItem() *Node_PropListItem {
 	if this == nil {
@@ -3317,7 +3317,7 @@ type Node_IntPropListItem struct {
 	intValue int32
 }
 
-var Node_IntPropListItem_slab_ slab_[Node_IntPropListItem]
+var Node_IntPropListItem_slab_ gslab_[Node_IntPropListItem]
 
 func (this *Node_IntPropListItem) up_Node_PropListItem() *Node_PropListItem {
 	if this == nil {

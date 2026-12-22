@@ -8,7 +8,7 @@ type TypedVar struct {
 	scope_ *TypedScope
 }
 
-var TypedVar_slab_ slab_[TypedVar]
+var TypedVar_slab_ gslab_[TypedVar]
 
 func (this *TypedVar) up_AbstractVar() *AbstractVar {
 	if this == nil {

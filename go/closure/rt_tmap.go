@@ -80,11 +80,23 @@ func (m *TMap[K, V]) first() int {
 }
 
 func newTMap_[K comparable, V any](kc *tconv_[K], vc *tconv_[V]) *TMap[K, V] {
+	if kc.pools.on && vc.pools.on {
+		m := tmapNext_[K, V](kc)
+		m.kc, m.vc = kc, vc
+		return m
+	}
 	return &TMap[K, V]{kc: kc, vc: vc}
 }
 
 // newTMapN_ is new LinkedHashMap<>(n): the capacity is not used (j2go).
 func newTMapN_[K comparable, V any](kc *tconv_[K], vc *tconv_[V], n int32) *TMap[K, V] {
+	if kc.pools.on && vc.pools.on {
+		m := newTMap_(kc, vc)
+		if n > 0 && n <= 4 {
+			m.room(4)
+		}
+		return m
+	}
 	if n > 0 && n <= 4 { // a few entries are expected: the map is made together with their arrays
 		m := &struct {
 			TMap[K, V]
@@ -116,6 +128,10 @@ func tmapCopy_[K comparable, V any](kc *tconv_[K], vc *tconv_[V], from *TMap[K, 
 
 // room makes the arrays of a map without entries, for n of them; up to 8 in one object.
 func (m *TMap[K, V]) room(n int) {
+	if n <= 8 && m.kc.pools.on && m.vc.pools.on {
+		m.keys, m.vals = m.kc.pools.of(max(n, 4)), m.vc.pools.of(max(n, 4))
+		return
+	}
 	switch {
 	case n <= 4:
 		a := &struct {
@@ -718,14 +734,7 @@ type TSet[K comparable] struct {
 
 var tunit_ = &tconv_[struct{}]{box: func(struct{}) any { return nil }, unbox: func(any) struct{} { return struct{}{} }}
 
-func newTSet_[K comparable](kc *tconv_[K]) *TSet[K] {
-	s := &struct { // made with room for a few
-		TSet[K]
-		k [4]K
-	}{}
-	s.kc, s.vc, s.keys = kc, tunit_, s.k[:0]
-	return &s.TSet
-}
+func newTSet_[K comparable](kc *tconv_[K]) *TSet[K] { return tsetRoom_(kc) }
 
 // newTSetN_ is new LinkedHashSet<>(n): the capacity is not used (j2go).
 func newTSetN_[K comparable](kc *tconv_[K], n int32) *TSet[K] { return newTSet_(kc) }

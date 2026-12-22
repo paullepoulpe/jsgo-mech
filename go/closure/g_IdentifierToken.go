@@ -9,7 +9,7 @@ type IdentifierToken struct {
 	value_ string
 }
 
-var IdentifierToken_slab_ slab_[IdentifierToken]
+var IdentifierToken_slab_ gslab_[IdentifierToken]
 
 func (this *IdentifierToken) up_Token_parser() *Token_parser {
 	if this == nil {

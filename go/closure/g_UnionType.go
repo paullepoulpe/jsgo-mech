@@ -9,7 +9,7 @@ type UnionType struct {
 	alternatesResolvedBeforeBuild bool
 }
 
-var UnionType_slab_ slab_[UnionType]
+var UnionType_slab_ gslab_[UnionType]
 
 func (this *UnionType) up_JSType() *JSType {
 	if this == nil {

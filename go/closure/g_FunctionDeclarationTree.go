@@ -15,7 +15,7 @@ type FunctionDeclarationTree struct {
 	isAsync             bool
 }
 
-var FunctionDeclarationTree_slab_ slab_[FunctionDeclarationTree]
+var FunctionDeclarationTree_slab_ gslab_[FunctionDeclarationTree]
 
 func (this *FunctionDeclarationTree) up_ParseTree() *ParseTree {
 	if this == nil {

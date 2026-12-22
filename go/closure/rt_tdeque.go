@@ -18,12 +18,20 @@ type TDeque[T any] struct {
 // newTDeque_ is new ArrayDeque<>().
 func newTDeque_[T any](c *tconv_[T]) *TDeque[T] {
 	d := &TDeque[T]{}
+	if c.pools.on {
+		d = c.pools.deques.next()
+	}
 	d.c = c
 	return d
 }
 
 // newTDequeRoom_ is newTDeque_ for a deque of a few elements, made with the room for them.
 func newTDequeRoom_[T any](c *tconv_[T]) *TDeque[T] {
+	if c.pools.on {
+		d := c.pools.deques.next()
+		d.c, d.items = c, c.pools.of(4)
+		return d
+	}
 	d := &struct {
 		TDeque[T]
 		a [4]T

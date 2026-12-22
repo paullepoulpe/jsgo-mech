@@ -383,7 +383,7 @@ type CrossChunkReferenceCollector_TopLevelStatementDraft struct {
 	declaredNameNode         Node
 }
 
-var CrossChunkReferenceCollector_TopLevelStatementDraft_slab_ slab_[CrossChunkReferenceCollector_TopLevelStatementDraft]
+var CrossChunkReferenceCollector_TopLevelStatementDraft_slab_ gslab_[CrossChunkReferenceCollector_TopLevelStatementDraft]
 
 func (this *CrossChunkReferenceCollector_TopLevelStatementDraft) finit_CrossChunkReferenceCollector_TopLevelStatementDraft() {
 	this.nonDeclarationReferences = &[]*Reference{}

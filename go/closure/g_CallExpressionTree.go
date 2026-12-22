@@ -8,7 +8,7 @@ type CallExpressionTree struct {
 	arguments *ArgumentListTree
 }
 
-var CallExpressionTree_slab_ slab_[CallExpressionTree]
+var CallExpressionTree_slab_ gslab_[CallExpressionTree]
 
 func (this *CallExpressionTree) up_ParseTree() *ParseTree {
 	if this == nil {

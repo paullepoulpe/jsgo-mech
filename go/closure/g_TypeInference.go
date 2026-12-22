@@ -13,7 +13,7 @@ type TypeInference struct {
 	assertionFunctionLookup *CodingConvention_AssertionFunctionLookup
 	moduleImportResolver    *ModuleImportResolver
 	optChainArrayDeque      *[]*TypeInference_OptChainInfo
-	inferredUnboundVars     map[*TypedScope]struct{}
+	inferredUnboundVars     TSet[*TypedScope] // an object of its own in Java (post-flip)
 	unknownType             *ObjectType
 	numberAdditionSupertype *JSType
 	brancher_               TypeInference_1 // of createFlowBrancher: a node is done before the next asks for one (post-flip)
@@ -28,7 +28,7 @@ func (this *TypeInference) up_DataFlowAnalysis() *DataFlowAnalysis[Node, FlowSco
 
 func (this *TypeInference) finit_TypeInference() {
 	this.optChainArrayDeque = &[]*TypeInference_OptChainInfo{}
-	this.inferredUnboundVars = map[*TypedScope]struct{}{}
+	initTSet_(&this.inferredUnboundVars, tc_p_TypedScope)
 }
 
 func (this *TypeInference) init_TypeInference(compiler *AbstractCompiler, cfg *ControlFlowGraph[Node], reverseInterpreter ReverseAbstractInterpreter, syntacticScope *TypedScope, scopeCreator *TypedScopeCreator, assertionFunctionLookup *CodingConvention_AssertionFunctionLookup) {
@@ -74,7 +74,7 @@ func new_TypeInference(compiler *AbstractCompiler, cfg *ControlFlowGraph[Node], 
 
 func (this *TypeInference) inferDeclarativelyUnboundVarsWithoutTypes(flow FlowScope) FlowScope {
 	var scope *TypedScope = cast_[*TypedScope](flow.getDeclarationScope())
-	if !setAdd_(this.inferredUnboundVars, scope) {
+	if !this.inferredUnboundVars.Add(scope) {
 		return flow
 	}
 	for var_ := range elemsT_(scope.getVarIterable_rIterableOf_TypedVar()) {

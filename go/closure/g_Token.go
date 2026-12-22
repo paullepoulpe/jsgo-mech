@@ -9,7 +9,7 @@ type Token_parser struct {
 	privateIdentifier bool  // of an IdentifierToken (post-flip)
 }
 
-var Token_parser_slab_ slab_[Token_parser]
+var Token_parser_slab_ gslab_[Token_parser]
 
 // Token_parser_I holds the methods the dispatchers of Token_parser's hierarchy call on the most derived
 // object; every class of the hierarchy implements them (post-flip).

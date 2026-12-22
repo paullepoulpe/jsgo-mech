@@ -22,7 +22,7 @@ type FunctionType struct {
 	isAbstractField            bool
 }
 
-var FunctionType_slab_ slab_[FunctionType]
+var FunctionType_slab_ gslab_[FunctionType]
 
 // FunctionType_as is implemented by FunctionType and the classes that extend it: a cast to FunctionType asserts to it
 // (post-flip).
@@ -1255,7 +1255,7 @@ type FunctionType_Builder struct {
 	returnsOwnInstanceType  bool
 }
 
-var FunctionType_Builder_slab_ slab_[FunctionType_Builder]
+var FunctionType_Builder_slab_ gslab_[FunctionType_Builder]
 
 // setNameT_ is setName for a FunctionType_Builder receiver: setName returns its receiver (Java's self type T = FunctionType_Builder), so the result is this (selftype).
 func (this *FunctionType_Builder) setNameT_(p0 string) *FunctionType_Builder {
@@ -1484,7 +1484,7 @@ type FunctionType_Parameter struct {
 	isVariadic_ bool
 }
 
-var FunctionType_Parameter_slab_ slab_[FunctionType_Parameter]
+var FunctionType_Parameter_slab_ gslab_[FunctionType_Parameter]
 
 func (this *FunctionType_Parameter) init_FunctionType_Parameter(getJSType *JSType, isOptional bool, isVariadic bool) {
 	if getJSType == nil {

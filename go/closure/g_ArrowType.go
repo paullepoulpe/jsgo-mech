@@ -9,7 +9,7 @@ type ArrowType struct {
 	returnTypeInferred bool
 }
 
-var ArrowType_slab_ slab_[ArrowType]
+var ArrowType_slab_ gslab_[ArrowType]
 
 func (this *ArrowType) up_JSType() *JSType {
 	if this == nil {

@@ -1937,11 +1937,9 @@ func ByteString_copyFrom(p0 []int8) *ByteString {
 }
 
 func ByteString_newOutput(p0 int32) *ByteString_Output {
-	o := &ByteString_Output{}
+	o := &byteOutput_ // Wtf8.encodeToWtf8, the one caller, is done with it when it returns (post-flip)
 	o.self_ = o
-	if p0 > 0 {
-		o.buf_ = make([]byte, 0, p0)
-	}
+	o.buf_ = slices.Grow(o.buf_[:0], int(p0))
 	return o
 }
 
@@ -2031,8 +2029,16 @@ func (this *ByteString_Output) toByteString() *ByteString {
 	if len(this.buf_) == 0 {
 		return ByteString_EMPTY
 	}
-	return &ByteString{b_: append([]byte(nil), this.buf_...)}
+	s, t := byteStrings_.next(), byteBlocks_.of(this.buf_)
+	s.b_ = unsafe.Slice(unsafe.StringData(t), len(t))
+	return s
 }
+
+var (
+	byteOutput_  ByteString_Output
+	byteStrings_ slab_[ByteString]
+	byteBlocks_  strBlocks_
+)
 
 // ---------------------------------------------------------------- WireFormat, ExtensionRegistry
 

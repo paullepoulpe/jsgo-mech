@@ -13,7 +13,7 @@ type Property struct {
 	inferred     bool
 }
 
-var Property_slab_ slab_[Property]
+var Property_slab_ gslab_[Property]
 
 func (this *Property) finit_Property() {
 	this.docInfo = nil

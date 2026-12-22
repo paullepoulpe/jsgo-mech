@@ -568,7 +568,7 @@ type MakeDeclaredNamesUnique_ContextualRenamer struct {
 	global       bool
 }
 
-var MakeDeclaredNamesUnique_ContextualRenamer_slab_ slab_[MakeDeclaredNamesUnique_ContextualRenamer]
+var MakeDeclaredNamesUnique_ContextualRenamer_slab_ gslab_[MakeDeclaredNamesUnique_ContextualRenamer]
 
 // MakeDeclaredNamesUnique_ContextualRenamer_I holds the methods the dispatchers of MakeDeclaredNamesUnique_ContextualRenamer's hierarchy call on the most derived
 // object (self_); every class of the hierarchy implements them (post-flip).
