@@ -284,7 +284,7 @@ func (this *TypedScope) undeclare(var_ *TypedVar) {
 }
 
 func (this *TypedScope) undeclareInteral(var_ *TypedVar) {
-	this.vars.Delete(strId_(strid_(var_.getName())))
+	this.vars.Delete(var_.nameId_)
 }
 
 func (this *TypedScope) declareInternal(name string, var_ *TypedVar) {
@@ -295,7 +295,7 @@ func (this *TypedScope) declareInternal(name string, var_ *TypedVar) {
 	if this.vars == emptySentinel {
 		this.vars = newTMapN_(tc_strId, tc_p_TypedVar, 1)
 	}
-	this.vars.Put(strId_(strid_(name)), var_)
+	this.vars.Put(var_.nameId_, var_)
 }
 
 func (this *TypedScope) clearVarsInternal_impl() {

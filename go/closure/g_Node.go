@@ -320,7 +320,7 @@ func Node_newString_Token_String(token Token_rhino, str string) Node {
 
 func Node_newString_Token_LazyInternedStringList_int(token Token_rhino, stringPool RhinoStringPool_LazyInternedStringList, offset int32) Node {
 	var n Node = new_Node_Token(token)
-	n.payload_sets_(stringPool.get(offset))
+	(*n.payload_c_()) = stringPool.getId_(offset)<<1 | 1
 	return n
 }
 
@@ -1085,7 +1085,7 @@ func (this Node) setStringFromStringPool(stringPool RhinoStringPool_LazyInterned
 	if !this.payload_iss_() {
 		panic(this.payloadKindMismatch("string"))
 	}
-	this.payload_sets_(stringPool.get(offset))
+	(*this.payload_c_()) = stringPool.getId_(offset)<<1 | 1
 }
 
 func (this Node) getRawString() string {
@@ -1344,20 +1344,15 @@ func (this Node) getOriginalName() string {
 }
 
 func (this Node) setOriginalName(s string) {
-	this.cs_().originalName = strid_(func() string {
-		if s == "" {
-			return ""
-		}
-		return RhinoStringPool_addOrGet(s)
-	}())
+	this.cs_().originalName = strid_(s)
 }
 
 func (this Node) setOriginalNameFromStringPool(stringPool RhinoStringPool_LazyInternedStringList, offset int32) {
-	this.cs_().originalName = strid_(stringPool.get(offset))
+	this.cs_().originalName = stringPool.getId_(offset)
 }
 
 func (this Node) setOriginalNameFromName(name Node) {
-	this.cs_().originalName = strid_(name.getString())
+	this.cs_().originalName = name.getStringId_()
 }
 
 func (this Node) isIndexable() bool {

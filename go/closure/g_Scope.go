@@ -76,7 +76,7 @@ func (this *Scope) declare(name string, nameNode Node, input *CompilerInput) *Va
 	if name == "" {
 		panic(new_IllegalArgumentException_0())
 	}
-	if this.getOwnSlot_String_rAbstractVar_rVar(name) != nil {
+	if this.getOwnSlotId_(strId_(strid_(name))) != nil {
 		panic(new_IllegalStateException_0())
 	}
 	var var_ *Var
@@ -158,18 +158,20 @@ func (this *Scope) undeclare(var_ *Var) {
 }
 
 func (this *Scope) undeclareInteral(var_ *Var) {
-	this.vars.Delete(strId_(strid_(var_.getName())))
+	this.vars.Delete(var_.nameId_)
 }
 
+// declareInternal is called after getOwnSlot found nothing: of its conditions the one left is that
+// of canDeclare on the parent (post-flip).
 func (this *Scope) declareInternal(name string, var_ *Var) {
-	if ok_, a1_ := (this.hasOwnSlot(name) || this.canDeclare(name)), var_.getNode(); !ok_ {
-		panic(new_IllegalStateException_String(Strings_lenientFormat("Illegal shadow: %s", a1_.box_())))
+	if this.isFunctionBlockScope() && this.getParent_rScope().hasOwnSlotId_(var_.nameId_) && !this.isBleedingFunctionName(name) {
+		panic(new_IllegalStateException_String(Strings_lenientFormat("Illegal shadow: %s", var_.getNode().box_())))
 	}
 	var emptySentinel *TMap[strId_, *Var] = tmapEmptyImm_(tc_strId, tc_p_Var)
 	if this.vars == emptySentinel {
 		this.vars = newTMapN_(tc_strId, tc_p_Var, 1)
 	}
-	this.vars.Put(strId_(strid_(name)), var_)
+	this.vars.putNew_(var_.nameId_, var_)
 }
 
 func (this *Scope) clearVarsInternal_impl() {
@@ -179,7 +181,10 @@ func (this *Scope) clearVarsInternal_impl() {
 }
 
 func (this *Scope) hasOwnSlot_impl(name string) bool {
-	var id strId_ = strId_(strid_(name))
+	return this.hasOwnSlotId_(strId_(strid_(name)))
+}
+
+func (this *Scope) hasOwnSlotId_(id strId_) bool {
 	return (this.vars.Has(id) || this.hasOwnImplicitSlot(implicitVarOf_(id)))
 }
 
@@ -212,7 +217,10 @@ func (this *Scope) getOwnImplicitSlot(name AbstractScope_ImplicitVar) *Var {
 }
 
 func (this *Scope) getOwnSlot_String_rAbstractVar_rVar(name string) *Var {
-	var id strId_ = strId_(strid_(name))
+	return this.getOwnSlotId_(strId_(strid_(name)))
+}
+
+func (this *Scope) getOwnSlotId_(id strId_) *Var {
 	var var_ *Var = this.vars.Get(id)
 	if var_ != nil {
 		return var_

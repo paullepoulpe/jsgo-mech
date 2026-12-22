@@ -1945,7 +1945,6 @@ var javaNames_ = map[string]string{
 	"RhinoErrorReporter_OldRhinoErrorReporter":                       "com.google.javascript.jscomp.RhinoErrorReporter$OldRhinoErrorReporter",
 	"RhinoStringPool":                                                "com.google.javascript.rhino.RhinoStringPool",
 	"RhinoStringPool_LazyInternedStringList":                         "com.google.javascript.rhino.RhinoStringPool$LazyInternedStringList",
-	"RhinoStringPool_WriteOnlyBitset":                                "com.google.javascript.rhino.RhinoStringPool$WriteOnlyBitset",
 	"Runnable":                                                       "java.lang.Runnable",
 	"Runtime":                                                        "java.lang.Runtime",
 	"RuntimeException":                                               "java.lang.RuntimeException",

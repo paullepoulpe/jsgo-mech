@@ -422,8 +422,7 @@ func (this *DataFlowAnalysis_1) visit_impl(t *NodeTraversal, n Node, parent Node
 	if !n.isName() || parent.isFunction() {
 		return
 	}
-	var name string = n.getString()
-	var var_ *Var = t.getVar(name)
+	var var_ *Var = t.getVarId_(strId_(n.getStringId_()))
 	if var_ == nil {
 		return
 	}

@@ -308,8 +308,9 @@ func (this *SyntacticScopeCreator_ScopeScanner) declareVar(s *Scope, n Node) {
 	if !n.isName() && !n.isImportStar() {
 		panic(new_IllegalStateException_String(Strings_lenientFormat("Invalid node for declareVar: %s", n.box_())))
 	}
-	var name string = n.getString()
-	var v *Var = s.getOwnSlot_String_rAbstractVar_rVar(name)
+	var id strId_ = strId_(n.getStringId_())
+	var name string = strid_str_(uint32(id))
+	var v *Var = s.getOwnSlotId_(id)
 	if v != nil {
 		if v.getNode() == n {
 			return
@@ -319,7 +320,7 @@ func (this *SyntacticScopeCreator_ScopeScanner) declareVar(s *Scope, n Node) {
 		}
 	}
 	var input *CompilerInput = this.compiler_.getInput(this.inputId)
-	if ((v != nil) || !SyntacticScopeCreator_ScopeScanner_isShadowingAllowed(name, s)) || ((s.isFunctionScope() || s.isFunctionBlockScope()) && (name == SyntacticScopeCreator_ARGUMENTS)) {
+	if ((v != nil) || !SyntacticScopeCreator_ScopeScanner_isShadowingAllowed(id, s)) || ((s.isFunctionScope() || s.isFunctionBlockScope()) && (name == SyntacticScopeCreator_ARGUMENTS)) {
 		this.redeclarationHandler.onRedeclaration(s, name, n, input)
 	} else {
 		s.declare(name, n, input)
@@ -345,9 +346,9 @@ func (this *SyntacticScopeCreator_ScopeScanner) declareImplicitGoogNamespaceFrom
 	s.declareImplicitGoogNamespaceIfAbsent(root, namespaceNode)
 }
 
-func SyntacticScopeCreator_ScopeScanner_isShadowingAllowed(name string, s *Scope) bool {
+func SyntacticScopeCreator_ScopeScanner_isShadowingAllowed(name strId_, s *Scope) bool {
 	if s.isFunctionBlockScope() {
-		var maybeParam *Var = s.getParent_rScope().getOwnSlot_String_rAbstractVar_rVar(name)
+		var maybeParam *Var = s.getParent_rScope().getOwnSlotId_(name)
 		return ((maybeParam == nil) || !maybeParam.isParam())
 	}
 	return true

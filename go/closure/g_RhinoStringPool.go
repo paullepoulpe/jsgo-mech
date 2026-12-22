@@ -33,13 +33,13 @@ func RhinoStringPool_clinit() {
 }
 
 type RhinoStringPool_LazyInternedStringList struct {
-	pool       *TList[string]
-	isInterned RhinoStringPool_WriteOnlyBitset
+	pool *TList[string]
+	ids  []uint32 // the ids of the strings interned; 0: not yet (post-flip)
 }
 
 func (this *RhinoStringPool_LazyInternedStringList) init_RhinoStringPool_LazyInternedStringList(pool *TList[string]) {
-	this.pool = tlistCopy_(tc_string, pool)
-	this.isInterned = new_RhinoStringPool_WriteOnlyBitset(pool.size())
+	this.pool = pool
+	this.ids = make([]uint32, pool.size())
 }
 
 func new_RhinoStringPool_LazyInternedStringList(pool *TList[string]) RhinoStringPool_LazyInternedStringList {
@@ -49,48 +49,18 @@ func new_RhinoStringPool_LazyInternedStringList(pool *TList[string]) RhinoString
 }
 
 func (this RhinoStringPool_LazyInternedStringList) get(offset int32) string {
-	if !this.isInterned.get(offset) {
-		var uninterned string = this.pool.get(offset)
-		var interned string = RhinoStringPool_addOrGet(uninterned)
-		this.pool.set(offset, interned)
-		this.isInterned.set(offset)
-		return interned
+	return strid_str_(this.getId_(offset))
+}
+
+func (this RhinoStringPool_LazyInternedStringList) getId_(offset int32) uint32 {
+	id := sliceAt_(this.ids, offset)
+	if id == 0 {
+		id = strid_(this.pool.get(offset))
+		this.ids[offset] = id
 	}
-	return this.pool.get(offset)
+	return id
 }
 
 func (this RhinoStringPool_LazyInternedStringList) asList() *TList[string] {
 	return this.pool
 }
-
-type RhinoStringPool_WriteOnlyBitset struct {
-	bits *AtomicIntegerArray
-}
-
-func (this *RhinoStringPool_WriteOnlyBitset) init_RhinoStringPool_WriteOnlyBitset(size int32) {
-	this.bits = new_AtomicIntegerArray((RhinoStringPool_WriteOnlyBitset_wordIndex((size - 1)) + 1))
-}
-
-func new_RhinoStringPool_WriteOnlyBitset(size int32) RhinoStringPool_WriteOnlyBitset {
-	this := RhinoStringPool_WriteOnlyBitset{}
-	this.init_RhinoStringPool_WriteOnlyBitset(size)
-	return this
-}
-
-func (this RhinoStringPool_WriteOnlyBitset) set(offset int32) {
-	var wordIndex int32 = RhinoStringPool_WriteOnlyBitset_wordIndex(offset)
-	this.bits.updateAndGet_f(wordIndex, func(prevValue int32) int32 {
-		return (prevValue | (int32(1) << (uint32(offset) & 31)))
-	})
-}
-
-func (this RhinoStringPool_WriteOnlyBitset) get(offset int32) bool {
-	var wordIndex int32 = RhinoStringPool_WriteOnlyBitset_wordIndex(offset)
-	return ((this.bits.get(wordIndex) & (int32(1) << (uint32(offset) & 31))) != 0)
-}
-
-func RhinoStringPool_WriteOnlyBitset_wordIndex(bitIndex int32) int32 {
-	return (bitIndex >> 5)
-}
-
-const RhinoStringPool_WriteOnlyBitset_ADDRESS_BITS_PER_WORD int32 = 5

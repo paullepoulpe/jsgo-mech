@@ -28,8 +28,14 @@ func implicitVarOf_(id strId_) AbstractScope_ImplicitVar {
 func (this *Scope) getVarId_(id strId_) *Var {
 	implicit := implicitVarOf_(id)
 	for scope := this; scope != nil; scope = scope.parent {
-		if i := scope.vars.find(id); i >= 0 {
-			return scope.vars.vals[i]
+		if vars := scope.vars; vars.x == nil { // a small table is searched in place
+			for i, k := range vars.keys {
+				if k == id {
+					return vars.vals[i]
+				}
+			}
+		} else if i := vars.find(id); i >= 0 {
+			return vars.vals[i]
 		}
 		if implicit != 0 {
 			if v := scope.getOwnImplicitSlot(implicit); v != nil {
@@ -44,8 +50,14 @@ func (this *Scope) getVarId_(id strId_) *Var {
 func (this *TypedScope) getVarSuperId_(id strId_) *TypedVar {
 	implicit := implicitVarOf_(id)
 	for scope := this; scope != nil; scope = scope.getParent_rTypedScope() {
-		if i := scope.vars.find(id); i >= 0 {
-			return scope.vars.vals[i]
+		if vars := scope.vars; vars.x == nil { // a small table is searched in place
+			for i, k := range vars.keys {
+				if k == id {
+					return vars.vals[i]
+				}
+			}
+		} else if i := vars.find(id); i >= 0 {
+			return vars.vals[i]
 		}
 		if implicit != 0 {
 			if v := scope.getOwnImplicitSlot(implicit); v != nil {

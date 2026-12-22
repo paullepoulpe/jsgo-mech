@@ -29,6 +29,7 @@ package closure
 
 import (
 	"fmt"
+	"hash/maphash"
 	"math"
 	"unsafe"
 )
@@ -74,7 +75,10 @@ func (t *idTable_[T]) reserve0() bool {
 
 var (
 	strTab_ idTable_[string]
-	strIds_ = strIdsInit_()
+	// strSlots_ finds the id of a string: the hash in the high 32 bits, the id in the low ones, 0
+	// for free (ids 0 and 1 are not in it). It holds no pointers, and a string is only read
+	// when its hash is the one searched for.
+	strSlots_ = strIdsInit_()
 	// strIdCache_ remembers the ids of strings stored lately by the address and length of their
 	// bytes: most strings a program stores are the same Go strings again (Java's interned ones),
 	// which then need no hash of their contents. An entry holds the bytes alive, so an address
@@ -86,14 +90,53 @@ var (
 	}
 )
 
-func strIdsInit_() map[string]uint32 {
+func strIdsInit_() []uint64 {
 	strTab_.add(nullstr_)
 	strTab_.add("")
-	m := map[string]uint32{nullstr_: 0, "": 1}
+	slots := make([]uint64, 1<<13)
 	for _, s := range implicitVarNames_ {
-		m[s] = strTab_.add(s)
+		strPlace_(slots, maphash.String(strSeed_, s), strTab_.add(s))
 	}
-	return m
+	return slots
+}
+
+var strSeed_ = maphash.MakeSeed()
+
+func strPlace_(slots []uint64, h uint64, id uint32) {
+	mask := uint32(len(slots) - 1)
+	j := uint32(h>>32) & mask
+	for slots[j] != 0 {
+		j = (j + 1) & mask
+	}
+	slots[j] = h&^(1<<32-1) | uint64(id)
+}
+
+// strFind_ is the id of a string that is not null or empty, interning it on first use.
+func strFind_(s string) uint32 {
+	h := maphash.String(strSeed_, s)
+	mask := uint32(len(strSlots_) - 1)
+	for j := uint32(h>>32) & mask; strSlots_[j] != 0; j = (j + 1) & mask {
+		if sl := strSlots_[j]; sl>>32 == h>>32 {
+			if e := strTab_.at(uint32(sl)); e == s {
+				return uint32(sl)
+			}
+		}
+	}
+	id := strTab_.add(s)
+	if id >= 1<<31 {
+		panic(new_RuntimeException_String("string table: more than 2^31 strings").self())
+	}
+	if 2*uint64(id) > uint64(len(strSlots_)) {
+		old := strSlots_
+		strSlots_ = make([]uint64, 2*len(old))
+		for _, sl := range old {
+			if sl != 0 {
+				strPlace_(strSlots_, sl, uint32(sl))
+			}
+		}
+	}
+	strPlace_(strSlots_, h, id)
+	return id
 }
 
 // strid_ is the id of string s, interning it on first use.
@@ -106,13 +149,9 @@ func strid_(s string) uint32 {
 	if e.p == p && e.n == len(s) {
 		return e.id
 	}
-	id, ok := strIds_[s]
-	if !ok {
-		id = strTab_.add(s)
-		if id >= 1<<31 {
-			panic(new_RuntimeException_String("string table: more than 2^31 strings").self())
-		}
-		strIds_[s] = id
+	var id uint32
+	if s != nullstr_ {
+		id = strFind_(s)
 	}
 	e.p, e.n, e.id = p, len(s), id
 	return id

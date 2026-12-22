@@ -380,6 +380,17 @@ func (m *TMap[K, V]) Put(k K, v V) V {
 	return m.vc.null
 }
 
+// putNew_ is Put of a key the map does not have (keys compared by ==).
+func (m *TMap[K, V]) putNew_(k K, v V) {
+	if m.imm || m.x != nil || m.keys == nil || len(m.keys) >= tsmall_ {
+		m.Put(k, v)
+		return
+	}
+	m.keys = append(m.keys, k)
+	m.vals = append(m.vals, v)
+	m.live++
+}
+
 // reindex builds the index of the live keys (keys compared by ==).
 func (m *TMap[K, V]) reindex() {
 	x := m.ext()

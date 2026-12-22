@@ -137,22 +137,22 @@ func (this *TypedVar) isLocal_impl() bool {
 }
 
 func (this *TypedVar) isArguments_impl() bool {
-	return ((Var_ARGUMENTS == this.name_) && this.scope_.isFunctionScope())
+	return ((implicitVarOf_(this.nameId_) == AbstractScope_ImplicitVar_ARGUMENTS) && this.scope_.isFunctionScope())
 }
 
 func (this *TypedVar) isGoogModuleExports_impl() bool {
-	return ((this.scope_.isModuleScope() && ("exports" == this.name_)) && this.isImplicit())
+	return ((this.scope_.isModuleScope() && (implicitVarOf_(this.nameId_) == AbstractScope_ImplicitVar_EXPORTS)) && this.isImplicit())
 }
 
 func (this *TypedVar) isThis_impl() bool {
-	return (("this" == this.name_) && this.scope_.isFunctionScope())
+	return ((implicitVarOf_(this.nameId_) == AbstractScope_ImplicitVar_THIS) && this.scope_.isFunctionScope())
 }
 
 func (this *TypedVar) isImplicit() bool {
 	if this.isImplicitGoogNamespace() {
 		return true
 	}
-	var var_ AbstractScope_ImplicitVar = AbstractScope_ImplicitVar_of(this.name_)
+	var var_ AbstractScope_ImplicitVar = implicitVarOf_(this.nameId_)
 	return ((var_ != 0) && var_.isMadeByScope(this.scope_.up_AbstractScope()))
 }
 

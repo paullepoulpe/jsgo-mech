@@ -5099,7 +5099,6 @@ func init() {
 		(*RhinoErrorReporter_OldRhinoErrorReporter)(nil),
 		(*RhinoStringPool)(nil),
 		(*RhinoStringPool_LazyInternedStringList)(nil),
-		(*RhinoStringPool_WriteOnlyBitset)(nil),
 		(*RuntimeJsLibManager)(nil),
 		(*RuntimeJsLibManager_FieldsTable)(nil),
 		(*RuntimeJsLibManager_InternalField)(nil),

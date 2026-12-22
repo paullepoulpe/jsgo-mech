@@ -4,9 +4,9 @@ package closure
 
 type AbstractVar struct {
 	ScopedName
-	name_                         string
 	implicitGoogNamespaceStrength StaticSourceFile_SourceKind
 	input                         *CompilerInput
+	nameId_                       strId_ // the name (post-flip)
 	nameNode_                     Node
 	index_                        int32
 }
@@ -46,7 +46,6 @@ func (this *AbstractVar) up_ScopedName() *ScopedName {
 }
 
 func (this *AbstractVar) zero_AbstractVar() {
-	this.name_ = nullstr_
 }
 
 func (this *AbstractVar) init_AbstractVar(name string, nameNode Node, index int32, input *CompilerInput, implicitGoogNamespaceDefinition Node) {
@@ -54,7 +53,7 @@ func (this *AbstractVar) init_AbstractVar(name string, nameNode Node, index int3
 	if index < -1 {
 		panic(new_IllegalArgumentException_String(objstr_(int32(index))))
 	}
-	this.name_ = name
+	this.nameId_ = strId_(strid_(name))
 	if implicitGoogNamespaceDefinition != 0 {
 		this.nameNode_ = 0
 		this.implicitGoogNamespaceStrength = AbstractVar_strengthOf(implicitGoogNamespaceDefinition)
@@ -67,7 +66,7 @@ func (this *AbstractVar) init_AbstractVar(name string, nameNode Node, index int3
 }
 
 func (this *AbstractVar) getName_impl() string {
-	return this.name_
+	return strid_str_(uint32(this.nameId_))
 }
 
 func (this *AbstractVar) getNode() Node {

@@ -243,7 +243,7 @@ func (this *Es6RewriteBlockScopedDeclaration_LoopClosureTransformer) shouldTrave
 		return true
 	}
 	var name string = n.getString()
-	var var_ *Var = t.getVar(name)
+	var var_ *Var = t.getVarId_(strId_(n.getStringId_()))
 	if var_ == nil {
 		return true
 	}

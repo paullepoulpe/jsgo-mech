@@ -24,3 +24,23 @@ func TestStringPoolIds(t *testing.T) {
 		t.Errorf("pool %v", p)
 	}
 }
+
+// TestStringIds: strings keep their ids while the table grows, and two strings of one content have one id.
+func TestStringIds(t *testing.T) {
+	if strid_(nullstr_) != 0 || strid_("") != 1 || strid_str_(0) != nullstr_ {
+		t.Error("ids of null and the empty string")
+	}
+	ids := map[uint32]string{}
+	name := func(i int) string { return "grow" + istr_(int64(i)) }
+	for i := 0; i < 40000; i++ {
+		ids[strid_(name(i))] = name(i)
+	}
+	if len(ids) != 40000 {
+		t.Errorf("%d ids", len(ids))
+	}
+	for i := 0; i < 40000; i++ {
+		if id := strid_(name(i)); ids[id] != name(i) || strid_str_(id) != name(i) {
+			t.Fatalf("%s has id %d of %s", name(i), id, ids[id])
+		}
+	}
+}
