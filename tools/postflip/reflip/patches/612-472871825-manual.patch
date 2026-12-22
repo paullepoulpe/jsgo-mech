@@ -1,0 +1,200 @@
+diff --git a/go/closure/g_ControlFlowGraph.go b/go/closure/g_ControlFlowGraph.go
+index b35f41466..2c6e4b357 100644
+--- a/go/closure/g_ControlFlowGraph.go
++++ b/go/closure/g_ControlFlowGraph.go
+@@ -7,7 +7,8 @@ type ControlFlowGraph[N comparable] struct {
+ 	vt_ControlFlowGraph_ ControlFlowGraph_vt_[N]
+ 	implicitReturn       *LinkedDirectedGraph_LinkedDiGraphNode[N, ControlFlowGraph_Branch]
+ 	entry                *LinkedDirectedGraph_LinkedDiGraphNode[N, ControlFlowGraph_Branch]
+-	states_              interface{ free_() } // room for the states of an analysis (post-flip)
++	states_              interface{ free_() }                                                                                 // room for the states of an analysis (post-flip)
++	queues_              [2]*DataFlowAnalysis_UniqueQueue[*LinkedDirectedGraph_LinkedDiGraphNode[N, ControlFlowGraph_Branch]] // backward, forward: an analysis empties the queue first (post-flip)
+ }
+ 
+ type ControlFlowGraph_vt_[N comparable] interface {
+diff --git a/go/closure/g_DataFlowAnalysis.go b/go/closure/g_DataFlowAnalysis.go
+index 7fb2dad28..2584a0a90 100644
+--- a/go/closure/g_DataFlowAnalysis.go
++++ b/go/closure/g_DataFlowAnalysis.go
+@@ -56,7 +56,14 @@ func (this *DataFlowAnalysis[N, L]) self() any {
+ 
+ func (this *DataFlowAnalysis[N, L]) init_DataFlowAnalysis(cfg *ControlFlowGraph[N]) {
+ 	this.cfg = cfg
+-	this.workQueue = new_DataFlowAnalysis_UniqueQueue[*LinkedDirectedGraph_LinkedDiGraphNode[N, ControlFlowGraph_Branch]](cfg.getOptionalNodeComparator(this.isForward()))
++	queue := &cfg.queues_[0] // one for the analyses of a graph, which run one after the other (post-flip)
++	if this.isForward() {
++		queue = &cfg.queues_[1]
++	}
++	if *queue == nil {
++		*queue = new_DataFlowAnalysis_UniqueQueue[*LinkedDirectedGraph_LinkedDiGraphNode[N, ControlFlowGraph_Branch]](cfg.getOptionalNodeComparator(this.isForward()))
++	}
++	this.workQueue = *queue
+ 	if this.isBranched() {
+ 		if !this.isForward() {
+ 			panic(new_IllegalStateException_0())
+diff --git a/go/closure/g_TypeInference.go b/go/closure/g_TypeInference.go
+index f7090aa25..928818655 100644
+--- a/go/closure/g_TypeInference.go
++++ b/go/closure/g_TypeInference.go
+@@ -12,7 +12,7 @@ type TypeInference struct {
+ 	scopeCreator            *TypedScopeCreator
+ 	assertionFunctionLookup *CodingConvention_AssertionFunctionLookup
+ 	moduleImportResolver    *ModuleImportResolver
+-	optChainArrayDeque      *[]*TypeInference_OptChainInfo
++	optChainArrayDeque      []*TypeInference_OptChainInfo
+ 	inferredUnboundVars     TSet[*TypedScope] // an object of its own in Java (post-flip)
+ 	unknownType             *ObjectType
+ 	numberAdditionSupertype *JSType
+@@ -27,8 +27,9 @@ func (this *TypeInference) up_DataFlowAnalysis() *DataFlowAnalysis[Node, FlowSco
+ }
+ 
+ func (this *TypeInference) finit_TypeInference() {
+-	this.optChainArrayDeque = &[]*TypeInference_OptChainInfo{}
+-	initTSet_(&this.inferredUnboundVars, tc_p_TypedScope)
++	if this.inferredUnboundVars.kc == nil { // else it is used again, and empty: see release_
++		initTSet_(&this.inferredUnboundVars, tc_p_TypedScope)
++	}
+ }
+ 
+ func (this *TypeInference) init_TypeInference(compiler *AbstractCompiler, cfg *ControlFlowGraph[Node], reverseInterpreter ReverseAbstractInterpreter, syntacticScope *TypedScope, scopeCreator *TypedScopeCreator, assertionFunctionLookup *CodingConvention_AssertionFunctionLookup) {
+@@ -50,7 +51,11 @@ func (this *TypeInference) init_TypeInference(compiler *AbstractCompiler, cfg *C
+ 		panic(new_NullPointerException_0())
+ 	}
+ 	this.reverseInterpreter = reverseInterpreter
+-	this.moduleImportResolver = new_ModuleImportResolver(compiler.getModuleMap(), scopeCreator.getNodeToScopeMapper(), this.registry)
++	if r := scopeCreator.moduleImportResolver; r.moduleMap == compiler.getModuleMap() && r.registry == this.registry {
++		this.moduleImportResolver = r // the same one, without a state (post-flip)
++	} else {
++		this.moduleImportResolver = new_ModuleImportResolver(compiler.getModuleMap(), scopeCreator.getNodeToScopeMapper(), this.registry)
++	}
+ 	this.containerScope = syntacticScope
+ 	if scopeCreator == nil {
+ 		panic(new_NullPointerException_0())
+@@ -66,12 +71,25 @@ func (this *TypeInference) init_TypeInference(compiler *AbstractCompiler, cfg *C
+ }
+ 
+ func new_TypeInference(compiler *AbstractCompiler, cfg *ControlFlowGraph[Node], reverseInterpreter ReverseAbstractInterpreter, syntacticScope *TypedScope, scopeCreator *TypedScopeCreator, assertionFunctionLookup *CodingConvention_AssertionFunctionLookup) *TypeInference {
+-	this := &TypeInference{}
++	return place_new_TypeInference(&TypeInference{}, compiler, cfg, reverseInterpreter, syntacticScope, scopeCreator, assertionFunctionLookup)
++}
++
++// place_new_TypeInference is new_TypeInference in the given object, which is new or released (post-flip).
++func place_new_TypeInference(this *TypeInference, compiler *AbstractCompiler, cfg *ControlFlowGraph[Node], reverseInterpreter ReverseAbstractInterpreter, syntacticScope *TypedScope, scopeCreator *TypedScopeCreator, assertionFunctionLookup *CodingConvention_AssertionFunctionLookup) *TypeInference {
+ 	this.self_ = this
+ 	this.init_TypeInference(compiler, cfg, reverseInterpreter, syntacticScope, scopeCreator, assertionFunctionLookup)
+ 	return this
+ }
+ 
++// release_ makes the object fit for another function: only the room of its lists stays (post-flip).
++func (this *TypeInference) release_() {
++	this.inferredUnboundVars.Clear()
++	clear(this.optChainArrayDeque)
++	vars, chains := this.inferredUnboundVars, this.optChainArrayDeque[:0]
++	*this = TypeInference{}
++	this.inferredUnboundVars, this.optChainArrayDeque = vars, chains
++}
++
+ func (this *TypeInference) inferDeclarativelyUnboundVarsWithoutTypes(flow FlowScope) FlowScope {
+ 	var scope *TypedScope = cast_[*TypedScope](flow.getDeclarationScope())
+ 	if !this.inferredUnboundVars.Add(scope) {
+@@ -1662,11 +1680,11 @@ func (this *TypeInference) traverseOptChain(n Node, scope FlowScope) FlowScope {
+ 	if NodeUtil_isEndOfOptChainSegment(n) {
+ 		var startOfChain Node = NodeUtil_getStartOfOptChainSegment(n)
+ 		var optChainInfo *TypeInference_OptChainInfo = new_TypeInference_OptChainInfo(n, startOfChain)
+-		*this.optChainArrayDeque = append(*this.optChainArrayDeque, optChainInfo)
++		this.optChainArrayDeque = append(this.optChainArrayDeque, optChainInfo)
+ 	}
+ 	var lhsScope FlowScope = this.traverse(n.getFirstChild(), scope)
+ 	if n.isOptionalChainStart() {
+-		slicePeekTop_(tc_p_TypeInference_OptChainInfo, *this.optChainArrayDeque).unconditionalScope = lhsScope
++		slicePeekTop_(tc_p_TypeInference_OptChainInfo, this.optChainArrayDeque).unconditionalScope = lhsScope
+ 	}
+ 	var aboutToExecuteScope FlowScope = lhsScope
+ 	var nextChild Node = n.getSecondChild()
+@@ -1680,7 +1698,7 @@ func (this *TypeInference) traverseOptChain(n Node, scope FlowScope) FlowScope {
+ 	}
+ 	if NodeUtil_isEndOfOptChainSegment(n) {
+ 		var startOfChain Node = NodeUtil_getStartOfOptChainSegment(n)
+-		var currentChain *TypeInference_OptChainInfo = slicePop_(tc_p_TypeInference_OptChainInfo, this.optChainArrayDeque)
++		var currentChain *TypeInference_OptChainInfo = slicePop_(tc_p_TypeInference_OptChainInfo, &this.optChainArrayDeque)
+ 		if currentChain.endOfChain != n {
+ 			panic(new_IllegalStateException_0())
+ 		}
+diff --git a/go/closure/g_TypeInferencePass.go b/go/closure/g_TypeInferencePass.go
+index 10688fa8b..d5e5079ca 100644
+--- a/go/closure/g_TypeInferencePass.go
++++ b/go/closure/g_TypeInferencePass.go
+@@ -10,6 +10,7 @@ type TypeInferencePass struct {
+ 	scopeCreator            *TypedScopeCreator
+ 	assertionFunctionLookup *CodingConvention_AssertionFunctionLookup
+ 	stepCountHistogram      *TMap[any, *SimpleMultiset[Token_rhino]]
++	inference_              TypeInference // of the scope at hand: one is done before the next (post-flip)
+ }
+ 
+ func (this *TypeInferencePass) init_TypeInferencePass(compiler *AbstractCompiler, reverseInterpreter ReverseAbstractInterpreter, scopeCreator *TypedScopeCreator) {
+@@ -81,7 +82,7 @@ func (this *TypeInferencePass) inferAllScopes(inferenceRoot Node) *TypedScope {
+ 
+ func (this *TypeInferencePass) inferScope(n Node, scope *TypedScope) {
+ 	var cfg *ControlFlowGraph[Node] = this.computeCfg(n)
+-	var typeInference *TypeInference = new_TypeInference(this.compiler_, cfg, this.reverseInterpreter, scope, this.scopeCreator, this.assertionFunctionLookup)
++	var typeInference *TypeInference = place_new_TypeInference(&this.inference_, this.compiler_, cfg, this.reverseInterpreter, scope, this.scopeCreator, this.assertionFunctionLookup)
+ 	this.registry.startRememberingJoins()
+ 	typeInference.analyze()
+ 	this.registry.stopRememberingJoins()
+@@ -97,7 +98,8 @@ func (this *TypeInferencePass) inferScope(n Node, scope *TypedScope) {
+ 			})).add(node.getValue().getToken())
+ 		}
+ 	}
+-	releaseCfg_(cfg) // (post-flip)
++	typeInference.release_() // (post-flip)
++	releaseCfg_(cfg)
+ }
+ 
+ func (this *TypeInferencePass) computeCfg(n Node) *ControlFlowGraph[Node] {
+diff --git a/go/closure/rt_cfgpool.go b/go/closure/rt_cfgpool.go
+index 1ac732aa3..8bca3a39e 100644
+--- a/go/closure/rt_cfgpool.go
++++ b/go/closure/rt_cfgpool.go
+@@ -28,12 +28,12 @@ func releaseCfg_(cfg *ControlFlowGraph[Node]) {
+ 	d.slab_AnnotatedLinkedDiGraphNode_.reset()
+ 	d.nodes_.reuse_()
+ 	nodes, edges, m := d.slab_AnnotatedLinkedDiGraphNode_, d.slab_AnnotatedLinkedDiGraphEdge_, d.nodes_
+-	states := g.states_
++	states, queues := g.states_, g.queues_
+ 	if states != nil {
+ 		states.free_()
+ 	}
+ 	*g = ControlFlowAnalysis_AstControlFlowGraph{}
+-	d.slab_AnnotatedLinkedDiGraphNode_, d.slab_AnnotatedLinkedDiGraphEdge_, d.nodes_, g.states_ = nodes, edges, m, states
++	d.slab_AnnotatedLinkedDiGraphNode_, d.slab_AnnotatedLinkedDiGraphEdge_, d.nodes_, g.states_, g.queues_ = nodes, edges, m, states, queues
+ 	cfgFree_ = append(cfgFree_, g)
+ }
+ 
+diff --git a/go/closure/rt_cfgpool_test.go b/go/closure/rt_cfgpool_test.go
+index dd25746ab..f452ba9ee 100644
+--- a/go/closure/rt_cfgpool_test.go
++++ b/go/closure/rt_cfgpool_test.go
+@@ -77,6 +77,23 @@ func TestCfgReuse(t *testing.T) {
+ 		if n > 1 && &flowStates_[Node](&g.states_, n)[0] == &s[0] {
+ 			t.Fatal("the states of two analyses are one")
+ 		}
++		if last != nil && g.queues_[1] == nil {
++			t.Fatal("the queue was not kept")
++		}
++		if g.queues_[1] == nil {
++			g.queues_[1] = new_DataFlowAnalysis_UniqueQueue[*LinkedDirectedGraph_LinkedDiGraphNode[Node, ControlFlowGraph_Branch]](g.getOptionalNodeComparator(true))
++		}
++		q := g.queues_[1]
++		if q.clear(); !q.isEmpty() {
++			t.Fatal("the queue holds nodes of the graph before")
++		}
++		x := g.getNode_Object_rDiGraphNode_rLinkedDiGraphNode(Node(1))
++		q.add(x)
++		q.add(x)
++		if q.removeFirst() != x || !q.isEmpty() {
++			t.Fatal("a node is in the queue once")
++		}
++		q.add(x) // left behind, as by an analysis that failed
+ 		last = g
+ 	}
+ 	cfgFree_ = nil
