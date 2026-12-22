@@ -51,7 +51,7 @@ func (this *FeatureCollector) visitSingleNode(contextStack *[]FeatureCollector_F
 }
 
 func (this *FeatureCollector) recordScriptFeatures(contextStack *[]FeatureCollector_FeatureContext, node Node) {
-	var parentContext FeatureCollector_FeatureContext = SequencedCollection_getLastT_[FeatureCollector_FeatureContext](slicePtrViewT_(tc_p_FeatureCollector_FeatureContext, contextStack))
+	var parentContext FeatureCollector_FeatureContext = sliceGetLast_(*contextStack)
 	switch node.ns_().token {
 	case tokOrd1_FUNCTION:
 		if node.isAsyncGeneratorFunction() {
@@ -214,7 +214,7 @@ func FeatureCollector_contextFor(contextStack *[]FeatureCollector_FeatureContext
 			return FeatureCollector_FeatureContext_CATCH
 		case tokOrd1_BLOCK:
 			return func() FeatureCollector_FeatureContext {
-				if eqR_(SequencedCollection_getLastT_[FeatureCollector_FeatureContext](slicePtrViewT_(tc_p_FeatureCollector_FeatureContext, contextStack)), FeatureCollector_FeatureContext_FUNCTION) {
+				if eqR_(sliceGetLast_(*contextStack), FeatureCollector_FeatureContext_FUNCTION) {
 					return FeatureCollector_FeatureContext_NONE
 				}
 				return FeatureCollector_FeatureContext_BLOCK_SCOPE

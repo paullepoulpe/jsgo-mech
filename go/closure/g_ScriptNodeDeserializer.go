@@ -465,6 +465,6 @@ func (this *ScriptNodeDeserializer_Runner) visit(astNode *AstNode, contextStack 
 		n.addChildToBack(deserializedChild)
 		this.owner().setOriginalNameIfPresent(child, deserializedChild)
 	}
-	SequencedCollection_removeLastT_[FeatureCollector_FeatureContext](slicePtrViewT_(tc_p_FeatureCollector_FeatureContext, contextStack))
+	sliceRemoveLast_(contextStack)
 	return n
 }
