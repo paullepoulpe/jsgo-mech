@@ -1121,3 +1121,5 @@ d0732d460 run t constbits && f
 93958ff1b patch 584-93958ff1b-manual.patch
 # 585. postflip (runtime and manual): fewer objects: cursors stay on the stack, graphs and identity maps have their first room, ancestors are walked directly, one-element lists and sets are not made or are kept, and serializer builders come from blocks
 013d07160 patch 585-013d07160-manual.patch
+# 586. postflip (runtime and manual): fewer objects: sorted maps are one object, new sets have room for a few keys, a control-flow analysis serves again, JSDoc properties are a typed map, type expressions are walked directly
+60df6cb24 patch 586-60df6cb24-manual.patch

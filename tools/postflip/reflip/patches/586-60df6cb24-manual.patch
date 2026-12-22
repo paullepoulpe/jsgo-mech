@@ -1,0 +1,730 @@
+diff --git a/go/closure/g_Color.go b/go/closure/g_Color.go
+index 8129c2e33..8a7a582e2 100644
+--- a/go/closure/g_Color.go
++++ b/go/closure/g_Color.go
+@@ -87,9 +87,9 @@ func (this *Color) hashCode() int32 {
+ 	h *= 1000003
+ 	h ^= this.id.hashCode()
+ 	h *= 1000003
+-	h ^= hashBy_(this.prototypes.asImm(), (*ImmutableCollection).hashCode)
++	h ^= tsetHash_(this.prototypes, false)
+ 	h *= 1000003
+-	h ^= hashBy_(this.instanceColors.asImm(), (*ImmutableCollection).hashCode)
++	h ^= tsetHash_(this.instanceColors, false)
+ 	h *= 1000003
+ 	h ^= func() int32 {
+ 		if this.invalidating {
+@@ -112,7 +112,7 @@ func (this *Color) hashCode() int32 {
+ 		return 1237
+ 	}()
+ 	h *= 1000003
+-	h ^= hashBy_(this.ownProperties.asImm(), (*ImmutableCollection).hashCode)
++	h ^= tsetHash_(this.ownProperties, false)
+ 	h *= 1000003
+ 	h ^= func() int32 {
+ 		if this.boxId == nil {
+@@ -128,7 +128,7 @@ func (this *Color) hashCode() int32 {
+ 		return 1237
+ 	}()
+ 	h *= 1000003
+-	h ^= hashBy_(this.unionElements.asImm(), (*ImmutableCollection).hashCode)
++	h ^= tsetHash_(this.unionElements, false)
+ 	return h
+ }
+ 
+diff --git a/go/closure/g_ControlFlowAnalysis.go b/go/closure/g_ControlFlowAnalysis.go
+index 2e668b59c..bfe15b5e7 100644
+--- a/go/closure/g_ControlFlowAnalysis.go
++++ b/go/closure/g_ControlFlowAnalysis.go
+@@ -18,6 +18,7 @@ type ControlFlowAnalysis struct {
+ 	exceptionHandler_       []Node                                                                         // what exceptionHandler points to (post-flip)
+ 	worklist_               TPQueue[*LinkedDirectedGraph_LinkedDiGraphNode[Node, ControlFlowGraph_Branch]] // of prioritizeFromEntryNode, empty between calls (post-flip)
+ 	work_                   [8]*LinkedDirectedGraph_LinkedDiGraphNode[Node, ControlFlowGraph_Branch]
++	traversal_              NodeTraversal // of computeCfg (post-flip)
+ }
+ 
+ // astPositionOf_ is the key of priorityComparator (post-flip).
+@@ -38,8 +39,10 @@ func (this *ControlFlowAnalysis) finallies_() *SimpleSetMultimap[Node, Node] {
+ }
+ 
+ func (this *ControlFlowAnalysis) finit_ControlFlowAnalysis() {
+-	this.priorityComparator = func(a, b *LinkedDirectedGraph_LinkedDiGraphNode[Node, ControlFlowGraph_Branch]) int32 {
+-		return Integer_compare(this.astPositionOf_(a), this.astPositionOf_(b))
++	if this.priorityComparator == nil { // else kept from the last graph
++		this.priorityComparator = func(a, b *LinkedDirectedGraph_LinkedDiGraphNode[Node, ControlFlowGraph_Branch]) int32 {
++			return Integer_compare(this.astPositionOf_(a), this.astPositionOf_(b))
++		}
+ 	}
+ 	this.exceptionHandler = &this.exceptionHandler_
+ }
+@@ -70,12 +73,13 @@ func (this *ControlFlowAnalysis) computeCfg(root Node) {
+ 		panic(new_IllegalArgumentException_String(Strings_lenientFormat("Unexpected control flow graph root %s", root.box_())))
+ 	}
+ 	this.root = root
+-	this.astPosition_ = LinkedIdentityHashMap[Node, any]{}
+-	place_new_LinkedIdentityHashMap(&this.astPosition_)
++	this.astPosition_.reset_()
+ 	this.astPosition = &this.astPosition_
+ 	this.astPositionCounter = 0
+ 	this.cfg = new_ControlFlowAnalysis_AstControlFlowGraph(ControlFlowAnalysis_computeFallThrough(root), this.edgeAnnotations).up_ControlFlowGraph()
+-	NodeTraversal_traverse(this.compiler_, root, NodeTraversal_Callback(this))
++	this.traversal_ = NodeTraversal{} // as NodeTraversal_traverse, but for where the traversal is (post-flip)
++	this.traversal_.init_NodeTraversal(NodeTraversal_builder().setCompiler(this.compiler_).setCallback(NodeTraversal_Callback(this)))
++	this.traversal_.traverse(root)
+ 	this.astPositionCounter++
+ 	this.astPosition.put(0, int32(this.astPositionCounter))
+ 	this.priorityCounter = 0
+@@ -91,7 +95,7 @@ func (this *ControlFlowAnalysis) computeCfg(root Node) {
+ 		}
+ 	}
+ 	this.astPosition = nil
+-	this.astPosition_ = LinkedIdentityHashMap[Node, any]{}
++	this.astPosition_.reset_()
+ 	for el_3 := range elemsT_(this.cfg.getNodes_rCollectionOf_DiGraphNode_rCollectionOf_LinkedDiGraphNode()) {
+ 		var candidate *LinkedDirectedGraph_LinkedDiGraphNode[Node, ControlFlowGraph_Branch] = el_3
+ 		if !candidate.hasPriority() {
+@@ -770,6 +774,9 @@ func (this *ControlFlowAnalysis_Builder) setIncludeEdgeAnnotations(includeEdgeAn
+ 	return this
+ }
+ 
++// idleCfa_ is the analysis that made the last graph, or nil.
++var idleCfa_ *ControlFlowAnalysis
++
+ func (this *ControlFlowAnalysis_Builder) computeCfg() *ControlFlowGraph[Node] {
+ 	if this.compiler_ == nil {
+ 		panic(new_NullPointerException_String("Need to call setCompiler()"))
+@@ -777,9 +784,21 @@ func (this *ControlFlowAnalysis_Builder) computeCfg() *ControlFlowGraph[Node] {
+ 	if this.cfgRoot == 0 {
+ 		panic(new_NullPointerException_String("Need to call setCfgRoot()"))
+ 	}
+-	var cfa *ControlFlowAnalysis = new_ControlFlowAnalysis(this.compiler_, this.shouldTraverseFunctions, this.edgeAnnotations)
++	// Nothing keeps an analysis once its graph is made: the last one's object serves again, with
++	// the room it has (post-flip). It is away while in use, so one within another gets its own.
++	cfa := idleCfa_
++	if idleCfa_ = nil; cfa == nil {
++		cfa = new_ControlFlowAnalysis(this.compiler_, this.shouldTraverseFunctions, this.edgeAnnotations)
++	} else {
++		cfa.init_ControlFlowAnalysis(this.compiler_, this.shouldTraverseFunctions, this.edgeAnnotations)
++	}
+ 	cfa.computeCfg(this.cfgRoot)
+-	return cfa.cfg
++	cfg := cfa.cfg
++	cfa.compiler_, cfa.cfg, cfa.finallyMap, cfa.traversal_ = nil, nil, nil, NodeTraversal{}
++	clear(cfa.exceptionHandler_)
++	cfa.exceptionHandler_ = cfa.exceptionHandler_[:0]
++	idleCfa_ = cfa
++	return cfg
+ }
+ 
+ type ControlFlowAnalysis_AstControlFlowGraph struct {
+diff --git a/go/closure/g_JSDocInfo.go b/go/closure/g_JSDocInfo.go
+index 2ee330a3a..da934a05a 100644
+--- a/go/closure/g_JSDocInfo.go
++++ b/go/closure/g_JSDocInfo.go
+@@ -8,12 +8,11 @@ type JSDocInfo struct {
+ 	propertyValues     any
+ }
+ 
+-func (this *JSDocInfo) init_JSDocInfo(bits int64, props TreeMapOf[*JSDocInfo_Property, any]) {
++func (this *JSDocInfo) init_JSDocInfo(bits int64, props *TMap[*JSDocInfo_Property, any]) {
+ 	var keys int64 = 0
+-	var values []any = []any{}
+-	for entry := range elemsBy_(props.entrySet(), icast_Map_Entry) {
+-		var prop *JSDocInfo_Property = to_JSDocInfo_Property(entry.getKey())
+-		var value any = entry.getValue()
++	values := make([]any, 0, len(props.keys))
++	for i, prop := range props.keys { // a sorted map has no removed entries among them
++		var value any = props.vals[i]
+ 		if !prop.isDefault(value) {
+ 			keys |= prop.mask
+ 			if _, ok := value.([]any); ok || value == nil {
+@@ -27,7 +26,7 @@ func (this *JSDocInfo) init_JSDocInfo(bits int64, props TreeMapOf[*JSDocInfo_Pro
+ 	this.propertyValues = JSDocInfo_packPropertyValues(values)
+ }
+ 
+-func new_JSDocInfo(bits int64, props TreeMapOf[*JSDocInfo_Property, any]) *JSDocInfo {
++func new_JSDocInfo(bits int64, props *TMap[*JSDocInfo_Property, any]) *JSDocInfo {
+ 	this := &JSDocInfo{}
+ 	this.init_JSDocInfo(bits, props)
+ 	return this
+@@ -37,14 +36,14 @@ func (this *JSDocInfo) checkBit(bit JSDocInfo_Bit) bool {
+ 	return ((this.propertyBits & JSDocInfo_Bit_mask_[bit-1]) != 0)
+ }
+ 
+-func (this *JSDocInfo) asMap() TreeMapOf[*JSDocInfo_Property, any] {
+-	var map_ TreeMapOf[*JSDocInfo_Property, any] = new_TreeMap()
++func (this *JSDocInfo) asMap() *TMap[*JSDocInfo_Property, any] {
++	var map_ *TMap[*JSDocInfo_Property, any] = newJSDocProps_()
+ 	var bits int64 = this.propertyKeysBitset
+ 	var index int32 = 0
+ 	for bits > 0 {
+ 		var low int32 = Long_numberOfTrailingZeros(bits)
+ 		bits &= (^(int64(1) << (uint32(low) & 63)))
+-		map_.put(JSDocInfo_Property_values[low].self(), this.getPropertyValueByIndex(index))
++		map_.Put(JSDocInfo_Property_values[low], this.getPropertyValueByIndex(index))
+ 		index++
+ 	}
+ 	return map_
+@@ -63,8 +62,8 @@ func (this *JSDocInfo) toBuilder_1(transform func(*JSTypeExpression) *JSTypeExpr
+ 	builder.bits = (this.propertyBits & (^JSDocInfo_Bit_mask_[JSDocInfo_Bit_INLINE_TYPE-1]))
+ 	builder.props = this.asMap()
+ 	builder.populated = true
+-	for entry := range elemsBy_(builder.props.entrySet(), icast_Map_Entry) {
+-		entry.setValue(to_JSDocInfo_Property(entry.getKey()).clone(entry.getValue(), transform))
++	for i, prop := range builder.props.keys {
++		builder.props.vals[i] = prop.clone(builder.props.vals[i], transform)
+ 	}
+ 	return builder
+ }
+@@ -677,6 +676,15 @@ func (this *JSDocInfo) getTypeTransformations() *TMap[string, Node] {
+ 
+ func (this *JSDocInfo) getTypeExpressions() CollectionT[*JSTypeExpression] {
+ 	var builder *ImmutableList_Builder[*JSTypeExpression] = immutableListBuilder_(tc_p_JSTypeExpression)
++	for type_ := range this.typeExpressions_ {
++		builder.add(type_)
++	}
++	return builder.build().asCollT()
++}
++
++// typeExpressions_ goes over getTypeExpressions() without making the list, nor one of each
++// single type (post-flip).
++func (this *JSDocInfo) typeExpressions_(yield func(*JSTypeExpression) bool) {
+ 	var bits int64 = this.propertyKeysBitset
+ 	var index int32 = 0
+ 	for bits > 0 {
+@@ -685,24 +693,31 @@ func (this *JSDocInfo) getTypeExpressions() CollectionT[*JSTypeExpression] {
+ 		var prop *JSDocInfo_Property = JSDocInfo_Property_values[low]
+ 		var propValue any = this.getPropertyValueByIndex(index)
+ 		index++
+-		if _, ok := prop.self_.(*JSDocInfo_TypeProperty); ok { // its list of one is not made (post-flip)
+-			builder.add(cast_[*JSTypeExpression](propValue))
++		if _, ok := prop.self_.(*JSDocInfo_TypeProperty); ok {
++			if !yield(cast_[*JSTypeExpression](propValue)) {
++				return
++			}
+ 			continue
+ 		}
+ 		for type_ := range elemsT_(prop.getTypeExpressions_Object(propValue)) {
+-			if type_ != nil {
+-				builder.add(type_)
++			if type_ != nil && !yield(type_) {
++				return
+ 			}
+ 		}
+ 	}
+-	return builder.build().asCollT()
+ }
+ 
+ func (this *JSDocInfo) getTypeNodes() CollectionT[Node] {
+-	var nodes *TList[Node] = newTListN_(tc_Node, 4)
+-	for type_ := range elemsT_(this.getTypeExpressions()) {
++	var nodes *TList[Node]
++	for type_ := range this.typeExpressions_ {
++		if nodes == nil {
++			nodes = newTListN_(tc_Node, 4)
++		}
+ 		nodes.add(type_.getRoot())
+ 	}
++	if nodes == nil {
++		return tlistEmptyImm_(tc_Node).asCollT() // no caller changes the list
++	}
+ 	return nodes.asCollT()
+ }
+ 
+@@ -2029,7 +2044,7 @@ func JSDocInfo_Marker_areEquivalent[T comparable](p1 *JSDocInfo_ComparableSource
+ }
+ 
+ type JSDocInfo_Builder struct {
+-	props         TreeMapOf[*JSDocInfo_Property, any]
++	props         *TMap[*JSDocInfo_Property, any]
+ 	bits          int64
+ 	currentMarker *JSDocInfo_Marker
+ 	licenseTexts  map[string]struct{}
+@@ -2045,9 +2060,27 @@ func (this *JSDocInfo_Builder) init_JSDocInfo_Builder() {
+ }
+ 
+ // props_ is the map of the properties, made at its first use: most builders record none (post-flip).
+-func (this *JSDocInfo_Builder) props_() TreeMapOf[*JSDocInfo_Property, any] {
++// newJSDocProps_ is new TreeMap<Property, Object>(): sorted by bit, as compareTo has it (post-flip).
++func newJSDocProps_() *TMap[*JSDocInfo_Property, any] {
++	m := &struct {
++		TMap[*JSDocInfo_Property, any]
++		x tmapExt_[*JSDocInfo_Property, any]
++		o tsort_[*JSDocInfo_Property]
++		v [4]any
++		k [4]*JSDocInfo_Property
++	}{}
++	initTMap_(&m.TMap, tconvIdT_[*JSDocInfo_Property](), tc_any)
++	m.keys, m.vals = m.k[:0], m.v[:0]
++	m.TMap.x, m.x.sort = &m.x, &m.o
++	m.o.cmp = jsdocPropCmp_
++	return &m.TMap
++}
++
++func jsdocPropCmp_(a, b *JSDocInfo_Property) int32 { return a.bit - b.bit }
++
++func (this *JSDocInfo_Builder) props_() *TMap[*JSDocInfo_Property, any] {
+ 	if this.props == nil {
+-		this.props = new_TreeMap()
++		this.props = newJSDocProps_()
+ 	}
+ 	return this.props
+ }
+@@ -2119,7 +2152,7 @@ func (this *JSDocInfo_Builder) isPopulatedWithFileOverview() bool {
+ }
+ 
+ func (this *JSDocInfo_Builder) isDescriptionRecorded() bool {
+-	return (this.props_().get(JSDocInfo_DESCRIPTION.self()) != nil)
++	return (this.props_().Get(to_JSDocInfo_Property(JSDocInfo_DESCRIPTION.self())) != nil)
+ }
+ 
+ func (this *JSDocInfo_Builder) isNoInline() bool {
+@@ -2151,7 +2184,7 @@ func (this *JSDocInfo_Builder) buildAndReset() *JSDocInfo {
+ 	var info *JSDocInfo = this.build()
+ 	this.bits &= JSDocInfo_Bit_mask_[JSDocInfo_Bit_INCLUDE_DOCUMENTATION-1]
+ 	if this.props != nil {
+-		this.props.clear()
++		this.props.Clear()
+ 	}
+ 	this.populated = false
+ 	return info
+@@ -2262,7 +2295,7 @@ func (this *JSDocInfo_Builder) recordTemplateTypeName_2(name string, bound *JSTy
+ 		bound = JSTypeExpression_IMPLICIT_TEMPLATE_BOUND
+ 	}
+ 	var transformations MapT[string, Node] = mapAs_(tc_string, tc_Node, JSDocInfo_Builder_getPropT_(this, JSDocInfo_TYPE_TRANSFORMATIONS))
+-	if ((transformations != nil) && Map_containsKey_s(Map_un_(transformations), name)) || this.props_().containsKey(obj_(JSDocInfo_TYPEDEF_TYPE)) {
++	if ((transformations != nil) && Map_containsKey_s(Map_un_(transformations), name)) || this.props_().Has(to_JSDocInfo_Property(obj_(JSDocInfo_TYPEDEF_TYPE))) {
+ 		return false
+ 	}
+ 	return this.populatePropEntry(JSDocInfo_TEMPLATE_TYPE_NAMES.up_JSDocInfo_Property(), RhinoStringPool_addOrGet(name), obj_(bound))
+@@ -2468,7 +2501,7 @@ func (this *JSDocInfo_Builder) recordEnhance(namespace string) bool {
+ }
+ 
+ func (this *JSDocInfo_Builder) isModsRecorded() bool {
+-	return (this.props_().get(JSDocInfo_MODS.self()) != nil)
++	return (this.props_().Get(to_JSDocInfo_Property(JSDocInfo_MODS.self())) != nil)
+ }
+ 
+ func (this *JSDocInfo_Builder) recordMods(namespace string) bool {
+@@ -2764,7 +2797,7 @@ func (this *JSDocInfo_Builder) recordClosureUnawareCode_1(mode JSDocInfo_PerFile
+ }
+ 
+ func (this *JSDocInfo_Builder) removeClosureUnawareCode() bool {
+-	var existing any = this.props_().remove(JSDocInfo_CLOSURE_UNAWARE_CONFIG_VALUE.self())
++	var existing any = this.props_().Delete(to_JSDocInfo_Property(JSDocInfo_CLOSURE_UNAWARE_CONFIG_VALUE.self()))
+ 	return (existing != nil)
+ }
+ 
+@@ -2773,9 +2806,9 @@ func (this *JSDocInfo_Builder) recordUsedViaDotConstructor() bool {
+ }
+ 
+ func (this *JSDocInfo_Builder) setType(type_ *JSTypeExpression) *JSDocInfo_Builder {
+-	this.props_().remove(obj_(JSDocInfo_RETURN_TYPE))
+-	this.props_().remove(obj_(JSDocInfo_ENUM_PARAMETER_TYPE))
+-	this.props_().remove(obj_(JSDocInfo_TYPEDEF_TYPE))
++	this.props_().Delete(to_JSDocInfo_Property(obj_(JSDocInfo_RETURN_TYPE)))
++	this.props_().Delete(to_JSDocInfo_Property(obj_(JSDocInfo_ENUM_PARAMETER_TYPE)))
++	this.props_().Delete(to_JSDocInfo_Property(obj_(JSDocInfo_TYPEDEF_TYPE)))
+ 	this.setProp(JSDocInfo_TYPE.up_JSDocInfo_Property(), obj_(type_))
+ 	return this
+ }
+@@ -2807,11 +2840,11 @@ func (this *JSDocInfo_Builder) isConstructorOrInterface() bool {
+ }
+ 
+ func (this *JSDocInfo_Builder) setProp(prop *JSDocInfo_Property, value any) {
+-	this.props_().put(prop.self(), value)
++	this.props_().Put(prop, value)
+ }
+ 
+ func (this *JSDocInfo_Builder) getProp(prop *JSDocInfo_Property) any {
+-	return this.props_().get(prop.self())
++	return this.props_().Get(prop)
+ }
+ 
+ func (this *JSDocInfo_Builder) getPropWithDefault(prop *JSDocInfo_Property, supplier Supplier[any]) any {
+@@ -2837,7 +2870,7 @@ func (this *JSDocInfo_Builder) populatePropEntry(prop *JSDocInfo_Property, key s
+ 
+ func (this *JSDocInfo_Builder) populateProp(prop *JSDocInfo_Property, value any) bool {
+ 	this.populated = true
+-	return (Map_putIfAbsent(TreeMap_as_Map(this.props_()), prop.self(), value) == nil)
++	return (this.props_().PutIfAbsent(prop, value) == nil)
+ }
+ 
+ func (this *JSDocInfo_Builder) checkBit(bit JSDocInfo_Bit) bool {
+diff --git a/go/closure/g_JSTypeIterations.go b/go/closure/g_JSTypeIterations.go
+index cffd4c76d..204f66ef9 100644
+--- a/go/closure/g_JSTypeIterations.go
++++ b/go/closure/g_JSTypeIterations.go
+@@ -41,14 +41,14 @@ func JSTypeIterations_allTypesMatch(predicate Predicate[*JSType], union *UnionTy
+ 	return JSTypeIterations_allTypesMatchImmutableList(predicate, union.getAlternates())
+ }
+ 
+-func JSTypeIterations_mapTypesImmutableList(mapper Function[*JSType, *JSType], types []*JSType) []any {
++func JSTypeIterations_mapTypesImmutableList(mapper Function[*JSType, *JSType], types []*JSType) *TList[*JSType] {
+ 	var builder *ImmutableList_Builder[*JSType] = immutableListBuilder_(tc_p_JSType)
+ 	for i := int32(0); i < int32(len(types)); i++ {
+ 		builder.add(mapper.apply(sliceAt_(types, i)))
+ 	}
+-	return sliceImm_(tc_any, builder.build().asImm())
++	return builder.build()
+ }
+ 
+ func JSTypeIterations_mapTypes(mapper Function[*JSType, *JSType], union *UnionType) *JSType {
+-	return UnionType_builder(union.registry).addAlternates(tlistImm_(tc_p_JSType, sliceView_(tc_any, JSTypeIterations_mapTypesImmutableList(mapper, tlistSlice_(tc_p_JSType, union.getAlternates()))))).build()
++	return UnionType_builder(union.registry).addAlternates(JSTypeIterations_mapTypesImmutableList(mapper, union.getAlternates().items)).build()
+ }
+diff --git a/go/closure/g_JSTypeRegistry.go b/go/closure/g_JSTypeRegistry.go
+index 389acc114..61a99356a 100644
+--- a/go/closure/g_JSTypeRegistry.go
++++ b/go/closure/g_JSTypeRegistry.go
+@@ -1248,9 +1248,9 @@ func (this *JSTypeRegistry) createTemplatizedTypeImmutableList(baseType *ObjectT
+ 
+ func (this *JSTypeRegistry) createTemplatizedTypeMap(baseType *ObjectType, templatizedTypes *TMap[*TemplateType, *JSType]) *TemplatizedType {
+ 	var unknownType *JSType = this.getNativeType(JSTypeNative_UNKNOWN_TYPE)
+-	return this.createTemplatizedTypeImmutableList(baseType, tlistImm_(tc_p_JSType, sliceView_(tc_any, JSTypeIterations_mapTypesImmutableList(Function[*JSType, *JSType](func(key *JSType) *JSType {
++	return this.createTemplatizedTypeImmutableList(baseType, JSTypeIterations_mapTypesImmutableList(Function[*JSType, *JSType](func(key *JSType) *JSType {
+ 		return Map_getOrDefaultT_[*TemplateType, *JSType](templatizedTypes.asMapT(), key.self(), unknownType)
+-	}), sliceImm_(tc_p_JSType, baseType.getTypeParameters().asImm())))))
++	}), sliceImm_(tc_p_JSType, baseType.getTypeParameters().asImm())))
+ }
+ 
+ func (this *JSTypeRegistry) createTemplatizedType(baseType *ObjectType, templatizedTypes []*JSType) *TemplatizedType {
+diff --git a/go/closure/g_LinkedIdentityHashMap.go b/go/closure/g_LinkedIdentityHashMap.go
+index 07cfc9deb..ee11ed879 100644
+--- a/go/closure/g_LinkedIdentityHashMap.go
++++ b/go/closure/g_LinkedIdentityHashMap.go
+@@ -33,6 +33,18 @@ func place_new_LinkedIdentityHashMap[K comparable, V comparable](this *LinkedIde
+ 	this.init_LinkedIdentityHashMap()
+ }
+ 
++// reset_ makes the map new, in the room it has; nothing may have its entries (post-flip).
++func (this *LinkedIdentityHashMap[K, V]) reset_() {
++	if this.innerMap.kc == nil {
++		place_new_LinkedIdentityHashMap(this)
++		return
++	}
++	this.innerMap.Clear()
++	this.iterationOrder.clear()
++	clear(this.slab_Entry_.block)
++	this.slab_Entry_.n = 0
++}
++
+ func (this *LinkedIdentityHashMap[K, V]) get(key K) V {
+ 	var entry *LinkedIdentityHashMap_Entry[K, V] = this.innerMap.Get(key)
+ 	if entry == nil {
+diff --git a/go/closure/g_ModuleNames.go b/go/closure/g_ModuleNames.go
+index 94f7251ca..4cc49005e 100644
+--- a/go/closure/g_ModuleNames.go
++++ b/go/closure/g_ModuleNames.go
+@@ -51,8 +51,19 @@ func ModuleNames_stripJsExtension(fileName string) string {
+ 	return fileName
+ }
+ 
++// splitSlash_ is path.split("/"): the parts, without empty ones at the end (post-flip).
++func splitSlash_(path string) []string {
++	parts := strings.Split(path, ModuleNames_MODULE_SLASH)
++	if len(parts) > 1 {
++		for len(parts) > 0 && parts[len(parts)-1] == "" {
++			parts = parts[:len(parts)-1]
++		}
++	}
++	return parts
++}
++
+ func ModuleNames_canonicalizePath(path string) string {
+-	var parts []string = ModuleNames_MODULE_SLASH_PATTERN.split(path)
++	var parts []string = splitSlash_(path)
+ 	var buffer []string = newstrarr_(int32(len(parts)))
+ 	var position int32 = 0
+ 	var available int32 = 0
+@@ -81,7 +92,7 @@ func ModuleNames_canonicalizePath(path string) string {
+ 	if absolutePath && (position == 1) {
+ 		return ModuleNames_MODULE_SLASH
+ 	}
+-	return ModuleNames_MODULE_JOINER.join_ObjectArr(Arrays_copyOf_ObjectArr_int(arrmap_(buffer, strobj_), position))
++	return strings.Join(buffer[:position], ModuleNames_MODULE_SLASH)
+ }
+ 
+ var ModuleNames_LEADING_DOT_SLASH_PATTERN *Pattern
+diff --git a/go/closure/g_MustBeReachingVariableDef.go b/go/closure/g_MustBeReachingVariableDef.go
+index 949ea23bd..79e777a45 100644
+--- a/go/closure/g_MustBeReachingVariableDef.go
++++ b/go/closure/g_MustBeReachingVariableDef.go
+@@ -370,7 +370,19 @@ func new_MustBeReachingVariableDef_MustDef_Collection(vars CollectionT[*Var]) *M
+ }
+ 
+ func MustBeReachingVariableDef_MustDef_createFromMustDef(other *MustBeReachingVariableDef_MustDef) *MustBeReachingVariableDef_MustDef {
+-	var copy_ *MustBeReachingVariableDef_MustDef = new_MustBeReachingVariableDef_MustDef_0()
++	o := &struct { // with room for a few (post-flip)
++		MustBeReachingVariableDef_MustDef
++		x tmapExt_[*Var, *MustBeReachingVariableDef_Definition]
++		v [4]*MustBeReachingVariableDef_Definition
++		k [4]*Var
++		h [4]int32
++	}{}
++	copy_ := &o.MustBeReachingVariableDef_MustDef
++	copy_.init_MustBeReachingVariableDef_MustDef_0()
++	if n := other.reachingDef.live; n > 0 && n <= 4 {
++		m := &copy_.reachingDef
++		m.keys, m.vals, m.x, o.x.hs = o.k[:0], o.v[:0], &o.x, o.h[:0]
++	}
+ 	copy_.reachingDef.asMapT().putAll(other.reachingDef.asMapT())
+ 	return copy_
+ }
+diff --git a/go/closure/g_NamedType.go b/go/closure/g_NamedType.go
+index 71d0d51fb..c35c13dab 100644
+--- a/go/closure/g_NamedType.go
++++ b/go/closure/g_NamedType.go
+@@ -168,9 +168,9 @@ func (this *NamedType) recursionUnsafeHashCode_impl() int32 {
+ }
+ 
+ func (this *NamedType) resolveInternal_impl(reporter ErrorReporter_rhino) *JSType {
+-	var resolvedTypeArgs *TList[*JSType] = tlistImm_(tc_p_JSType, sliceView_(tc_any, JSTypeIterations_mapTypesImmutableList(Function[*JSType, *JSType](func(t *JSType) *JSType {
++	var resolvedTypeArgs *TList[*JSType] = JSTypeIterations_mapTypesImmutableList(Function[*JSType, *JSType](func(t *JSType) *JSType {
+ 		return t.resolve(reporter)
+-	}), tlistSlice_(tc_p_JSType, this.templateTypes))))
++	}), tlistSlice_(tc_p_JSType, this.templateTypes))
+ 	if eqR_(this.resolutionKind, NamedType_ResolutionKind_NONE) {
+ 		return this.ProxyObjectType.resolveInternal_impl(reporter)
+ 	}
+diff --git a/go/closure/g_Scope.go b/go/closure/g_Scope.go
+index 9bc99aadb..ba4cd09f5 100644
+--- a/go/closure/g_Scope.go
++++ b/go/closure/g_Scope.go
+@@ -202,7 +202,12 @@ func (this *Scope) getOwnImplicitSlot(name AbstractScope_ImplicitVar) *Var {
+ 	if lgBox_(this.implicitVars) == emptySentinel.asMap() {
+ 		this.implicitVars = newTMapN_(tc_p_AbstractScope_ImplicitVar, tc_p_Var, 1).asMapT() // no one depends on its order
+ 	}
+-	return Map_computeIfAbsentT_[AbstractScope_ImplicitVar, *Var](this.implicitVars, name, Function[AbstractScope_ImplicitVar, *Var](func(p0 AbstractScope_ImplicitVar) *Var { return this.makeImplicitVar_ImplicitVar_rVar(p0) }))
++	if v := this.implicitVars.get_t(name); v != nil { // without a closure (post-flip)
++		return v
++	}
++	v := this.makeImplicitVar_ImplicitVar_rVar(name)
++	this.implicitVars.put_t(name, v)
++	return v
+ }
+ 
+ func (this *Scope) getOwnSlot_String_rAbstractVar_rVar(name string) *Var {
+diff --git a/go/closure/g_TemplateTypeReplacer.go b/go/closure/g_TemplateTypeReplacer.go
+index 3487a790b..e5d82456f 100644
+--- a/go/closure/g_TemplateTypeReplacer.go
++++ b/go/closure/g_TemplateTypeReplacer.go
+@@ -6,7 +6,7 @@ type TemplateTypeReplacer struct {
+ 	registry                   *JSTypeRegistry
+ 	bindings                   *TemplateTypeMap
+ 	keyType                    *TemplateType
+-	seenTypes                  SetT[*JSType]
++	seenTypes                  *TSet[*JSType]
+ 	visitedObjectTypes         MapT[*JSType, *JSType]
+ 	ownSubMapBoundary          int32
+ 	visitProperties            bool
+@@ -67,7 +67,7 @@ func (this *TemplateTypeReplacer) hasMadeReplacement() bool {
+ 
+ func (this *TemplateTypeReplacer) initSeenTypes() {
+ 	if this.seenTypes == nil {
+-		this.seenTypes = setAs_(tc_p_JSType, Sets_newIdentityHashSet())
++		this.seenTypes = newTSet_(tconvIdT_[*JSType]())
+ 	}
+ }
+ 
+@@ -275,7 +275,7 @@ func (this *TemplateTypeReplacer) caseTemplateType(type_ *TemplateType) *JSType
+ 		return type_.up_JSType()
+ 	}
+ 	this.initSeenTypes()
+-	if Set_containsE_[*JSType](this.seenTypes, type_.up_JSType()) {
++	if this.seenTypes.Has(type_.up_JSType()) {
+ 		return type_.up_JSType()
+ 	} else if !this.bindings.hasTemplateType(type_) {
+ 		if this.useUnknownForMissingValues {
+@@ -284,12 +284,12 @@ func (this *TemplateTypeReplacer) caseTemplateType(type_ *TemplateType) *JSType
+ 		return type_.up_JSType()
+ 	}
+ 	var replacement *JSType = this.bindings.getUnresolvedOriginalTemplateType(type_)
+-	if (replacement == this.keyType.up_JSType()) || Set_containsE_[*JSType](this.seenTypes, replacement) {
++	if (replacement == this.keyType.up_JSType()) || this.seenTypes.Has(replacement) {
+ 		return type_.up_JSType()
+ 	}
+-	this.seenTypes.add_t(type_.up_JSType())
++	this.seenTypes.Add(type_.up_JSType())
+ 	var visitedReplacement *JSType = JSType_visit(replacement, Visitor[*JSType](this))
+-	Set_removeE_[*JSType](this.seenTypes, type_.up_JSType())
++	this.seenTypes.Delete(type_.up_JSType())
+ 	if visitedReplacement == this.keyType.up_JSType() {
+ 		panic(new_IllegalStateException_String(Strings_lenientFormat("Trying to replace key %s with the same value", this.keyType)))
+ 	}
+@@ -328,11 +328,11 @@ func (this *TemplateTypeReplacer) setKeyType(keyType *TemplateType, ownSubMapBou
+ 
+ func (this *TemplateTypeReplacer) guardAgainstCycles(type_ *JSType, mapper Function[*JSType, *JSType]) (ret_1 *JSType) {
+ 	this.initSeenTypes()
+-	if !this.seenTypes.add_t(type_) {
++	if !this.seenTypes.Add(type_) {
+ 		return type_
+ 	}
+ 	defer func() {
+-		Set_removeE_[*JSType](this.seenTypes, type_)
++		this.seenTypes.Delete(type_)
+ 	}()
+ 	return mapper.apply(type_)
+ }
+diff --git a/go/closure/rt_blocks_test.go b/go/closure/rt_blocks_test.go
+index cd73931e2..6d50e3aee 100644
+--- a/go/closure/rt_blocks_test.go
++++ b/go/closure/rt_blocks_test.go
+@@ -240,3 +240,34 @@ func TestReuse(t *testing.T) {
+ 		}
+ 	}
+ }
++
++func TestSplitSlash(t *testing.T) {
++	p := Pattern_compile("/")
++	for _, s := range []string{"", "/", "//", "a", "a/b", "/a//b/", "a/", "a//", "//a"} {
++		if g, w := splitSlash_(s), p.split(s); strings.Join(g, "|") != strings.Join(w, "|") || len(g) != len(w) {
++			t.Errorf("splitSlash_(%q) = %q, want %q", s, g, w)
++		}
++	}
++}
++
++func TestJSDocProps(t *testing.T) {
++	ps := []*JSDocInfo_Property{{bit: 7}, {bit: 2}, {bit: 5}, {bit: 1}, {bit: 9}, {bit: 3}}
++	m := newJSDocProps_()
++	for _, p := range ps {
++		m.Put(p, p.bit)
++	}
++	m.Delete(ps[2])
++	if old := m.PutIfAbsent(ps[1], int32(0)); old != any(int32(2)) {
++		t.Errorf("PutIfAbsent gave %v", old)
++	}
++	last := int32(0)
++	for i, p := range m.keys {
++		if p.bit <= last || m.vals[i] != any(p.bit) || p == ps[2] {
++			t.Errorf("entry %d: %d: %v after %d", i, p.bit, m.vals[i], last)
++		}
++		last = p.bit
++	}
++	if m.Len() != 5 || m.Has(ps[2]) || !m.Has(ps[4]) {
++		t.Errorf("%d entries", m.Len())
++	}
++}
+diff --git a/go/closure/rt_coll.go b/go/closure/rt_coll.go
+index 74b6567db..decbb0a0f 100644
+--- a/go/closure/rt_coll.go
++++ b/go/closure/rt_coll.go
+@@ -1659,8 +1659,12 @@ func Collections_fill(l List, v any) {
+ 	}
+ }
+ 
+-func Collections_emptyList() List          { return listOf_(nil) }
+-func Collections_emptyIterator() Iterator  { var e []any; return &sliceIter_{items: &e} }
++func Collections_emptyList() List         { return listOf_(nil) }
++func Collections_emptyIterator() Iterator { return emptyIter_ }
++
++// emptyIter_ is every empty iterator: it has no state that changes.
++var emptyIter_ = &sliceIter_{items: new([]any)}
++
+ func Collections_singletonList(v any) List { return listOf_([]any{v}) }
+ func Collections_nCopies(n int32, v any) List {
+ 	items := make([]any, n)
+diff --git a/go/closure/rt_tinit_test.go b/go/closure/rt_tinit_test.go
+index 025d24d7a..375f353cd 100644
+--- a/go/closure/rt_tinit_test.go
++++ b/go/closure/rt_tinit_test.go
+@@ -10,6 +10,16 @@ import (
+ // the constructor of the same name makes: the same fields and the same capacity of the list's
+ // slice; and a collection made in place behaves as one made by the constructor.
+ func TestInPlaceCollections(t *testing.T) {
++	// newTSet_ and newTSetN_ make the same set, with room for a few keys: bareSet checks the room
++	// and takes it away, for the comparison of everything else.
++	bareSet := func(t *testing.T, s *TSet[string]) bool {
++		ok := len(s.keys) == 0 && cap(s.keys) == 4
++		if !ok {
++			t.Errorf("a new set has %d keys, room for %d", len(s.keys), cap(s.keys))
++		}
++		s.keys = nil
++		return ok
++	}
+ 	type holder struct {
+ 		l TList[string]
+ 		m TMap[string, int32]
+@@ -40,14 +50,15 @@ func TestInPlaceCollections(t *testing.T) {
+ 			t.Errorf("newTMapN_(%d) = %+v, want %+v", n, *m, h.m)
+ 		}
+ 		initTSetN_(&h.s, tc_string, n)
+-		if want := newTSetN_(tc_string, n); !reflect.DeepEqual(h.s, *want) {
++		if want := newTSetN_(tc_string, n); !bareSet(t, want) || !reflect.DeepEqual(h.s, *want) {
+ 			t.Errorf("initTSetN_(%d) = %+v, want %+v", n, h.s, *want)
+ 		}
+ 	}
+ 	initTList_(&h.l, tc_string)
+ 	initTMap_(&h.m, tc_string, tc_int32)
+ 	initTSet_(&h.s, tc_string)
+-	if !reflect.DeepEqual(h.l, *newTList_(tc_string)) || !reflect.DeepEqual(h.m, *newTMap_(tc_string, tc_int32)) || !reflect.DeepEqual(h.s, *newTSet_(tc_string)) {
++	set := newTSet_(tc_string)
++	if !bareSet(t, set) || !reflect.DeepEqual(h.l, *newTList_(tc_string)) || !reflect.DeepEqual(h.m, *newTMap_(tc_string, tc_int32)) || !reflect.DeepEqual(h.s, *set) {
+ 		t.Errorf("in place: %+v, %+v, %+v", h.l, h.m, h.s)
+ 	}
+ 	for i := 0; i < 20; i++ {
+diff --git a/go/closure/rt_tmap.go b/go/closure/rt_tmap.go
+index e6cf4bf6c..78c6ba4b5 100644
+--- a/go/closure/rt_tmap.go
++++ b/go/closure/rt_tmap.go
+@@ -688,7 +688,12 @@ type TSet[K comparable] struct {
+ var tunit_ = &tconv_[struct{}]{box: func(struct{}) any { return nil }, unbox: func(any) struct{} { return struct{}{} }}
+ 
+ func newTSet_[K comparable](kc *tconv_[K]) *TSet[K] {
+-	return &TSet[K]{TMap: TMap[K, struct{}]{kc: kc, vc: tunit_}}
++	s := &struct { // made with room for a few
++		TSet[K]
++		k [4]K
++	}{}
++	s.kc, s.vc, s.keys = kc, tunit_, s.k[:0]
++	return &s.TSet
+ }
+ 
+ // newTSetN_ is new LinkedHashSet<>(n): the capacity is not used (j2go).
+@@ -704,10 +709,17 @@ func initTSetN_[K comparable](s *TSet[K], kc *tconv_[K], n int32) { initTSet_(s,
+ 
+ // tsetCopy_ is new LinkedHashSet<>(from) of another typed set of the same element type (j2go).
+ func tsetCopy_[K comparable](kc *tconv_[K], from *TSet[K]) *TSet[K] {
+-	s := newTSet_(kc)
+-	if from.live > 0 {
+-		s.room(int(from.live))
++	if from.live <= 4 {
++		s := newTSet_(kc)
++		for i, k := range from.keys {
++			if !from.isDead(i) {
++				s.Add(k)
++			}
++		}
++		return s
+ 	}
++	s := &TSet[K]{TMap: TMap[K, struct{}]{kc: kc, vc: tunit_}}
++	s.room(int(from.live))
+ 	for i, k := range from.keys {
+ 		if !from.isDead(i) {
+ 			s.Add(k)
+diff --git a/go/closure/rt_tsorted.go b/go/closure/rt_tsorted.go
+index e8b092d2e..ed93ef0f8 100644
+--- a/go/closure/rt_tsorted.go
++++ b/go/closure/rt_tsorted.go
+@@ -47,9 +47,18 @@ func newTSortedSetC_[K comparable](kc *tconv_[K], cmp Comparator_e) *TSet[K] {
+ 
+ // newTSortedMap_ is new TreeMap<>().
+ func newTSortedMap_[K comparable, V any](kc *tconv_[K], vc *tconv_[V]) *TMap[K, V] {
+-	m := newTMap_(kc, vc)
+-	m.setSorted_(nil)
+-	return m
++	m := &struct { // as newTMap_ and setSorted_ make it, in one object with room for two
++		TMap[K, V]
++		x tmapExt_[K, V]
++		o tsort_[K]
++		v [2]V
++		k [2]K
++	}{}
++	initTMap_(&m.TMap, kc, vc)
++	m.keys, m.vals = m.k[:0], m.v[:0]
++	m.TMap.x, m.x.sort = &m.x, &m.o
++	m.o.cmp = ttreeCmp_(kc, nil)
++	return &m.TMap
+ }
+ 
+ // findSorted is find of a sorted map.
