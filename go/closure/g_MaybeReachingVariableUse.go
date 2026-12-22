@@ -200,11 +200,11 @@ func (this *MaybeReachingVariableUse) getUses(name string, defNode Node) Iterabl
 }
 
 type MaybeReachingVariableUse_ReachingUses struct {
-	mayUsePMap PMap[*Var, PMap[Node, Node]]
+	mayUsePMap *HamtPMap[*Var, *HamtPMap[Node, Node]]
 }
 
 func (this *MaybeReachingVariableUse_ReachingUses) finit_MaybeReachingVariableUse_ReachingUses() {
-	if v := HamtPMap_empty[*Var, PMap[Node, Node]](); v != nil {
+	if v := HamtPMap_empty[*Var, *HamtPMap[Node, Node]](); v != nil {
 		this.mayUsePMap = v
 	} else {
 		this.mayUsePMap = nil
@@ -237,7 +237,7 @@ func new_MaybeReachingVariableUse_ReachingUses_ReachingUses(other *MaybeReaching
 }
 
 func (this *MaybeReachingVariableUse_ReachingUses) get(v *Var) IterableT[Node] {
-	var uses PMap[Node, Node] = this.mayUsePMap.get(v)
+	var uses *HamtPMap[Node, Node] = this.mayUsePMap.get(v)
 	if uses != nil {
 		return uses.keys()
 	}
@@ -249,7 +249,7 @@ func (this *MaybeReachingVariableUse_ReachingUses) removeAll(v *Var) {
 }
 
 func (this *MaybeReachingVariableUse_ReachingUses) put(v *Var, n Node) {
-	var values PMap[Node, Node] = this.mayUsePMap.get(v)
+	var values *HamtPMap[Node, Node] = this.mayUsePMap.get(v)
 	if values == nil {
 		if v := HamtPMap_empty[Node, Node](); v != nil {
 			values = v
@@ -257,14 +257,14 @@ func (this *MaybeReachingVariableUse_ReachingUses) put(v *Var, n Node) {
 			values = nil
 		}
 	}
-	var newValues PMap[Node, Node] = values.plus_Object_Object(n, n)
+	var newValues *HamtPMap[Node, Node] = values.plus_Object_Object(n, n)
 	if newValues != values {
 		this.mayUsePMap = this.mayUsePMap.plus_Object_Object(v, newValues)
 	}
 }
 
 func (this *MaybeReachingVariableUse_ReachingUses) join(other *MaybeReachingVariableUse_ReachingUses) {
-	this.mayUsePMap = this.mayUsePMap.reconcile_PMap_Reconciler(other.mayUsePMap, PMap_Reconciler[*Var, PMap[Node, Node]](func(var_ *Var, thisVal PMap[Node, Node], thatVal PMap[Node, Node]) PMap[Node, Node] {
+	this.mayUsePMap = this.mayUsePMap.reconcile_PMap_Reconciler(other.mayUsePMap, PMap_Reconciler[*Var, *HamtPMap[Node, Node]](func(var_ *Var, thisVal *HamtPMap[Node, Node], thatVal *HamtPMap[Node, Node]) *HamtPMap[Node, Node] {
 		if thisVal == nil {
 			return thatVal
 		}
@@ -279,12 +279,12 @@ func (this *MaybeReachingVariableUse_ReachingUses) join(other *MaybeReachingVari
 
 func (this *MaybeReachingVariableUse_ReachingUses) equals(other any) bool {
 	reachingUses, ok := other.(*MaybeReachingVariableUse_ReachingUses)
-	return (ok && reachingUses.mayUsePMap.equivalent(this.mayUsePMap, BiPredicate[PMap[Node, Node], PMap[Node, Node]](func(p0 PMap[Node, Node], p1 PMap[Node, Node]) bool {
+	return (ok && reachingUses.mayUsePMap.equivalent(this.mayUsePMap, BiPredicate[*HamtPMap[Node, Node], *HamtPMap[Node, Node]](func(p0 *HamtPMap[Node, Node], p1 *HamtPMap[Node, Node]) bool {
 		return MaybeReachingVariableUse_ReachingUses_equalMaps(p0, p1)
 	})))
 }
 
-func MaybeReachingVariableUse_ReachingUses_equalMaps(map1 PMap[Node, Node], map2 PMap[Node, Node]) bool {
+func MaybeReachingVariableUse_ReachingUses_equalMaps(map1 *HamtPMap[Node, Node], map2 *HamtPMap[Node, Node]) bool {
 	return ((map1 == map2) || map1.equivalent(map2, BiPredicate[Node, Node](func(p0 Node, p1 Node) bool { return MaybeReachingVariableUse_ReachingUses_equalNodes(p0, p1) })))
 }
 

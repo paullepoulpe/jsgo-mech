@@ -2,17 +2,6 @@
 
 package closure
 
-type PMap[K comparable, V comparable] interface {
-	isEmpty() bool
-	values() IterableT[V]
-	keys() IterableT[K]
-	get(K) V
-	plus_Object_Object(K, V) PMap[K, V]
-	minus_Object(K) PMap[K, V]
-	reconcile_PMap_Reconciler(PMap[K, V], PMap_Reconciler[K, V]) PMap[K, V]
-	equivalent(PMap[K, V], BiPredicate[V, V]) bool
-}
-
 type PMap_Reconciler[K comparable, V comparable] func(K, V, V) V
 
 func (this PMap_Reconciler[K, V]) merge(p0 K, p1 V, p2 V) V {

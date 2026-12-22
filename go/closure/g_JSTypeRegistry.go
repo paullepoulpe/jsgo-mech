@@ -1618,12 +1618,12 @@ func JSTypeRegistry_PropDefinitionKind_clinit() {
 
 type JSTypeRegistry_SyntheticTemplateScope struct {
 	delegate StaticTypedScope
-	types    PMap[string, *TemplateType]
+	types    *HamtPMap[string, *TemplateType]
 }
 
 func (this *JSTypeRegistry_SyntheticTemplateScope) init_JSTypeRegistry_SyntheticTemplateScope(delegate StaticTypedScope, templates IterableT[*TemplateType]) {
 	this.delegate = delegate
-	var types PMap[string, *TemplateType] = func() PMap[string, *TemplateType] {
+	var types *HamtPMap[string, *TemplateType] = func() *HamtPMap[string, *TemplateType] {
 		if syntheticTemplateScope, ok := any(delegate).(*JSTypeRegistry_SyntheticTemplateScope); ok {
 			return syntheticTemplateScope.types
 		}

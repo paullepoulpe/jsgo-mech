@@ -6,30 +6,30 @@ import "strings"
 
 type LinkedFlowScope struct {
 	inputProvider  CompilerInputProvider
-	scopes         PMap[*TypedScope, *LinkedFlowScope_OverlayScope]
+	scopes         *HamtPMap[*TypedScope, *LinkedFlowScope_OverlayScope]
 	functionScope  *TypedScope
 	syntacticScope *TypedScope
 }
 
-func (this *LinkedFlowScope) init_LinkedFlowScope(inputProvider CompilerInputProvider, scopes PMap[*TypedScope, *LinkedFlowScope_OverlayScope], syntacticScope *TypedScope, functionScope *TypedScope) {
+func (this *LinkedFlowScope) init_LinkedFlowScope(inputProvider CompilerInputProvider, scopes *HamtPMap[*TypedScope, *LinkedFlowScope_OverlayScope], syntacticScope *TypedScope, functionScope *TypedScope) {
 	this.inputProvider = inputProvider
 	this.scopes = scopes
 	this.syntacticScope = syntacticScope
 	this.functionScope = functionScope
 }
 
-func new_LinkedFlowScope(inputProvider CompilerInputProvider, scopes PMap[*TypedScope, *LinkedFlowScope_OverlayScope], syntacticScope *TypedScope, functionScope *TypedScope) *LinkedFlowScope {
+func new_LinkedFlowScope(inputProvider CompilerInputProvider, scopes *HamtPMap[*TypedScope, *LinkedFlowScope_OverlayScope], syntacticScope *TypedScope, functionScope *TypedScope) *LinkedFlowScope {
 	this := &LinkedFlowScope{}
 	this.init_LinkedFlowScope(inputProvider, scopes, syntacticScope, functionScope)
 	return this
 }
 
-func (this *LinkedFlowScope) trimScopes(scope *TypedScope) PMap[*TypedScope, *LinkedFlowScope_OverlayScope] {
+func (this *LinkedFlowScope) trimScopes(scope *TypedScope) *HamtPMap[*TypedScope, *LinkedFlowScope_OverlayScope] {
 	var thisScope *TypedScope = this.syntacticScope
 	var thatScope *TypedScope = scope
 	var thisDepth int32 = thisScope.getDepth()
 	var thatDepth int32 = thatScope.getDepth()
-	var result PMap[*TypedScope, *LinkedFlowScope_OverlayScope] = this.scopes
+	var result *HamtPMap[*TypedScope, *LinkedFlowScope_OverlayScope] = this.scopes
 	for thatDepth > thisDepth {
 		thatScope = thatScope.getParent_rTypedScope()
 		thatDepth--
@@ -52,7 +52,7 @@ func (this *LinkedFlowScope) flowsFromBottom() bool {
 }
 
 func LinkedFlowScope_createEntryLattice(inputProvider CompilerInputProvider, scope *TypedScope) *LinkedFlowScope {
-	return new_LinkedFlowScope(inputProvider, func() PMap[*TypedScope, *LinkedFlowScope_OverlayScope] {
+	return new_LinkedFlowScope(inputProvider, func() *HamtPMap[*TypedScope, *LinkedFlowScope_OverlayScope] {
 		if v := HamtPMap_empty[*TypedScope, *LinkedFlowScope_OverlayScope](); v != nil {
 			return v
 		}
@@ -63,7 +63,7 @@ func LinkedFlowScope_createEntryLattice(inputProvider CompilerInputProvider, sco
 func (this *LinkedFlowScope) inferSlotType_String_JSType_rLinkedFlowScope(symbol string, type_ *JSType) *LinkedFlowScope {
 	var scope *LinkedFlowScope_OverlayScope = this.getOverlayScopeForName(symbol, true)
 	var newScope *LinkedFlowScope_OverlayScope = scope.infer(symbol, type_)
-	var newScopes PMap[*TypedScope, *LinkedFlowScope_OverlayScope] = func() PMap[*TypedScope, *LinkedFlowScope_OverlayScope] {
+	var newScopes *HamtPMap[*TypedScope, *LinkedFlowScope_OverlayScope] = func() *HamtPMap[*TypedScope, *LinkedFlowScope_OverlayScope] {
 		if !newScope.slots.isEmpty() {
 			return this.scopes.plus_Object_Object(scope.scope_, newScope)
 		}
@@ -218,15 +218,15 @@ func (this *LinkedFlowScope) hashCode() int32 {
 	panic(new_UnsupportedOperationException_0())
 }
 
-func LinkedFlowScope_join(linkedA *LinkedFlowScope, linkedB *LinkedFlowScope, commonParent *TypedScope) PMap[*TypedScope, *LinkedFlowScope_OverlayScope] {
+func LinkedFlowScope_join(linkedA *LinkedFlowScope, linkedB *LinkedFlowScope, commonParent *TypedScope) *HamtPMap[*TypedScope, *LinkedFlowScope_OverlayScope] {
 	return linkedA.trimScopes(commonParent).reconcile_PMap_Reconciler(linkedB.trimScopes(commonParent), PMap_Reconciler[*TypedScope, *LinkedFlowScope_OverlayScope](func(scopeKey *TypedScope, scopeA *LinkedFlowScope_OverlayScope, scopeB *LinkedFlowScope_OverlayScope) *LinkedFlowScope_OverlayScope {
-		var slotsA PMap[string, *LinkedFlowScope_OverlaySlot]
+		var slotsA *HamtPMap[string, *LinkedFlowScope_OverlaySlot]
 		if scopeA != nil {
 			slotsA = scopeA.slots
 		} else {
 			slotsA = LinkedFlowScope_EMPTY_SLOTS
 		}
-		var slotsB PMap[string, *LinkedFlowScope_OverlaySlot]
+		var slotsB *HamtPMap[string, *LinkedFlowScope_OverlaySlot]
 		if scopeB != nil {
 			slotsB = scopeB.slots
 		} else {
@@ -363,7 +363,7 @@ func (this *LinkedFlowScope) getOwnSlot_String(p0 string) StaticSlot {
 	return StaticSlot(this.getOwnSlot_String_rStaticTypedSlot(p0))
 }
 
-var LinkedFlowScope_EMPTY_SLOTS PMap[string, *LinkedFlowScope_OverlaySlot]
+var LinkedFlowScope_EMPTY_SLOTS *HamtPMap[string, *LinkedFlowScope_OverlaySlot]
 
 var LinkedFlowScope_clinit_done bool
 
@@ -372,7 +372,7 @@ func LinkedFlowScope_clinit() {
 		return
 	}
 	LinkedFlowScope_clinit_done = true
-	LinkedFlowScope_EMPTY_SLOTS = func() PMap[string, *LinkedFlowScope_OverlaySlot] {
+	LinkedFlowScope_EMPTY_SLOTS = func() *HamtPMap[string, *LinkedFlowScope_OverlaySlot] {
 		if v := HamtPMap_empty[string, *LinkedFlowScope_OverlaySlot](); v != nil {
 			return v
 		}
@@ -424,7 +424,7 @@ func (this *LinkedFlowScope_FlowScopeJoinOp) finish() FlowScope {
 
 type LinkedFlowScope_OverlayScope struct {
 	scope_ *TypedScope
-	slots  PMap[string, *LinkedFlowScope_OverlaySlot]
+	slots  *HamtPMap[string, *LinkedFlowScope_OverlaySlot]
 }
 
 func (this *LinkedFlowScope_OverlayScope) init_LinkedFlowScope_OverlayScope_TypedScope(scope *TypedScope) {
@@ -441,7 +441,7 @@ func new_LinkedFlowScope_OverlayScope_TypedScope(scope *TypedScope) *LinkedFlowS
 	return this
 }
 
-func (this *LinkedFlowScope_OverlayScope) init_LinkedFlowScope_OverlayScope_TypedScope_PMap(scope *TypedScope, slots PMap[string, *LinkedFlowScope_OverlaySlot]) {
+func (this *LinkedFlowScope_OverlayScope) init_LinkedFlowScope_OverlayScope_TypedScope_PMap(scope *TypedScope, slots *HamtPMap[string, *LinkedFlowScope_OverlaySlot]) {
 	if scope == nil {
 		panic(new_NullPointerException_0())
 	}
@@ -449,7 +449,7 @@ func (this *LinkedFlowScope_OverlayScope) init_LinkedFlowScope_OverlayScope_Type
 	this.slots = slots
 }
 
-func new_LinkedFlowScope_OverlayScope_TypedScope_PMap(scope *TypedScope, slots PMap[string, *LinkedFlowScope_OverlaySlot]) *LinkedFlowScope_OverlayScope {
+func new_LinkedFlowScope_OverlayScope_TypedScope_PMap(scope *TypedScope, slots *HamtPMap[string, *LinkedFlowScope_OverlaySlot]) *LinkedFlowScope_OverlayScope {
 	this := &LinkedFlowScope_OverlayScope{}
 	this.init_LinkedFlowScope_OverlayScope_TypedScope_PMap(scope, slots)
 	return this

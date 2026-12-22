@@ -50,6 +50,8 @@ func (this *User) uses(x *C[string], y *C[string], o any) Other {
 	var c *C[string] = x
 	this.field = c
 	this.field = to_C[string](o)
+	c = x
+	c = cast_[*C[string]](o)
 	for e := range elemsT_(x.nexts_rListOf_C()) {
 		print_(e.value())
 	}

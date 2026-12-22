@@ -203,7 +203,7 @@ func (this *HamtPMap[K, V]) minus_3(key K, hash int32, value []V) *HamtPMap[K, V
 	}
 }
 
-func (this *HamtPMap[K, V]) reconcile_PMap_Reconciler_rHamtPMap(that PMap[K, V], joiner PMap_Reconciler[K, V]) *HamtPMap[K, V] {
+func (this *HamtPMap[K, V]) reconcile_PMap_Reconciler_rHamtPMap(that *HamtPMap[K, V], joiner PMap_Reconciler[K, V]) *HamtPMap[K, V] {
 	var result *HamtPMap[K, V] = HamtPMap_reconcile[K, V](func() *HamtPMap[K, V] {
 		if !this.isEmpty() {
 			return this
@@ -211,7 +211,7 @@ func (this *HamtPMap[K, V]) reconcile_PMap_Reconciler_rHamtPMap(that PMap[K, V],
 		return nil
 	}(), func() *HamtPMap[K, V] {
 		if !that.isEmpty() {
-			return cast_[*HamtPMap[K, V]](that)
+			return that
 		}
 		return nil
 	}(), PMap_Reconciler[K, V](func(k K, v1 V, v2 V) V {
@@ -314,7 +314,7 @@ func HamtPMap_reconcile[K comparable, V comparable](t1 *HamtPMap[K, V], t2 *Hamt
 	return new_HamtPMap[K, V](key, hash, newValue, newMask, newChildren)
 }
 
-func (this *HamtPMap[K, V]) equivalent(that PMap[K, V], equivalence BiPredicate[V, V]) bool {
+func (this *HamtPMap[K, V]) equivalent(that *HamtPMap[K, V], equivalence BiPredicate[V, V]) bool {
 	return HamtPMap_equivalent[K, V](func() *HamtPMap[K, V] {
 		if !this.isEmpty() {
 			return this
@@ -322,7 +322,7 @@ func (this *HamtPMap[K, V]) equivalent(that PMap[K, V], equivalence BiPredicate[
 		return nil
 	}(), func() *HamtPMap[K, V] {
 		if !that.isEmpty() {
-			return cast_[*HamtPMap[K, V]](that)
+			return that
 		}
 		return nil
 	}(), equivalence)
@@ -521,21 +521,21 @@ func (this *HamtPMap[K, V]) assertCorrectStructure() *HamtPMap[K, V] {
 	return this
 }
 
-func (this *HamtPMap[K, V]) plus_Object_Object(p0 K, p1 V) PMap[K, V] {
+func (this *HamtPMap[K, V]) plus_Object_Object(p0 K, p1 V) *HamtPMap[K, V] {
 	if v := this.plus_Object_Object_rHamtPMap(p0, p1); v != nil {
 		return v
 	}
 	return nil
 }
 
-func (this *HamtPMap[K, V]) minus_Object(p0 K) PMap[K, V] {
+func (this *HamtPMap[K, V]) minus_Object(p0 K) *HamtPMap[K, V] {
 	if v := this.minus_Object_rHamtPMap(p0); v != nil {
 		return v
 	}
 	return nil
 }
 
-func (this *HamtPMap[K, V]) reconcile_PMap_Reconciler(p0 PMap[K, V], p1 PMap_Reconciler[K, V]) PMap[K, V] {
+func (this *HamtPMap[K, V]) reconcile_PMap_Reconciler(p0 *HamtPMap[K, V], p1 PMap_Reconciler[K, V]) *HamtPMap[K, V] {
 	if v := this.reconcile_PMap_Reconciler_rHamtPMap(p0, p1); v != nil {
 		return v
 	}

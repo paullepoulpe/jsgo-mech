@@ -3741,6 +3741,11 @@ var tch_p_Var = &tconv_[*Var]{
 // instantiation that is one of them with == (tceT_).
 func init() {
 	regGoEquals_(
+		(*HamtPMap[*TypedScope, *LinkedFlowScope_OverlayScope])(nil),
+		(*HamtPMap[*Var, *HamtPMap[Node, Node]])(nil),
+		(*HamtPMap[Node, Node])(nil),
+		(*HamtPMap[string, *LinkedFlowScope_OverlaySlot])(nil),
+		(*HamtPMap[string, *TemplateType])(nil),
 		(*LinkedDirectedGraph_LinkedDiGraphEdge[*ColorGraphNode, any])(nil),
 		(*LinkedDirectedGraph_LinkedDiGraphEdge[Node, ControlFlowGraph_Branch])(nil),
 		(*LinkedDirectedGraph_LinkedDiGraphNode[*ColorGraphNode, any])(nil),

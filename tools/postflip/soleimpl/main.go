@@ -8,7 +8,7 @@
 //	I[A, B]                              ->  *C[A, B]
 //	icast_I_..(x.self()), cast_[I](..),  ->  x
 //	gcast_I_N_E[N, E](x.self())
-//	to_C[A, B](v)   with v an I          ->  v
+//	to_C[A, B](v)   with v an I          ->  v         (cast_[*C[A, B]](v) as well)
 //	tc_I.., tch_I..                      ->  tc_p_C..[A, B]()   (compared by address)
 //	elemsBy_(v.m(), <cast to J>)         ->  elemsT_(v.m_rListOf_J())
 //	v == x.self()                        ->  v == x
@@ -136,7 +136,12 @@ func args(t types.Type) string {
 	}
 	var a []string
 	for k := 0; k < n.TypeArgs().Len(); k++ {
-		a = append(a, types.TypeString(n.TypeArgs().At(k), func(*types.Package) string { return "" }))
+		t := n.TypeArgs().At(k)
+		if s := ofI(t); s != nil { // an I within the arguments
+			a = append(a, "*"+s.c+args(t))
+			continue
+		}
+		a = append(a, types.TypeString(t, func(*types.Package) string { return "" }))
 	}
 	return "[" + strings.Join(a, ", ") + "]"
 }
@@ -483,14 +488,14 @@ func outward(e ast.Expr, to types.Type) {
 	rw.Rewrite[e] = func() string { return "cast_[" + q + "](" + inner() + ".self())" }
 }
 
-// castFrom reports that c is to_C(v).
+// castFrom reports that c is to_C(v) or cast_[*C](v).
 func castFrom(c *ast.CallExpr) (*sole, bool) {
 	if len(c.Args) != 1 {
 		return nil, false
 	}
 	name, _, _ := strings.Cut(rw.Text(c.Fun), "[")
 	for _, s := range soles {
-		if name == "to_"+s.c {
+		if name == "to_"+s.c || name == "cast_" && ofC(typ(c)) == s {
 			return s, true
 		}
 	}

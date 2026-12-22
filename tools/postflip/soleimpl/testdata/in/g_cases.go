@@ -56,6 +56,8 @@ func (this *User) uses(x I[string], y *C[string], o any) Other {
 	var c *C[string] = to_C[string](x)
 	this.field = icast_I_string(c.self())
 	this.field = icast_I_string(o)
+	c = cast_[*C[string]](x)
+	c = cast_[*C[string]](o)
 	for e := range elemsBy_(x.nexts(), icast_I_string) {
 		print_(e.value())
 	}
