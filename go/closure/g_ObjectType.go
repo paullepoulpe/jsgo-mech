@@ -58,7 +58,7 @@ func (this *ObjectType) getPropertyMap_impl() *PropertyMap {
 }
 
 func (this *ObjectType) getSlot_impl(name Property_Key) *Property {
-	_, property := this.getPropertyMap().findClosestIn_(name)
+	_, property := this.getPropertyMap().findClosestIn_(propKeyOf_(name))
 	return property
 }
 
@@ -178,7 +178,7 @@ func (this *ObjectType) getSuperClassConstructor_impl() *FunctionType {
 }
 
 func (this *ObjectType) getClosestDefiningType(propertyName string) *ObjectType {
-	owner, _ := this.getPropertyMap().findClosestIn_(Property_Key(new_Property_StringKey(propertyName)))
+	owner, _ := this.getPropertyMap().findClosestIn_(propKey_{id: strId_(strid_(propertyName))})
 	return owner
 }
 

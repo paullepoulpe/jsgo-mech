@@ -2,9 +2,12 @@
 
 package closure
 
+import "slices"
+
 type PropertyMap struct {
 	parentSource             *ObjectType
-	properties               *TMap[string, *Property]
+	properties               TMap[strId_, *Property] // by the id of the name, as declared (post-flip)
+	names_                   *TSet[string]           // the names in the order of the TreeMap, once asked for
 	knownSymbols             *TMap[*KnownSymbolType, *Property]
 	cachedKeySet             SetT[string]
 	cachedKnownSymbolsKeySet *TSet[*KnownSymbolType]
@@ -19,24 +22,13 @@ func (this *PropertyMap) finit_PropertyMap() {
 }
 
 func (this *PropertyMap) init_PropertyMap_0() {
-	this.init_PropertyMap_Map_Map(newTSortedMap_(tc_string, tc_p_Property), nil)
+	this.finit_PropertyMap()
+	initTMap_(&this.properties, tc_strId, tc_p_Property)
 }
 
 func new_PropertyMap_0() *PropertyMap {
 	this := &PropertyMap{}
 	this.init_PropertyMap_0()
-	return this
-}
-
-func (this *PropertyMap) init_PropertyMap_Map_Map(underlyingMap *TMap[string, *Property], underlyingknownSymbols *TMap[*KnownSymbolType, *Property]) {
-	this.finit_PropertyMap()
-	this.properties = underlyingMap
-	this.knownSymbols = underlyingknownSymbols
-}
-
-func new_PropertyMap_Map_Map(underlyingMap *TMap[string, *Property], underlyingknownSymbols *TMap[*KnownSymbolType, *Property]) *PropertyMap {
-	this := &PropertyMap{}
-	this.init_PropertyMap_Map_Map(underlyingMap, underlyingknownSymbols)
 	return this
 }
 
@@ -84,18 +76,18 @@ func (this *PropertyMap) findClosestString(name string) *Property_OwnedProperty 
 
 // findClosest makes an object of what findClosestIn_ finds; callers that need one of the two ask that (post-flip).
 func (this *PropertyMap) findClosest(name Property_Key) *Property_OwnedProperty {
-	owner, prop := this.findClosestIn_(name)
+	owner, prop := this.findClosestIn_(propKeyOf_(name))
 	if prop == nil {
 		return nil
 	}
 	return new_Property_OwnedProperty(owner, prop)
 }
 
-func (this *PropertyMap) findClosestIn_(name Property_Key) (*ObjectType, *Property) {
+func (this *PropertyMap) findClosestIn_(name propKey_) (*ObjectType, *Property) {
 	{
 		var map_ *PropertyMap = this
 		for ; map_ != nil; map_ = map_.getPrimaryParent() {
-			var prop *Property = map_.getOwnProperty(name)
+			var prop *Property = map_.getOwnPropertyKey_(name)
 			if prop != nil {
 				return map_.parentSource, prop
 			}
@@ -121,20 +113,50 @@ func (this *PropertyMap) findClosestIn_(name Property_Key) (*ObjectType, *Proper
 }
 
 func (this *PropertyMap) getOwnPropertyString(propertyName string) *Property {
-	return this.properties.Get(propertyName)
+	return this.properties.Get(strId_(strid_(propertyName)))
 }
 
 func (this *PropertyMap) getOwnProperty(propertyName Property_Key) *Property {
-	switch propertyName.kind() {
-	case Property_KeyKind_STRING:
-		return this.getOwnPropertyString(propertyName.string())
-	case Property_KeyKind_SYMBOL:
-		if this.knownSymbols != nil {
-			return this.knownSymbols.Get(propertyName.symbol())
-		}
-		return nil
+	return this.getOwnPropertyKey_(propKeyOf_(propertyName))
+}
+
+func (this *PropertyMap) getOwnPropertyKey_(propertyName propKey_) *Property {
+	if propertyName.symbol == nil {
+		return this.properties.Get(propertyName.id)
 	}
-	panic(new_NullPointerException_0())
+	if this.knownSymbols != nil {
+		return this.knownSymbols.Get(propertyName.symbol)
+	}
+	return nil
+}
+
+// propKey_ is a Property_Key by value (post-flip): a symbol, or else the id of a name.
+type propKey_ struct {
+	symbol *KnownSymbolType
+	id     strId_
+}
+
+func propKeyOf_(key Property_Key) propKey_ {
+	if k, ok := key.(*Property_StringKey); ok {
+		return propKey_{id: k.id_}
+	}
+	return propKey_{symbol: key.symbol()}
+}
+
+// propertyNames_ is the key set of the TreeMap: a set that does not change, made again after a new name.
+func (this *PropertyMap) propertyNames_() *TSet[string] {
+	if this.names_ == nil {
+		names := make([]string, 0, this.properties.Len())
+		for id := range this.properties.Keys() {
+			names = append(names, strid_str_(uint32(id)))
+		}
+		slices.SortFunc(names, func(a, b string) int { return int(utf16Compare_(a, b)) })
+		this.names_ = newTSortedSet_(tc_string)
+		for _, name := range names {
+			this.names_.Add(name)
+		}
+	}
+	return this.names_
 }
 
 func (this *PropertyMap) getPropertiesCount() int32 {
@@ -146,7 +168,7 @@ func (this *PropertyMap) getPropertiesCount() int32 {
 }
 
 func (this *PropertyMap) getOwnPropertyNames() SetT[string] {
-	return this.properties.keySetT()
+	return this.propertyNames_().asSetT()
 }
 
 func (this *PropertyMap) getOwnKnownSymbols() SetT[*KnownSymbolType] {
@@ -198,13 +220,15 @@ func (this *PropertyMap) collectAllAncestors(ancestors *TSet[*PropertyMap]) {
 }
 
 func (this *PropertyMap) putPropertyString(name string, newProp *Property) {
-	var oldProp *Property = this.properties.Get(name)
+	var id strId_ = strId_(strid_(name))
+	var oldProp *Property = this.properties.Get(id)
 	if oldProp == nil {
 		this.incrementCachedKeySetCounter()
+		this.names_ = nil
 	} else {
 		newProp.setJSDocInfo(oldProp.getJSDocInfo())
 	}
-	this.properties.Put(name, newProp)
+	this.properties.Put(id, newProp)
 }
 
 func (this *PropertyMap) putPropertyKnownSymbolType(symbol *KnownSymbolType, newProp *Property) {
@@ -233,14 +257,18 @@ func (this *PropertyMap) putProperty(name Property_Key, newProp *Property) {
 }
 
 func (this *PropertyMap) values() IterableT[*Property] {
-	return this.properties.valuesT()
+	var props *TList[*Property] = newTListN_(tc_p_Property, this.properties.Len())
+	for name := range this.propertyNames_().All() {
+		props.add(this.getOwnPropertyString(name))
+	}
+	return props.asIterable()
 }
 
 func (this *PropertyMap) hashCode() int32 {
 	if this.knownSymbols == nil {
-		return objhashDyn_(lgBox_(this.properties.keySetT()))
+		return objhashDyn_(lgBox_(this.propertyNames_().asSetT()))
 	}
-	return hashOf_(objhashDyn_(lgBox_(this.properties.keySetT())), objhashDyn_(lgBox_(this.knownSymbols.keySetT())))
+	return hashOf_(objhashDyn_(lgBox_(this.propertyNames_().asSetT())), objhashDyn_(lgBox_(this.knownSymbols.keySetT())))
 }
 
 func (this *PropertyMap) incrementCachedKeySetCounter() {
@@ -260,7 +288,9 @@ func PropertyMap_clinit() {
 		return
 	}
 	PropertyMap_clinit_done = true
-	PropertyMap_EMPTY_MAP = new_PropertyMap_Map_Map(tmapEmptyImm_(tc_string, tc_p_Property), tmapEmptyImm_(tch_p_KnownSymbolType, tc_p_Property))
+	PropertyMap_EMPTY_MAP = new_PropertyMap_0()
+	PropertyMap_EMPTY_MAP.properties.imm = true
+	PropertyMap_EMPTY_MAP.knownSymbols = tmapEmptyImm_(tch_p_KnownSymbolType, tc_p_Property)
 
 }
 
