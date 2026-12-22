@@ -52,7 +52,7 @@ func (this *Scanner_parser) getOffset() int32 {
 	if len(*this.currentTokens) == 0 {
 		return this.index_
 	}
-	return this.peekToken().location_.start_.offset
+	return this.peekToken().location_.startOffset
 }
 
 func (this *Scanner_parser) setPosition(position SourcePosition_util) {
@@ -65,7 +65,7 @@ func (this *Scanner_parser) getPosition() SourcePosition_util {
 	if len(*this.currentTokens) == 0 {
 		return this.getPosition_1(this.index_)
 	}
-	return this.peekToken().location_.start_
+	return this.peekToken().location_.start()
 }
 
 func (this *Scanner_parser) getPosition_1(offset int32) SourcePosition_util {
@@ -88,7 +88,7 @@ func (this *Scanner_parser) nextToken() *Token_parser {
 
 func (this *Scanner_parser) clearTokenLookahead() {
 	if len(*this.currentTokens) != 0 {
-		this.setPosition(this.peekToken().location_.start_)
+		this.setPosition(this.peekToken().location_.start())
 	}
 }
 

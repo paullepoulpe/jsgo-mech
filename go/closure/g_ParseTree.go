@@ -43,11 +43,11 @@ func new_ParseTree(type_ ParseTreeType, location SourceRange) *ParseTree {
 }
 
 func (this *ParseTree) getStart() SourcePosition_util {
-	return this.location_.start_
+	return this.location_.start()
 }
 
 func (this *ParseTree) getEnd() SourcePosition_util {
-	return this.location_.end_
+	return this.location_.end()
 }
 
 func (this *ParseTree) asArrayLiteralExpression() *ArrayLiteralExpressionTree {

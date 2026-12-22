@@ -873,7 +873,7 @@ func (this *Parser) parseForStatement() *ParseTree {
 				if this.config.atLeast6 {
 					this.reportError("for-in statement may not have initializer")
 				} else {
-					this.errorReporter.reportWarning_3(declaration.location_.start_, "for-in statement should not have initializer")
+					this.errorReporter.reportWarning_3(declaration.location_.start(), "for-in statement should not have initializer")
 				}
 			}
 			return this.parseForInStatement(start, variables.up_ParseTree())
@@ -1245,7 +1245,7 @@ func (this *Parser) parseTemplateLiteral(operand *ParseTree) *TemplateLiteralExp
 	if operand == nil {
 		start = this.getTreeStartLocation()
 	} else {
-		start = operand.location_.start_
+		start = operand.location_.start()
 	}
 	var token *Token_parser = this.nextToken()
 	if _, ok := token.self().(*TemplateLiteralToken); !ok {
@@ -1341,7 +1341,7 @@ func (this *Parser) maybeReportTrailingComma(commaToken *Token_parser) {
 	if commaToken != nil {
 		this.recordFeatureUsed(FeatureSet_Feature_TRAILING_COMMA)
 		if this.config.warnTrailingCommas {
-			this.errorReporter.reportWarning_3(commaToken.location_.start_, "Trailing comma is not legal in an ECMA-262 object initializer")
+			this.errorReporter.reportWarning_3(commaToken.location_.start(), "Trailing comma is not legal in an ECMA-262 object initializer")
 		}
 	}
 }
@@ -1641,7 +1641,7 @@ func (this *Parser) isStartOfAsyncArrowFunction(partialExpression *ParseTree) bo
 		var callExpression *CallExpressionTree = partialExpression.asCallExpression()
 		var callee *ParseTree = callExpression.operand
 		var arguments *ParseTree = callExpression.arguments.up_ParseTree()
-		return (((((callee.type__ == ParseTreeType_IDENTIFIER_EXPRESSION) && callee.asIdentifierExpression().identifierToken.valueEquals(Parser_ASYNC)) && (callee.location_.end_.line_ == arguments.location_.start_.line_)) && !this.peekImplicitSemiColon()) && this.peek(TokenType_ARROW))
+		return (((((callee.type__ == ParseTreeType_IDENTIFIER_EXPRESSION) && callee.asIdentifierExpression().identifierToken.valueEquals(Parser_ASYNC)) && (callee.location_.endLine == arguments.location_.startLine)) && !this.peekImplicitSemiColon()) && this.peek(TokenType_ARROW))
 	} else {
 		return false
 	}
@@ -1663,7 +1663,7 @@ func (this *Parser) completeArrowFunctionParseAtArrow(leftOfArrow *ParseTree, ex
 	this.eat(TokenType_ARROW)
 	var arrowFunctionBody *ParseTree = this.parseArrowFunctionBody(expressionIn, Parser_FunctionFlavor_NORMAL)
 	var builder *FunctionDeclarationTree_Builder = FunctionDeclarationTree_builder(FunctionDeclarationTree_Kind_ARROW).setFormalParameterList(arrowFormalParameters).setFunctionBody(arrowFunctionBody)
-	return builder.build(this.getTreeLocation(arrowFormalParameters.location_.start_)).up_ParseTree()
+	return builder.build(this.getTreeLocation(arrowFormalParameters.location_.start())).up_ParseTree()
 }
 
 func (this *Parser) transformToArrowFormalParameters(leftOfArrow *ParseTree) *FormalParameterListTree {
@@ -1687,7 +1687,7 @@ func (this *Parser) completeAssignmentExpressionParseAtArrow(callExpression *Cal
 	var operand *ParseTree = callExpression.operand
 	var arguments *ParseTree = callExpression.arguments.up_ParseTree()
 	var result *ParseTree
-	if operand.location_.end_.line_ < arguments.location_.start_.line_ {
+	if operand.location_.endLine < arguments.location_.startLine {
 		this.resetScannerAfter(operand)
 		result = operand
 	} else {
@@ -1755,11 +1755,11 @@ func (this *Parser) resetScannerSourcePosition(start SourcePosition_util) {
 }
 
 func (this *Parser) resetScanner(tree *ParseTree) {
-	this.scanner.setPosition(tree.location_.start_)
+	this.scanner.setPosition(tree.location_.start())
 }
 
 func (this *Parser) resetScannerAfter(parseTree *ParseTree) {
-	this.lastSourcePosition = parseTree.location_.end_
+	this.lastSourcePosition = parseTree.location_.end()
 	this.scanner.setPosition(this.lastSourcePosition)
 }
 
@@ -2108,7 +2108,7 @@ func (this *Parser) peekCallSuffix() bool {
 }
 
 func (this *Parser) maybeParseOptionalExpression(operand *ParseTree) *ParseTree {
-	var start SourcePosition_util = operand.location_.start_
+	var start SourcePosition_util = operand.location_.start()
 	for this.peek(TokenType_QUESTION_DOT) {
 		this.eat(TokenType_QUESTION_DOT)
 		switch this.peekType() {
@@ -2136,7 +2136,7 @@ func (this *Parser) maybeParseOptionalExpression(operand *ParseTree) *ParseTree 
 }
 
 func (this *Parser) parseRemainingOptionalChainSegment(optionalExpression *ParseTree) *ParseTree {
-	var start SourcePosition_util = optionalExpression.location_.start_
+	var start SourcePosition_util = optionalExpression.location_.start()
 	for this.peekOptionalChainSuffix() {
 		if (this.peekType() == TokenType_NO_SUBSTITUTION_TEMPLATE) || (this.peekType() == TokenType_TEMPLATE_HEAD) {
 			this.reportError("template literal cannot be used within optional chaining")
@@ -2444,7 +2444,7 @@ func (this *Parser) peekImplicitSemiColon_1(index int32) bool {
 	if index == 0 {
 		lineAdvanced = (this.getNextLine() > this.getLastLine())
 	} else {
-		lineAdvanced = (this.peekToken_1(index).location_.start_.line_ > this.peekToken_1((index - 1)).location_.end_.line_)
+		lineAdvanced = (this.peekToken_1(index).location_.startLine > this.peekToken_1((index - 1)).location_.endLine)
 	}
 	return (((lineAdvanced || this.peek_2(index, TokenType_SEMI_COLON)) || this.peek_2(index, TokenType_CLOSE_CURLY)) || this.peek_2(index, TokenType_END_OF_FILE))
 }
@@ -2454,7 +2454,7 @@ func (this *Parser) getLastLine() int32 {
 }
 
 func (this *Parser) getNextLine() int32 {
-	return this.peekToken().location_.start_.line_
+	return this.peekToken().location_.startLine
 }
 
 func (this *Parser) eatOpt(expectedTokenType TokenType) *Token_parser {
@@ -2551,7 +2551,7 @@ func (this *Parser) reportExpectedError(token *Token_parser, expected any) {
 }
 
 func (this *Parser) getTreeStartLocation() SourcePosition_util {
-	return this.peekToken().location_.start_
+	return this.peekToken().location_.start()
 }
 
 func (this *Parser) getTreeEndLocation() SourcePosition_util {
@@ -2564,19 +2564,19 @@ func (this *Parser) getTreeLocation(start SourcePosition_util) SourceRange {
 
 func (this *Parser) nextToken() *Token_parser {
 	var token *Token_parser = this.scanner.nextToken()
-	this.lastSourcePosition = token.location_.end_
+	this.lastSourcePosition = token.location_.end()
 	return token
 }
 
 func (this *Parser) nextRegularExpressionLiteralToken() *LiteralToken {
 	var token *LiteralToken = this.scanner.nextRegularExpressionLiteralToken()
-	this.lastSourcePosition = token.location_.end_
+	this.lastSourcePosition = token.location_.end()
 	return token
 }
 
 func (this *Parser) nextTemplateLiteralToken() *TemplateLiteralToken {
 	var token *TemplateLiteralToken = this.scanner.nextTemplateLiteralToken()
-	this.lastSourcePosition = token.location_.end_
+	this.lastSourcePosition = token.location_.end()
 	return token
 }
 
@@ -2616,7 +2616,7 @@ func (this *Parser) reportErrorParseTree(parseTree *ParseTree, message string, a
 	if parseTree == nil {
 		this.reportError(message, arguments...)
 	} else {
-		this.errorReporter.reportError_3(parseTree.location_.start_, message, arguments...)
+		this.errorReporter.reportError_3(parseTree.location_.start(), message, arguments...)
 	}
 }
 
@@ -2853,13 +2853,13 @@ func place_new_Parser_CommentRecorder(this *Parser_CommentRecorder, outer_ *Pars
 }
 
 func (this *Parser_CommentRecorder) recordComment(type_ Comment_Type, range_ SourceRange, value string) {
-	if (this.lastCommentEndPosition == nil) || (range_.end_.offset > this.lastCommentEndPosition.offset) {
+	if (this.lastCommentEndPosition == nil) || (range_.endOffset > this.lastCommentEndPosition.offset) {
 		value = strings.Trim(value, javaSpace_)
 		if strings.HasPrefix(value, Parser_SOURCE_MAPPING_URL_PREFIX) {
 			this.outer_.sourceMapURL = optstrOf_(value[len(Parser_SOURCE_MAPPING_URL_PREFIX):])
 		}
 		this.comments.add(new_Comment(value, range_, type_))
-		this.lastCommentEndPosition = range_.end_.ref_()
+		this.lastCommentEndPosition = range_.end().ref_()
 	}
 }
 

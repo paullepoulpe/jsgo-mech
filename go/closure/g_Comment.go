@@ -32,11 +32,11 @@ func (this *Comment) isJsDoc() bool {
 }
 
 func (this *Comment) getAbsolutePosition() int32 {
-	return this.location_.start_.offset
+	return this.location_.startOffset
 }
 
 func (this *Comment) getLength() int32 {
-	return (this.location_.end_.offset - this.location_.start_.offset)
+	return (this.location_.endOffset - this.location_.startOffset)
 }
 
 type Comment_Type uint8

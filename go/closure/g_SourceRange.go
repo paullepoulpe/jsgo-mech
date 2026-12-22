@@ -2,25 +2,28 @@
 
 package closure
 
+// SourceRange holds the file of its two positions once (post-flip): 32 bytes, not 48.
 type SourceRange struct {
-	start_ SourcePosition_util
-	end_   SourcePosition_util
-}
-
-func (this *SourceRange) init_SourceRange(start SourcePosition_util, end SourcePosition_util) {
-	this.start_ = start
-	this.end_ = end
+	source                              *SourceFile_parser
+	startOffset, startLine, startColumn int32
+	endOffset, endLine, endColumn       int32
 }
 
 func new_SourceRange(start SourcePosition_util, end SourcePosition_util) SourceRange {
-	this := SourceRange{}
-	this.init_SourceRange(start, end)
-	return this
+	return SourceRange{start.source, start.offset, start.line_, start.column_, end.offset, end.line_, end.column_}
+}
+
+func (this *SourceRange) start() SourcePosition_util {
+	return SourcePosition_util{this.source, this.startOffset, this.startLine, this.startColumn}
+}
+
+func (this *SourceRange) end() SourcePosition_util {
+	return SourcePosition_util{this.source, this.endOffset, this.endLine, this.endColumn}
 }
 
 // ref_ is a pointer to a copy of the value, for the places that hold a nullable SourceRange (post-flip).
 func (this SourceRange) ref_() *SourceRange { return &this }
 
 func (this SourceRange) toString() string {
-	return String_format("<%s - %s>", obj_(this.start_.ref_()), obj_(this.end_.ref_()))
+	return String_format("<%s - %s>", obj_(this.start().ref_()), obj_(this.end().ref_()))
 }

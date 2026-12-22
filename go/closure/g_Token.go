@@ -51,7 +51,7 @@ func new_Token_parser(type_ TokenType, location SourceRange) *Token_parser {
 }
 
 func (this *Token_parser) getStart() SourcePosition_util {
-	return this.location_.start_
+	return this.location_.start()
 }
 
 func (this *Token_parser) toString_impl() string {

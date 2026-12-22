@@ -98,12 +98,12 @@ func IRFactory_transformTree(tree *ProgramTree, sourceFile StaticSourceFile, con
 	if tree.sourceComments != nil {
 		for comment := range tree.sourceComments.All() {
 			if ((comment.type__ == Comment_Type_JSDOC) || (comment.type__ == Comment_Type_IMPORTANT)) && !has_(irFactory.parsedComments, comment) {
-				var useLicensesOnlyConfig bool = irFactory.withinClosureUnawareCodeRange(comment.location_.start_.line_, comment.location_.start_.column_)
+				var useLicensesOnlyConfig bool = irFactory.withinClosureUnawareCodeRange(comment.location_.startLine, comment.location_.startColumn)
 				irFactory.handlePossibleFileOverviewJsDoc_2(comment, useLicensesOnlyConfig)
 			}
 		}
 		if n.isScript() {
-			var endOfFilePos SourcePosition_util = tree.location_.end_
+			var endOfFilePos SourcePosition_util = tree.location_.end()
 			var nonJSDocComment *NonJSDocComment = irFactory.parseNonJSDocCommentAt(endOfFilePos, false)
 			if nonJSDocComment != nil {
 				n.setTrailingNonJSDocComment(nonJSDocComment)
@@ -464,7 +464,7 @@ func (this *IRFactory) parseJSDocInfoFrom(comment *Comment) *JSDocInfo {
 	if comment == nil {
 		return nil
 	}
-	if this.withinClosureUnawareCodeRange(comment.location_.start_.line_, comment.location_.start_.column_) {
+	if this.withinClosureUnawareCodeRange(comment.location_.startLine, comment.location_.startColumn) {
 		this.jsdocTracker.backtrack()
 		return nil
 	}
@@ -534,7 +534,7 @@ func (this *IRFactory) parseNonJSDocCommentAt(pos SourcePosition_util, isInline 
 			firstComment = currentComment
 		}
 		if lastComment != nil {
-			for blankCount := int32((currentComment.location_.start_.line_ - lastComment.location_.end_.line_)); blankCount > 0; blankCount-- {
+			for blankCount := int32((currentComment.location_.startLine - lastComment.location_.endLine)); blankCount > 0; blankCount-- {
 				result.append("\n")
 			}
 		}
@@ -553,7 +553,7 @@ func (this *IRFactory) parseNonJSDocCommentAt(pos SourcePosition_util, isInline 
 	if this.config.jsDocParsingMode() != Config_JsDocParsing_INCLUDE_ALL_COMMENTS {
 		return nil
 	}
-	var nonJSDocComment *NonJSDocComment = new_NonJSDocComment(firstComment.location_.start_, lastComment.location_.end_, result.toString())
+	var nonJSDocComment *NonJSDocComment = new_NonJSDocComment(firstComment.location_.start(), lastComment.location_.end(), result.toString())
 	nonJSDocComment.setEndsAsLineComment((lastComment.type__ == Comment_Type_LINE))
 	nonJSDocComment.setIsInline(isInline)
 	return nonJSDocComment
@@ -568,19 +568,19 @@ func (this *IRFactory) parseTrailingNonJSDocCommentAt(tokenEnd SourcePosition_ut
 	}
 	var result strBuilder_
 	var comment *Comment = this.nonJsdocTracker.current()
-	if tokenEnd.line_ != comment.location_.start_.line_ {
+	if tokenEnd.line_ != comment.location_.startLine {
 		return nil
 	}
-	if comment.location_.start_.offset <= tokenEnd.offset {
+	if comment.location_.startOffset <= tokenEnd.offset {
 		return nil
 	}
-	var preCommentText string = this.fileWithContent.contentsU16.substring((tokenEnd.offset + 1), comment.location_.start_.offset)
+	var preCommentText string = this.fileWithContent.contentsU16.substring((tokenEnd.offset + 1), comment.location_.startOffset)
 	if strings.Trim(preCommentText, javaSpace_) != "" {
 		return nil
 	}
 	result.append(comment.value_)
 	this.nonJsdocTracker.advance()
-	var nonJSDocComment *NonJSDocComment = new_NonJSDocComment(comment.location_.start_, comment.location_.end_, result.toString())
+	var nonJSDocComment *NonJSDocComment = new_NonJSDocComment(comment.location_.start(), comment.location_.end(), result.toString())
 	nonJSDocComment.setEndsAsLineComment((comment.type__ == Comment_Type_LINE))
 	return nonJSDocComment
 }
@@ -626,8 +626,8 @@ func (this *IRFactory) transform(tree *ParseTree) Node {
 	if isRootOfClosureUnawareSubTree {
 		this.templateNode = this.closureUnawareTemplateNode
 		var nextClosureUnawareRange SourceRange = tree.location_
-		var nextClosureUnawareRangeStart *IRFactory_LineAndColumn = IRFactory_LineAndColumn_fromSourcePosition(nextClosureUnawareRange.start_)
-		var nextClosureUnawareRangeEnd *IRFactory_LineAndColumn = IRFactory_LineAndColumn_fromSourcePosition(nextClosureUnawareRange.end_)
+		var nextClosureUnawareRangeStart *IRFactory_LineAndColumn = IRFactory_LineAndColumn_fromSourcePosition(nextClosureUnawareRange.start())
+		var nextClosureUnawareRangeEnd *IRFactory_LineAndColumn = IRFactory_LineAndColumn_fromSourcePosition(nextClosureUnawareRange.end())
 		this.closureUnawareCodeRanges.add(Range_closed(obj_(nextClosureUnawareRangeStart), obj_(nextClosureUnawareRangeEnd)))
 	}
 	var node Node = this.transformDispatcher.process(tree)
@@ -698,11 +698,11 @@ func (this *IRFactory) transformNodeWithInlineComments(tree *ParseTree) Node {
 }
 
 func IRFactory_lineno(node *ParseTree) int32 {
-	return IRFactory_linenoSourcePosition(node.location_.start_)
+	return IRFactory_linenoSourcePosition(node.location_.start())
 }
 
 func IRFactory_linenoToken(token *Token_parser) int32 {
-	return IRFactory_linenoSourcePosition(token.location_.start_)
+	return IRFactory_linenoSourcePosition(token.location_.start())
 }
 
 func IRFactory_linenoSourcePosition(location SourcePosition_util) int32 {
@@ -710,11 +710,11 @@ func IRFactory_linenoSourcePosition(location SourcePosition_util) int32 {
 }
 
 func IRFactory_charnoParseTree(node *ParseTree) int32 {
-	return IRFactory_charno(node.location_.start_)
+	return IRFactory_charno(node.location_.start())
 }
 
 func IRFactory_charnoToken(token *Token_parser) int32 {
-	return IRFactory_charno(token.location_.start_)
+	return IRFactory_charno(token.location_.start())
 }
 
 func IRFactory_charno(location SourcePosition_util) int32 {
@@ -732,7 +732,7 @@ func IRFactory_languageFeatureWarningMessage(feature FeatureSet_Feature) string 
 
 func (this *IRFactory) maybeWarnForFeature(node *ParseTree, feature FeatureSet_Feature) {
 	this.features_ = this.features_.with(feature)
-	if this.withinClosureUnawareCodeRange(node.location_.start_.line_, node.location_.start_.column_) {
+	if this.withinClosureUnawareCodeRange(node.location_.startLine, node.location_.startColumn) {
 		return
 	}
 	if this.currentFileIsExterns {
@@ -745,7 +745,7 @@ func (this *IRFactory) maybeWarnForFeature(node *ParseTree, feature FeatureSet_F
 
 func (this *IRFactory) maybeWarnForFeatureToken(token *Token_parser, feature FeatureSet_Feature) {
 	this.features_ = this.features_.with(feature)
-	if this.withinClosureUnawareCodeRange(token.location_.start_.line_, token.location_.start_.column_) {
+	if this.withinClosureUnawareCodeRange(token.location_.startLine, token.location_.startColumn) {
 		return
 	}
 	if this.currentFileIsExterns {
@@ -776,12 +776,12 @@ func (this *IRFactory) setSourceInfoNode(node Node, ref Node) {
 
 func (this *IRFactory) setSourceInfo(irNode Node, node *ParseTree) {
 	if irNode.getLineno() == -1 {
-		this.setSourceInfo_3(irNode, node.location_.start_, node.location_.end_)
+		this.setSourceInfo_3(irNode, node.location_.start(), node.location_.end())
 	}
 }
 
 func (this *IRFactory) setSourceInfoToken(irNode Node, token *Token_parser) {
-	this.setSourceInfo_3(irNode, token.location_.start_, token.location_.end_)
+	this.setSourceInfo_3(irNode, token.location_.start(), token.location_.end())
 }
 
 func (this *IRFactory) setSourceInfo_3(node Node, start SourcePosition_util, end SourcePosition_util) {
@@ -797,9 +797,9 @@ func (this *IRFactory) createJsDocInfoParser(node *Comment) *JsDocInfoParser {
 
 func (this *IRFactory) createJsDocInfoParser_2(node *Comment, useLicensesOnlyConfig bool) *JsDocInfoParser {
 	var comment string = node.value_
-	var lineno int32 = IRFactory_linenoSourcePosition(node.location_.start_)
-	var charno int32 = IRFactory_charno(node.location_.start_)
-	var position int32 = node.location_.start_.offset
+	var lineno int32 = IRFactory_linenoSourcePosition(node.location_.start())
+	var charno int32 = IRFactory_charno(node.location_.start())
+	var position int32 = node.location_.startOffset
 	var config *Config = this.config
 	if useLicensesOnlyConfig {
 		config = config.toBuilder().setJsDocParsingMode(Config_JsDocParsing_LICENSE_COMMENTS_ONLY).build()
@@ -817,10 +817,10 @@ func (this *IRFactory) createJsDocInfoParser_2(node *Comment, useLicensesOnlyCon
 
 func (this *IRFactory) parseInlineTypeDoc(node *Comment) *JSDocInfo {
 	var comment string = node.value_
-	var lineno int32 = IRFactory_linenoSourcePosition(node.location_.start_)
-	var charno int32 = IRFactory_charno(node.location_.start_)
+	var lineno int32 = IRFactory_linenoSourcePosition(node.location_.start())
+	var charno int32 = IRFactory_charno(node.location_.start())
 	var numOpeningChars int32 = 3
-	var parser *JsDocInfoParser = new_JsDocInfoParser(new_JsDocTokenStream_String_int_int(String_substring_int(comment, numOpeningChars), lineno, (charno+numOpeningChars)), optstrOf_(comment), node.location_.start_.offset, this.templateNode, this.config, this.jsDocSourceKind, this.errorReporter)
+	var parser *JsDocInfoParser = new_JsDocInfoParser(new_JsDocTokenStream_String_int_int(String_substring_int(comment, numOpeningChars), lineno, (charno+numOpeningChars)), optstrOf_(comment), node.location_.startOffset, this.templateNode, this.config, this.jsDocSourceKind, this.errorReporter)
 	return parser.parseInlineTypeDoc()
 }
 
@@ -934,7 +934,7 @@ func (this *IRFactory) normalizeString(token *LiteralToken, templateLiteral bool
 			result.append_char(0x000B)
 		case '\n', 0x2028, 0x2029:
 			this.maybeWarnForFeatureToken(token.up_Token_parser(), FeatureSet_Feature_STRING_CONTINUATION)
-			this.errorReporter.warning(IRFactory_STRING_CONTINUATION_WARNING, this.sourceName_, IRFactory_linenoSourcePosition(token.location_.start_), IRFactory_charno(token.location_.start_))
+			this.errorReporter.warning(IRFactory_STRING_CONTINUATION_WARNING, this.sourceName_, IRFactory_linenoSourcePosition(token.location_.start()), IRFactory_charno(token.location_.start()))
 		case '0', '1', '2', '3', '4', '5', '6', '7':
 			var numDigits int32
 			if ((cur + 1) < valueU16.length()) && IRFactory_isOctalDigit(valueU16.charAt((cur + 1))) {
@@ -949,7 +949,7 @@ func (this *IRFactory) normalizeString(token *LiteralToken, templateLiteral bool
 			if this.inStrictContext() || templateLiteral {
 				if (c == '0') && (numDigits == 1) {
 				} else {
-					this.errorReporter.warning(IRFactory_OCTAL_STRING_LITERAL_WARNING, this.sourceName_, IRFactory_linenoSourcePosition(token.location_.start_), IRFactory_charno(token.location_.start_))
+					this.errorReporter.warning(IRFactory_OCTAL_STRING_LITERAL_WARNING, this.sourceName_, IRFactory_linenoSourcePosition(token.location_.start()), IRFactory_charno(token.location_.start()))
 				}
 			}
 			result.append_char(uint16(Integer_parseInt(valueU16.substring(cur, (cur+numDigits)), 8)))
@@ -973,7 +973,7 @@ func (this *IRFactory) normalizeString(token *LiteralToken, templateLiteral bool
 			}
 			var codePointValue int32 = Integer_parseInt(hexDigits, 16)
 			if codePointValue > 1114111 {
-				this.errorReporter.error("Undefined Unicode code-point", this.sourceName_, IRFactory_linenoSourcePosition(token.location_.start_), IRFactory_charno(token.location_.start_))
+				this.errorReporter.error("Undefined Unicode code-point", this.sourceName_, IRFactory_linenoSourcePosition(token.location_.start()), IRFactory_charno(token.location_.start()))
 				result.append("\\u{")
 				result.append(hexDigits)
 				result.append("}")
@@ -1072,18 +1072,18 @@ func (this *IRFactory) normalizeNumber(token *LiteralToken) float64 {
 				if IRFactory_isOctalDigit(digit) {
 					v = ((v * 8) + float64(IRFactory_octaldigit(digit)))
 				} else {
-					this.errorReporter.error(IRFactory_INVALID_OCTAL_DIGIT, this.sourceName_, IRFactory_linenoSourcePosition(location.start_), IRFactory_charno(location.start_))
+					this.errorReporter.error(IRFactory_INVALID_OCTAL_DIGIT, this.sourceName_, IRFactory_linenoSourcePosition(location.start()), IRFactory_charno(location.start()))
 					return 0
 				}
 			}
 			if this.inStrictContext() {
-				this.errorReporter.error(IRFactory_INVALID_ES5_STRICT_OCTAL, this.sourceName_, IRFactory_linenoSourcePosition(location.start_), IRFactory_charno(location.start_))
+				this.errorReporter.error(IRFactory_INVALID_ES5_STRICT_OCTAL, this.sourceName_, IRFactory_linenoSourcePosition(location.start()), IRFactory_charno(location.start()))
 			} else {
-				this.errorReporter.warning(IRFactory_INVALID_ES5_STRICT_OCTAL, this.sourceName_, IRFactory_linenoSourcePosition(location.start_), IRFactory_charno(location.start_))
+				this.errorReporter.warning(IRFactory_INVALID_ES5_STRICT_OCTAL, this.sourceName_, IRFactory_linenoSourcePosition(location.start()), IRFactory_charno(location.start()))
 			}
 			return IRFactory_roundLargeRadixLiteral(v, valueU16.substring_int(1), 8)
 		case '8', '9':
-			this.errorReporter.error(IRFactory_INVALID_OCTAL_DIGIT, this.sourceName_, IRFactory_linenoSourcePosition(location.start_), IRFactory_charno(location.start_))
+			this.errorReporter.error(IRFactory_INVALID_OCTAL_DIGIT, this.sourceName_, IRFactory_linenoSourcePosition(location.start()), IRFactory_charno(location.start()))
 			return 0
 		default:
 			panic(new_IllegalStateException_String(("Unexpected character in number literal: " + chrstr_(valueU16.charAt(1)))))
@@ -1424,9 +1424,9 @@ func IRFactory_clinit() {
 	IRFactory_ES5_RESERVED_KEYWORDS = immutableSetOf_[string](tc_string, "class", "const", "enum", "export", "extends", "import", "super")
 	IRFactory_ES5_STRICT_RESERVED_KEYWORDS = immutableSetOf_[string](tc_string, "class", "const", "enum", "export", "extends", "import", "super", "implements", "interface", "let", "package", "private", "protected", "public", "static", "yield")
 	IRFactory_COMMENT_START_POSITION_COMPARATOR = Comparator_comparingInt[*Comment](ToIntFunction[*Comment](func(x *Comment) int32 {
-		return x.location_.start_.line_
+		return x.location_.startLine
 	})).thenComparingInt(ToIntFunction[*Comment](func(x *Comment) int32 {
-		return x.location_.start_.column_
+		return x.location_.startColumn
 	}))
 	IRFactory_GOOG_MODULE = QualifiedName_of("goog.module")
 
@@ -1536,7 +1536,7 @@ func (this *IRFactory_CommentTracker) backtrack() {
 
 func (this *IRFactory_CommentTracker) hasPendingCommentBefore(pos SourcePosition_util) bool {
 	var c *Comment = this.current()
-	return (((c != nil) && (c.location_.end_.line_ <= pos.line_)) && (c.location_.end_.offset <= pos.offset))
+	return (((c != nil) && (c.location_.endLine <= pos.line_)) && (c.location_.endOffset <= pos.offset))
 }
 
 type IRFactory_TransformDispatcher struct {
@@ -1886,7 +1886,7 @@ func (this *IRFactory_TransformDispatcher) processFunctionCall(callNode *CallExp
 	var node Node = this.outer_.newNode_2(Token_rhino_CALL, this.outer_.transform(callNode.operand))
 	node.setTrailingComma(callNode.arguments.hasTrailingComma_)
 	var argumentsTree *ArgumentListTree = callNode.arguments
-	var zones *TList[SourcePosition_util] = this.getEndOfArgCommentZones(argumentsTree.arguments, argumentsTree.commaPositions, argumentsTree.location_.end_)
+	var zones *TList[SourcePosition_util] = this.getEndOfArgCommentZones(argumentsTree.arguments, argumentsTree.commaPositions, argumentsTree.location_.end())
 	var argCount int32 = 0
 	for child := range callNode.arguments.arguments.All() {
 		var childNode Node = this.outer_.transform(child)
@@ -1926,8 +1926,8 @@ func (this *IRFactory_TransformDispatcher) getEndOfArgCommentZones(args *TList[*
 	for arg := range args.All() {
 		if args.size() > (commaCount + 1) {
 			var nextParam *ParseTree = args.get((commaCount + 1))
-			if nextParam.location_.start_.line_ > arg.location_.end_.line_ {
-				var tempSourcePos SourcePosition_util = new_SourcePosition_util(nil, int32(2147483647), arg.location_.end_.line_, int32(2147483647))
+			if nextParam.location_.startLine > arg.location_.endLine {
+				var tempSourcePos SourcePosition_util = new_SourcePosition_util(nil, int32(2147483647), arg.location_.endLine, int32(2147483647))
 				zones.add(tempSourcePos)
 			} else {
 				var commaPosition SourcePosition_util = commaPositions.get(commaCount)
@@ -2090,7 +2090,7 @@ func (this *IRFactory_TransformDispatcher) processField(tree *FieldDeclarationTr
 	if tree.initializer != nil {
 		var initializer Node = this.outer_.transform(tree.initializer)
 		node.addChildToBack(initializer)
-		this.outer_.setLength(node, tree.location_.start_, tree.location_.end_)
+		this.outer_.setLength(node, tree.location_.start(), tree.location_.end())
 	}
 	node.putBooleanProp(Node_STATIC_MEMBER, tree.isStatic)
 	return node
@@ -2116,7 +2116,7 @@ func (this *IRFactory_TransformDispatcher) processFormalParameterList(tree *Form
 		return params
 	}
 	var parameters *TList[*ParseTree] = tree.parameters
-	var zones *TList[SourcePosition_util] = this.getEndOfArgCommentZones(parameters, tree.commaPositions, tree.location_.end_)
+	var zones *TList[SourcePosition_util] = this.getEndOfArgCommentZones(parameters, tree.commaPositions, tree.location_.end())
 	var argCount int32 = 0
 	for param := range tree.parameters.All() {
 		var paramNode Node
@@ -2196,7 +2196,7 @@ func (this *IRFactory_TransformDispatcher) markBinaryExpressionFeatures(exprNode
 }
 
 func (this *IRFactory_TransformDispatcher) processBinaryExpression(exprNode *BinaryOperatorTree) Node {
-	if this.outer_.jsdocTracker.hasPendingCommentBefore(exprNode.right.location_.start_) || this.outer_.nonJsdocTracker.hasPendingCommentBefore(exprNode.right.location_.start_) {
+	if this.outer_.jsdocTracker.hasPendingCommentBefore(exprNode.right.location_.start()) || this.outer_.nonJsdocTracker.hasPendingCommentBefore(exprNode.right.location_.start()) {
 		this.markBinaryExpressionFeatures(exprNode)
 		return this.outer_.newNode_3(IRFactory_transformBinaryTokenType(exprNode.operator.type__), this.transformLhsOfBinaryTree(exprNode), this.outer_.transform(exprNode.right))
 	} else {
@@ -2346,7 +2346,7 @@ func (this *IRFactory_TransformDispatcher) maybeWarnReservedKeyword(token *Ident
 		isIdentifier = (this.outer_.config.languageMode() == Config_LanguageMode_ECMASCRIPT3)
 	}
 	if isIdentifier {
-		this.outer_.errorReporter.error("identifier is a reserved word", this.outer_.sourceName_, IRFactory_linenoSourcePosition(token.location_.start_), IRFactory_charno(token.location_.start_))
+		this.outer_.errorReporter.error("identifier is a reserved word", this.outer_.sourceName_, IRFactory_linenoSourcePosition(token.location_.start()), IRFactory_charno(token.location_.start()))
 	}
 }
 
@@ -2797,7 +2797,7 @@ func (this *IRFactory_TransformDispatcher) processVariableDeclaration(decl *Vari
 	if decl.initializer != nil {
 		var initializer Node = this.outer_.transform(decl.initializer)
 		lhs.addChildToBack(initializer)
-		this.outer_.setLength(lhs, decl.location_.start_, decl.location_.end_)
+		this.outer_.setLength(lhs, decl.location_.start(), decl.location_.end())
 	}
 	return lhs
 }
@@ -2859,15 +2859,15 @@ func (this *IRFactory_TransformDispatcher) processNull(unused *NullTree) Node {
 
 func (this *IRFactory_TransformDispatcher) processCommaExpression(tree *CommaExpressionTree) Node {
 	var root Node = this.outer_.newNode(Token_rhino_COMMA)
-	var start SourcePosition_util = tree.expressions.get(0).location_.start_
-	var end SourcePosition_util = tree.expressions.get(1).location_.end_
+	var start SourcePosition_util = tree.expressions.get(0).location_.start()
+	var end SourcePosition_util = tree.expressions.get(1).location_.end()
 	this.outer_.setSourceInfo_3(root, start, end)
 	for expr := range tree.expressions.All() {
 		var count int32 = root.getChildCount()
 		if count < 2 {
 			root.addChildToBack(this.outer_.transform(expr))
 		} else {
-			end = expr.location_.end_
+			end = expr.location_.end()
 			root = this.outer_.newNode_3(Token_rhino_COMMA, root, this.outer_.transform(expr))
 			this.outer_.setSourceInfo_3(root, start, end)
 		}
