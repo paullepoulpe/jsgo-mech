@@ -1181,3 +1181,6 @@ ccb57ffc1 run t inlinefld -slices && f
 f4f25a0e9 patch 611-f4f25a0e9-manual.patch
 # 612. postflip (runtime and manual): Type inference is one object for all functions, with its lists; the queue of an analysis stays with the graph; the scope creator's module resolver is used
 472871825 patch 612-472871825-manual.patch
+# 613. postflip step: selfclass: an object says its class with a byte, not with a pointer to itself (scopes, variables, types, node properties, removables)
+3bc1266b9 tools 3bc1266b9
+3bc1266b9 run t selfclass AbstractScope ScopedName RemoveUnusedCode_Removable Node_PropListItem JSType MakeDeclaredNamesUnique_ContextualRenamer CheckSuper_Context && f
