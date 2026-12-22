@@ -62,20 +62,20 @@ func (this *RenameLabels_DefaultNameSupplier) get() string {
 
 type RenameLabels_ProcessLabels struct {
 	outer_         *RenameLabels
-	namespaceStack *[]*RenameLabels_LabelNamespace
-	names_         *[]string
+	namespaceStack []*RenameLabels_LabelNamespace
+	names_         []string
 	markChanges    bool
 }
 
 func (this *RenameLabels_ProcessLabels) finit_RenameLabels_ProcessLabels() {
-	this.namespaceStack = &[]*RenameLabels_LabelNamespace{}
-	this.names_ = &[]string{}
+	this.namespaceStack = []*RenameLabels_LabelNamespace{}
+	this.names_ = []string{}
 }
 
 func (this *RenameLabels_ProcessLabels) init_RenameLabels_ProcessLabels(markChanges bool) {
 	this.finit_RenameLabels_ProcessLabels()
 	this.markChanges = markChanges
-	*this.namespaceStack = append(*this.namespaceStack, new_RenameLabels_LabelNamespace())
+	this.namespaceStack = append(this.namespaceStack, new_RenameLabels_LabelNamespace())
 }
 
 func new_RenameLabels_ProcessLabels(outer_ *RenameLabels, markChanges bool) *RenameLabels_ProcessLabels {
@@ -87,19 +87,19 @@ func new_RenameLabels_ProcessLabels(outer_ *RenameLabels, markChanges bool) *Ren
 
 func (this *RenameLabels_ProcessLabels) enterScope(nodeTraversal *NodeTraversal) {
 	if nodeTraversal.getScopeRoot().isFunction() {
-		*this.namespaceStack = append(*this.namespaceStack, new_RenameLabels_LabelNamespace())
+		this.namespaceStack = append(this.namespaceStack, new_RenameLabels_LabelNamespace())
 	}
 }
 
 func (this *RenameLabels_ProcessLabels) exitScope(nodeTraversal *NodeTraversal) {
 	if nodeTraversal.getScopeRoot().isFunction() {
-		slicePop_(tc_p_RenameLabels_LabelNamespace, this.namespaceStack)
+		slicePop_(tc_p_RenameLabels_LabelNamespace, &this.namespaceStack)
 	}
 }
 
 func (this *RenameLabels_ProcessLabels) shouldTraverse(nodeTraversal *NodeTraversal, node Node, parent Node) bool {
 	if node.isLabel() {
-		var current *RenameLabels_LabelNamespace = slicePeekTop_(tc_p_RenameLabels_LabelNamespace, *this.namespaceStack)
+		var current *RenameLabels_LabelNamespace = slicePeekTop_(tc_p_RenameLabels_LabelNamespace, this.namespaceStack)
 		var currentDepth int32 = (int32(len(current.renameMap)) + 1)
 		var name string = node.getFirstChild().getString()
 		var li *RenameLabels_LabelInfo = new_RenameLabels_LabelInfo(currentDepth)
@@ -107,8 +107,8 @@ func (this *RenameLabels_ProcessLabels) shouldTraverse(nodeTraversal *NodeTraver
 			panic(new_IllegalStateException_0())
 		}
 		current.renameMap[name] = li
-		if int32(len(*this.names_)) < currentDepth {
-			*this.names_ = append(*this.names_, this.outer_.nameSupplier.get())
+		if int32(len(this.names_)) < currentDepth {
+			this.names_ = append(this.names_, this.outer_.nameSupplier.get())
 		}
 	}
 	return true
@@ -171,15 +171,15 @@ func (this *RenameLabels_ProcessLabels) visitLabel(t *NodeTraversal, node Node) 
 			t.reportCodeChange()
 		}
 	}
-	delete(slicePeekTop_(tc_p_RenameLabels_LabelNamespace, *this.namespaceStack).renameMap, name)
+	delete(slicePeekTop_(tc_p_RenameLabels_LabelNamespace, this.namespaceStack).renameMap, name)
 }
 
 func (this *RenameLabels_ProcessLabels) getNameForId(id int32) string {
-	return sliceAt_(*this.names_, (id - 1))
+	return sliceAt_(this.names_, (id - 1))
 }
 
 func (this *RenameLabels_ProcessLabels) getLabelInfo(name string) *RenameLabels_LabelInfo {
-	return slicePeekTop_(tc_p_RenameLabels_LabelNamespace, *this.namespaceStack).renameMap[name]
+	return slicePeekTop_(tc_p_RenameLabels_LabelNamespace, this.namespaceStack).renameMap[name]
 }
 
 type RenameLabels_LabelInfo struct {

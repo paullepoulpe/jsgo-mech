@@ -7,12 +7,12 @@ type ColorSerializer struct {
 	getStringPoolIndexFn    Function[string, any]
 	propertyFilter          Predicate[string]
 	colorIdToTypePointer    TMap[*ColorId, any]
-	colorsInSerializedOrder *[]*Color
+	colorsInSerializedOrder []*Color
 }
 
 func (this *ColorSerializer) finit_ColorSerializer() {
 	initTMap_(&this.colorIdToTypePointer, tch_p_ColorId, tc_Integer)
-	this.colorsInSerializedOrder = &[]*Color{}
+	this.colorsInSerializedOrder = []*Color{}
 }
 
 func (this *ColorSerializer) init_ColorSerializer(serializationMode SerializationOptions, stringPoolIndexFn Function[string, any], propertyFilter Predicate[string]) {
@@ -41,16 +41,16 @@ func (this *ColorSerializer) addColors(colors CollectionT[*Color]) *TList[any] {
 
 func (this *ColorSerializer) addColor(color *Color) int32 {
 	return unbox_[int32](this.colorIdToTypePointer.ComputeIfAbsent(color.getId(), Function[*ColorId, any](func(unusedKey *ColorId) any {
-		var index int32 = int32(len(*this.colorsInSerializedOrder))
-		*this.colorsInSerializedOrder = append(*this.colorsInSerializedOrder, color)
+		var index int32 = int32(len(this.colorsInSerializedOrder))
+		this.colorsInSerializedOrder = append(this.colorsInSerializedOrder, color)
 		return int32(index)
 	})))
 }
 
 func (this *ColorSerializer) generateTypePool(getDisambiguationSupertypesFn Function[*Color, SetT[*Color]], getMismatchSourceRefsFn Function[*Color, SetT[string]]) *TypePool {
 	var typePoolBuilder *TypePool_Builder = TypePool_newBuilder()
-	for i := int32(TypePointers_untrimOffset(0)); i < int32(len(*this.colorsInSerializedOrder)); i++ {
-		var color *Color = sliceAt_(*this.colorsInSerializedOrder, i)
+	for i := int32(TypePointers_untrimOffset(0)); i < int32(len(this.colorsInSerializedOrder)); i++ {
+		var color *Color = sliceAt_(this.colorsInSerializedOrder, i)
 		var typePointer any = this.colorIdToTypePointer.Get(color.getId())
 		typePoolBuilder.addType(this.generateTypeProto(color))
 		for supertype := range elemsT_(getDisambiguationSupertypesFn.apply(color)) {
@@ -67,7 +67,7 @@ func (this *ColorSerializer) generateTypePool(getDisambiguationSupertypesFn Func
 		}()
 		var debugInfoBuilder *TypePool_DebugInfo_Builder = typePoolBuilder.getDebugInfoBuilder()
 		var srcRefToTypePointerList *TMap[string, ListT[any]] = newTMap_(tc_string, tc_ListT_any_)
-		for color := range sliceAll_(this.colorsInSerializedOrder) {
+		for color := range sliceAll_(&this.colorsInSerializedOrder) {
 			var typePointer any = this.colorIdToTypePointer.Get(color.getId())
 			for srcRef := range elemsT_(getMismatchSourceRefsFn.apply(color)) {
 				var typePointerList ListT[any] = srcRefToTypePointerList.ComputeIfAbsent(srcRef, Function[string, ListT[any]](func(key string) ListT[any] {

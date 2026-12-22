@@ -10,11 +10,11 @@ type ClosureRewriteModule struct {
 	preprocessorSymbolTable           *PreprocessorSymbolTable
 	syntheticExterns                  TMap[string, Node]
 	globalScope                       *Scope
-	scriptStack                       *[]*ClosureRewriteModule_ScriptDescription
+	scriptStack                       []*ClosureRewriteModule_ScriptDescription
 	currentScript                     *ClosureRewriteModule_ScriptDescription
 	rewriteState                      ClosureRewriteModule_GlobalRewriteState
 	legacyScriptNamespacesAndPrefixes map[string]struct{}
-	unrecognizedRequires              *[]*ClosureRewriteModule_UnrecognizedRequire
+	unrecognizedRequires              []*ClosureRewriteModule_UnrecognizedRequire
 	googModuleGetCalls                TList[Node]
 	googRequireDynamicCalls           TList[Node]
 	globalTypedScope                  *TypedScope
@@ -25,11 +25,11 @@ type ClosureRewriteModule struct {
 func (this *ClosureRewriteModule) finit_ClosureRewriteModule() {
 	initTMap_(&this.syntheticExterns, tc_string, tc_Node)
 	this.globalScope = nil
-	this.scriptStack = &[]*ClosureRewriteModule_ScriptDescription{}
+	this.scriptStack = []*ClosureRewriteModule_ScriptDescription{}
 	this.currentScript = nil
 	this.rewriteState = new_ClosureRewriteModule_GlobalRewriteState()
 	this.legacyScriptNamespacesAndPrefixes = map[string]struct{}{}
-	this.unrecognizedRequires = &[]*ClosureRewriteModule_UnrecognizedRequire{}
+	this.unrecognizedRequires = []*ClosureRewriteModule_UnrecognizedRequire{}
 	initTList_(&this.googModuleGetCalls, tc_Node)
 	initTList_(&this.googRequireDynamicCalls, tc_Node)
 }
@@ -216,7 +216,7 @@ func (this *ClosureRewriteModule) recordGoogRequire(t *NodeTraversal, call Node)
 	var targetIsAModule bool = this.rewriteState.containsModule(namespaceId)
 	var targetIsALegacyScript bool = has_(this.rewriteState.providedNamespaces, namespaceId)
 	if (this.currentScript.isModule_ && !targetIsAModule) && !targetIsALegacyScript {
-		*this.unrecognizedRequires = append(*this.unrecognizedRequires, new_ClosureRewriteModule_UnrecognizedRequire(call, namespaceId))
+		this.unrecognizedRequires = append(this.unrecognizedRequires, new_ClosureRewriteModule_UnrecognizedRequire(call, namespaceId))
 	}
 }
 
@@ -246,7 +246,7 @@ func (this *ClosureRewriteModule) recordGoogRequireDynamic(t *NodeTraversal, cal
 	}
 	var namespaceId string = namespaceIdNode.getString()
 	if !this.rewriteState.containsModule(namespaceId) {
-		*this.unrecognizedRequires = append(*this.unrecognizedRequires, new_ClosureRewriteModule_UnrecognizedRequire(call, namespaceId))
+		this.unrecognizedRequires = append(this.unrecognizedRequires, new_ClosureRewriteModule_UnrecognizedRequire(call, namespaceId))
 	}
 	this.googRequireDynamicCalls.add(call)
 }
@@ -259,7 +259,7 @@ func (this *ClosureRewriteModule) recordGoogModuleGet(t *NodeTraversal, call Nod
 	}
 	var namespaceId string = namespaceIdNode.getString()
 	if !this.rewriteState.containsModule(namespaceId) {
-		*this.unrecognizedRequires = append(*this.unrecognizedRequires, new_ClosureRewriteModule_UnrecognizedRequire(call, namespaceId))
+		this.unrecognizedRequires = append(this.unrecognizedRequires, new_ClosureRewriteModule_UnrecognizedRequire(call, namespaceId))
 	}
 	this.googModuleGetCalls.add(call)
 	var maybeAssign Node = call.getParent()
@@ -810,16 +810,16 @@ func (this *ClosureRewriteModule) updateModuleBody(moduleBody Node) {
 
 func (this *ClosureRewriteModule) pushScript(newCurrentScript *ClosureRewriteModule_ScriptDescription) {
 	this.currentScript = newCurrentScript
-	if len(*this.scriptStack) != 0 {
-		var parentScript *ClosureRewriteModule_ScriptDescription = slicePeekTop_(tc_p_ClosureRewriteModule_ScriptDescription, *this.scriptStack)
+	if len(this.scriptStack) != 0 {
+		var parentScript *ClosureRewriteModule_ScriptDescription = slicePeekTop_(tc_p_ClosureRewriteModule_ScriptDescription, this.scriptStack)
 		parentScript.addChildScript(this.currentScript)
 	}
-	*this.scriptStack = append(*this.scriptStack, this.currentScript)
+	this.scriptStack = append(this.scriptStack, this.currentScript)
 }
 
 func (this *ClosureRewriteModule) popScript() {
-	slicePop_(tc_p_ClosureRewriteModule_ScriptDescription, this.scriptStack)
-	this.currentScript = slicePeekTop_(tc_p_ClosureRewriteModule_ScriptDescription, *this.scriptStack)
+	slicePop_(tc_p_ClosureRewriteModule_ScriptDescription, &this.scriptStack)
+	this.currentScript = slicePeekTop_(tc_p_ClosureRewriteModule_ScriptDescription, this.scriptStack)
 }
 
 func (this *ClosureRewriteModule) exportTheEmptyBinaryNamespaceAt(atNode Node, addAt ClosureRewriteModule_AddAt, t *NodeTraversal) {
@@ -896,7 +896,7 @@ func (this *ClosureRewriteModule) recordNameToInline(aliasName string, newName s
 }
 
 func (this *ClosureRewriteModule) reportUnrecognizedRequires() {
-	for unrecognizedRequire := range sliceAll_(this.unrecognizedRequires) {
+	for unrecognizedRequire := range sliceAll_(&this.unrecognizedRequires) {
 		var namespaceId string = unrecognizedRequire.namespaceId
 		var requireNode Node = unrecognizedRequire.requireNode
 		var targetGoogModuleExists bool = this.rewriteState.containsModule(namespaceId)
@@ -1448,7 +1448,7 @@ func new_ClosureRewriteModule_AliasName(newName string, namespaceId string) *Clo
 type ClosureRewriteModule_ScriptDescription struct {
 	contentsPrefix          string
 	topLevelNames           map[string]struct{}
-	childScripts            *[]*ClosureRewriteModule_ScriptDescription
+	childScripts            []*ClosureRewriteModule_ScriptDescription
 	namesToInlineByAlias    map[string]*ClosureRewriteModule_AliasName
 	defaultExport           *ClosureRewriteModule_ExportDefinition
 	namedExports            map[string]struct{}
@@ -1469,7 +1469,7 @@ func (this *ClosureRewriteModule_ScriptDescription) zero_ClosureRewriteModule_Sc
 func (this *ClosureRewriteModule_ScriptDescription) finit_ClosureRewriteModule_ScriptDescription() {
 	this.namespaceId = nullstr_
 	this.topLevelNames = map[string]struct{}{}
-	this.childScripts = &[]*ClosureRewriteModule_ScriptDescription{}
+	this.childScripts = []*ClosureRewriteModule_ScriptDescription{}
 	this.namesToInlineByAlias = map[string]*ClosureRewriteModule_AliasName{}
 	this.defaultExportLocalName = nullstr_
 	this.namedExports = map[string]struct{}{}
@@ -1488,11 +1488,11 @@ func new_ClosureRewriteModule_ScriptDescription() *ClosureRewriteModule_ScriptDe
 }
 
 func (this *ClosureRewriteModule_ScriptDescription) addChildScript(childScript *ClosureRewriteModule_ScriptDescription) {
-	*this.childScripts = append(*this.childScripts, childScript)
+	this.childScripts = append(this.childScripts, childScript)
 }
 
 func (this *ClosureRewriteModule_ScriptDescription) removeFirstChildScript() *ClosureRewriteModule_ScriptDescription {
-	return slicePopFirst_(tc_p_ClosureRewriteModule_ScriptDescription, this.childScripts)
+	return slicePopFirst_(tc_p_ClosureRewriteModule_ScriptDescription, &this.childScripts)
 }
 
 func (this *ClosureRewriteModule_ScriptDescription) getBinaryNamespace() string {
@@ -1647,7 +1647,7 @@ func (this *ClosureRewriteModule_ScriptUpdater) shouldTraverse(t *NodeTraversal,
 		if n.isFromExterns() && !NodeUtil_isFromTypeSummary(n) {
 			return false
 		}
-		if len(*this.outer_.scriptStack) != 0 {
+		if len(this.outer_.scriptStack) != 0 {
 			panic(new_IllegalStateException_0())
 		}
 		this.outer_.pushScript(currentDescription)

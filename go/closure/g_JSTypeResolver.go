@@ -4,13 +4,13 @@ package closure
 
 type JSTypeResolver struct {
 	registry        *JSTypeRegistry
-	captureStack    *[]*JSType
+	captureStack    []*JSType
 	resolutionQueue *[]*JSType
 	state           JSTypeResolver_State
 }
 
 func (this *JSTypeResolver) finit_JSTypeResolver() {
-	this.captureStack = &[]*JSType{}
+	this.captureStack = []*JSType{}
 	this.resolutionQueue = &[]*JSType{}
 	this.state = JSTypeResolver_State_CLOSED
 }
@@ -37,14 +37,14 @@ func (this *JSTypeResolver) addUnresolved(captured *JSType) {
 	if captured.isResolved() {
 		panic(new_IllegalStateException_0())
 	}
-	*this.captureStack = append(*this.captureStack, captured)
+	this.captureStack = append(this.captureStack, captured)
 }
 
 func (this *JSTypeResolver) resolveIfClosed(captured *JSType, caller JSTypeClass) {
 	if !caller.isTypeOf(captured) {
 		return
 	}
-	var expected *JSType = slicePop_(tc_p_JSType, this.captureStack)
+	var expected *JSType = slicePop_(tc_p_JSType, &this.captureStack)
 	if captured != expected {
 		panic(new_IllegalStateException_String(Strings_lenientFormat("Captured %s; Expected %s", captured, expected)))
 	}
@@ -60,7 +60,7 @@ func (this *JSTypeResolver) openForDefinition() *JSTypeResolver_Closer {
 	if !eqR_(this.state, JSTypeResolver_State_CLOSED) {
 		panic(new_IllegalStateException_0())
 	}
-	if len(*this.captureStack) != 0 {
+	if len(this.captureStack) != 0 {
 		panic(new_IllegalStateException_0())
 	}
 	this.state = JSTypeResolver_State_OPEN
@@ -71,7 +71,7 @@ func (this *JSTypeResolver) resolveAll() {
 	if !eqR_(this.state, JSTypeResolver_State_OPEN) {
 		panic(new_IllegalStateException_0())
 	}
-	if len(*this.captureStack) != 0 {
+	if len(this.captureStack) != 0 {
 		panic(new_IllegalStateException_0())
 	}
 	this.state = JSTypeResolver_State_CLOSING

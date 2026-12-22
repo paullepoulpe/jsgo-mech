@@ -5,12 +5,12 @@ package closure
 type RewriteGlobalDeclarationsForTryCatchWrapping struct {
 	compiler_ *AbstractCompiler
 	functions *SimpleListMultimap[*JSChunk, Node]
-	classes   *[]Node
+	classes   []Node
 }
 
 func (this *RewriteGlobalDeclarationsForTryCatchWrapping) finit_RewriteGlobalDeclarationsForTryCatchWrapping() {
 	this.functions = SimpleListMultimap_create[*JSChunk, Node]()
-	this.classes = &[]Node{}
+	this.classes = []Node{}
 }
 
 func (this *RewriteGlobalDeclarationsForTryCatchWrapping) init_RewriteGlobalDeclarationsForTryCatchWrapping(compiler *AbstractCompiler) {
@@ -43,7 +43,7 @@ func (this *RewriteGlobalDeclarationsForTryCatchWrapping) process_2(externs Node
 			this.compiler_.reportChangeToEnclosingScope(addingRoot)
 		}
 	}
-	for n := range sliceAll_(this.classes) {
+	for n := range sliceAll_(&this.classes) {
 		var originalNameNode Node = n.getFirstChild()
 		originalNameNode.replaceWith(IR_empty())
 		var var_ Node = IR_var_Node(originalNameNode)
@@ -66,7 +66,7 @@ func (this *RewriteGlobalDeclarationsForTryCatchWrapping) visit(t *NodeTraversal
 		this.functions.put(t.getChunk(), n)
 	}
 	if NodeUtil_isClassDeclaration(n) {
-		*this.classes = append(*this.classes, n)
+		this.classes = append(this.classes, n)
 	}
 	if n.isConst() || n.isLet() {
 		n.setToken(Token_rhino_VAR)

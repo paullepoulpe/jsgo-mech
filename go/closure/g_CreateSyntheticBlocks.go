@@ -7,8 +7,8 @@ type CreateSyntheticBlocks struct {
 	compiler_       *AbstractCompiler
 	startMarkerName string
 	endMarkerName   string
-	markerStack     *[]Node
-	validMarkers    *[]*CreateSyntheticBlocks_Marker
+	markerStack     []Node
+	validMarkers    []*CreateSyntheticBlocks_Marker
 }
 
 func (this *CreateSyntheticBlocks) up_NodeTraversal_AbstractPostOrderCallback() *NodeTraversal_AbstractPostOrderCallback {
@@ -24,8 +24,8 @@ func (this *CreateSyntheticBlocks) zero_CreateSyntheticBlocks() {
 }
 
 func (this *CreateSyntheticBlocks) finit_CreateSyntheticBlocks() {
-	this.markerStack = &[]Node{}
-	this.validMarkers = &[]*CreateSyntheticBlocks_Marker{}
+	this.markerStack = []Node{}
+	this.validMarkers = []*CreateSyntheticBlocks_Marker{}
 }
 
 func (this *CreateSyntheticBlocks) init_CreateSyntheticBlocks(compiler *AbstractCompiler, startMarkerName string, endMarkerName string) {
@@ -46,10 +46,10 @@ func new_CreateSyntheticBlocks(compiler *AbstractCompiler, startMarkerName strin
 
 func (this *CreateSyntheticBlocks) process_2(externs Node, root Node) {
 	NodeTraversal_traverse(this.compiler_, root, NodeTraversal_Callback(this))
-	for node := range sliceAllRev_(this.markerStack) {
+	for node := range sliceAllRev_(&this.markerStack) {
 		this.compiler_.report(JSError_make_Node_DiagnosticType_StringArr(node, CreateSyntheticBlocks_UNMATCHED_START_MARKER, []string{this.startMarkerName}))
 	}
-	for marker := range sliceAll_(this.validMarkers) {
+	for marker := range sliceAll_(&this.validMarkers) {
 		this.addBlocks(marker)
 	}
 }
@@ -127,7 +127,7 @@ func (this *CreateSyntheticBlocks) visit_impl(unused *NodeTraversal, n Node, par
 			this.compiler_.report(JSError_make_Node_DiagnosticType_StringArr(n, CreateSyntheticBlocks_INVALID_MARKER_USAGE, []string{this.startMarkerName}))
 			return
 		}
-		*this.markerStack = append(*this.markerStack, parent)
+		this.markerStack = append(this.markerStack, parent)
 		return
 	}
 	if !(this.endMarkerName == callName) {
@@ -138,16 +138,16 @@ func (this *CreateSyntheticBlocks) visit_impl(unused *NodeTraversal, n Node, par
 		this.compiler_.report(JSError_make_Node_DiagnosticType_StringArr(n, CreateSyntheticBlocks_INVALID_MARKER_USAGE, []string{this.endMarkerName}))
 		return
 	}
-	if len(*this.markerStack) == 0 {
+	if len(this.markerStack) == 0 {
 		this.compiler_.report(JSError_make_Node_DiagnosticType_StringArr(n, CreateSyntheticBlocks_UNMATCHED_END_MARKER, []string{this.startMarkerName, this.endMarkerName}))
 		return
 	}
-	var startMarkerNode Node = slicePop_(tc_Node, this.markerStack)
+	var startMarkerNode Node = slicePop_(tc_Node, &this.markerStack)
 	if endMarkerNode.getParent() != startMarkerNode.getParent() {
 		this.compiler_.report(JSError_make_Node_DiagnosticType_StringArr(n, CreateSyntheticBlocks_UNMATCHED_END_MARKER, []string{this.startMarkerName, this.endMarkerName}))
 		return
 	}
-	*this.validMarkers = append(*this.validMarkers, new_CreateSyntheticBlocks_Marker(startMarkerNode, endMarkerNode))
+	this.validMarkers = append(this.validMarkers, new_CreateSyntheticBlocks_Marker(startMarkerNode, endMarkerNode))
 }
 
 var CreateSyntheticBlocks_UNMATCHED_START_MARKER *DiagnosticType

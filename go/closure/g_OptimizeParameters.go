@@ -684,13 +684,13 @@ func (this *OptimizeParameters) eliminateCallTargetArgAt(ref Node, argIndex int3
 
 type OptimizeParameters_UnusedParameterOptimizer struct {
 	outer_            *OptimizeParameters
-	toRemove          *[]Node
-	toReplaceWithZero *[]Node
+	toRemove          []Node
+	toReplaceWithZero []Node
 }
 
 func (this *OptimizeParameters_UnusedParameterOptimizer) finit_OptimizeParameters_UnusedParameterOptimizer() {
-	this.toRemove = &[]Node{}
-	this.toReplaceWithZero = &[]Node{}
+	this.toRemove = []Node{}
+	this.toReplaceWithZero = []Node{}
 }
 
 func (this *OptimizeParameters_UnusedParameterOptimizer) init_OptimizeParameters_UnusedParameterOptimizer() {
@@ -801,7 +801,7 @@ func (this *OptimizeParameters_UnusedParameterOptimizer) recordRemovalCallArgume
 	if index < firstRestIndex {
 		var isRemovableTrailingUndefined bool = (NodeUtil_isUndefined(arg) && removedAllTrailing)
 		if isRemovableTrailingUndefined && !this.outer_.astAnalyzer.mayHaveSideEffects(arg) {
-			*this.toRemove = append(*this.toRemove, arg)
+			this.toRemove = append(this.toRemove, arg)
 			return true
 		}
 		if unused.get(index) {
@@ -810,7 +810,7 @@ func (this *OptimizeParameters_UnusedParameterOptimizer) recordRemovalCallArgume
 				if unremovable.get(index) {
 					this.recordReplaceWithZero(arg)
 				} else {
-					*this.toRemove = append(*this.toRemove, arg)
+					this.toRemove = append(this.toRemove, arg)
 					return removedAllTrailing
 				}
 			} else {
@@ -834,7 +834,7 @@ func (this *OptimizeParameters_UnusedParameterOptimizer) removeFromCommaIfNoSide
 
 func (this *OptimizeParameters_UnusedParameterOptimizer) recordReplaceWithZero(arg Node) {
 	if !arg.isNumber() || (arg.getDouble() != 0) {
-		*this.toReplaceWithZero = append(*this.toReplaceWithZero, arg)
+		this.toReplaceWithZero = append(this.toReplaceWithZero, arg)
 	}
 }
 
@@ -842,7 +842,7 @@ func (this *OptimizeParameters_UnusedParameterOptimizer) removeArgAndFollowing(a
 	if arg != 0 {
 		var removedAll bool = this.removeArgAndFollowing(arg.getNext())
 		if !this.outer_.astAnalyzer.mayHaveSideEffects(arg) {
-			*this.toRemove = append(*this.toRemove, arg)
+			this.toRemove = append(this.toRemove, arg)
 			return removedAll
 		}
 		return false
@@ -864,7 +864,7 @@ func (this *OptimizeParameters_UnusedParameterOptimizer) removeUnusedFunctionPar
 }
 
 func (this *OptimizeParameters_UnusedParameterOptimizer) applyChanges() {
-	for n := range sliceAll_(this.toRemove) {
+	for n := range sliceAll_(&this.toRemove) {
 		if OptimizeParameters_alreadyRemoved(n) {
 			continue
 		}
@@ -872,7 +872,7 @@ func (this *OptimizeParameters_UnusedParameterOptimizer) applyChanges() {
 		n.detach()
 		NodeUtil_markFunctionsDeleted(n, this.outer_.compiler_)
 	}
-	for n := range sliceAll_(this.toReplaceWithZero) {
+	for n := range sliceAll_(&this.toReplaceWithZero) {
 		if n.isNumber() && n.getDouble() == 0.0 {
 			panic(new_IllegalStateException_0())
 		}

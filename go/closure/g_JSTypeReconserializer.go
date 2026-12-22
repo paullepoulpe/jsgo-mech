@@ -167,7 +167,7 @@ func (this *JSTypeReconserializer) getOrCreateRecord(id *ColorId, jstype *JSType
 		return new_JSTypeReconserializer_SeenTypeRecord(id, pointer)
 	}))
 	this.typeToRecordCache.put(jstype, record)
-	*record.jstypes = append(*record.jstypes, jstype)
+	record.jstypes = append(record.jstypes, jstype)
 	return record
 }
 
@@ -205,7 +205,7 @@ func (this *JSTypeReconserializer) reconcileObjectTypes(seen *JSTypeReconseriali
 	var isConstructor bool = false
 	var isInvalidating bool = false
 	var propertiesKeepOriginalName bool = false
-	for type_ := range sliceAll_(seen.jstypes) {
+	for type_ := range sliceAll_(&seen.jstypes) {
 		var objType *ObjectType = type_.toMaybeObjectType()
 		if objType == nil {
 			panic(new_NullPointerException_String(objstr_(canon_(type_))))
@@ -423,13 +423,13 @@ func JSTypeReconserializer_State_clinit() {
 
 type JSTypeReconserializer_SeenTypeRecord struct {
 	colorId      *ColorId
-	jstypes      *[]*JSType
+	jstypes      []*JSType
 	unionMembers *TSet[*JSTypeReconserializer_SeenTypeRecord]
 	pointer      int32
 }
 
 func (this *JSTypeReconserializer_SeenTypeRecord) finit_JSTypeReconserializer_SeenTypeRecord() {
-	this.jstypes = &[]*JSType{}
+	this.jstypes = []*JSType{}
 	this.unionMembers = nil
 }
 

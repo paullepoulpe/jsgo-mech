@@ -8,7 +8,7 @@ import (
 )
 
 type SourceMapGeneratorV3 struct {
-	mappings             *[]*SourceMapGeneratorV3_Mapping
+	mappings             []*SourceMapGeneratorV3_Mapping
 	sourceFileMap        TMap[string, any]
 	sourceFileContentMap map[string]string
 	originalNameMap      TMap[string, any]
@@ -22,7 +22,7 @@ type SourceMapGeneratorV3 struct {
 }
 
 func (this *SourceMapGeneratorV3) finit_SourceMapGeneratorV3() {
-	this.mappings = &[]*SourceMapGeneratorV3_Mapping{}
+	this.mappings = []*SourceMapGeneratorV3_Mapping{}
 	initTMap_(&this.sourceFileMap, tc_string, tc_Integer)
 	this.sourceFileContentMap = map[string]string{}
 	initTMap_(&this.originalNameMap, tc_string, tc_Integer)
@@ -45,7 +45,7 @@ func new_SourceMapGeneratorV3() *SourceMapGeneratorV3 {
 }
 
 func (this *SourceMapGeneratorV3) reset() {
-	sliceClear_(this.mappings)
+	sliceClear_(&this.mappings)
 	this.lastMapping = nil
 	this.sourceFileMap.Clear()
 	this.originalNameMap.Clear()
@@ -118,7 +118,7 @@ func (this *SourceMapGeneratorV3) addMapping(sourceName string, symbolName strin
 		}
 	}
 	this.lastMapping = mapping
-	*this.mappings = append(*this.mappings, mapping)
+	this.mappings = append(this.mappings, mapping)
 }
 
 func (this *SourceMapGeneratorV3) addSourcesContent(source string, content string) {
@@ -322,7 +322,7 @@ func (this *SourceMapGeneratorV3) prepMappings() int32 {
 	new_SourceMapGeneratorV3_MappingTraversal(this).traverse(new_SourceMapGeneratorV3_UsedMappingCheck().visit)
 	var id int32 = 0
 	var maxLine int32 = 0
-	for _, m := range *this.mappings {
+	for _, m := range this.mappings {
 		if m.used {
 			m.id = id
 			id++
@@ -501,7 +501,7 @@ func new_SourceMapGeneratorV3_MappingTraversal(outer_ *SourceMapGeneratorV3) *So
 
 func (this *SourceMapGeneratorV3_MappingTraversal) traverse(v func(*SourceMapGeneratorV3_Mapping, int32, int32, int32, int32)) {
 	var stack []*SourceMapGeneratorV3_Mapping = []*SourceMapGeneratorV3_Mapping{}
-	for m := range sliceAll_(this.outer_.mappings) {
+	for m := range sliceAll_(&this.outer_.mappings) {
 		for len(stack) != 0 && !this.isOverlapped(slicePeekTop_(tc_p_SourceMapGeneratorV3_Mapping, stack), m) {
 			var previous *SourceMapGeneratorV3_Mapping = slicePop_(tc_p_SourceMapGeneratorV3_Mapping, &stack)
 			this.maybeVisit(v, previous)

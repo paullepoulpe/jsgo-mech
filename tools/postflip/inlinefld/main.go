@@ -70,7 +70,18 @@
 // stays for its other callers. A class that would hold itself by value is left. The proof
 // obligation is the one above; a field compared with another object is refused as well.
 //
-// usage: inlinefld [-n] [-v] [-objs] <dir of package closure>
+// With -slices the same rule is applied to final fields that point to a slice (post-flip step
+// slices made the private lists and stacks of a class so):
+//
+//	f *[]T                               f []T
+//	this.f = &[]T{}                 ->   this.f = []T{}
+//	*x.f = append(*x.f, v)               x.f = append(x.f, v)
+//	slicePop_(tc, x.f)                   slicePop_(tc, &x.f)
+//
+// The blocks that slab_ (rt_slab.go) hands objects out of are no copies: a type argument of slab_
+// is not counted as one.
+//
+// usage: inlinefld [-n] [-v] [-objs | -slices] <dir of package closure>
 package main
 
 import (
@@ -99,16 +110,18 @@ type cand struct {
 	owner  *types.Named
 	assign *ast.AssignStmt
 	reads  []*ast.SelectorExpr // values: become &x.f
+	derefs []*ast.StarExpr     // -slices: *x.f becomes x.f
 	refuse string
 	ctor   *ast.FuncDecl // -objs
 }
 
 func main() {
-	report, verbose, objs := false, false, false
+	report, verbose, objs, slices := false, false, false, false
 	for _, a := range os.Args[1 : len(os.Args)-1] {
 		report = report || a == "-n"
 		verbose = verbose || a == "-v"
 		objs = objs || a == "-objs"
+		slices = slices || a == "-slices"
 	}
 	dir := os.Args[len(os.Args)-1]
 	rw.Load(dir)
@@ -142,6 +155,13 @@ func main() {
 	isColl := func(t types.Type) bool {
 		if objs {
 			return isObj(t)
+		}
+		if slices {
+			p, ok := types.Unalias(t).(*types.Pointer)
+			if ok {
+				_, ok = types.Unalias(p.Elem()).(*types.Slice)
+			}
+			return ok
 		}
 		p, ok := types.Unalias(t).(*types.Pointer)
 		if !ok {
@@ -329,7 +349,14 @@ func main() {
 				if len(p.Rhs) == 1 {
 					call, _ = rw.Unparen(p.Rhs[0]).(*ast.CallExpr)
 				}
-				if call != nil {
+				if slices && len(p.Rhs) == 1 {
+					if u, ok := p.Rhs[0].(*ast.UnaryExpr); ok && u.Op == token.AND {
+						if _, ok := u.X.(*ast.CompositeLit); ok {
+							name = "&"
+						}
+					}
+				}
+				if call != nil && !slices {
 					fun := call.Fun
 					switch x := fun.(type) {
 					case *ast.IndexExpr:
@@ -359,6 +386,12 @@ func main() {
 					c.refuse = "initialized other than by a typed collection's constructor"
 				default:
 					c.assign = p
+				}
+			case *ast.StarExpr:
+				if slices {
+					c.derefs = append(c.derefs, p)
+				} else {
+					c.reads = append(c.reads, sel)
 				}
 			case *ast.UnaryExpr:
 				if p.Op == token.AND {
@@ -487,6 +520,9 @@ func main() {
 		}
 	}
 	for id, inst := range rw.Info.Instances {
+		if id.Name == "slab_" {
+			continue
+		}
 		for i := 0; i < inst.TypeArgs.Len(); i++ {
 			for _, h := range holds(inst.TypeArgs.At(i)) {
 				refuseClass(h, "a type argument ("+pos(id)+")")
@@ -858,6 +894,17 @@ func main() {
 		star := c.field.Type.(*ast.StarExpr)
 		rw.Rewrite[star] = func() string { return rw.Render(star.X) }
 		a := c.assign
+		if slices {
+			u := a.Rhs[0].(*ast.UnaryExpr)
+			rw.Rewrite[u] = func() string { return rw.Render(u.X) }
+			for _, d := range c.derefs {
+				rw.Rewrite[d] = func() string { return rw.Render(rw.Unparen(d.X)) }
+			}
+			for _, r := range c.reads {
+				rw.Rewrite[r] = func() string { return "&" + rw.RenderChildren(r) }
+			}
+			continue
+		}
 		call := rw.Unparen(a.Rhs[0]).(*ast.CallExpr)
 		lhs := a.Lhs[0]
 		rw.Rewrite[a] = func() string {

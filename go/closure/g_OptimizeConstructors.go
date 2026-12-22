@@ -5,11 +5,11 @@ package closure
 type OptimizeConstructors struct {
 	compiler_             *AbstractCompiler
 	astAnalyzer           *AstAnalyzer
-	removableConstructors *[]Node
+	removableConstructors []Node
 }
 
 func (this *OptimizeConstructors) finit_OptimizeConstructors() {
-	this.removableConstructors = &[]Node{}
+	this.removableConstructors = []Node{}
 }
 
 func (this *OptimizeConstructors) init_OptimizeConstructors(compiler *AbstractCompiler) {
@@ -38,7 +38,7 @@ func (this *OptimizeConstructors) process_3(externs Node, root Node, refMap *Opt
 	for id, refs := range refMap.getNameReferences().All() {
 		this.addConstructorsToBeRemoved(strid_str_(uint32(id)), refs)
 	}
-	for ref := range sliceAll_(this.removableConstructors) {
+	for ref := range sliceAll_(&this.removableConstructors) {
 		this.removeConstructorMethod(ref)
 	}
 }
@@ -94,13 +94,13 @@ func (this *OptimizeConstructors) addConstructorsToBeRemoved(name string, refs L
 		return
 	}
 	if candidateConstructor != 0 {
-		*this.removableConstructors = append(*this.removableConstructors, candidateConstructor)
+		this.removableConstructors = append(this.removableConstructors, candidateConstructor)
 	}
 	if subclassConstructors != nil {
 		var summary OptimizeConstructors_ClassConstructorSummary = OptimizeConstructors_ClassConstructorSummary_build(candidateClassDefinition)
 		for _, n := range subclassConstructors {
 			if summary.isEquivalentConstructorDefinition(n) {
-				*this.removableConstructors = append(*this.removableConstructors, n)
+				this.removableConstructors = append(this.removableConstructors, n)
 			}
 		}
 	}

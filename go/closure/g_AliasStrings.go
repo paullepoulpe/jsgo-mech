@@ -69,9 +69,9 @@ func (this *AliasStrings) visit(t *NodeTraversal, n Node, parent Node) {
 		}
 		var occurrence Node = n
 		var info *AliasStrings_StringInfo = this.getOrCreateStringInfo(str)
-		*info.occurrences = append(*info.occurrences, occurrence)
+		info.occurrences = append(info.occurrences, occurrence)
 		var chunk *JSChunk = t.getChunk()
-		if int32(len(*info.occurrences)) != 1 {
+		if int32(len(info.occurrences)) != 1 {
 			if ((chunk != nil) && (info.chunkToContainDecl != nil)) && (chunk != info.chunkToContainDecl) {
 				chunk = this.chunkGraph.getDeepestCommonDependencyInclusive_2(chunk, info.chunkToContainDecl)
 			} else {
@@ -101,7 +101,7 @@ func (this *AliasStrings) replaceStringsWithAliases() {
 		var literal string = entry.getKey()
 		var info *AliasStrings_StringInfo = entry.getValue()
 		if this.shouldReplaceWithAlias(literal, info) {
-			for node := range sliceAll_(info.occurrences) {
+			for node := range sliceAll_(&info.occurrences) {
 				this.replaceStringWithAliasName(node, optstrGet_(info.getVariableName(literal)), info)
 			}
 		}
@@ -118,7 +118,7 @@ func (this *AliasStrings) addAliasDeclarationNodes() {
 		}
 		var alias string = info.getVariableName(entry.getKey())
 		var var_ Node = IR_var_Node_Node(IR_name(optstrGet_(alias)), IR_string(entry.getKey()))
-		var firstUse Node = sliceAt_(*info.occurrences, 0)
+		var firstUse Node = sliceAt_(info.occurrences, 0)
 		var_.srcrefTree(firstUse)
 		if info.siblingToInsertVarDeclBefore == 0 {
 			info.parentForNewVarDecl.addChildToFront(var_)
@@ -134,7 +134,7 @@ func (this *AliasStrings) shouldReplaceWithAlias(str string, info *AliasStrings_
 		return true
 	}
 	var sizeOfLiteral int32 = (2 + String_length(str))
-	var count int32 = int32(len(*info.occurrences))
+	var count int32 = int32(len(info.occurrences))
 	var sizeOfStrings int32 = (count * sizeOfLiteral)
 	var sizeOfVariable int32 = 3
 	var sizeOfAliases int32 = (((6 + sizeOfVariable) + sizeOfLiteral) + (count * sizeOfVariable))
@@ -155,7 +155,7 @@ func (this *AliasStrings) outputStringUsage() {
 	for it_1.next() {
 		var stringInfoEntry *TEntry[string, *AliasStrings_StringInfo] = it_1.entry()
 		var info *AliasStrings_StringInfo = stringInfoEntry.getValue()
-		var count int32 = int32(len(*info.occurrences))
+		var count int32 = int32(len(info.occurrences))
 		if count > 1 {
 			sb.append_int(count)
 			sb.append(": ")
@@ -184,7 +184,7 @@ func AliasStrings_clinit() {
 
 type AliasStrings_StringInfo struct {
 	outer_                       *AliasStrings
-	occurrences                  *[]Node
+	occurrences                  []Node
 	chunkToContainDecl           *JSChunk
 	aliasName_                   string
 	id                           int32
@@ -194,7 +194,7 @@ type AliasStrings_StringInfo struct {
 }
 
 func (this *AliasStrings_StringInfo) finit_AliasStrings_StringInfo() {
-	this.occurrences = &[]Node{}
+	this.occurrences = []Node{}
 	this.aliasName_ = nullstr_
 }
 

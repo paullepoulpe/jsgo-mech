@@ -5,7 +5,7 @@ package closure
 import "strings"
 
 type CmdLineParser struct {
-	options_      *[]*CmdLineParser_Option
+	options_      []*CmdLineParser_Option
 	argumentField *CmdLineParser_Option
 	currentOption *CmdLineParser_Option
 	usageWidth    int32
@@ -13,7 +13,7 @@ type CmdLineParser struct {
 }
 
 func (this *CmdLineParser) finit_CmdLineParser() {
-	this.options_ = &[]*CmdLineParser_Option{}
+	this.options_ = []*CmdLineParser_Option{}
 	this.optionsSorted = true
 	this.argumentField = nil
 	this.usageWidth = 80
@@ -33,7 +33,7 @@ func new_CmdLineParser() *CmdLineParser {
 func (this *CmdLineParser) option(name string) *CmdLineParser_Option {
 	this.checkOptionNotDefined(name)
 	var option *CmdLineParser_Option = new_CmdLineParser_Option(this, name, false)
-	*this.options_ = append(*this.options_, option)
+	this.options_ = append(this.options_, option)
 	this.optionsSorted = false
 	return option
 }
@@ -54,12 +54,12 @@ func (this *CmdLineParser) checkOptionNotDefined(name string) {
 
 func (this *CmdLineParser) sortedOptions() *[]*CmdLineParser_Option {
 	if !this.optionsSorted {
-		List_sortT_[*CmdLineParser_Option](slicePtrViewT_(tc_p_CmdLineParser_Option, this.options_), Comparator[*CmdLineParser_Option](func(o1 *CmdLineParser_Option, o2 *CmdLineParser_Option) int32 {
+		List_sortT_[*CmdLineParser_Option](slicePtrViewT_(tc_p_CmdLineParser_Option, &this.options_), Comparator[*CmdLineParser_Option](func(o1 *CmdLineParser_Option, o2 *CmdLineParser_Option) int32 {
 			return utf16Compare_(o1.toString(), o2.toString())
 		}))
 		this.optionsSorted = true
 	}
-	return this.options_
+	return &this.options_
 }
 
 func (this *CmdLineParser) setUsageWidth(usageWidth int32) {
@@ -230,7 +230,7 @@ func (this *CmdLineParser) findOptionOfKeyValuePair(name string) *CmdLineParser_
 }
 
 func (this *CmdLineParser) findOptionByName(name string) *CmdLineParser_Option {
-	for _, option := range *this.options_ {
+	for _, option := range this.options_ {
 		if name == option.nameField {
 			return option
 		}

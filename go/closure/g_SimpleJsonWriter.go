@@ -4,7 +4,7 @@ package closure
 
 type SimpleJsonWriter struct {
 	out            *strBuilder_
-	stack          *[]any
+	stack          []any
 	indent_        string
 	sink           Consumer[string]
 	deferredName   string
@@ -18,7 +18,7 @@ func (this *SimpleJsonWriter) zero_SimpleJsonWriter() {
 
 func (this *SimpleJsonWriter) finit_SimpleJsonWriter() {
 	this.out = &strBuilder_{}
-	this.stack = &[]any{}
+	this.stack = []any{}
 	this.indent_ = ""
 	this.htmlSafe = false
 	this.serializeNulls = true
@@ -28,7 +28,7 @@ func (this *SimpleJsonWriter) finit_SimpleJsonWriter() {
 
 func (this *SimpleJsonWriter) init_SimpleJsonWriter() {
 	this.finit_SimpleJsonWriter()
-	*this.stack = append(*this.stack, int32(SimpleJsonWriter_DOCUMENT))
+	this.stack = append(this.stack, int32(SimpleJsonWriter_DOCUMENT))
 }
 
 func new_SimpleJsonWriter() *SimpleJsonWriter {
@@ -143,20 +143,20 @@ func (this *SimpleJsonWriter) toString() string {
 
 func (this *SimpleJsonWriter) open(empty int32, openBracket uint16) *SimpleJsonWriter {
 	this.beforeValue()
-	*this.stack = append(*this.stack, int32(empty))
+	this.stack = append(this.stack, int32(empty))
 	this.out.append_char(openBracket)
 	return this
 }
 
 func (this *SimpleJsonWriter) close(empty int32, nonempty int32, closeBracket uint16) *SimpleJsonWriter {
-	var context int32 = unbox_[int32](sliceAt_(*this.stack, (int32(len(*this.stack)) - 1)))
+	var context int32 = unbox_[int32](sliceAt_(this.stack, (int32(len(this.stack)) - 1)))
 	if (context != nonempty) && (context != empty) {
 		panic(new_IllegalStateException_String("Nesting problem."))
 	}
 	if this.deferredName != nullstr_ {
 		panic(new_IllegalStateException_String(("Dangling name: " + sstr_(optstrGet_(this.deferredName)))))
 	}
-	sliceRemoveAt_(this.stack, (int32(len(*this.stack)) - 1))
+	sliceRemoveAt_(&this.stack, (int32(len(this.stack)) - 1))
 	if context == nonempty {
 		this.newline()
 	}
@@ -168,8 +168,8 @@ func (this *SimpleJsonWriter) beforeValue() {
 	if (this.sink != nil) && (this.out.length() >= SimpleJsonWriter_SINK_THRESHOLD) {
 		this.sink.accept(this.takeText())
 	}
-	var top int32 = (int32(len(*this.stack)) - 1)
-	var context int32 = unbox_[int32](sliceAt_(*this.stack, top))
+	var top int32 = (int32(len(this.stack)) - 1)
+	var context int32 = unbox_[int32](sliceAt_(this.stack, top))
 	if this.deferredName != nullstr_ {
 		if context == SimpleJsonWriter_NONEMPTY_OBJECT {
 			this.out.append_char(',')
@@ -185,9 +185,9 @@ func (this *SimpleJsonWriter) beforeValue() {
 			}
 			return ": "
 		}())
-		(*this.stack)[top] = int32(SimpleJsonWriter_NONEMPTY_OBJECT)
+		(this.stack)[top] = int32(SimpleJsonWriter_NONEMPTY_OBJECT)
 	} else if context == SimpleJsonWriter_EMPTY_ARRAY {
-		(*this.stack)[top] = int32(SimpleJsonWriter_NONEMPTY_ARRAY)
+		(this.stack)[top] = int32(SimpleJsonWriter_NONEMPTY_ARRAY)
 		this.newline()
 	} else if context == SimpleJsonWriter_NONEMPTY_ARRAY {
 		this.out.append_char(',')
@@ -202,7 +202,7 @@ func (this *SimpleJsonWriter) newline() {
 		return
 	}
 	this.out.append_char('\n')
-	for i := int32(1); i < int32(len(*this.stack)); i++ {
+	for i := int32(1); i < int32(len(this.stack)); i++ {
 		this.out.append(this.indent_)
 	}
 }

@@ -6,7 +6,7 @@ type ProductionCoverageInstrumentationCallback struct {
 	instrumentationArrayName string
 	compiler_                *AbstractCompiler
 	parameterMapping         *ProductionCoverageInstrumentationCallback_ParameterMapping
-	functionNameStack        *[]string
+	functionNameStack        []string
 }
 
 func (this *ProductionCoverageInstrumentationCallback) zero_ProductionCoverageInstrumentationCallback() {
@@ -14,7 +14,7 @@ func (this *ProductionCoverageInstrumentationCallback) zero_ProductionCoverageIn
 }
 
 func (this *ProductionCoverageInstrumentationCallback) finit_ProductionCoverageInstrumentationCallback() {
-	this.functionNameStack = &[]string{}
+	this.functionNameStack = []string{}
 }
 
 func (this *ProductionCoverageInstrumentationCallback) init_ProductionCoverageInstrumentationCallback(compiler *AbstractCompiler, instrumentationArrayName string) {
@@ -42,10 +42,10 @@ func (this *ProductionCoverageInstrumentationCallback) shouldTraverse(t *NodeTra
 		} else {
 			fnName = fnName
 		}
-		*this.functionNameStack = append(*this.functionNameStack, fnName)
+		this.functionNameStack = append(this.functionNameStack, fnName)
 	}
-	if len(*this.functionNameStack) == 0 {
-		*this.functionNameStack = append(*this.functionNameStack, ProductionCoverageInstrumentationCallback_ANONYMOUS_FUNCTION_NAME)
+	if len(this.functionNameStack) == 0 {
+		this.functionNameStack = append(this.functionNameStack, ProductionCoverageInstrumentationCallback_ANONYMOUS_FUNCTION_NAME)
 	}
 	return true
 }
@@ -53,10 +53,10 @@ func (this *ProductionCoverageInstrumentationCallback) shouldTraverse(t *NodeTra
 func (this *ProductionCoverageInstrumentationCallback) visit(traversal *NodeTraversal, node Node, parent Node) {
 	var fileName string = traversal.getSourceName()
 	var sourceFileName string = node.getSourceFileName()
-	var functionName string = slicePeekTop_(tc_string, *this.functionNameStack)
+	var functionName string = slicePeekTop_(tc_string, this.functionNameStack)
 	switch node.ns_().token {
 	case tokOrd1_FUNCTION:
-		slicePop_(tc_string, this.functionNameStack)
+		slicePop_(tc_string, &this.functionNameStack)
 		this.instrumentBlockNode(node.getLastChild(), fileName, functionName, ProductionCoverageInstrumentationCallback_Type_FUNCTION)
 	case tokOrd1_IF:
 		var ifTrueNode Node = node.getSecondChild()

@@ -308,11 +308,11 @@ func (this *VarCheck_NameRefInExternsCheck) visit(t *NodeTraversal, n Node, pare
 
 type VarCheck_RedeclarationCheckHandler struct {
 	outer_       *VarCheck
-	dupDeclNodes *[]Node
+	dupDeclNodes []Node
 }
 
 func (this *VarCheck_RedeclarationCheckHandler) finit_VarCheck_RedeclarationCheckHandler() {
-	this.dupDeclNodes = &[]Node{}
+	this.dupDeclNodes = []Node{}
 }
 
 func (this *VarCheck_RedeclarationCheckHandler) init_VarCheck_RedeclarationCheckHandler() {
@@ -361,7 +361,7 @@ func (this *VarCheck_RedeclarationCheckHandler) onRedeclaration(s *Scope, name s
 		}
 		var allowDupe bool = VarCheck_hasDuplicateDeclarationSuppression(this.outer_.compiler_, n, origVar.getNameNode())
 		if VarCheck_isExternNamespace(n) {
-			*this.dupDeclNodes = append(*this.dupDeclNodes, parent)
+			this.dupDeclNodes = append(this.dupDeclNodes, parent)
 			return
 		}
 		if !allowDupe {
@@ -373,7 +373,7 @@ func (this *VarCheck_RedeclarationCheckHandler) onRedeclaration(s *Scope, name s
 }
 
 func (this *VarCheck_RedeclarationCheckHandler) removeDuplicates() {
-	for n := range sliceAll_(this.dupDeclNodes) {
+	for n := range sliceAll_(&this.dupDeclNodes) {
 		var parent Node = n.getParent()
 		if parent != 0 {
 			n.detach()

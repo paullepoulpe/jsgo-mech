@@ -4,12 +4,12 @@ package closure
 
 type ZipArchive struct {
 	bytes      []int8
-	entryNames *[]string
+	entryNames []string
 	records    map[string]any
 }
 
 func (this *ZipArchive) finit_ZipArchive() {
-	this.entryNames = &[]string{}
+	this.entryNames = []string{}
 	this.records = map[string]any{}
 }
 
@@ -49,7 +49,7 @@ func ZipArchive_parse(bytes []int8) Optional[*ZipArchive] {
 			return Optional_empty[*ZipArchive]()
 		}
 		var name string = Io_utf8String(ZipArchive_slice(bytes, (position + ZipArchive_RECORD_SIZE), nameLength))
-		*archive.entryNames = append(*archive.entryNames, name)
+		archive.entryNames = append(archive.entryNames, name)
 		archive.records[name] = int32(position)
 		position = next
 	}
@@ -57,7 +57,7 @@ func ZipArchive_parse(bytes []int8) Optional[*ZipArchive] {
 }
 
 func (this *ZipArchive) names() *[]string {
-	return this.entryNames
+	return &this.entryNames
 }
 
 func (this *ZipArchive) read(name string) Optional[[]int8] {

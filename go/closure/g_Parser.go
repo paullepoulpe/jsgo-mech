@@ -9,7 +9,7 @@ type Parser struct {
 	errorReporter        *ErrorReporter_util
 	config               *Parser_Config
 	commentRecorder      Parser_CommentRecorder
-	functionContextStack *[]Parser_FunctionFlavor
+	functionContextStack []Parser_FunctionFlavor
 	features_            *FeatureSet
 	lastSourcePosition   SourcePosition_util
 	sourceMapURL         string
@@ -17,7 +17,7 @@ type Parser struct {
 
 func (this *Parser) finit_Parser() {
 	place_new_Parser_CommentRecorder(&this.commentRecorder, this)
-	this.functionContextStack = &[]Parser_FunctionFlavor{}
+	this.functionContextStack = []Parser_FunctionFlavor{}
 	this.features_ = FeatureSet_BARE_MINIMUM
 	this.sourceMapURL = nullstr_
 }
@@ -27,7 +27,7 @@ func (this *Parser) init_Parser(config *Parser_Config, errorReporter *ErrorRepor
 	this.config = config
 	this.errorReporter = errorReporter
 	this.scanner = new_Scanner_parser(errorReporter, Parser_CommentRecorder_as_Scanner_CommentRecorder(&this.commentRecorder), source, 0)
-	*this.functionContextStack = append(*this.functionContextStack, Parser_FunctionFlavor_NORMAL)
+	this.functionContextStack = append(this.functionContextStack, Parser_FunctionFlavor_NORMAL)
 	this.lastSourcePosition = this.scanner.getPosition()
 }
 
@@ -471,9 +471,9 @@ func (this *Parser) parseClassStaticInitializerBlock() *ParseTree {
 }
 
 func (this *Parser) parseFunctionTail(builder *FunctionDeclarationTree_Builder, functionFlavor Parser_FunctionFlavor) {
-	*this.functionContextStack = append(*this.functionContextStack, functionFlavor)
+	this.functionContextStack = append(this.functionContextStack, functionFlavor)
 	builder.setGenerator(Parser_FunctionFlavor_isGenerator_[functionFlavor-1]).setFormalParameterList(this.parseFormalParameterList()).setFunctionBody(this.parseFunctionBody().up_ParseTree())
-	slicePop_(tc_p_Parser_FunctionFlavor, this.functionContextStack)
+	slicePop_(tc_p_Parser_FunctionFlavor, &this.functionContextStack)
 }
 
 func (this *Parser) parseSourceElement() *ParseTree {
@@ -1720,14 +1720,14 @@ func (this *Parser) parseAsyncArrowFunction(expressionIn Parser_Expression) *Par
 }
 
 func (this *Parser) parseArrowFunctionBody(expressionIn Parser_Expression, functionFlavor Parser_FunctionFlavor) *ParseTree {
-	*this.functionContextStack = append(*this.functionContextStack, functionFlavor)
+	this.functionContextStack = append(this.functionContextStack, functionFlavor)
 	var arrowFunctionBody *ParseTree
 	if this.peek(TokenType_OPEN_CURLY) {
 		arrowFunctionBody = this.parseFunctionBody().up_ParseTree()
 	} else {
 		arrowFunctionBody = this.parseAssignment(expressionIn)
 	}
-	slicePop_(tc_p_Parser_FunctionFlavor, this.functionContextStack)
+	slicePop_(tc_p_Parser_FunctionFlavor, &this.functionContextStack)
 	return arrowFunctionBody
 }
 
@@ -1773,7 +1773,7 @@ func (this *Parser) peekAssignmentOperator() bool {
 }
 
 func (this *Parser) inGeneratorContext() bool {
-	return Parser_FunctionFlavor_isGenerator_[slicePeekTop_(tc_p_Parser_FunctionFlavor, *this.functionContextStack)-1]
+	return Parser_FunctionFlavor_isGenerator_[slicePeekTop_(tc_p_Parser_FunctionFlavor, this.functionContextStack)-1]
 }
 
 func (this *Parser) parseYield(expressionIn Parser_Expression) *ParseTree {

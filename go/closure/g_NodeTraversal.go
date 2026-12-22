@@ -1166,7 +1166,7 @@ func (this *NodeTraversal_AbstractScopedCallback) visit(p0 *NodeTraversal, p1 No
 
 type NodeTraversal_AbstractCfgCallback struct {
 	self_     NodeTraversal_AbstractCfgCallback_I
-	cfgs      *[]any
+	cfgs      []any
 	cfgSource *NodeTraversal_AbstractCfgCallback
 }
 
@@ -1191,7 +1191,7 @@ func (this *NodeTraversal_AbstractCfgCallback) self() any {
 }
 
 func (this *NodeTraversal_AbstractCfgCallback) finit_NodeTraversal_AbstractCfgCallback() {
-	this.cfgs = &[]any{}
+	this.cfgs = []any{}
 }
 
 func (this *NodeTraversal_AbstractCfgCallback) init_NodeTraversal_AbstractCfgCallback() {
@@ -1203,7 +1203,7 @@ func (this *NodeTraversal_AbstractCfgCallback) shareControlFlowGraphs(source *No
 }
 
 func (this *NodeTraversal_AbstractCfgCallback) getComputedControlFlowGraph(cfgRoot Node) *ControlFlowGraph[Node] {
-	var o any = slicePeekTop_(tc_any, *this.cfgs)
+	var o any = slicePeekTop_(tc_any, this.cfgs)
 	if o == nil {
 		return nil
 	}
@@ -1219,7 +1219,7 @@ func (this *NodeTraversal_AbstractCfgCallback) getComputedControlFlowGraph(cfgRo
 
 func (this *NodeTraversal_AbstractCfgCallback) getControlFlowGraph(compiler *AbstractCompiler) *ControlFlowGraph[Node] {
 	var result *ControlFlowGraph[Node]
-	var o any = slicePeekTop_(tc_any, *this.cfgs)
+	var o any = slicePeekTop_(tc_any, this.cfgs)
 	if o == nil {
 		panic(new_IllegalStateException_0())
 	}
@@ -1239,8 +1239,8 @@ func (this *NodeTraversal_AbstractCfgCallback) getControlFlowGraph(compiler *Abs
 		if result == nil {
 			result = ControlFlowAnalysis_builder().setCompiler(compiler).setCfgRoot(cfgRoot).setIncludeEdgeAnnotations(true).computeCfg()
 		}
-		slicePop_(tc_any, this.cfgs)
-		*this.cfgs = append(*this.cfgs, result.self())
+		slicePop_(tc_any, &this.cfgs)
+		this.cfgs = append(this.cfgs, result.self())
 	} else {
 		result = to_ControlFlowGraph[Node](o)
 	}
@@ -1250,7 +1250,7 @@ func (this *NodeTraversal_AbstractCfgCallback) getControlFlowGraph(compiler *Abs
 func (this *NodeTraversal_AbstractCfgCallback) enterScope(t *NodeTraversal) {
 	var currentScopeRoot Node = t.getScopeRoot()
 	if NodeUtil_isValidCfgRoot(currentScopeRoot) {
-		*this.cfgs = append(*this.cfgs, currentScopeRoot.box_())
+		this.cfgs = append(this.cfgs, currentScopeRoot.box_())
 	}
 	this.enterScopeWithCfg(t)
 }
@@ -1259,7 +1259,7 @@ func (this *NodeTraversal_AbstractCfgCallback) exitScope(t *NodeTraversal) {
 	this.exitScopeWithCfg(t)
 	var currentScopeRoot Node = t.getScopeRoot()
 	if NodeUtil_isValidCfgRoot(currentScopeRoot) {
-		slicePop_(tc_any, this.cfgs)
+		slicePop_(tc_any, &this.cfgs)
 	}
 }
 

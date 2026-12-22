@@ -10,7 +10,7 @@ type TypedAstDeserializer struct {
 	typedAstFilesystem            MapT[*SourceFile_jscomp, Supplier[Node]]
 	externProperties              *ImmutableSet_Builder[string]
 	runtimeLibraries_             *ImmutableSet_Builder[string]
-	syntheticExternsDeserializers *[]*ScriptNodeDeserializer
+	syntheticExternsDeserializers []*ScriptNodeDeserializer
 	colorPoolBuilder              GOptional[*ColorPool_Builder]
 	requiredInputFiles            GOptional[SetT[*SourceFile_jscomp]]
 }
@@ -21,7 +21,7 @@ func (this *TypedAstDeserializer) finit_TypedAstDeserializer() {
 	this.typedAstFilesystem = mapAs_(tc_p_SourceFile_jscomp, tc_Supplier_Node_, Map(new_ConcurrentHashMap()))
 	this.externProperties = immutableSetBuilder_(tc_string)
 	this.runtimeLibraries_ = immutableSetBuilder_(tc_string)
-	this.syntheticExternsDeserializers = &[]*ScriptNodeDeserializer{}
+	this.syntheticExternsDeserializers = []*ScriptNodeDeserializer{}
 }
 
 func (this *TypedAstDeserializer) init_TypedAstDeserializer(syntheticExterns *SourceFile_jscomp, existingColorPool GOptional[*ColorPool_Builder], requiredInputFiles GOptional[SetT[*SourceFile_jscomp]], mode TypedAstDeserializer_Mode, includeTypeInformation bool) {
@@ -67,7 +67,7 @@ func TypedAstDeserializer_deserialize(compiler *AbstractCompiler, syntheticExter
 	}
 	TypedAstDeserializer_deserializeTypedAsts(typedAstStream, deserializer, compiler, resolveSourceMapAnnotations, parseInlineSourceMaps)
 	deserializer.typedAstFilesystem.put_t(syntheticExterns, func() Supplier[Node] {
-		recv_1 := new_TypedAstDeserializer_SyntheticExternsDeserializer(syntheticExterns, deserializer.syntheticExternsDeserializers)
+		recv_1 := new_TypedAstDeserializer_SyntheticExternsDeserializer(syntheticExterns, &deserializer.syntheticExternsDeserializers)
 		return Supplier[Node](func() Node { return recv_1.deserialize() })
 	}())
 	return deserializer.toDeserializedAst()
@@ -165,7 +165,7 @@ func (this *TypedAstDeserializer) initLazyAstDeserializer(lazyAst *LazyAst, file
 	}
 	var deserializer *ScriptNodeDeserializer = new_ScriptNodeDeserializer(lazyAst, stringShard, colorShard, fileShard)
 	if this.syntheticExterns == file {
-		*this.syntheticExternsDeserializers = append(*this.syntheticExternsDeserializers, deserializer)
+		this.syntheticExternsDeserializers = append(this.syntheticExternsDeserializers, deserializer)
 	} else {
 		Map_computeIfAbsentT_[*SourceFile_jscomp, Supplier[Node]](this.typedAstFilesystem, file, Function[*SourceFile_jscomp, Supplier[Node]](func(f *SourceFile_jscomp) Supplier[Node] {
 			return Supplier[Node](func() Node { return deserializer.deserializeNew() })

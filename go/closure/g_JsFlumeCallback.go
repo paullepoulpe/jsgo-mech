@@ -5,13 +5,13 @@ package closure
 type JsFlumeCallback struct {
 	scanner            *Scanner_refactoring
 	includeFilePattern *Pattern
-	matches_           *[]*Match
-	fixes              *[]*SuggestedFix
+	matches_           []*Match
+	fixes              []*SuggestedFix
 }
 
 func (this *JsFlumeCallback) finit_JsFlumeCallback() {
-	this.matches_ = &[]*Match{}
-	this.fixes = &[]*SuggestedFix{}
+	this.matches_ = []*Match{}
+	this.fixes = []*SuggestedFix{}
 }
 
 func (this *JsFlumeCallback) init_JsFlumeCallback(scanner *Scanner_refactoring, includeFilePattern *Pattern) {
@@ -27,11 +27,11 @@ func new_JsFlumeCallback(scanner *Scanner_refactoring, includeFilePattern *Patte
 }
 
 func (this *JsFlumeCallback) getMatches() *[]*Match {
-	return this.matches_
+	return &this.matches_
 }
 
 func (this *JsFlumeCallback) getFixes() *[]*SuggestedFix {
-	return this.fixes
+	return &this.fixes
 }
 
 func (this *JsFlumeCallback) shouldTraverse(nodeTraversal *NodeTraversal, n Node, parent Node) bool {
@@ -51,7 +51,7 @@ func (this *JsFlumeCallback) visit(t *NodeTraversal, n Node, parent Node) {
 	var metadata *NodeMetadata = NodeMetadata_fromTraversal(t)
 	if this.scanner.matches(n, metadata) {
 		var match *Match = new_Match(n, metadata)
-		sliceAddList_(this.fixes, this.scanner.processMatch_Match(match))
-		*this.matches_ = append(*this.matches_, match)
+		sliceAddList_(&this.fixes, this.scanner.processMatch_Match(match))
+		this.matches_ = append(this.matches_, match)
 	}
 }

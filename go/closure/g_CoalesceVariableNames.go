@@ -11,7 +11,7 @@ type CoalesceVariableNames struct {
 	astFactory_              *AstFactory
 	liveness                 *LiveVariablesAnalysis
 	coloringTieBreaker       Comparator[*Var]
-	shouldOptimizeScopeStack *[]any
+	shouldOptimizeScopeStack []any
 	usePseudoNames           bool
 }
 
@@ -26,7 +26,7 @@ func (this *CoalesceVariableNames) finit_CoalesceVariableNames() {
 	this.coloringTieBreaker = Comparator_comparingInt[*Var](ToIntFunction[*Var](func(arg *Var) int32 {
 		return this.liveness.getVarIndex(arg.getName())
 	}))
-	this.shouldOptimizeScopeStack = &[]any{}
+	this.shouldOptimizeScopeStack = []any{}
 }
 
 func (this *CoalesceVariableNames) init_CoalesceVariableNames(compiler *AbstractCompiler, usePseudoNames bool) {
@@ -74,10 +74,10 @@ func CoalesceVariableNames_shouldOptimizeScope(t *NodeTraversal) *NodeUtil_AllVa
 func (this *CoalesceVariableNames) enterScopeWithCfg_impl(t *NodeTraversal) {
 	var allVarsDeclaredInFunction *NodeUtil_AllVarsDeclaredInFunction = CoalesceVariableNames_shouldOptimizeScope(t)
 	if allVarsDeclaredInFunction == nil {
-		*this.shouldOptimizeScopeStack = append(*this.shouldOptimizeScopeStack, bool(false))
+		this.shouldOptimizeScopeStack = append(this.shouldOptimizeScopeStack, bool(false))
 		return
 	}
-	*this.shouldOptimizeScopeStack = append(*this.shouldOptimizeScopeStack, bool(true))
+	this.shouldOptimizeScopeStack = append(this.shouldOptimizeScopeStack, bool(true))
 	var scope *Scope = t.getScope()
 	if !scope.isFunctionScope() {
 		panic(new_IllegalStateException_String(objstr_(scope)))
@@ -99,7 +99,7 @@ func (this *CoalesceVariableNames) enterScopeWithCfg_impl(t *NodeTraversal) {
 }
 
 func (this *CoalesceVariableNames) exitScopeWithCfg_impl(t *NodeTraversal) {
-	if !unbox_[bool](slicePop_(tc_any, this.shouldOptimizeScopeStack)) {
+	if !unbox_[bool](slicePop_(tc_any, &this.shouldOptimizeScopeStack)) {
 		return
 	}
 	slicePop_(tc_p_GraphColoring_p_Var__any_, this.colorings)
@@ -353,14 +353,14 @@ func (this *CoalesceVariableNames) isUninitializedLetNameInLoopBodyAndLive(nameN
 type CoalesceVariableNames_LiveRangeChecker struct {
 	state            *DataFlowAnalysis_LinearFlowState[*LiveVariablesAnalysis_LiveVariableLattice]
 	orderedVariables []*Var
-	isAssignToList   *[]any
-	isReadFromList   *[]any
+	isAssignToList   []any
+	isReadFromList   []any
 	root             Node
 }
 
 func (this *CoalesceVariableNames_LiveRangeChecker) finit_CoalesceVariableNames_LiveRangeChecker() {
-	this.isAssignToList = &[]any{}
-	this.isReadFromList = &[]any{}
+	this.isAssignToList = []any{}
+	this.isReadFromList = []any{}
 }
 
 func (this *CoalesceVariableNames_LiveRangeChecker) init_CoalesceVariableNames_LiveRangeChecker(root Node, orderedVariables []*Var, state *DataFlowAnalysis_LinearFlowState[*LiveVariablesAnalysis_LiveVariableLattice]) {
@@ -398,22 +398,22 @@ func (this *CoalesceVariableNames_LiveRangeChecker) check(n Node) {
 func (this *CoalesceVariableNames_LiveRangeChecker) visit(n Node, parent Node) {
 	for iVar := int32(0); iVar < int32(len(this.orderedVariables)); iVar++ {
 		if CoalesceVariableNames_LiveRangeChecker_isAssignTo(this.orderedVariables[iVar], n, parent) {
-			*this.isAssignToList = append(*this.isAssignToList, int32(iVar))
+			this.isAssignToList = append(this.isAssignToList, int32(iVar))
 		}
 	}
-	if len(*this.isAssignToList) != 0 {
+	if len(this.isAssignToList) != 0 {
 		for iVar := int32(0); iVar < int32(len(this.orderedVariables)); iVar++ {
 			var varOutLive bool = this.state.getOut().isLive(iVar)
 			if varOutLive || CoalesceVariableNames_LiveRangeChecker_isReadFrom(this.orderedVariables[iVar], n) {
-				*this.isReadFromList = append(*this.isReadFromList, int32(iVar))
+				this.isReadFromList = append(this.isReadFromList, int32(iVar))
 			}
 		}
 	}
 }
 
 func (this *CoalesceVariableNames_LiveRangeChecker) setCrossingVariables(interferenceBitSet []*BitSet) {
-	for iWrittenVar := range sliceAll_(this.isAssignToList) {
-		for iReadVar := range sliceAll_(this.isReadFromList) {
+	for iWrittenVar := range sliceAll_(&this.isAssignToList) {
+		for iReadVar := range sliceAll_(&this.isReadFromList) {
 			interferenceBitSet[unbox_[int32](iWrittenVar)].set(unbox_[int32](iReadVar))
 			interferenceBitSet[unbox_[int32](iReadVar)].set(unbox_[int32](iWrittenVar))
 		}

@@ -10,7 +10,7 @@ type Es6NormalizeClasses struct {
 	expressionDecomposer        *ExpressionDecomposer
 	ctorCreator                 SynthesizeExplicitConstructors
 	jscompPrivateMap            RuntimeJsLibManager_JsLibField
-	classStack                  *[]*Es6NormalizeClasses_ClassRecord
+	classStack                  []*Es6NormalizeClasses_ClassRecord
 	transpileClassFields        bool
 	transpilePrivateClassFields bool
 	doStaticInheritanceRewrites bool
@@ -18,7 +18,7 @@ type Es6NormalizeClasses struct {
 }
 
 func (this *Es6NormalizeClasses) finit_Es6NormalizeClasses() {
-	this.classStack = &[]*Es6NormalizeClasses_ClassRecord{}
+	this.classStack = []*Es6NormalizeClasses_ClassRecord{}
 }
 
 func (this *Es6NormalizeClasses) init_Es6NormalizeClasses(compiler *AbstractCompiler) {
@@ -115,46 +115,46 @@ func (this *Es6NormalizeClasses) shouldTraverse(t *NodeTraversal, n Node, parent
 				}
 			}
 		}
-		*this.classStack = append(*this.classStack, record)
+		this.classStack = append(this.classStack, record)
 	case tokOrd1_COMPUTED_FIELD_DEF:
-		if len(*this.classStack) == 0 {
+		if len(this.classStack) == 0 {
 			panic(new_IllegalStateException_0())
 		}
-		var classRecord *Es6NormalizeClasses_ClassRecord = slicePeekTop_(tc_p_Es6NormalizeClasses_ClassRecord, *this.classStack)
+		var classRecord *Es6NormalizeClasses_ClassRecord = slicePeekTop_(tc_p_Es6NormalizeClasses_ClassRecord, this.classStack)
 		classRecord.maybeRecordComputedPropWithSideEffects(n)
 		classRecord.recordField(n)
 	case tokOrd1_MEMBER_FIELD_DEF:
-		if len(*this.classStack) == 0 {
+		if len(this.classStack) == 0 {
 			panic(new_IllegalStateException_0())
 		}
-		var classRecord *Es6NormalizeClasses_ClassRecord = slicePeekTop_(tc_p_Es6NormalizeClasses_ClassRecord, *this.classStack)
+		var classRecord *Es6NormalizeClasses_ClassRecord = slicePeekTop_(tc_p_Es6NormalizeClasses_ClassRecord, this.classStack)
 		if n.isPrivateIdentifier() {
 			classRecord.recordPrivateMember(n)
 		}
 		classRecord.recordField(n)
 	case tokOrd1_MEMBER_FUNCTION_DEF, tokOrd1_GETTER_DEF, tokOrd1_SETTER_DEF:
 		if n.isPrivateIdentifier() {
-			if len(*this.classStack) == 0 {
+			if len(this.classStack) == 0 {
 				panic(new_IllegalStateException_0())
 			}
-			slicePeekTop_(tc_p_Es6NormalizeClasses_ClassRecord, *this.classStack).recordPrivateMember(n)
+			slicePeekTop_(tc_p_Es6NormalizeClasses_ClassRecord, this.classStack).recordPrivateMember(n)
 		}
 	case tokOrd1_BLOCK:
 		if !NodeUtil_isClassStaticBlock(n) {
 			break
 		}
-		if len(*this.classStack) == 0 {
+		if len(this.classStack) == 0 {
 			panic(new_IllegalStateException_0())
 		}
-		slicePeekTop_(tc_p_Es6NormalizeClasses_ClassRecord, *this.classStack).recordStaticBlock(n)
+		slicePeekTop_(tc_p_Es6NormalizeClasses_ClassRecord, this.classStack).recordStaticBlock(n)
 	case tokOrd1_COMPUTED_PROP:
 		if !n.getParent().isClassMembers() {
 			break
 		}
-		if len(*this.classStack) == 0 {
+		if len(this.classStack) == 0 {
 			panic(new_IllegalStateException_0())
 		}
-		slicePeekTop_(tc_p_Es6NormalizeClasses_ClassRecord, *this.classStack).maybeRecordComputedPropWithSideEffects(n)
+		slicePeekTop_(tc_p_Es6NormalizeClasses_ClassRecord, this.classStack).maybeRecordComputedPropWithSideEffects(n)
 	default:
 	}
 	return true
@@ -279,7 +279,7 @@ func (this *Es6NormalizeClasses) getStatementDeclaringClass(classNode Node, clas
 func (this *Es6NormalizeClasses) enterScope(t *NodeTraversal) {
 	var scopeRoot Node = t.getScopeRoot()
 	if NodeUtil_isFunctionBlock(scopeRoot) && NodeUtil_isEs6Constructor(scopeRoot.getParent()) {
-		slicePeekTop_(tc_p_Es6NormalizeClasses_ClassRecord, *this.classStack).recordConstructorScope(t.getScope())
+		slicePeekTop_(tc_p_Es6NormalizeClasses_ClassRecord, this.classStack).recordConstructorScope(t.getScope())
 	}
 }
 
@@ -298,7 +298,7 @@ func (this *Es6NormalizeClasses) visit(t *NodeTraversal, n Node, parent Node) {
 			this.rewritePrivateGetProp(t, n)
 		}
 	case tokOrd1_CLASS:
-		var currClassRecord *Es6NormalizeClasses_ClassRecord = slicePop_(tc_p_Es6NormalizeClasses_ClassRecord, this.classStack)
+		var currClassRecord *Es6NormalizeClasses_ClassRecord = slicePop_(tc_p_Es6NormalizeClasses_ClassRecord, &this.classStack)
 		if currClassRecord.classNode != n {
 			panic(new_IllegalStateException_String(Strings_lenientFormat("unexpected node: %s", n.box_())))
 		}
@@ -352,7 +352,7 @@ func (this *Es6NormalizeClasses) insertPrivateDeclarations(t *NodeTraversal, rec
 		mapVar.insertBefore(classInsertionPoint)
 		if record.hasInstancePrivateMethodsOrAccessors {
 			var descriptorsLit Node = this.astFactory_.createObjectLit([]Node{})
-			for pm := range sliceAll_(record.privateMembers) {
+			for pm := range sliceAll_(&record.privateMembers) {
 				if !pm.isStatic {
 					if ((pm.kind_ == Es6NormalizeClasses_ClassRecord_PrivateMemberKind_METHOD) && (pm.methodNode != 0)) && pm.methodNode.hasChildren() {
 						this.rewriteSuperReferencesInPrivateMember(pm.methodNode, record)
@@ -405,7 +405,7 @@ func (this *Es6NormalizeClasses) insertPrivateDeclarations(t *NodeTraversal, rec
 }
 
 func (this *Es6NormalizeClasses) findPrivateMember(name string) *Es6NormalizeClasses_ResolvedPrivateMember {
-	it_1 := eachRevOf_(this.classStack)
+	it_1 := eachRevOf_(&this.classStack)
 	for it_1.next() {
 		var record *Es6NormalizeClasses_ClassRecord = it_1.v
 		if record.hasPrivateMember(name) {
@@ -696,7 +696,7 @@ func (this *Es6NormalizeClasses) rewriteSuperReferencesInPrivateMember(memberNod
 }
 
 func (this *Es6NormalizeClasses) rewriteSideEffectedComputedProps(t *NodeTraversal, record *Es6NormalizeClasses_ClassRecord, insertionPoint Node) {
-	var computedPropsWithSideEffects *[]Node = record.computedPropsWithSideEffects
+	var computedPropsWithSideEffects *[]Node = &record.computedPropsWithSideEffects
 	if len(*computedPropsWithSideEffects) == 0 {
 		return
 	}
@@ -720,7 +720,7 @@ func (this *Es6NormalizeClasses) extractExpressionFromCompField(t *NodeTraversal
 }
 
 func (this *Es6NormalizeClasses) rewriteInstanceMembers(t *NodeTraversal, record *Es6NormalizeClasses_ClassRecord) {
-	var instanceMembers *[]Node = record.instanceMembers
+	var instanceMembers *[]Node = &record.instanceMembers
 	var hasPriv bool = (this.transpilePrivateClassFields && record.hasInstancePrivateMembers)
 	if len(*instanceMembers) == 0 && !hasPriv {
 		return
@@ -792,9 +792,9 @@ func (this *Es6NormalizeClasses) rewriteInstanceMembers(t *NodeTraversal, record
 		}
 	}
 	if this.transpilePrivateClassFields {
-		for pm := range sliceAll_(record.privateMembers) {
+		for pm := range sliceAll_(&record.privateMembers) {
 			if !pm.isStatic {
-				for declNode := range sliceAll_(pm.declarationNodes) {
+				for declNode := range sliceAll_(&pm.declarationNodes) {
 					if declNode.getParent() != 0 {
 						NodeUtil_deleteNode(declNode, this.compiler_)
 					}
@@ -867,12 +867,12 @@ func (this *Es6NormalizeClasses) createDefaultValueHook(paramName Node, defaultV
 }
 
 func (this *Es6NormalizeClasses) addTemporaryInsertionPoint(ctorBlock Node, classRecord *Es6NormalizeClasses_ClassRecord) Node {
-	if ok_, a1_ := (int32(len(*classRecord.superCalls)) <= 1), classRecord.classNode; !ok_ {
+	if ok_, a1_ := (int32(len(classRecord.superCalls)) <= 1), classRecord.classNode; !ok_ {
 		panic(new_IllegalStateException_String(Strings_lenientFormat("classes with public fields must have only one super() call at the constructor root: %s", a1_.box_())))
 	}
 	var tempNode Node = IR_empty()
-	if int32(len(*classRecord.superCalls)) == 1 {
-		var stmt Node = this.ensureSuperCallIsOwnStatement(sliceAt_(*classRecord.superCalls, 0))
+	if int32(len(classRecord.superCalls)) == 1 {
+		var stmt Node = this.ensureSuperCallIsOwnStatement(sliceAt_(classRecord.superCalls, 0))
 		tempNode.insertAfter(stmt)
 		return tempNode
 	}
@@ -1001,7 +1001,7 @@ func (this *Es6NormalizeClasses) createFieldInitializationStatement(field Node, 
 }
 
 func (this *Es6NormalizeClasses) rewriteStaticMembers(t *NodeTraversal, record *Es6NormalizeClasses_ClassRecord, insertionPoint Node) {
-	var staticMembers *[]Node = record.staticMembers
+	var staticMembers *[]Node = &record.staticMembers
 	var hasPriv bool = (this.transpilePrivateClassFields && record.hasStaticPrivateMembers)
 	if len(*staticMembers) == 0 && !hasPriv {
 		return
@@ -1010,7 +1010,7 @@ func (this *Es6NormalizeClasses) rewriteStaticMembers(t *NodeTraversal, record *
 	if hasPriv {
 		var staticMapName string = record.getStaticPrivateMapVarName(this.compiler_, t)
 		var privName string = record.getStaticPrivateVarName(this.compiler_, t)
-		for pm := range sliceAll_(record.privateMembers) {
+		for pm := range sliceAll_(&record.privateMembers) {
 			if pm.isStatic && (pm.kind_ == Es6NormalizeClasses_ClassRecord_PrivateMemberKind_ACCESSOR) {
 				if ((pm.getterNode != 0) && pm.getterNode.hasChildren()) && this.hasThisReference(pm.getterNode.getFirstChild()) {
 					record.needsStaticSelf = true
@@ -1082,9 +1082,9 @@ func (this *Es6NormalizeClasses) rewriteStaticMembers(t *NodeTraversal, record *
 		}
 	}
 	if this.transpilePrivateClassFields {
-		for pm := range sliceAll_(record.privateMembers) {
+		for pm := range sliceAll_(&record.privateMembers) {
 			if pm.isStatic {
-				for declNode := range sliceAll_(pm.declarationNodes) {
+				for declNode := range sliceAll_(&pm.declarationNodes) {
 					if declNode.getParent() != 0 {
 						NodeUtil_deleteNode(declNode, this.compiler_)
 					}
@@ -1124,7 +1124,7 @@ func (this *Es6NormalizeClasses) rewriteStaticMembers(t *NodeTraversal, record *
 }
 
 func (this *Es6NormalizeClasses) addStaticPrivateMembers(record *Es6NormalizeClasses_ClassRecord, privName string, staticInitTempParent Node) {
-	for pm := range sliceAll_(record.privateMembers) {
+	for pm := range sliceAll_(&record.privateMembers) {
 		if pm.isStatic {
 			if ((pm.kind_ == Es6NormalizeClasses_ClassRecord_PrivateMemberKind_METHOD) && (pm.methodNode != 0)) && pm.methodNode.hasChildren() {
 				this.rewriteSuperReferencesInPrivateMember(pm.methodNode, record)
@@ -1164,7 +1164,7 @@ func (this *Es6NormalizeClasses) addStaticPrivateMembers(record *Es6NormalizeCla
 }
 
 func (this *Es6NormalizeClasses) maybeUpdateClassSelfRef(t *NodeTraversal, nameNode Node) {
-	it_1 := eachRevOf_(this.classStack)
+	it_1 := eachRevOf_(&this.classStack)
 	for it_1.next() {
 		var klass *Es6NormalizeClasses_ClassRecord = it_1.v
 		if klass.bindingIdentifier.isEmpty() {
@@ -1187,8 +1187,8 @@ func (this *Es6NormalizeClasses) maybeUpdateClassSelfRef(t *NodeTraversal, nameN
 
 func (this *Es6NormalizeClasses) visitThisAndSuper(t *NodeTraversal, n Node) {
 	if Es6NormalizeClasses_isSuperCall(n.getParent()) {
-		var classRecord *Es6NormalizeClasses_ClassRecord = slicePeekTop_(tc_p_Es6NormalizeClasses_ClassRecord, *this.classStack)
-		*classRecord.superCalls = append(*classRecord.superCalls, n.getParent())
+		var classRecord *Es6NormalizeClasses_ClassRecord = slicePeekTop_(tc_p_Es6NormalizeClasses_ClassRecord, this.classStack)
+		classRecord.superCalls = append(classRecord.superCalls, n.getParent())
 		return
 	}
 	var rootNode Node = t.getClosestScopeRootNodeBindingThisOrSuper()
@@ -1205,7 +1205,7 @@ func (this *Es6NormalizeClasses) visitThisAndSuper(t *NodeTraversal, n Node) {
 		return
 	}
 	var classNode Node = rootNode.getGrandparent()
-	var classRecord *Es6NormalizeClasses_ClassRecord = slicePeekTop_(tc_p_Es6NormalizeClasses_ClassRecord, *this.classStack)
+	var classRecord *Es6NormalizeClasses_ClassRecord = slicePeekTop_(tc_p_Es6NormalizeClasses_ClassRecord, this.classStack)
 	if ok_, a1_, a2_ := (classRecord.classNode == classNode), classRecord.classNode, classNode; !ok_ {
 		panic(new_IllegalStateException_String(Strings_lenientFormat("wrong class node: %s != %s", a1_.box_(), a2_.box_())))
 	}
@@ -1347,14 +1347,14 @@ func (this *Es6NormalizeClasses_ResolvedPrivateMember) toString() string {
 }
 
 type Es6NormalizeClasses_ClassRecord struct {
-	privateMembers                       *[]*Es6NormalizeClasses_ClassRecord_PrivateMember
+	privateMembers                       []*Es6NormalizeClasses_ClassRecord_PrivateMember
 	privateMembersByName                 map[string]*Es6NormalizeClasses_ClassRecord_PrivateMember
 	normalizedNames                      *Es6NormalizeClasses_NormalizedNames
-	instanceMembers                      *[]Node
-	staticMembers                        *[]Node
-	computedPropsWithSideEffects         *[]Node
+	instanceMembers                      []Node
+	staticMembers                        []Node
+	computedPropsWithSideEffects         []Node
 	constructorVars                      *TSet[*Var]
-	superCalls                           *[]Node
+	superCalls                           []Node
 	privateMapVarName                    string
 	staticPrivateMapVarName              string
 	privateVarName                       string
@@ -1370,7 +1370,7 @@ type Es6NormalizeClasses_ClassRecord struct {
 }
 
 func (this *Es6NormalizeClasses_ClassRecord) finit_Es6NormalizeClasses_ClassRecord() {
-	this.privateMembers = &[]*Es6NormalizeClasses_ClassRecord_PrivateMember{}
+	this.privateMembers = []*Es6NormalizeClasses_ClassRecord_PrivateMember{}
 	this.privateMembersByName = map[string]*Es6NormalizeClasses_ClassRecord_PrivateMember{}
 	this.privateMapVarName = nullstr_
 	this.staticPrivateMapVarName = nullstr_
@@ -1382,11 +1382,11 @@ func (this *Es6NormalizeClasses_ClassRecord) finit_Es6NormalizeClasses_ClassReco
 	this.privateVarName = nullstr_
 	this.staticPrivateVarName = nullstr_
 	this.privateProtoVarName = nullstr_
-	this.instanceMembers = &[]Node{}
-	this.staticMembers = &[]Node{}
-	this.computedPropsWithSideEffects = &[]Node{}
+	this.instanceMembers = []Node{}
+	this.staticMembers = []Node{}
+	this.computedPropsWithSideEffects = []Node{}
 	this.constructorVars = tsetEmptyImm_(tch_p_Var)
-	this.superCalls = &[]Node{}
+	this.superCalls = []Node{}
 }
 
 func (this *Es6NormalizeClasses_ClassRecord) init_Es6NormalizeClasses_ClassRecord(normalizedNames *Es6NormalizeClasses_NormalizedNames, bindingIdentifier Optional[Node], classNode Node) {
@@ -1424,7 +1424,7 @@ func (this *Es6NormalizeClasses_ClassRecord) recordPrivateMember(n Node) {
 	var pm *Es6NormalizeClasses_ClassRecord_PrivateMember
 	if has_(this.privateMembersByName, name) {
 		pm = this.privateMembersByName[name]
-		*pm.declarationNodes = append(*pm.declarationNodes, n)
+		pm.declarationNodes = append(pm.declarationNodes, n)
 		if n.isGetterDef() {
 			pm.getterNode = n
 		} else if n.isSetterDef() {
@@ -1432,7 +1432,7 @@ func (this *Es6NormalizeClasses_ClassRecord) recordPrivateMember(n Node) {
 		}
 	} else {
 		pm = new_Es6NormalizeClasses_ClassRecord_PrivateMember(name, kind, isStatic, n)
-		*this.privateMembers = append(*this.privateMembers, pm)
+		this.privateMembers = append(this.privateMembers, pm)
 		this.privateMembersByName[name] = pm
 	}
 	if ((kind == Es6NormalizeClasses_ClassRecord_PrivateMemberKind_METHOD) || (kind == Es6NormalizeClasses_ClassRecord_PrivateMemberKind_ACCESSOR)) && !isStatic {
@@ -1493,9 +1493,9 @@ func (this *Es6NormalizeClasses_ClassRecord) recordField(field Node) {
 		panic(new_IllegalArgumentException_0())
 	}
 	if field.isStaticMember() {
-		*this.staticMembers = append(*this.staticMembers, field)
+		this.staticMembers = append(this.staticMembers, field)
 	} else {
-		*this.instanceMembers = append(*this.instanceMembers, field)
+		this.instanceMembers = append(this.instanceMembers, field)
 	}
 }
 
@@ -1504,7 +1504,7 @@ func (this *Es6NormalizeClasses_ClassRecord) maybeRecordComputedPropWithSideEffe
 		panic(new_IllegalArgumentException_0())
 	}
 	if NodeUtil_canBeSideEffected_Node(computedProp.getFirstChild()) {
-		*this.computedPropsWithSideEffects = append(*this.computedPropsWithSideEffects, computedProp)
+		this.computedPropsWithSideEffects = append(this.computedPropsWithSideEffects, computedProp)
 	}
 }
 
@@ -1512,7 +1512,7 @@ func (this *Es6NormalizeClasses_ClassRecord) recordStaticBlock(block Node) {
 	if !NodeUtil_isClassStaticBlock(block) {
 		panic(new_IllegalArgumentException_0())
 	}
-	*this.staticMembers = append(*this.staticMembers, block)
+	this.staticMembers = append(this.staticMembers, block)
 }
 
 func (this *Es6NormalizeClasses_ClassRecord) recordConstructorScope(s *Scope) {
@@ -1611,7 +1611,7 @@ func Es6NormalizeClasses_ClassRecord_PrivateMemberKind_clinit() {
 
 type Es6NormalizeClasses_ClassRecord_PrivateMember struct {
 	name_            string
-	declarationNodes *[]Node
+	declarationNodes []Node
 	methodNode       Node
 	getterNode       Node
 	setterNode       Node
@@ -1624,7 +1624,7 @@ func (this *Es6NormalizeClasses_ClassRecord_PrivateMember) zero_Es6NormalizeClas
 }
 
 func (this *Es6NormalizeClasses_ClassRecord_PrivateMember) finit_Es6NormalizeClasses_ClassRecord_PrivateMember() {
-	this.declarationNodes = &[]Node{}
+	this.declarationNodes = []Node{}
 }
 
 func (this *Es6NormalizeClasses_ClassRecord_PrivateMember) init_Es6NormalizeClasses_ClassRecord_PrivateMember(name string, kind Es6NormalizeClasses_ClassRecord_PrivateMemberKind, isStatic bool, initialNode Node) {
@@ -1632,7 +1632,7 @@ func (this *Es6NormalizeClasses_ClassRecord_PrivateMember) init_Es6NormalizeClas
 	this.name_ = name
 	this.kind_ = kind
 	this.isStatic = isStatic
-	*this.declarationNodes = append(*this.declarationNodes, initialNode)
+	this.declarationNodes = append(this.declarationNodes, initialNode)
 	if kind == Es6NormalizeClasses_ClassRecord_PrivateMemberKind_METHOD {
 		this.methodNode = initialNode
 	} else if initialNode.isGetterDef() {
@@ -1664,7 +1664,7 @@ func (this *Es6NormalizeClasses_ClassRecord_PrivateMember) getPrimaryDeclaration
 	if this.setterNode != 0 {
 		return this.setterNode
 	}
-	return Iterables_getFirstT_[Node](slicePtrViewT_(tc_Node, this.declarationNodes), 0)
+	return Iterables_getFirstT_[Node](slicePtrViewT_(tc_Node, &this.declarationNodes), 0)
 }
 
 type Es6NormalizeClasses_NormalizedNames struct {

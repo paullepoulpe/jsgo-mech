@@ -9,7 +9,7 @@ type ProcessClosureProvidesAndRequires struct {
 	chunkGraph                      *JSChunkGraph
 	providedNames                   TMap[string, *ProcessClosureProvidesAndRequires_ProvidedName]
 	exportedVariables               TSet[string]
-	requiresToBeRemoved             *[]Node
+	requiresToBeRemoved             []Node
 	forwardDeclaresToRemove         TSet[Node]
 	astFactory_                     *AstFactory
 	preserveGoogProvidesAndRequires bool
@@ -19,7 +19,7 @@ type ProcessClosureProvidesAndRequires struct {
 func (this *ProcessClosureProvidesAndRequires) finit_ProcessClosureProvidesAndRequires() {
 	initTMap_(&this.providedNames, tc_string, tc_p_ProcessClosureProvidesAndRequires_ProvidedName)
 	initTSet_(&this.exportedVariables, tc_string)
-	this.requiresToBeRemoved = &[]Node{}
+	this.requiresToBeRemoved = []Node{}
 	this.hasRewritingOccurred = false
 	initTSet_(&this.forwardDeclaresToRemove, tc_Node)
 }
@@ -63,7 +63,7 @@ func (this *ProcessClosureProvidesAndRequires) rewriteProvidesAndRequires(extern
 	for pn := range this.providedNames.Values() {
 		pn.replace(this.preserveGoogProvidesAndRequires, &this.providedNames)
 	}
-	for closureRequire := range sliceAll_(this.requiresToBeRemoved) {
+	for closureRequire := range sliceAll_(&this.requiresToBeRemoved) {
 		this.compiler_.reportChangeToEnclosingScope(closureRequire)
 		closureRequire.detach()
 	}
@@ -113,7 +113,7 @@ func (this *ProcessClosureProvidesAndRequires) processRequireCall(call Node, par
 		return
 	}
 	if !this.preserveGoogProvidesAndRequires {
-		*this.requiresToBeRemoved = append(*this.requiresToBeRemoved, parent)
+		this.requiresToBeRemoved = append(this.requiresToBeRemoved, parent)
 	}
 }
 

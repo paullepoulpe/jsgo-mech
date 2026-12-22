@@ -5,8 +5,8 @@ package closure
 type RenameProperties struct {
 	compiler_                       *AbstractCompiler
 	prevUsedPropertyMap             *VariableMap
-	toRemove                        *[]Node
-	stringNodesToRename             *[]Node
+	toRemove                        []Node
+	stringNodesToRename             []Node
 	callNodeToParentMap             TMap[Node, Node]
 	reservedFirstCharacters         *TSet[any]
 	reservedNonFirstCharacters      *TSet[any]
@@ -20,8 +20,8 @@ type RenameProperties struct {
 }
 
 func (this *RenameProperties) finit_RenameProperties() {
-	this.toRemove = &[]Node{}
-	this.stringNodesToRename = &[]Node{}
+	this.toRemove = []Node{}
+	this.stringNodesToRename = []Node{}
 	initTMap_(&this.callNodeToParentMap, tc_Node, tc_Node)
 	initTMap_(&this.propertyMap, tc_string, tc_p_RenameProperties_Property)
 	this.externedNames = tsetFrom_(tc_string, Collection(Arrays_asList([]any{"prototype"})), false)
@@ -73,7 +73,7 @@ func (this *RenameProperties) process_2(externs Node, root Node) {
 		this.reusePropertyNames(reservedNames, propsByFreq.asCollT())
 	}
 	this.generateNames(propsByFreq, reservedNames)
-	for n := range sliceAll_(this.stringNodesToRename) {
+	for n := range sliceAll_(&this.stringNodesToRename) {
 		var oldName string = n.getString()
 		if has_(this.filteredOutNames, oldName) {
 			continue
@@ -118,7 +118,7 @@ func (this *RenameProperties) process_2(externs Node, root Node) {
 		nodeEntry.getKey().replaceWith(IR_string(sb.toString()))
 		this.compiler_.reportChangeToEnclosingScope(parent)
 	}
-	for n := range sliceAll_(this.toRemove) {
+	for n := range sliceAll_(&this.toRemove) {
 		var parent Node = n.getParent()
 		this.compiler_.reportChangeToEnclosingScope(n)
 		n.detach()
@@ -256,17 +256,17 @@ func (this *RenameProperties_ProcessProperties) visit_impl(t *NodeTraversal, n N
 		if NodeUtil_isFunctionDeclaration(n) {
 			var name string = n.getFirstChild().getString()
 			if NodeUtil_JSC_PROPERTY_NAME_FN == name {
-				*this.outer_.toRemove = append(*this.outer_.toRemove, n)
+				this.outer_.toRemove = append(this.outer_.toRemove, n)
 			}
 		} else if parent.isName() && (parent.getStringIs_(sid_JSCompiler_renameProperty)) {
 			var varNode Node = parent.getParent()
 			if varNode.isVar() {
-				*this.outer_.toRemove = append(*this.outer_.toRemove, parent)
+				this.outer_.toRemove = append(this.outer_.toRemove, parent)
 			}
 		} else if ((NodeUtil_isFunctionExpression(n) && parent.isAssign()) && parent.getFirstChild().isGetProp()) && this.outer_.compiler_.getCodingConvention().isPropertyRenameFunction(parent.getFirstChild()) {
 			var exprResult Node = parent.getParent()
 			if (exprResult.isExprResult() && NodeUtil_isStatementBlock(exprResult.getParent())) && exprResult.getFirstChild().isAssign() {
-				*this.outer_.toRemove = append(*this.outer_.toRemove, exprResult)
+				this.outer_.toRemove = append(this.outer_.toRemove, exprResult)
 			}
 		}
 	default:
@@ -279,7 +279,7 @@ func (this *RenameProperties_ProcessProperties) maybeMarkCandidate(n Node) {
 		if !this.outer_.propertyRenameEligibilityFilter.test(n) {
 			this.outer_.filteredOutNames[n.getString()] = struct{}{}
 		}
-		*this.outer_.stringNodesToRename = append(*this.outer_.stringNodesToRename, n)
+		this.outer_.stringNodesToRename = append(this.outer_.stringNodesToRename, n)
 		this.countPropertyOccurrence(name)
 	}
 }

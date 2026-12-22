@@ -33,7 +33,7 @@ func (this *Tracer) init_Tracer_Optional_Optional(type_ string, comment string) 
 	if !trace.isInitialized() {
 		return
 	}
-	if int32(len(*trace.events)) >= Tracer_MAX_TRACE_SIZE {
+	if int32(len(trace.events)) >= Tracer_MAX_TRACE_SIZE {
 		Tracer_logger.log(Level_WARNING, "Giant thread trace. Too many Tracers created. Clearing to avoid memory leak.", new_Throwable_String(trace.toString()))
 		trace.truncateEvents()
 	}
@@ -384,7 +384,7 @@ func (this *Tracer_Event) toString(prevEventTime int64, indent string, digitsCol
 }
 
 type Tracer_ThreadTrace struct {
-	events                       *[]*Tracer_Event
+	events                       []*Tracer_Event
 	outstandingEvents            TSet[*Tracer]
 	stats                        TMap[string, *Tracer_Stat]
 	defaultSilenceThreshold      int32
@@ -395,7 +395,7 @@ type Tracer_ThreadTrace struct {
 }
 
 func (this *Tracer_ThreadTrace) finit_Tracer_ThreadTrace() {
-	this.events = &[]*Tracer_Event{}
+	this.events = []*Tracer_Event{}
 	initTSet_(&this.outstandingEvents, tc_p_Tracer)
 	initTMap_(&this.stats, tc_string, tc_p_Tracer_Stat)
 	this.isOutstandingEventsTruncated = false
@@ -423,7 +423,7 @@ func (this *Tracer_ThreadTrace) isInitialized() bool {
 }
 
 func (this *Tracer_ThreadTrace) startEvent(t *Tracer) {
-	*this.events = append(*this.events, new_Tracer_Event(true, t))
+	this.events = append(this.events, new_Tracer_Event(true, t))
 	var notAlreadyOutstanding bool = this.outstandingEvents.Add(t)
 	if !notAlreadyOutstanding {
 		panic(new_IllegalStateException_0())
@@ -445,13 +445,13 @@ func (this *Tracer_ThreadTrace) endEvent(t *Tracer, silenceThreshold int32) {
 	}
 	if elapsed < int64(silenceThreshold) {
 		var removed bool = false
-		for i := int32(0); i < int32(len(*this.events)); i++ {
-			var e *Tracer_Event = sliceAt_(*this.events, i)
+		for i := int32(0); i < int32(len(this.events)); i++ {
+			var e *Tracer_Event = sliceAt_(this.events, i)
 			if e.tracer == t {
 				if !e.isStart {
 					panic(new_IllegalStateException_0())
 				}
-				sliceRemoveAt_(this.events, i)
+				sliceRemoveAt_(&this.events, i)
 				removed = true
 				break
 			}
@@ -460,7 +460,7 @@ func (this *Tracer_ThreadTrace) endEvent(t *Tracer, silenceThreshold int32) {
 			panic(new_IllegalStateException_0())
 		}
 	} else {
-		*this.events = append(*this.events, new_Tracer_Event(false, t))
+		this.events = append(this.events, new_Tracer_Event(false, t))
 	}
 	if t.type__ != nullstr_ {
 		var stat *Tracer_Stat = this.stats.Get(optstrGet_(t.type__))
@@ -499,7 +499,7 @@ func (this *Tracer_ThreadTrace) endEvent(t *Tracer, silenceThreshold int32) {
 }
 
 func (this *Tracer_ThreadTrace) isEmpty() bool {
-	return (len(*this.events) == 0 && this.outstandingEvents.IsEmpty())
+	return (len(this.events) == 0 && this.outstandingEvents.IsEmpty())
 }
 
 func (this *Tracer_ThreadTrace) truncateOutstandingEvents() {
@@ -509,7 +509,7 @@ func (this *Tracer_ThreadTrace) truncateOutstandingEvents() {
 
 func (this *Tracer_ThreadTrace) truncateEvents() {
 	this.isEventsTruncated = true
-	sliceClear_(this.events)
+	sliceClear_(&this.events)
 }
 
 func (this *Tracer_ThreadTrace) toString() string {
@@ -522,7 +522,7 @@ func (this *Tracer_ThreadTrace) toString() string {
 	} else {
 		indent = nil
 	}
-	for e := range sliceAll_(this.events) {
+	for e := range sliceAll_(&this.events) {
 		if (this.prettyPrint && !e.isStart) && !indent.isEmpty() {
 			indent.pop()
 		}
@@ -566,7 +566,7 @@ func (this *Tracer_ThreadTrace) toString() string {
 func (this *Tracer_ThreadTrace) getMaxDigits() int32 {
 	var etime int64 = -1
 	var maxTime int64 = 0
-	for _, e := range *this.events {
+	for _, e := range this.events {
 		if etime != -1 {
 			var time int64 = (e.eventTime() - etime)
 			maxTime = Math_max_long_long(maxTime, time)

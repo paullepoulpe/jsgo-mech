@@ -6,13 +6,13 @@ type ConvertChunksToESModules struct {
 	compiler_              *AbstractCompiler
 	crossChunkExports      TMap[*JSChunk, SetT[string]]
 	crossChunkImports      TMap[*JSChunk, MapT[*JSChunk, SetT[string]]]
-	dynamicImportCallbacks *[]Node
+	dynamicImportCallbacks []Node
 }
 
 func (this *ConvertChunksToESModules) finit_ConvertChunksToESModules() {
 	initTMap_(&this.crossChunkExports, tc_p_JSChunk, tc_SetT_string_)
 	initTMap_(&this.crossChunkImports, tc_p_JSChunk, tc_MapT_p_JSChunk__SetT_string__)
-	this.dynamicImportCallbacks = &[]Node{}
+	this.dynamicImportCallbacks = []Node{}
 }
 
 func (this *ConvertChunksToESModules) init_ConvertChunksToESModules(compiler *AbstractCompiler) {
@@ -175,7 +175,7 @@ func ConvertChunksToESModules_getDynamicImportCallbackModuleNamespace(compiler *
 
 func (this *ConvertChunksToESModules) rewriteDynamicImportCallbacks() {
 	var astFactory *AstFactory = this.compiler_.createAstFactory()
-	for dynamicImportCallback := range sliceAll_(this.dynamicImportCallbacks) {
+	for dynamicImportCallback := range sliceAll_(&this.dynamicImportCallbacks) {
 		if !dynamicImportCallback.isCall() {
 			panic(new_IllegalStateException_0())
 		}
@@ -220,7 +220,7 @@ func (this *ConvertChunksToESModules) visitCallAndTraverse(t *NodeTraversal, cal
 	}
 	var isValidModuleNamespace bool = this.visitName(t, moduleNamespace, ConvertChunksToESModules_ImportType_DYNAMIC)
 	if isValidModuleNamespace {
-		*this.dynamicImportCallbacks = append(*this.dynamicImportCallbacks, call)
+		this.dynamicImportCallbacks = append(this.dynamicImportCallbacks, call)
 	} else {
 		this.compiler_.report(JSError_make_Node_DiagnosticType_StringArr(call, ConvertChunksToESModules_UNRECOGNIZED_DYNAMIC_IMPORT_CALLBACK, []string{" Unable to find valid namespace reference."}))
 	}

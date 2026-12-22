@@ -5,13 +5,13 @@ package closure
 type CheckUnusedPrivateProperties struct {
 	compiler_                 *AbstractCompiler
 	used                      map[string]struct{}
-	candidates                *[]Node
+	candidates                []Node
 	constructorsAndInterfaces map[string]struct{}
 }
 
 func (this *CheckUnusedPrivateProperties) finit_CheckUnusedPrivateProperties() {
 	this.used = map[string]struct{}{}
-	this.candidates = &[]Node{}
+	this.candidates = []Node{}
 	this.constructorsAndInterfaces = map[string]struct{}{}
 }
 
@@ -31,7 +31,7 @@ func (this *CheckUnusedPrivateProperties) process_2(externs Node, root Node) {
 }
 
 func (this *CheckUnusedPrivateProperties) reportUnused(t *NodeTraversal) {
-	for n := range sliceAll_(this.candidates) {
+	for n := range sliceAll_(&this.candidates) {
 		var propName string = this.getPropName(n)
 		if !has_(this.used, propName) {
 			t.report(n, CheckUnusedPrivateProperties_UNUSED_PRIVATE_PROPERTY, []string{propName})
@@ -52,7 +52,7 @@ func (this *CheckUnusedPrivateProperties) shouldTraverse(t *NodeTraversal, n Nod
 	if n.isScript() {
 		clear(this.used)
 		this.used["constructor"] = struct{}{}
-		sliceClear_(this.candidates)
+		sliceClear_(&this.candidates)
 	}
 	return true
 }
@@ -67,12 +67,12 @@ func (this *CheckUnusedPrivateProperties) visit(t *NodeTraversal, n Node, parent
 			this.used[propName] = struct{}{}
 		} else {
 			if this.isCheckablePrivatePropDecl(n) {
-				*this.candidates = append(*this.candidates, n)
+				this.candidates = append(this.candidates, n)
 			}
 		}
 	case tokOrd1_MEMBER_FUNCTION_DEF:
 		if this.isCheckablePrivatePropDecl(n) {
-			*this.candidates = append(*this.candidates, n)
+			this.candidates = append(this.candidates, n)
 		}
 	case tokOrd1_OBJECTLIT:
 		{

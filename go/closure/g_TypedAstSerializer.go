@@ -6,7 +6,7 @@ type TypedAstSerializer struct {
 	compiler_          *AbstractCompiler
 	serializationMode  SerializationOptions
 	stringPool         *StringPool_Builder
-	subtreeSourceFiles *[]*SourceFile_jscomp
+	subtreeSourceFiles []*SourceFile_jscomp
 	sourceFilePointers TMap[*SourceFile_jscomp, any]
 	typeSerializer     TypedAstSerializer_TypeSerializer
 	previousLine       int32
@@ -16,7 +16,7 @@ type TypedAstSerializer struct {
 
 func (this *TypedAstSerializer) finit_TypedAstSerializer() {
 	this.stringPool = StringPool_builder()
-	this.subtreeSourceFiles = &[]*SourceFile_jscomp{}
+	this.subtreeSourceFiles = []*SourceFile_jscomp{}
 	initTMap_(&this.sourceFilePointers, tc_p_SourceFile_jscomp, tc_Integer)
 	this.typeSerializer = nil
 }
@@ -94,7 +94,7 @@ func (this *TypedAstSerializer) serializeScriptNode(script Node) *LazyAst {
 	var sourceFile int32 = this.getSourceFilePointer(script)
 	this.writer.clear()
 	this.visit(script)
-	sliceClear_(this.subtreeSourceFiles)
+	sliceClear_(&this.subtreeSourceFiles)
 	var encodedSourceMap string = this.compiler_.getBase64SourceMapContents(optstrFilter_(optstrOf_(script.getSourceFileName()), func(s string) bool {
 		return s != ""
 	}))
@@ -135,7 +135,7 @@ func (this *TypedAstSerializer) visit(n Node) {
 		this.visitChild(shadowedCode.getFirstFirstChild().getFirstChild())
 	}
 	if sourceFile != 0 {
-		slicePop_(tc_p_SourceFile_jscomp, this.subtreeSourceFiles)
+		slicePop_(tc_p_SourceFile_jscomp, &this.subtreeSourceFiles)
 	}
 	var originalName string = n.getOriginalName()
 	var originalNamePointer int32 = 0
@@ -210,15 +210,15 @@ func (this *TypedAstSerializer) getTemplateStringValue(n Node) *TemplateStringVa
 func (this *TypedAstSerializer) getSourceFilePointer(n Node) int32 {
 	var sourceFile *SourceFile_jscomp = cast_[*SourceFile_jscomp](n.getStaticSourceFile())
 	if sourceFile == nil {
-		if ok_, a1_, a2_ := slicePeekTop_(tc_p_SourceFile_jscomp, *this.subtreeSourceFiles).isExtern(), n.toStringTree(), n.getParent(); !ok_ {
+		if ok_, a1_, a2_ := slicePeekTop_(tc_p_SourceFile_jscomp, this.subtreeSourceFiles).isExtern(), n.toStringTree(), n.getParent(); !ok_ {
 			panic(new_IllegalStateException_String(Strings_lenientFormat("Unexpected null SourceFile for node %s with parent %s", a1_, a2_.box_())))
 		}
 		return 0
 	}
-	if equalsId_(sourceFile, slicePeekTop_(tc_p_SourceFile_jscomp, *this.subtreeSourceFiles)) {
+	if equalsId_(sourceFile, slicePeekTop_(tc_p_SourceFile_jscomp, this.subtreeSourceFiles)) {
 		return 0
 	}
-	*this.subtreeSourceFiles = append(*this.subtreeSourceFiles, sourceFile)
+	this.subtreeSourceFiles = append(this.subtreeSourceFiles, sourceFile)
 	return unbox_[int32](this.sourceFilePointers.ComputeIfAbsent(sourceFile, Function[*SourceFile_jscomp, any](func(f *SourceFile_jscomp) any {
 		return int32((1 + this.sourceFilePointers.Len()))
 	})))

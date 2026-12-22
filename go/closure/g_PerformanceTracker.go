@@ -8,10 +8,10 @@ import (
 )
 
 type PerformanceTracker struct {
-	currentPass                    *[]*PerformanceTracker_Stats
+	currentPass                    []*PerformanceTracker_Stats
 	passSummary                    *TMap[string, *PerformanceTracker_Stats]
 	astManifest                    *SimpleMultiset[Token_rhino]
-	log_                           *[]*PerformanceTracker_Stats
+	log_                           []*PerformanceTracker_Stats
 	pruningAnalysisSummary         string
 	disambiguatePropertiesSummary  string
 	ambiguatePropertiesSummary     string
@@ -79,8 +79,8 @@ func (this *PerformanceTracker) finit_PerformanceTracker() {
 	this.astDiff = 0
 	this.diff = 0
 	this.gzDiff = 0
-	this.currentPass = &[]*PerformanceTracker_Stats{}
-	this.log_ = &[]*PerformanceTracker_Stats{}
+	this.currentPass = []*PerformanceTracker_Stats{}
+	this.log_ = []*PerformanceTracker_Stats{}
 	this.pruningAnalysisSummary = "not executed"
 	this.disambiguatePropertiesSummary = "not executed"
 	this.ambiguatePropertiesSummary = "not executed"
@@ -109,7 +109,7 @@ func (this *PerformanceTracker) getCodeChangeHandler() CodeChangeHandler {
 }
 
 func (this *PerformanceTracker) recordPassStart(passName string, isOneTime bool) {
-	*this.currentPass = append(*this.currentPass, new_PerformanceTracker_Stats(passName, isOneTime))
+	this.currentPass = append(this.currentPass, new_PerformanceTracker_Stats(passName, isOneTime))
 	if !(passName == "toSource") {
 		this.codeChange.reset()
 	}
@@ -139,11 +139,11 @@ func (this *PerformanceTracker) updateAfterDeserialize(jsRoot Node) {
 
 func (this *PerformanceTracker) recordPassStop(passName string, runtime int64) {
 	var allocMem int32 = this.getAllocatedMegabytes()
-	var logStats *PerformanceTracker_Stats = slicePop_(tc_p_PerformanceTracker_Stats, this.currentPass)
+	var logStats *PerformanceTracker_Stats = slicePop_(tc_p_PerformanceTracker_Stats, &this.currentPass)
 	if passName != logStats.pass {
 		panic(new_IllegalStateException_0())
 	}
-	*this.log_ = append(*this.log_, logStats)
+	this.log_ = append(this.log_, logStats)
 	logStats.runtime_ = runtime
 	logStats.allocMem = allocMem
 	logStats.runs = 1
@@ -329,7 +329,7 @@ func (this *PerformanceTracker) calcTotalStats() {
 
 func (this *PerformanceTracker) populatePassSummary() {
 	var tmpPassSummary *TMap[string, *PerformanceTracker_Stats] = newTMap_(tc_string, tc_p_PerformanceTracker_Stats)
-	for logStat := range sliceAll_(this.log_) {
+	for logStat := range sliceAll_(&this.log_) {
 		var passName string = logStat.pass
 		var entry *PerformanceTracker_Stats = tmpPassSummary.ComputeIfAbsent(passName, Function[string, *PerformanceTracker_Stats](func(k string) *PerformanceTracker_Stats {
 			return new_PerformanceTracker_Stats(k, logStat.isOneTime)
@@ -412,7 +412,7 @@ func (this *PerformanceTracker) outputTracerReport(output *Output) {
 		output.println((sstr_(key) + "," + istr_(int64(int64(stats.runtime_))) + "," + istr_(int64(int32(stats.allocMem))) + "," + istr_(int64(int32(stats.runs))) + "," + istr_(int64(int32(stats.changes))) + "," + istr_(int64(int32(stats.astDiff))) + "," + istr_(int64(int32(stats.diff))) + "," + istr_(int64(int32(stats.gzDiff)))))
 	}
 	output.println(JSCompStrings_lines([]string{"", "Log:", "pass,runtime,allocMem,codeChanged,astReduction,reduction,gzReduction,astSize,size,gzSize"}))
-	for _, stats := range *this.log_ {
+	for _, stats := range this.log_ {
 		output.print((sstr_(stats.pass) + "," + istr_(int64(int64(stats.runtime_))) + "," + istr_(int64(int32(stats.allocMem))) + "," + sstr_(strconv.FormatBool((stats.changes == 1))) + "," + istr_(int64(int32(stats.astDiff))) + "," + istr_(int64(int32(stats.diff))) + "," + istr_(int64(int32(stats.gzDiff))) + "," + istr_(int64(int32(stats.astSize))) + "," + istr_(int64(int32(stats.size_))) + "," + istr_(int64(int32(stats.gzSize))) + "\n"))
 	}
 	if this.astManifest != nil {

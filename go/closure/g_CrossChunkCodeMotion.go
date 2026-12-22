@@ -299,11 +299,11 @@ func (this *CrossChunkCodeMotion_GlobalSymbol) declarationsCoverChunk(chunk *JSC
 
 type CrossChunkCodeMotion_GlobalSymbolCycle struct {
 	outer_  *CrossChunkCodeMotion
-	symbols *[]*CrossChunkCodeMotion_GlobalSymbol
+	symbols []*CrossChunkCodeMotion_GlobalSymbol
 }
 
 func (this *CrossChunkCodeMotion_GlobalSymbolCycle) finit_CrossChunkCodeMotion_GlobalSymbolCycle() {
-	this.symbols = &[]*CrossChunkCodeMotion_GlobalSymbol{}
+	this.symbols = []*CrossChunkCodeMotion_GlobalSymbol{}
 }
 
 func (this *CrossChunkCodeMotion_GlobalSymbolCycle) init_CrossChunkCodeMotion_GlobalSymbolCycle() {
@@ -318,11 +318,11 @@ func new_CrossChunkCodeMotion_GlobalSymbolCycle(outer_ *CrossChunkCodeMotion) *C
 }
 
 func (this *CrossChunkCodeMotion_GlobalSymbolCycle) addSymbol(symbol *CrossChunkCodeMotion_GlobalSymbol) {
-	*this.symbols = append(*this.symbols, symbol)
+	this.symbols = append(this.symbols, symbol)
 }
 
 func (this *CrossChunkCodeMotion_GlobalSymbolCycle) moveDeclarationStatements() {
-	for symbol := range sliceAll_(this.symbols) {
+	for symbol := range sliceAll_(&this.symbols) {
 		if symbol.isMoveDeclarationStatementsDone {
 			panic(new_IllegalStateException_String(Strings_lenientFormat("duplicate attempt to move %s", symbol)))
 		}
@@ -330,12 +330,12 @@ func (this *CrossChunkCodeMotion_GlobalSymbolCycle) moveDeclarationStatements() 
 	var chunksWithImmovableReferences *BitSet = new_BitSet_int(this.outer_.graph.getChunkCount())
 	var cyclesLatestFirst []*CrossChunkCodeMotion_DeclarationStatementGroupCycle = this.getDsgCyclesLatestFirst()
 	for _, dsgCycle := range cyclesLatestFirst {
-		for _, symbol := range *this.symbols {
+		for _, symbol := range this.symbols {
 			chunksWithImmovableReferences.or(symbol.chunksWithImmovableReferences)
 		}
 		dsgCycle.moveToPreferredChunk(chunksWithImmovableReferences)
 	}
-	for _, symbol := range *this.symbols {
+	for _, symbol := range this.symbols {
 		symbol.isMoveDeclarationStatementsDone = true
 	}
 }
@@ -358,7 +358,7 @@ func (this *CrossChunkCodeMotion_GlobalSymbolCycle) getDsgCyclesLatestFirst() []
 
 func (this *CrossChunkCodeMotion_GlobalSymbolCycle) getDsgsLatestFirst() *TDeque[*CrossChunkCodeMotion_DeclarationStatementGroup] {
 	var resultStack *TDeque[*CrossChunkCodeMotion_DeclarationStatementGroup] = newTDeque_(tc_p_CrossChunkCodeMotion_DeclarationStatementGroup)
-	for symbol := range sliceAll_(this.symbols) {
+	for symbol := range sliceAll_(&this.symbols) {
 		var stack1 *TDeque[*CrossChunkCodeMotion_DeclarationStatementGroup] = resultStack
 		var stack2 *TDeque[*CrossChunkCodeMotion_DeclarationStatementGroup] = tdequeCopy_(tc_p_CrossChunkCodeMotion_DeclarationStatementGroup, symbol.dsgStack)
 		resultStack = newTDequeN_(tc_p_CrossChunkCodeMotion_DeclarationStatementGroup, (stack1.size() + stack2.size()))
@@ -441,15 +441,15 @@ func (this *CrossChunkCodeMotion_DeclarationStatementGroup) makeReferencesImmova
 type CrossChunkCodeMotion_OrderAndCombineGlobalSymbols struct {
 	outer_                   *CrossChunkCodeMotion
 	inputSymbols             CollectionT[*CrossChunkCodeMotion_GlobalSymbol]
-	componentContents        *[]*CrossChunkCodeMotion_GlobalSymbol
-	componentRoots           *[]*CrossChunkCodeMotion_GlobalSymbol
+	componentContents        []*CrossChunkCodeMotion_GlobalSymbol
+	componentRoots           []*CrossChunkCodeMotion_GlobalSymbol
 	stronglyConnectedSymbols *[]*CrossChunkCodeMotion_GlobalSymbolCycle
 	preorderCounter          int32
 }
 
 func (this *CrossChunkCodeMotion_OrderAndCombineGlobalSymbols) finit_CrossChunkCodeMotion_OrderAndCombineGlobalSymbols() {
-	this.componentContents = &[]*CrossChunkCodeMotion_GlobalSymbol{}
-	this.componentRoots = &[]*CrossChunkCodeMotion_GlobalSymbol{}
+	this.componentContents = []*CrossChunkCodeMotion_GlobalSymbol{}
+	this.componentRoots = []*CrossChunkCodeMotion_GlobalSymbol{}
 	this.preorderCounter = 0
 }
 
@@ -481,25 +481,25 @@ func (this *CrossChunkCodeMotion_OrderAndCombineGlobalSymbols) processGlobalSymb
 	}
 	symbol.preorderNumber = this.preorderCounter
 	this.preorderCounter++
-	*this.componentRoots = append(*this.componentRoots, symbol)
-	*this.componentContents = append(*this.componentContents, symbol)
+	this.componentRoots = append(this.componentRoots, symbol)
+	this.componentContents = append(this.componentContents, symbol)
 	for referringSymbol := range symbol.referencingGlobalSymbols.All() {
 		if referringSymbol.preorderNumber < 0 {
 			this.processGlobalSymbol(referringSymbol)
 		} else {
 			if !referringSymbol.hasBeenAssignedToAStronglyConnectedComponent {
-				for slicePeekTop_(tc_p_CrossChunkCodeMotion_GlobalSymbol, *this.componentRoots).preorderNumber > referringSymbol.preorderNumber {
-					slicePop_(tc_p_CrossChunkCodeMotion_GlobalSymbol, this.componentRoots)
+				for slicePeekTop_(tc_p_CrossChunkCodeMotion_GlobalSymbol, this.componentRoots).preorderNumber > referringSymbol.preorderNumber {
+					slicePop_(tc_p_CrossChunkCodeMotion_GlobalSymbol, &this.componentRoots)
 				}
 			}
 		}
 	}
-	if eqR_(slicePeekTop_(tc_p_CrossChunkCodeMotion_GlobalSymbol, *this.componentRoots), symbol) {
-		slicePop_(tc_p_CrossChunkCodeMotion_GlobalSymbol, this.componentRoots)
+	if eqR_(slicePeekTop_(tc_p_CrossChunkCodeMotion_GlobalSymbol, this.componentRoots), symbol) {
+		slicePop_(tc_p_CrossChunkCodeMotion_GlobalSymbol, &this.componentRoots)
 		var cycle *CrossChunkCodeMotion_GlobalSymbolCycle = new_CrossChunkCodeMotion_GlobalSymbolCycle(this.outer_)
 		var connectedSymbol *CrossChunkCodeMotion_GlobalSymbol
 		for do_5 := true; do_5; do_5 = !eqR_(connectedSymbol, symbol) {
-			connectedSymbol = slicePop_(tc_p_CrossChunkCodeMotion_GlobalSymbol, this.componentContents)
+			connectedSymbol = slicePop_(tc_p_CrossChunkCodeMotion_GlobalSymbol, &this.componentContents)
 			cycle.addSymbol(connectedSymbol)
 			connectedSymbol.hasBeenAssignedToAStronglyConnectedComponent = true
 		}

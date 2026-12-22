@@ -33,7 +33,7 @@ func (this ConcretizeStaticInheritanceForInlining) process_2(externs Node, root 
 }
 
 func (this ConcretizeStaticInheritanceForInlining) processInherits(findStaticMembers *ConcretizeStaticInheritanceForInlining_FindStaticMembers) {
-	for inheritsCall := range sliceAll_(findStaticMembers.inheritsCalls) {
+	for inheritsCall := range sliceAll_(&findStaticMembers.inheritsCalls) {
 		var superclassNameNode Node = inheritsCall.getLastChild()
 		var superclassQname string = superclassNameNode.getQualifiedName()
 		var subclassNameNode Node = superclassNameNode.getPrevious()
@@ -152,7 +152,7 @@ func (this *ConcretizeStaticInheritanceForInlining_JavascriptClass) addStaticMem
 type ConcretizeStaticInheritanceForInlining_FindStaticMembers struct {
 	NodeTraversal_AbstractPostOrderCallback
 	outer_        ConcretizeStaticInheritanceForInlining
-	inheritsCalls *[]Node
+	inheritsCalls []Node
 	nodeOrder     map[Node]any
 }
 
@@ -164,7 +164,7 @@ func (this *ConcretizeStaticInheritanceForInlining_FindStaticMembers) up_NodeTra
 }
 
 func (this *ConcretizeStaticInheritanceForInlining_FindStaticMembers) finit_ConcretizeStaticInheritanceForInlining_FindStaticMembers() {
-	this.inheritsCalls = &[]Node{}
+	this.inheritsCalls = []Node{}
 	this.nodeOrder = map[Node]any{}
 }
 
@@ -185,7 +185,7 @@ func (this *ConcretizeStaticInheritanceForInlining_FindStaticMembers) visit_impl
 	switch n.ns_().token {
 	case tokOrd1_CALL:
 		if this.outer_.inherits.matches(n.getFirstChild()) {
-			*this.inheritsCalls = append(*this.inheritsCalls, n)
+			this.inheritsCalls = append(this.inheritsCalls, n)
 			this.nodeOrder[n] = int32(int32(len(this.nodeOrder)))
 		}
 		if NodeUtil_isObjectDefinePropertiesDefinition(n) {

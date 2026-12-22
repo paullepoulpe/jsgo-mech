@@ -8,12 +8,12 @@ type RemoveUnusedCode struct {
 	compiler_                                      *AbstractCompiler
 	astAnalyzer                                    *AstAnalyzer
 	codingConvention                               CodingConvention
-	worklist                                       *[]*RemoveUnusedCode_Continuation
+	worklist                                       []*RemoveUnusedCode_Continuation
 	varInfoMap                                     TMap[*Var, RemoveUnusedCode_VarInfo]
 	pinnedPropertyNames                            *TSet[string]
 	removablesForPropertyNames                     *SimpleSetMultimap[string, *RemoveUnusedCode_Removable]
 	canonicalUnremovableVarInfo                    RemoveUnusedCode_VarInfo
-	allFunctionParamScopes                         *[]*Scope
+	allFunctionParamScopes                         []*Scope
 	polyfills                                      *SimpleSetMultimap[string, *RemoveUnusedCode_PolyfillInfo]
 	guardedUsages                                  map[Node]struct{}
 	polyfillsFromTable                             PolyfillUsageFinder_Polyfills
@@ -42,11 +42,11 @@ type RemoveUnusedCode struct {
 }
 
 func (this *RemoveUnusedCode) finit_RemoveUnusedCode() {
-	this.worklist = &[]*RemoveUnusedCode_Continuation{}
+	this.worklist = []*RemoveUnusedCode_Continuation{}
 	initTMap_(&this.varInfoMap, tch_p_Var, tc_RemoveUnusedCode_VarInfo)
 	this.pinnedPropertyNames = tsetCopy_(tc_string, RemoveUnusedCode_IMPLICITLY_USED_PROPERTIES)
 	this.removablesForPropertyNames = SimpleSetMultimap_create[string, *RemoveUnusedCode_Removable]() // values() is not used (post-flip)
-	this.allFunctionParamScopes = &[]*Scope{}
+	this.allFunctionParamScopes = []*Scope{}
 	this.polyfills = SimpleSetMultimap_createInsertionOrdered[string, *RemoveUnusedCode_PolyfillInfo]()
 	this.guardedUsages = map[Node]struct{}{}
 }
@@ -101,14 +101,14 @@ func (this *RemoveUnusedCode) traverseAndRemoveUnusedReferences(root Node) {
 		scope.declare(NodeUtil_JSC_PROPERTY_NAME_FN, 0, nil)
 	}
 	this.polyfillUsageFinder.traverseOnlyGuarded(root, Consumer[*PolyfillUsageFinder_PolyfillUsage](func(p0 *PolyfillUsageFinder_PolyfillUsage) { this.storePolyfill(p0) }))
-	*this.worklist = append(*this.worklist, place_new_RemoveUnusedCode_Continuation(this.slab_Continuation_.next(), this, root, scope))
-	for len(*this.worklist) != 0 {
-		var continuation *RemoveUnusedCode_Continuation = slicePopFirst_(tc_p_RemoveUnusedCode_Continuation, this.worklist)
+	this.worklist = append(this.worklist, place_new_RemoveUnusedCode_Continuation(this.slab_Continuation_.next(), this, root, scope))
+	for len(this.worklist) != 0 {
+		var continuation *RemoveUnusedCode_Continuation = slicePopFirst_(tc_p_RemoveUnusedCode_Continuation, &this.worklist)
 		continuation.apply()
 	}
 	this.removeUnreferencedVarsAndPolyfills()
 	this.removeIndependentlyRemovableProperties()
-	for fparamScope := range sliceAll_(this.allFunctionParamScopes) {
+	for fparamScope := range sliceAll_(&this.allFunctionParamScopes) {
 		this.removeUnreferencedFunctionArgs(fparamScope)
 	}
 }
@@ -932,7 +932,7 @@ func (this *RemoveUnusedCode) traverseFunction(function Node, parentScope *Scope
 	}
 	this.traverseNode(paramlist, fparamScope)
 	this.traverseChildren(body, fbodyScope)
-	*this.allFunctionParamScopes = append(*this.allFunctionParamScopes, fparamScope)
+	this.allFunctionParamScopes = append(this.allFunctionParamScopes, fparamScope)
 }
 
 func (this *RemoveUnusedCode) canRemoveParameters(parameterList Node) bool {
@@ -1621,7 +1621,7 @@ func (this *RemoveUnusedCode_Removable) applyContinuations() {
 	if !this.continuationsAreApplied {
 		this.continuationsAreApplied = true
 		for _, c := range *this.continuations {
-			*this.outer_.worklist = append(*this.outer_.worklist, c)
+			this.outer_.worklist = append(this.outer_.worklist, c)
 		}
 		sliceClear_(this.continuations)
 	}

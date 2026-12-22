@@ -7,7 +7,7 @@ type RescopeGlobalSymbolsRewriteCallback struct {
 	optimizeLocalAccess                     CompilerOptions_OptimizeLocalAccess
 	symbolInfo                              *RescopeGlobalSymbolsInfo
 	renameHelper                            *RescopeGlobalSymbolsRenameHelper
-	preDeclarations                         *[]*RescopeGlobalSymbolsRewriteCallback_ChunkGlobal
+	preDeclarations                         []*RescopeGlobalSymbolsRewriteCallback_ChunkGlobal
 	localAliasesForUnwrappedCrossChunkNames map[*JSChunk]SetT[string]
 	chunksUsingCrossChunkSymbols            map[string]SetT[*JSChunk]
 	chunksUsingWrappedReassignableSymbols   map[string]SetT[*JSChunk]
@@ -15,7 +15,7 @@ type RescopeGlobalSymbolsRewriteCallback struct {
 }
 
 func (this *RescopeGlobalSymbolsRewriteCallback) finit_RescopeGlobalSymbolsRewriteCallback() {
-	this.preDeclarations = &[]*RescopeGlobalSymbolsRewriteCallback_ChunkGlobal{}
+	this.preDeclarations = []*RescopeGlobalSymbolsRewriteCallback_ChunkGlobal{}
 	this.localAliasesForUnwrappedCrossChunkNames = map[*JSChunk]SetT[string]{}
 	this.chunksUsingCrossChunkSymbols = map[string]SetT[*JSChunk]{}
 	this.chunksUsingWrappedReassignableSymbols = map[string]SetT[*JSChunk]{}
@@ -178,7 +178,7 @@ func (this *RescopeGlobalSymbolsRewriteCallback) maybeAddPreDeclaration(t *NodeT
 	var name string = lhs.getString()
 	if this.globalVarStaysLocalInDefiningChunk(name, t) {
 		var localName string = this.renameHelper.getLocalNameInDefiningChunk(name, isGlobalDeclaration)
-		*this.preDeclarations = append(*this.preDeclarations, new_RescopeGlobalSymbolsRewriteCallback_ChunkGlobal(t.getInput().getAstRoot(this.compiler_), IR_name(localName).srcref(lhs)))
+		this.preDeclarations = append(this.preDeclarations, new_RescopeGlobalSymbolsRewriteCallback_ChunkGlobal(t.getInput().getAstRoot(this.compiler_), IR_name(localName).srcref(lhs)))
 	}
 }
 
@@ -354,7 +354,7 @@ func (this *RescopeGlobalSymbolsRewriteCallback) addDeclarations() {
 }
 
 func (this *RescopeGlobalSymbolsRewriteCallback) declareChunkGlobals() {
-	for global := range sliceAll_(this.preDeclarations) {
+	for global := range sliceAll_(&this.preDeclarations) {
 		if global.root.hasChildren() && global.root.getFirstChild().isVar() {
 			global.root.getFirstChild().addChildToBack(global.name_)
 		} else {

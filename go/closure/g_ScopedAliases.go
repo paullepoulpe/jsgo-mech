@@ -417,7 +417,7 @@ type ScopedAliases_Traversal struct {
 	NodeTraversal_AbstractPostOrderCallback
 	outer_                   *ScopedAliases
 	aliasDefinitionsToDelete TList[Node]
-	scopeCalls               *[]Node
+	scopeCalls               []Node
 	aliasUsages              TList[*ScopedAliases_AliasUsage]
 	aliases_                 map[string]*Var
 	injectedDecls            map[Node]struct{}
@@ -437,7 +437,7 @@ func (this *ScopedAliases_Traversal) up_NodeTraversal_AbstractPostOrderCallback(
 
 func (this *ScopedAliases_Traversal) finit_ScopedAliases_Traversal() {
 	initTList_(&this.aliasDefinitionsToDelete, tc_Node)
-	this.scopeCalls = &[]Node{}
+	this.scopeCalls = []Node{}
 	initTList_(&this.aliasUsages, tc_p_ScopedAliases_AliasUsage)
 	this.aliases_ = map[string]*Var{}
 	this.injectedDecls = map[Node]struct{}{}
@@ -470,7 +470,7 @@ func (this *ScopedAliases_Traversal) getAliasUsages() *TList[*ScopedAliases_Alia
 }
 
 func (this *ScopedAliases_Traversal) getScopeCalls() *[]Node {
-	return this.scopeCalls
+	return &this.scopeCalls
 }
 
 func (this *ScopedAliases_Traversal) hasErrors() bool {
@@ -707,7 +707,7 @@ func (this *ScopedAliases_Traversal) validateScopeCall(t *NodeTraversal, n Node,
 		if (!anonymousFnNode.isFunction() || NodeUtil_getName(anonymousFnNode) != "") || NodeUtil_getFunctionParameters(anonymousFnNode).hasChildren() {
 			this.report(anonymousFnNode, ScopedAliases_GOOG_SCOPE_HAS_BAD_PARAMETERS, []string{})
 		} else {
-			*this.scopeCalls = append(*this.scopeCalls, n)
+			this.scopeCalls = append(this.scopeCalls, n)
 		}
 	}
 }

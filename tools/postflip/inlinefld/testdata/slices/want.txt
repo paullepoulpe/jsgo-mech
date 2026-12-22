@@ -1,0 +1,7 @@
+  refused:    1 assigned outside its class's finit_
+        Given.items: assigned outside its class's finit_
+  refused:    1 tested for nil
+        Lazy.items: tested for nil
+  Stack.items *[]string: 1 reads as values
+inlinefld: 3 collection fields, 1 kept by value (1 classes, 1 reads as values), 2 refused, 0 already by value
+inlinefld: files changed: 1

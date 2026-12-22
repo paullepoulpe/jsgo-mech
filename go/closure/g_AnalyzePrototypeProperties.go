@@ -121,11 +121,11 @@ func AnalyzePrototypeProperties_clinit() {
 
 type AnalyzePrototypeProperties_ProcessProperties struct {
 	outer_      *AnalyzePrototypeProperties
-	symbolStack *[]*AnalyzePrototypeProperties_NameContext
+	symbolStack []*AnalyzePrototypeProperties_NameContext
 }
 
 func (this *AnalyzePrototypeProperties_ProcessProperties) finit_AnalyzePrototypeProperties_ProcessProperties() {
-	this.symbolStack = &[]*AnalyzePrototypeProperties_NameContext{}
+	this.symbolStack = []*AnalyzePrototypeProperties_NameContext{}
 }
 
 func (this *AnalyzePrototypeProperties_ProcessProperties) init_AnalyzePrototypeProperties_ProcessProperties() {
@@ -146,7 +146,7 @@ func (this *AnalyzePrototypeProperties_ProcessProperties) enterScope(t *NodeTrav
 	if root.isFunction() {
 		var propName string = this.getPrototypePropertyNameFromRValue(n)
 		if propName != nullstr_ {
-			*this.symbolStack = append(*this.symbolStack, new_AnalyzePrototypeProperties_NameContext(this.outer_.getNameInfoForName(optstrGet_(propName), AnalyzePrototypeProperties_PROPERTY), scope))
+			this.symbolStack = append(this.symbolStack, new_AnalyzePrototypeProperties_NameContext(this.outer_.getNameInfoForName(optstrGet_(propName), AnalyzePrototypeProperties_PROPERTY), scope))
 		} else if this.isGlobalFunctionDeclaration(t, n) {
 			var parent Node = n.getParent()
 			var name string
@@ -155,29 +155,29 @@ func (this *AnalyzePrototypeProperties_ProcessProperties) enterScope(t *NodeTrav
 			} else {
 				name = n.getFirstChild().getString()
 			}
-			*this.symbolStack = append(*this.symbolStack, new_AnalyzePrototypeProperties_NameContext(this.outer_.getNameInfoForName(name, AnalyzePrototypeProperties_VAR), scope.getClosestHoistScope_rScope()))
+			this.symbolStack = append(this.symbolStack, new_AnalyzePrototypeProperties_NameContext(this.outer_.getNameInfoForName(name, AnalyzePrototypeProperties_VAR), scope.getClosestHoistScope_rScope()))
 		} else {
-			*this.symbolStack = append(*this.symbolStack, new_AnalyzePrototypeProperties_NameContext(this.outer_.anonymousNode, scope))
+			this.symbolStack = append(this.symbolStack, new_AnalyzePrototypeProperties_NameContext(this.outer_.anonymousNode, scope))
 		}
 	} else if t.inGlobalScope() {
-		*this.symbolStack = append(*this.symbolStack, new_AnalyzePrototypeProperties_NameContext(&this.outer_.globalNode, scope))
+		this.symbolStack = append(this.symbolStack, new_AnalyzePrototypeProperties_NameContext(&this.outer_.globalNode, scope))
 	} else {
 		if !(((NodeUtil_createsBlockScope(root) || root.isModuleBody()) || root.isComputedFieldDef()) || root.isMemberFieldDef()) {
 			panic(new_IllegalStateException_String(objstr_(scope)))
 		}
-		*this.symbolStack = append(*this.symbolStack, new_AnalyzePrototypeProperties_NameContext(this.outer_.anonymousNode, scope))
+		this.symbolStack = append(this.symbolStack, new_AnalyzePrototypeProperties_NameContext(this.outer_.anonymousNode, scope))
 	}
 }
 
 func (this *AnalyzePrototypeProperties_ProcessProperties) exitScope(t *NodeTraversal) {
-	slicePop_(tc_p_AnalyzePrototypeProperties_NameContext, this.symbolStack)
+	slicePop_(tc_p_AnalyzePrototypeProperties_NameContext, &this.symbolStack)
 }
 
 func (this *AnalyzePrototypeProperties_ProcessProperties) shouldTraverse(t *NodeTraversal, n Node, parent Node) bool {
 	if !this.outer_.rootScopeUsesAreGlobal {
 		var propName string = this.processNonFunctionPrototypeAssign(n, parent)
 		if propName != nullstr_ {
-			*this.symbolStack = append(*this.symbolStack, new_AnalyzePrototypeProperties_NameContext(this.outer_.getNameInfoForName(optstrGet_(propName), AnalyzePrototypeProperties_PROPERTY), nil))
+			this.symbolStack = append(this.symbolStack, new_AnalyzePrototypeProperties_NameContext(this.outer_.getNameInfoForName(optstrGet_(propName), AnalyzePrototypeProperties_PROPERTY), nil))
 		}
 	}
 	return true
@@ -186,7 +186,7 @@ func (this *AnalyzePrototypeProperties_ProcessProperties) shouldTraverse(t *Node
 func (this *AnalyzePrototypeProperties_ProcessProperties) visit(t *NodeTraversal, n Node, parent Node) {
 	switch n.getToken() {
 	case Token_rhino_SUPER:
-		for context := range sliceAllRev_(this.symbolStack) {
+		for context := range sliceAllRev_(&this.symbolStack) {
 			context.name_.referencesSuperField = true
 			if NodeUtil_isMethodDeclaration(context.scope_.getRootNode()) {
 				break
@@ -260,7 +260,7 @@ func (this *AnalyzePrototypeProperties_ProcessProperties) visit(t *NodeTraversal
 					}
 				}
 			} else if var_.getScope_rAbstractScope_rScope() != t.getScope() {
-				for context := range sliceAllRev_(this.symbolStack) {
+				for context := range sliceAllRev_(&this.symbolStack) {
 					if context.scope_ == var_.getScope_rAbstractScope_rScope() {
 						break
 					}
@@ -271,14 +271,14 @@ func (this *AnalyzePrototypeProperties_ProcessProperties) visit(t *NodeTraversal
 	default:
 	}
 	if !this.outer_.rootScopeUsesAreGlobal && this.processNonFunctionPrototypeAssign(n, parent) != nullstr_ {
-		slicePop_(tc_p_AnalyzePrototypeProperties_NameContext, this.symbolStack)
+		slicePop_(tc_p_AnalyzePrototypeProperties_NameContext, &this.symbolStack)
 	}
 }
 
 func (this *AnalyzePrototypeProperties_ProcessProperties) addSymbolUse(name string, chunk *JSChunk, type_ AnalyzePrototypeProperties_SymbolType) {
 	var info *AnalyzePrototypeProperties_NameInfo = this.outer_.getNameInfoForName(name, type_)
 	var def *AnalyzePrototypeProperties_NameInfo = nil
-	for context := range sliceAllRev_(this.symbolStack) {
+	for context := range sliceAllRev_(&this.symbolStack) {
 		def = context.name_
 		if def != this.outer_.anonymousNode {
 			break

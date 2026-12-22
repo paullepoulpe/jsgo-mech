@@ -5,7 +5,7 @@ package closure
 type CheckConstPrivateProperties struct {
 	NodeTraversal_AbstractPostOrderCallback
 	compiler_                 *AbstractCompiler
-	candidates                *[]Node
+	candidates                []Node
 	modified                  map[string]struct{}
 	constructorsAndInterfaces map[string]struct{}
 }
@@ -18,7 +18,7 @@ func (this *CheckConstPrivateProperties) up_NodeTraversal_AbstractPostOrderCallb
 }
 
 func (this *CheckConstPrivateProperties) finit_CheckConstPrivateProperties() {
-	this.candidates = &[]Node{}
+	this.candidates = []Node{}
 	this.modified = map[string]struct{}{}
 	this.constructorsAndInterfaces = map[string]struct{}{}
 }
@@ -41,13 +41,13 @@ func (this *CheckConstPrivateProperties) process_2(externs Node, root Node) {
 }
 
 func (this *CheckConstPrivateProperties) reportMissingConst(t *NodeTraversal) {
-	for n := range sliceAll_(this.candidates) {
+	for n := range sliceAll_(&this.candidates) {
 		var propName string = n.getString()
 		if !has_(this.modified, propName) {
 			t.report(n, CheckConstPrivateProperties_MISSING_CONST_PROPERTY, []string{propName})
 		}
 	}
-	sliceClear_(this.candidates)
+	sliceClear_(&this.candidates)
 	clear(this.modified)
 }
 
@@ -65,7 +65,7 @@ func (this *CheckConstPrivateProperties) visit_impl(t *NodeTraversal, n Node, pa
 			return
 		}
 		if this.isCandidatePropertyDefinition(n) {
-			*this.candidates = append(*this.candidates, propNode)
+			this.candidates = append(this.candidates, propNode)
 		} else if this.isModificationOp(n) {
 			this.modified[propNode.getString()] = struct{}{}
 		}

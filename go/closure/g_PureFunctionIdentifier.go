@@ -8,7 +8,7 @@ type PureFunctionIdentifier struct {
 	summariesByName                      map[string]*PureFunctionIdentifier_AmbiguatedFunctionSummary
 	summariesForAllNamesOfFunctionByNode *SimpleListMultimap[Node, *PureFunctionIdentifier_AmbiguatedFunctionSummary]
 	artificiallyPureLiteralsForDebugging TSet[Node]
-	allFunctionCalls                     *[]Node
+	allFunctionCalls                     []Node
 	reverseCallGraph                     *LinkedDirectedGraph[*PureFunctionIdentifier_AmbiguatedFunctionSummary, *PureFunctionIdentifier_SideEffectPropagation]
 	unknownFunctionSummary               *PureFunctionIdentifier_AmbiguatedFunctionSummary
 	validateArtificialPurityField        bool
@@ -21,7 +21,7 @@ func (this *PureFunctionIdentifier) finit_PureFunctionIdentifier() {
 	this.summariesByName = map[string]*PureFunctionIdentifier_AmbiguatedFunctionSummary{}
 	this.summariesForAllNamesOfFunctionByNode = SimpleListMultimap_create[Node, *PureFunctionIdentifier_AmbiguatedFunctionSummary]()
 	initTSet_(&this.artificiallyPureLiteralsForDebugging, tc_Node)
-	this.allFunctionCalls = &[]Node{}
+	this.allFunctionCalls = []Node{}
 	this.reverseCallGraph = LinkedDirectedGraph_createWithoutAnnotations[*PureFunctionIdentifier_AmbiguatedFunctionSummary, *PureFunctionIdentifier_SideEffectPropagation]()
 	this.unknownFunctionSummary = PureFunctionIdentifier_AmbiguatedFunctionSummary_createInGraph(this.reverseCallGraph.up_DiGraph(), "<unknown>").setMutatesGlobalStateAndAllOtherFlags(0)
 	this.hasProcessed = false
@@ -306,7 +306,7 @@ func (this *PureFunctionIdentifier) propagateSideEffects() {
 }
 
 func (this *PureFunctionIdentifier) markPureFunctionCalls() {
-	for callNode := range sliceAll_(this.allFunctionCalls) {
+	for callNode := range sliceAll_(&this.allFunctionCalls) {
 		var calleeSummaries *TList[*PureFunctionIdentifier_AmbiguatedFunctionSummary] = this.getSummariesForCallee(callNode)
 		var flags *Node_SideEffectFlags = new_Node_SideEffectFlags_0()
 		if calleeSummaries.isEmpty() {
@@ -513,7 +513,7 @@ func (this *PureFunctionIdentifier_FunctionBodyAnalyzer) shouldTraverse(traversa
 func (this *PureFunctionIdentifier_FunctionBodyAnalyzer) visit(traversal *NodeTraversal, node Node, parent Node) {
 	this.addToCatchDepthIfTryBlock(node, -1)
 	if NodeUtil_isInvocation(node) {
-		*this.outer_.allFunctionCalls = append(*this.outer_.allFunctionCalls, node)
+		this.outer_.allFunctionCalls = append(this.outer_.allFunctionCalls, node)
 	}
 	var enclosingFunction *PureFunctionIdentifier_FunctionBodyAnalyzer_FunctionStackEntry = sliceTop_(tc_p_PureFunctionIdentifier_FunctionBodyAnalyzer_FunctionStackEntry, *this.functionScopeStack)
 	var root Node = enclosingFunction.root

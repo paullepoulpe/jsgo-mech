@@ -6,8 +6,8 @@ import "strings"
 
 type RenameVars struct {
 	compiler_                      *AbstractCompiler
-	globalNameNodes                *[]Node
-	localNameNodes                 *[]Node
+	globalNameNodes                []Node
+	localNameNodes                 []Node
 	originalNameByNode             map[Node]string
 	pseudoNameMap                  map[Node]string
 	externNames_                   *TSet[string]
@@ -30,8 +30,8 @@ func (this *RenameVars) zero_RenameVars() {
 }
 
 func (this *RenameVars) finit_RenameVars() {
-	this.globalNameNodes = &[]Node{}
-	this.localNameNodes = &[]Node{}
+	this.globalNameNodes = []Node{}
+	this.localNameNodes = []Node{}
 	this.originalNameByNode = map[Node]string{}
 	initTMap_(&this.renameMap, tc_string, tc_string)
 	this.assignmentCount = 0
@@ -88,10 +88,10 @@ func (this *RenameVars) process_2(externs Node, root Node) {
 		this.reusePreviouslyUsedVariableMap(varsByFrequency)
 	}
 	this.assignNames(varsByFrequency)
-	for n := range sliceAll_(this.globalNameNodes) {
+	for n := range sliceAll_(&this.globalNameNodes) {
 		this.setNameAndReport(n, this.getNewGlobalName(n))
 	}
-	for n := range sliceAll_(this.localNameNodes) {
+	for n := range sliceAll_(&this.localNameNodes) {
 		this.setNameAndReport(n, this.getNewLocalName(n))
 	}
 }
@@ -373,12 +373,12 @@ func (this *RenameVars_ProcessVars) visit_impl(t *NodeTraversal, n Node, parent 
 	if local && this.outer_.shouldTemporarilyRenameLocalsInScope(var_.getScope_rAbstractScope_rScope()) {
 		var tempName string = (sstr_(RenameVars_LOCAL_VAR_PREFIX) + istr_(int64(this.outer_.getLocalVarIndex(var_))))
 		this.incCount(tempName)
-		*this.outer_.localNameNodes = append(*this.outer_.localNameNodes, n)
+		this.outer_.localNameNodes = append(this.outer_.localNameNodes, n)
 		this.outer_.originalNameByNode[n] = n.getString()
 		n.setString(tempName)
 	} else if var_ != nil {
 		this.incCount(name)
-		*this.outer_.globalNameNodes = append(*this.outer_.globalNameNodes, n)
+		this.outer_.globalNameNodes = append(this.outer_.globalNameNodes, n)
 	}
 }
 

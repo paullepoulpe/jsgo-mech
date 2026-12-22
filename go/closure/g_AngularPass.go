@@ -5,7 +5,7 @@ package closure
 type AngularPass struct {
 	NodeTraversal_AbstractPostOrderCallback
 	compiler_   *AbstractCompiler
-	injectables *[]*AngularPass_NodeContext
+	injectables []*AngularPass_NodeContext
 }
 
 func (this *AngularPass) up_NodeTraversal_AbstractPostOrderCallback() *NodeTraversal_AbstractPostOrderCallback {
@@ -16,7 +16,7 @@ func (this *AngularPass) up_NodeTraversal_AbstractPostOrderCallback() *NodeTrave
 }
 
 func (this *AngularPass) finit_AngularPass() {
-	this.injectables = &[]*AngularPass_NodeContext{}
+	this.injectables = []*AngularPass_NodeContext{}
 }
 
 func (this *AngularPass) init_AngularPass(compiler *AbstractCompiler) {
@@ -34,7 +34,7 @@ func new_AngularPass(compiler *AbstractCompiler) *AngularPass {
 
 func (this *AngularPass) process_2(externs Node, root Node) {
 	NodeTraversal_traverse(this.compiler_, root, NodeTraversal_Callback(this))
-	for entry := range sliceAll_(this.injectables) {
+	for entry := range sliceAll_(&this.injectables) {
 		var name string = entry.getName()
 		var fn Node = entry.getFunctionNode()
 		var dependencies *[]Node = this.createDependenciesList(fn)
@@ -161,7 +161,7 @@ func (this *AngularPass) addNode(n Node) {
 	if name == nullstr_ {
 		panic(new_IllegalStateException_0())
 	}
-	*this.injectables = append(*this.injectables, new_AngularPass_NodeContext(optstrGet_(name), n, fn, injectAfter))
+	this.injectables = append(this.injectables, new_AngularPass_NodeContext(optstrGet_(name), n, fn, injectAfter))
 }
 
 func AngularPass_getDeclarationRValue(n Node) Node {

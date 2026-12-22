@@ -54,7 +54,7 @@ func (this *ReplaceCssNames) process_2(externs Node, root Node) {
 func (this *ReplaceCssNames) gatherGetCssNameInstances(root Node) *[]*ReplaceCssNames_GetCssNameInstance {
 	var gatherCssNamesTraversal *ReplaceCssNames_GatherCssNamesTraversal = new_ReplaceCssNames_GatherCssNamesTraversal(this)
 	NodeTraversal_traverse(this.compiler_, root, ReplaceCssNames_GatherCssNamesTraversal_as_NodeTraversal_Callback(gatherCssNamesTraversal))
-	return gatherCssNamesTraversal.listOfCssNameInstances
+	return &gatherCssNamesTraversal.listOfCssNameInstances
 }
 
 func (this *ReplaceCssNames) isNotInCssClosureFile(node Node) bool {
@@ -239,12 +239,12 @@ func (this *ReplaceCssNames_FindSetCssNameTraversal) visit_impl(t *NodeTraversal
 
 type ReplaceCssNames_GatherCssNamesTraversal struct {
 	outer_                 *ReplaceCssNames
-	listOfCssNameInstances *[]*ReplaceCssNames_GetCssNameInstance
+	listOfCssNameInstances []*ReplaceCssNames_GetCssNameInstance
 	traversalState         ReplaceCssNames_GatherCssNamesTraversal_TraversalState
 }
 
 func (this *ReplaceCssNames_GatherCssNamesTraversal) finit_ReplaceCssNames_GatherCssNamesTraversal() {
-	this.listOfCssNameInstances = &[]*ReplaceCssNames_GetCssNameInstance{}
+	this.listOfCssNameInstances = []*ReplaceCssNames_GetCssNameInstance{}
 	place_new_ReplaceCssNames_GatherCssNamesTraversal_TraversalState(&this.traversalState)
 }
 
@@ -278,7 +278,7 @@ func (this *ReplaceCssNames_GatherCssNamesTraversal) visit(t *NodeTraversal, n N
 	if this.outer_.isGetCssNameCall(n) {
 		var getCssNameInstance *ReplaceCssNames_GetCssNameInstance = this.outer_.createGetCssNameInstance(n, this.traversalState.cssClosureClassesQualifiedName)
 		if getCssNameInstance.isValid() {
-			*this.listOfCssNameInstances = append(*this.listOfCssNameInstances, getCssNameInstance)
+			this.listOfCssNameInstances = append(this.listOfCssNameInstances, getCssNameInstance)
 		} else {
 			this.outer_.compiler_.report(getCssNameInstance.getValidationError())
 		}

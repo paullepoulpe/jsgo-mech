@@ -20,7 +20,7 @@ type AbstractCommandLineRunner struct {
 	parsedChunkWrappers         MapT[string, string]
 	parsedChunkOutputFiles      *TMap[string, string]
 	parsedChunkConformanceFiles *TMap[string, string]
-	filesToStreamOut            *[]*AbstractCommandLineRunner_JsonFileSpec
+	filesToStreamOut            []*AbstractCommandLineRunner_JsonFileSpec
 	outputCharset2              string
 	legacyOutputCharset         string
 	testMode                    bool
@@ -67,7 +67,7 @@ func (this *AbstractCommandLineRunner) finit_AbstractCommandLineRunner() {
 	this.parsedChunkWrappers = nil
 	this.parsedChunkOutputFiles = nil
 	this.parsedChunkConformanceFiles = nil
-	this.filesToStreamOut = &[]*AbstractCommandLineRunner_JsonFileSpec{}
+	this.filesToStreamOut = []*AbstractCommandLineRunner_JsonFileSpec{}
 }
 
 func (this *AbstractCommandLineRunner) init_AbstractCommandLineRunner_0() {
@@ -166,7 +166,7 @@ func (this *AbstractCommandLineRunner) setRunOptions(options *CompilerOptions) *
 			return Outcome_base_err[any](new_FlagUsageException("generating externs from exports is incompatible with multi-stage compilation").up_Throwable())
 		}
 	}
-	var setWarningGuardOptionsOutcome *Outcome_base[any] = AbstractCommandLineRunner_setWarningGuardOptions(options, this.config.warningGuards, diagnosticGroups)
+	var setWarningGuardOptionsOutcome *Outcome_base[any] = AbstractCommandLineRunner_setWarningGuardOptions(options, &this.config.warningGuards, diagnosticGroups)
 	if setWarningGuardOptionsOutcome.isErr() {
 		return Outcome_base_err[any](setWarningGuardOptionsOutcome.error())
 	}
@@ -730,7 +730,7 @@ func AbstractCommandLineRunner_parseChunkOutputFiles(specs *[]string) *Outcome_b
 
 func (this *AbstractCommandLineRunner) getChunkOutputFileName(m *JSChunk) *Outcome_base[string] {
 	if this.parsedChunkOutputFiles == nil {
-		var parsedChunkOutputFilesOutcome *Outcome_base[MapT[string, string]] = AbstractCommandLineRunner_parseChunkOutputFiles(this.config.chunkOutputFiles)
+		var parsedChunkOutputFilesOutcome *Outcome_base[MapT[string, string]] = AbstractCommandLineRunner_parseChunkOutputFiles(&this.config.chunkOutputFiles)
 		if parsedChunkOutputFilesOutcome.isErr() {
 			return Outcome_base_err[string](parsedChunkOutputFilesOutcome.error())
 		}
@@ -745,7 +745,7 @@ func (this *AbstractCommandLineRunner) getChunkOutputFileName(m *JSChunk) *Outco
 
 func (this *AbstractCommandLineRunner) getChunkConformanceFileName(m *JSChunk) *Outcome_base[string] {
 	if this.parsedChunkConformanceFiles == nil {
-		var parsedChunkConformanceFilesOutcome *Outcome_base[MapT[string, string]] = AbstractCommandLineRunner_parseChunkOutputFiles(this.config.chunkConformanceFiles)
+		var parsedChunkConformanceFilesOutcome *Outcome_base[MapT[string, string]] = AbstractCommandLineRunner_parseChunkOutputFiles(&this.config.chunkConformanceFiles)
 		if parsedChunkConformanceFilesOutcome.isErr() {
 			return Outcome_base_err[string](parsedChunkConformanceFilesOutcome.error())
 		}
@@ -756,7 +756,7 @@ func (this *AbstractCommandLineRunner) getChunkConformanceFileName(m *JSChunk) *
 
 func (this *AbstractCommandLineRunner) writeChunkOutput(fileName string, out Appendable, lt CodePrinter_LicenseTracker, m *JSChunk) *Outcome_base[any] {
 	if this.parsedChunkWrappers == nil {
-		var parsedChunkWrappersOutcome *Outcome_base[MapT[string, string]] = AbstractCommandLineRunner_parseChunkWrappers(this.config.chunkWrapper, immutableListCopyOf_(tc_p_JSChunk, Iterable_un_(this.compiler_.getChunkGraph().getAllChunks())).asIterable())
+		var parsedChunkWrappersOutcome *Outcome_base[MapT[string, string]] = AbstractCommandLineRunner_parseChunkWrappers(&this.config.chunkWrapper, immutableListCopyOf_(tc_p_JSChunk, Iterable_un_(this.compiler_.getChunkGraph().getAllChunks())).asIterable())
 		if parsedChunkWrappersOutcome.isErr() {
 			return Outcome_base_err[any](parsedChunkWrappersOutcome.error())
 		}
@@ -867,8 +867,8 @@ func (this *AbstractCommandLineRunner) doRun() *Outcome_base[any] {
 	}
 	Compiler_setLoggingLevel(Level_parse(this.config.loggingLevel))
 	this.compiler_ = this.createCompiler()
-	if len(*this.config.expectedDiagnostics) != 0 {
-		this.compiler_.setErrorManager(ErrorManager(new_VerifyingErrorManager(this.compiler_.getErrorManager(), this.config.expectedDiagnostics)))
+	if len(this.config.expectedDiagnostics) != 0 {
+		this.compiler_.setErrorManager(ErrorManager(new_VerifyingErrorManager(this.compiler_.getErrorManager(), &this.config.expectedDiagnostics)))
 	}
 	var optionsOutcome *Outcome_base[*CompilerOptions] = this.createOptions()
 	if optionsOutcome.isErr() {
@@ -893,13 +893,13 @@ func (this *AbstractCommandLineRunner) doRun() *Outcome_base[any] {
 		outputFileNames = append(outputFileNames, this.config.jsOutputFile)
 	}
 	var createCommonJsModules bool = false
-	if options.getProcessCommonJSModules() && ((int32(len(*this.config.chunk_)) == 1) && ("auto" == sliceAt_(*this.config.chunk_, 0))) {
+	if options.getProcessCommonJSModules() && ((int32(len(this.config.chunk_)) == 1) && ("auto" == sliceAt_(this.config.chunk_, 0))) {
 		createCommonJsModules = true
-		sliceRemoveAt_(this.config.chunk_, 0)
+		sliceRemoveAt_(&this.config.chunk_, 0)
 	}
 	var jsChunkSpecs *[]*AbstractCommandLineRunner_JsChunkSpec = &[]*AbstractCommandLineRunner_JsChunkSpec{}
-	for i := int32(0); i < int32(len(*this.config.chunk_)); i++ {
-		var jsChunkSpec *Outcome_base[*AbstractCommandLineRunner_JsChunkSpec] = AbstractCommandLineRunner_JsChunkSpec_create(sliceAt_(*this.config.chunk_, i), (i == 0))
+	for i := int32(0); i < int32(len(this.config.chunk_)); i++ {
+		var jsChunkSpec *Outcome_base[*AbstractCommandLineRunner_JsChunkSpec] = AbstractCommandLineRunner_JsChunkSpec_create(sliceAt_(this.config.chunk_, i), (i == 0))
 		if jsChunkSpec.isErr() {
 			return Outcome_base_err[any](jsChunkSpec.error())
 		}
@@ -1363,7 +1363,7 @@ func (this *AbstractCommandLineRunner) outputSingleBinary(options *CompilerOptio
 		escaper = this.getJavascriptEscaper()
 	}
 	if this.isOutputInJson() {
-		*this.filesToStreamOut = append(*this.filesToStreamOut, this.createJsonFile(options, marker, escaper))
+		this.filesToStreamOut = append(this.filesToStreamOut, this.createJsonFile(options, marker, escaper))
 	} else {
 		if this.config.jsOutputFile != "" {
 			AbstractCommandLineRunner_maybeCreateDirsForPath(this.config.jsOutputFile)
@@ -1404,7 +1404,7 @@ func (this *AbstractCommandLineRunner) outputJsonStream() *Outcome_base[any] {
 	jsonWriter.setHtmlSafe(false)
 	jsonWriter.setSerializeNulls(false)
 	jsonWriter.beginArray()
-	for jsonFile := range sliceAll_(this.filesToStreamOut) {
+	for jsonFile := range sliceAll_(&this.filesToStreamOut) {
 		jsonFile.writeJson(jsonWriter)
 	}
 	jsonWriter.endArray()
@@ -1419,7 +1419,7 @@ func (this *AbstractCommandLineRunner) outputJsonStream() *Outcome_base[any] {
 
 func (this *AbstractCommandLineRunner) outputChunkBinaryAndSourceMaps(chunkGraph *JSChunkGraph, options *CompilerOptions) *Outcome_base[*DiagnosticType] {
 	var chunks IterableT[*JSChunk] = chunkGraph.getAllChunks()
-	var parsedChunkWrappersOutcome *Outcome_base[MapT[string, string]] = AbstractCommandLineRunner_parseChunkWrappers(this.config.chunkWrapper, chunks)
+	var parsedChunkWrappersOutcome *Outcome_base[MapT[string, string]] = AbstractCommandLineRunner_parseChunkWrappers(&this.config.chunkWrapper, chunks)
 	if parsedChunkWrappersOutcome.isErr() {
 		return Outcome_base_err[*DiagnosticType](parsedChunkWrappersOutcome.error())
 	}
@@ -1443,7 +1443,7 @@ func (this *AbstractCommandLineRunner) outputChunkBinaryAndSourceMaps(chunkGraph
 			if jsonFile.isErr() {
 				return Outcome_base_err[*DiagnosticType](jsonFile.error())
 			}
-			*this.filesToStreamOut = append(*this.filesToStreamOut, jsonFile.get())
+			this.filesToStreamOut = append(this.filesToStreamOut, jsonFile.get())
 		} else {
 			if this.shouldGenerateMapPerChunk(options) {
 				var sourceMapPath *Outcome_base[string] = this.expandSourceMapPath(options, m)
@@ -1568,7 +1568,7 @@ func (this *AbstractCommandLineRunner) createExterns_impl(options *CompilerOptio
 	if this.isInTestMode() {
 		return Outcome_base_ok_Object[ListT[*SourceFile_jscomp]](this.externsSupplierForTesting.get())
 	}
-	return this.createExternInputs(this.config.externs)
+	return this.createExternInputs(&this.config.externs)
 }
 
 func (this *AbstractCommandLineRunner) shouldGenerateMapPerChunk(options *CompilerOptions) bool {
@@ -1595,7 +1595,7 @@ func (this *AbstractCommandLineRunner) expandCommandLinePath(path string, forChu
 			return Outcome_base_err[string](subOutcome.error())
 		}
 		sub = subOutcome.get()
-	} else if len(*this.config.chunk_) != 0 {
+	} else if len(this.config.chunk_) != 0 {
 		sub = this.config.chunkOutputPathPrefix
 	} else {
 		sub = this.config.jsOutputFile
@@ -1788,7 +1788,7 @@ func AbstractCommandLineRunner_createDefineReplacements(definitions *TList[strin
 }
 
 func (this *AbstractCommandLineRunner) shouldGenerateOutputPerChunk(output string) bool {
-	return ((len(*this.config.chunk_) != 0 && output != nullstr_) && JString_contains_s(optstrGet_(output), "%outname%"))
+	return ((len(this.config.chunk_) != 0 && output != nullstr_) && JString_contains_s(optstrGet_(output), "%outname%"))
 }
 
 func (this *AbstractCommandLineRunner) outputManifest() *Outcome_base[any] {
@@ -1885,7 +1885,7 @@ func (this *AbstractCommandLineRunner) outputManifestOrBundle(outputFiles *TList
 				defer func() {
 					outClosed = AbstractCommandLineRunner_closeOutput(out)
 				}()
-				if len(*this.config.chunk_) == 0 {
+				if len(this.config.chunk_) == 0 {
 					var chunk *JSChunk = this.compiler_.getChunkGraph().getChunkByName(JSChunk_STRONG_CHUNK_NAME)
 					if isManifest {
 						this.printManifestTo(chunk, Output_as_Appendable(out))
@@ -2118,12 +2118,12 @@ func AbstractCommandLineRunner_clinit() {
 
 type AbstractCommandLineRunner_CommandLineConfig struct {
 	loggingLevel                     string
-	externs                          *[]string
+	externs                          []string
 	mixedJsSources                   TList[*AbstractCommandLineRunner_FlagEntry[any]]
 	jsOutputFile                     string
-	chunk_                           *[]string
+	chunk_                           []string
 	sourceMapInputFiles              *TMap[string, string]
-	expectedDiagnostics              *[]string
+	expectedDiagnostics              []string
 	variableMapInputFile             string
 	propertyMapInputFile             string
 	variableMapOutputFile            string
@@ -2132,13 +2132,13 @@ type AbstractCommandLineRunner_CommandLineConfig struct {
 	instrumentationMappingFile       string
 	codingConvention                 CodingConvention
 	outputWrapper                    string
-	chunkWrapper                     *[]string
+	chunkWrapper                     []string
 	chunkOutputPathPrefix            string
-	chunkOutputFiles                 *[]string
-	chunkConformanceFiles            *[]string
+	chunkOutputFiles                 []string
+	chunkConformanceFiles            []string
 	createSourceMap                  string
 	sourceMapLocationMappings        *TList[SourceMap_LocationMapping]
-	warningGuards                    *[]*AbstractCommandLineRunner_FlagEntry[any]
+	warningGuards                    []*AbstractCommandLineRunner_FlagEntry[any]
 	define                           TList[string]
 	charset                          string
 	dependencyOptions                *DependencyOptions
@@ -2200,7 +2200,7 @@ func (this *AbstractCommandLineRunner_CommandLineConfig) finit_AbstractCommandLi
 	this.printAst = false
 	this.jscompDevMode = CompilerOptions_DevMode_OFF
 	this.loggingLevel = Level_WARNING.getName()
-	this.externs = &[]string{}
+	this.externs = []string{}
 	initTList_(&this.mixedJsSources, tc_p_AbstractCommandLineRunner_FlagEntry)
 	this.defaultToStdin = false
 	this.jsOutputFile = ""
@@ -2209,10 +2209,10 @@ func (this *AbstractCommandLineRunner_CommandLineConfig) finit_AbstractCommandLi
 	this.saveAfterCompilationStage = -1
 	this.typedAstListInputFilename = nullstr_
 	this.saveCompilationStateToFilename = nullstr_
-	this.chunk_ = &[]string{}
+	this.chunk_ = []string{}
 	this.sourceMapInputFiles = newTMap_(tc_string, tc_string)
 	this.parseInlineSourceMaps_ = false
-	this.expectedDiagnostics = &[]string{}
+	this.expectedDiagnostics = []string{}
 	this.variableMapInputFile = ""
 	this.propertyMapInputFile = ""
 	this.variableMapOutputFile = ""
@@ -2223,16 +2223,16 @@ func (this *AbstractCommandLineRunner_CommandLineConfig) finit_AbstractCommandLi
 	this.codingConvention = CodingConventions_getDefault()
 	this.summaryDetailLevel = 1
 	this.outputWrapper = ""
-	this.chunkWrapper = &[]string{}
+	this.chunkWrapper = []string{}
 	this.chunkOutputPathPrefix = ""
-	this.chunkOutputFiles = &[]string{}
-	this.chunkConformanceFiles = &[]string{}
+	this.chunkOutputFiles = []string{}
+	this.chunkConformanceFiles = []string{}
 	this.createSourceMap = ""
 	this.sourceMapDetailLevel = SourceMap_DetailLevel_ALL
 	this.sourceMapFormat = SourceMap_Format_DEFAULT
 	this.sourceMapLocationMappings = tlistEmptyImm_(tc_SourceMap_LocationMapping)
 	this.applyInputSourceMaps = false
-	this.warningGuards = &[]*AbstractCommandLineRunner_FlagEntry[any]{}
+	this.warningGuards = []*AbstractCommandLineRunner_FlagEntry[any]{}
 	initTList_(&this.define, tc_string)
 	this.browserFeaturesetYear = 0
 	this.tweakProcessing = CompilerOptions_TweakProcessing_OFF
@@ -2296,8 +2296,8 @@ func (this *AbstractCommandLineRunner_CommandLineConfig) setLoggingLevel(logging
 }
 
 func (this *AbstractCommandLineRunner_CommandLineConfig) setExterns(externs ListT[string]) *AbstractCommandLineRunner_CommandLineConfig {
-	sliceClear_(this.externs)
-	sliceAddAll_(tc_string, this.externs, Collection(List_un_(externs)))
+	sliceClear_(&this.externs)
+	sliceAddAll_(tc_string, &this.externs, Collection(List_un_(externs)))
 	return this
 }
 
@@ -2408,8 +2408,8 @@ func (this *AbstractCommandLineRunner_CommandLineConfig) getSaveCompilationState
 }
 
 func (this *AbstractCommandLineRunner_CommandLineConfig) setChunk(chunk ListT[string]) *AbstractCommandLineRunner_CommandLineConfig {
-	sliceClear_(this.chunk_)
-	sliceAddAll_(tc_string, this.chunk_, Collection(List_un_(chunk)))
+	sliceClear_(&this.chunk_)
+	sliceAddAll_(tc_string, &this.chunk_, Collection(List_un_(chunk)))
 	return this
 }
 
@@ -2424,8 +2424,8 @@ func (this *AbstractCommandLineRunner_CommandLineConfig) setParseInlineSourceMap
 }
 
 func (this *AbstractCommandLineRunner_CommandLineConfig) setExpectedDiagnostics(expectedDiagnostics ListT[string]) *AbstractCommandLineRunner_CommandLineConfig {
-	sliceClear_(this.expectedDiagnostics)
-	sliceAddAll_(tc_string, this.expectedDiagnostics, Collection(List_un_(expectedDiagnostics)))
+	sliceClear_(&this.expectedDiagnostics)
+	sliceAddAll_(tc_string, &this.expectedDiagnostics, Collection(List_un_(expectedDiagnostics)))
 	return this
 }
 
@@ -2480,8 +2480,8 @@ func (this *AbstractCommandLineRunner_CommandLineConfig) setOutputWrapper(output
 }
 
 func (this *AbstractCommandLineRunner_CommandLineConfig) setChunkWrapper(chunkWrapper ListT[string]) *AbstractCommandLineRunner_CommandLineConfig {
-	sliceClear_(this.chunkWrapper)
-	sliceAddAll_(tc_string, this.chunkWrapper, Collection(List_un_(chunkWrapper)))
+	sliceClear_(&this.chunkWrapper)
+	sliceAddAll_(tc_string, &this.chunkWrapper, Collection(List_un_(chunkWrapper)))
 	return this
 }
 
@@ -2491,14 +2491,14 @@ func (this *AbstractCommandLineRunner_CommandLineConfig) setChunkOutputPathPrefi
 }
 
 func (this *AbstractCommandLineRunner_CommandLineConfig) setChunkOutputFiles(chunkOutputFiles []string) *AbstractCommandLineRunner_CommandLineConfig {
-	sliceClear_(this.chunkOutputFiles)
-	sliceAddSlice_(this.chunkOutputFiles, chunkOutputFiles)
+	sliceClear_(&this.chunkOutputFiles)
+	sliceAddSlice_(&this.chunkOutputFiles, chunkOutputFiles)
 	return this
 }
 
 func (this *AbstractCommandLineRunner_CommandLineConfig) setChunkConformanceFiles(chunkConformanceFiles []string) *AbstractCommandLineRunner_CommandLineConfig {
-	sliceClear_(this.chunkConformanceFiles)
-	sliceAddSlice_(this.chunkConformanceFiles, chunkConformanceFiles)
+	sliceClear_(&this.chunkConformanceFiles)
+	sliceAddSlice_(&this.chunkConformanceFiles, chunkConformanceFiles)
 	return this
 }
 
@@ -2528,8 +2528,8 @@ func (this *AbstractCommandLineRunner_CommandLineConfig) setApplyInputSourceMaps
 }
 
 func (this *AbstractCommandLineRunner_CommandLineConfig) setWarningGuards(warningGuards *TList[*AbstractCommandLineRunner_FlagEntry[any]]) *AbstractCommandLineRunner_CommandLineConfig {
-	sliceClear_(this.warningGuards)
-	sliceAddList_(this.warningGuards, warningGuards)
+	sliceClear_(&this.warningGuards)
+	sliceAddList_(&this.warningGuards, warningGuards)
 	return this
 }
 

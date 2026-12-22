@@ -804,13 +804,13 @@ func (this *Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_YieldFinder) 
 type Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext struct {
 	outer_                  *Es6RewriteGenerators_SingleGeneratorFunctionTranspiler
 	namedLabels             map[string]*Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_LabelCases
-	breakCases              *[]*Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_Case
-	continueCases           *[]*Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_Case
-	catchCases              *[]*Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_CatchCase
-	finallyCases            *[]*Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_Case
+	breakCases              []*Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_Case
+	continueCases           []*Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_Case
+	catchCases              []*Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_CatchCase
+	finallyCases            []*Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_Case
 	catchNames              map[string]struct{}
 	allCases                TList[*Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_Case]
-	switchBreaks            *[]Node
+	switchBreaks            []Node
 	programEndCase          *Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_Case
 	currentCase             *Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_Case
 	caseIdCounter           int32
@@ -821,13 +821,13 @@ type Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext
 
 func (this *Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext) finit_Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext() {
 	this.namedLabels = map[string]*Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_LabelCases{}
-	this.breakCases = &[]*Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_Case{}
-	this.continueCases = &[]*Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_Case{}
-	this.catchCases = &[]*Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_CatchCase{}
-	this.finallyCases = &[]*Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_Case{}
+	this.breakCases = []*Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_Case{}
+	this.continueCases = []*Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_Case{}
+	this.catchCases = []*Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_CatchCase{}
+	this.finallyCases = []*Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_Case{}
 	this.catchNames = map[string]struct{}{}
 	initTList_(&this.allCases, tc_p_Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_Case)
-	this.switchBreaks = &[]Node{}
+	this.switchBreaks = []Node{}
 	this.nestedFinallyBlockCount = 0
 }
 
@@ -860,15 +860,15 @@ func (this *Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_Transpilation
 			for currentCase.jumpToField.jumpToField != nil {
 				currentCase.jumpToField = currentCase.jumpToField.jumpToField
 			}
-			if (currentCase.embedInto != 0) && (int32(len(*currentCase.references)) == 1) {
+			if (currentCase.embedInto != 0) && (int32(len(currentCase.references)) == 1) {
 				currentCase.jumpToField.embedInto = currentCase.embedInto
 			}
 			currentCase.embedInto = 0
-			for reference := range sliceAll_(currentCase.references) {
+			for reference := range sliceAll_(&currentCase.references) {
 				reference.setDouble(float64(currentCase.jumpToField.id))
 			}
-			sliceAddAll_(tc_Node, currentCase.jumpToField.references, Collection(sliceViewP_(tc_Node, currentCase.references)))
-			sliceClear_(currentCase.references)
+			sliceAddAll_(tc_Node, &currentCase.jumpToField.references, Collection(sliceViewP_(tc_Node, &currentCase.references)))
+			sliceClear_(&currentCase.references)
 		}
 	}
 	var it IteratorT[*Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_Case] = this.allCases.iterator_t()
@@ -878,7 +878,7 @@ func (this *Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_Transpilation
 	}
 	for it.hasNext() {
 		var currentCase *Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_Case = it.next_t()
-		if len(*currentCase.references) == 0 {
+		if len(currentCase.references) == 0 {
 			if currentCase.embedInto != 0 {
 				panic(new_IllegalStateException_0())
 			}
@@ -893,7 +893,7 @@ func (this *Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_Transpilation
 			if currentCase.jumpToField != nil {
 				panic(new_IllegalStateException_0())
 			}
-			if (int32(len(*currentCase.references)) == 1) && !currentCase.mayFallThrough {
+			if (int32(len(currentCase.references)) == 1) && !currentCase.mayFallThrough {
 				currentCase.embedInto.replaceWith(currentCase.caseBlock)
 				Iterator_remove(Iterator_un_(it))
 				continue
@@ -911,11 +911,11 @@ func (this *Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_Transpilation
 			}
 			prevCase.caseBlock.addChildrenToBack(currentCase.caseBlock.removeChildren())
 			prevCase.mayFallThrough = currentCase.mayFallThrough
-			for reference := range sliceAll_(currentCase.references) {
+			for reference := range sliceAll_(&currentCase.references) {
 				reference.setDouble(float64(prevCase.id))
 			}
 			prevCase.jumpToField = currentCase.jumpToField
-			sliceAddAll_(tc_Node, prevCase.references, Collection(sliceViewP_(tc_Node, currentCase.references)))
+			sliceAddAll_(tc_Node, &prevCase.references, Collection(sliceViewP_(tc_Node, &currentCase.references)))
 			Iterator_remove(Iterator_un_(it))
 			continue
 		}
@@ -924,7 +924,7 @@ func (this *Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_Transpilation
 }
 
 func (this *Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext) eliminateSwitchBreaks() {
-	for breakNode := range sliceAll_(this.switchBreaks) {
+	for breakNode := range sliceAll_(&this.switchBreaks) {
 		var prevStatement Node = breakNode.getPrevious()
 		if prevStatement == 0 {
 			panic(new_IllegalStateException_0())
@@ -935,7 +935,7 @@ func (this *Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_Transpilation
 		prevStatement.replaceWith(IR_returnNode_Node(prevStatement.removeFirstChild()))
 		breakNode.detach()
 	}
-	sliceClear_(this.switchBreaks)
+	sliceClear_(&this.switchBreaks)
 }
 
 func (this *Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext) finalizeTransformation(generatorBody Node) {
@@ -964,16 +964,16 @@ func (this *Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_Transpilation
 	if len(this.namedLabels) != 0 {
 		panic(new_IllegalStateException_0())
 	}
-	if len(*this.breakCases) != 0 {
+	if len(this.breakCases) != 0 {
 		panic(new_IllegalStateException_0())
 	}
-	if len(*this.continueCases) != 0 {
+	if len(this.continueCases) != 0 {
 		panic(new_IllegalStateException_0())
 	}
-	if len(*this.catchCases) != 0 {
+	if len(this.catchCases) != 0 {
 		panic(new_IllegalStateException_0())
 	}
-	if len(*this.finallyCases) != 0 {
+	if len(this.finallyCases) != 0 {
 		panic(new_IllegalStateException_0())
 	}
 	if this.nestedFinallyBlockCount != 0 {
@@ -1041,7 +1041,7 @@ func (this *Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_Transpilation
 
 func (this *Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext) createBreakNodeFor(preBreak Node) Node {
 	var breakNode Node = IR_breakNode_0().srcref(preBreak)
-	*this.switchBreaks = append(*this.switchBreaks, breakNode)
+	this.switchBreaks = append(this.switchBreaks, breakNode)
 	return breakNode
 }
 
@@ -1068,10 +1068,10 @@ func (this *Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_Transpilation
 	var jumpMethod string
 	if this.nestedFinallyBlockCount > 0 {
 		jumpMethod = "jumpThroughFinallyBlocks"
-	} else if len(*this.finallyCases) == 0 || (sliceTop_(tc_p_Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_Case, *this.finallyCases).id < section.id) {
+	} else if len(this.finallyCases) == 0 || (sliceTop_(tc_p_Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_Case, this.finallyCases).id < section.id) {
 		jumpMethod = "jumpTo"
 	} else {
-		if sliceTop_(tc_p_Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_Case, *this.finallyCases).id == section.id {
+		if sliceTop_(tc_p_Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_Case, this.finallyCases).id == section.id {
 			panic(new_IllegalStateException_0())
 		}
 		jumpMethod = "jumpThroughFinallyBlocks"
@@ -1115,18 +1115,18 @@ func (this *Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_Transpilation
 
 func (this *Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext) addCatchFinallyCases(catchCase *Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_Case, finallyCase *Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_Case) {
 	if finallyCase != nil {
-		if len(*this.catchCases) != 0 {
-			sliceTop_(tc_p_Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_CatchCase, *this.catchCases).finallyBlocks++
+		if len(this.catchCases) != 0 {
+			sliceTop_(tc_p_Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_CatchCase, this.catchCases).finallyBlocks++
 		}
-		*this.finallyCases = append(*this.finallyCases, finallyCase)
+		this.finallyCases = append(this.finallyCases, finallyCase)
 	}
 	if catchCase != nil {
-		*this.catchCases = append(*this.catchCases, new_Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_CatchCase(catchCase))
+		this.catchCases = append(this.catchCases, new_Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_CatchCase(catchCase))
 	}
 }
 
 func (this *Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext) getNextCatchCase() *Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_Case {
-	it_1 := eachRevOf_(this.catchCases)
+	it_1 := eachRevOf_(&this.catchCases)
 	for it_1.next() {
 		var catchCase *Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_CatchCase = it_1.v
 		if catchCase.finallyBlocks == 0 {
@@ -1138,15 +1138,15 @@ func (this *Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_Transpilation
 }
 
 func (this *Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext) getNextFinallyCase() *Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_Case {
-	if len(*this.finallyCases) == 0 {
+	if len(this.finallyCases) == 0 {
 		return nil
 	}
-	return sliceTop_(tc_p_Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_Case, *this.finallyCases)
+	return sliceTop_(tc_p_Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_Case, this.finallyCases)
 }
 
 func (this *Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext) removeCatchFinallyCases(catchCase *Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_Case, finallyCase *Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_Case) {
 	if catchCase != nil {
-		var lastCatch *Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_CatchCase = slicePop_(tc_p_Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_CatchCase, this.catchCases)
+		var lastCatch *Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_CatchCase = slicePop_(tc_p_Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_CatchCase, &this.catchCases)
 		if lastCatch.finallyBlocks != 0 {
 			panic(new_IllegalStateException_0())
 		}
@@ -1155,15 +1155,15 @@ func (this *Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_Transpilation
 		}
 	}
 	if finallyCase != nil {
-		if len(*this.catchCases) != 0 {
-			var firstCatch *Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_CatchCase = sliceTop_(tc_p_Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_CatchCase, *this.catchCases)
+		if len(this.catchCases) != 0 {
+			var firstCatch *Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_CatchCase = sliceTop_(tc_p_Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_CatchCase, this.catchCases)
 			firstCatch.finallyBlocks--
 			var finallyBlocks int32 = firstCatch.finallyBlocks
 			if finallyBlocks < 0 {
 				panic(new_IllegalStateException_0())
 			}
 		}
-		var lastFinally *Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_Case = slicePop_(tc_p_Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_Case, this.finallyCases)
+		var lastFinally *Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_Case = slicePop_(tc_p_Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_Case, &this.finallyCases)
 		if lastFinally != finallyCase {
 			panic(new_IllegalStateException_0())
 		}
@@ -1294,26 +1294,26 @@ func (this *Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_Transpilation
 }
 
 func (this *Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext) pushBreakContext(breakCase *Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_Case) {
-	*this.breakCases = append(*this.breakCases, breakCase)
+	this.breakCases = append(this.breakCases, breakCase)
 }
 
 func (this *Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext) pushBreakContinueContext(breakCase *Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_Case, continueCase *Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_Case) {
 	this.pushBreakContext(breakCase)
-	*this.continueCases = append(*this.continueCases, continueCase)
+	this.continueCases = append(this.continueCases, continueCase)
 }
 
 func (this *Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext) popBreakContext() {
-	slicePop_(tc_p_Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_Case, this.breakCases)
+	slicePop_(tc_p_Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_Case, &this.breakCases)
 }
 
 func (this *Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext) popBreakContinueContext() {
 	this.popBreakContext()
-	slicePop_(tc_p_Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_Case, this.continueCases)
+	slicePop_(tc_p_Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_Case, &this.continueCases)
 }
 
 type Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_Case struct {
 	outer_         *Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext
-	references     *[]Node
+	references     []Node
 	jumpToField    *Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_Case
 	id             int32
 	caseBlock      Node
@@ -1322,7 +1322,7 @@ type Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext
 }
 
 func (this *Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_Case) finit_Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_Case() {
-	this.references = &[]Node{}
+	this.references = []Node{}
 	this.mayFallThrough = true
 }
 
@@ -1349,7 +1349,7 @@ func (this *Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_Transpilation
 		return this.jumpToField.getNumber(sourceNode)
 	}
 	var node Node = this.outer_.outer_.outer_.astFactory_.createNumber(float64(this.id)).srcref(sourceNode)
-	*this.references = append(*this.references, node)
+	this.references = append(this.references, node)
 	return node
 }
 
@@ -1475,10 +1475,10 @@ func (this *Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_Transpilation
 func (this *Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_UnmarkedNodeTranspiler) visitBreakContinue(n Node) {
 	var caseSection *Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_Case = nil
 	if n.isBreak() && (this.breakSuppressors == 0) {
-		caseSection = sliceTop_(tc_p_Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_Case, *this.outer_.breakCases)
+		caseSection = sliceTop_(tc_p_Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_Case, this.outer_.breakCases)
 	}
 	if n.isContinue() && (this.continueSuppressors == 0) {
-		caseSection = sliceTop_(tc_p_Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_Case, *this.outer_.continueCases)
+		caseSection = sliceTop_(tc_p_Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_Case, this.outer_.continueCases)
 	}
 	if caseSection != nil {
 		this.outer_.outer_.context.replaceBreakContinueWithJump(n, caseSection, this.breakSuppressors)

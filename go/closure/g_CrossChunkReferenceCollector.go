@@ -3,7 +3,7 @@
 package closure
 
 type CrossChunkReferenceCollector struct {
-	topLevelStatements     *[]*CrossChunkReferenceCollector_TopLevelStatement
+	topLevelStatements     []*CrossChunkReferenceCollector_TopLevelStatement
 	compiler_              *AbstractCompiler
 	referenceCollector     *ReferenceCollector
 	topLevelStatementDraft *CrossChunkReferenceCollector_TopLevelStatementDraft
@@ -11,7 +11,7 @@ type CrossChunkReferenceCollector struct {
 }
 
 func (this *CrossChunkReferenceCollector) finit_CrossChunkReferenceCollector() {
-	this.topLevelStatements = &[]*CrossChunkReferenceCollector_TopLevelStatement{}
+	this.topLevelStatements = []*CrossChunkReferenceCollector_TopLevelStatement{}
 	this.statementCounter = 0
 	this.topLevelStatementDraft = nil
 }
@@ -33,14 +33,14 @@ func (this *CrossChunkReferenceCollector) shouldCollectVar(v *Var) bool {
 }
 
 func (this *CrossChunkReferenceCollector) process_2(externs Node, root Node) {
-	if len(*this.topLevelStatements) != 0 {
+	if len(this.topLevelStatements) != 0 {
 		panic(new_IllegalStateException_String(objstr_("process() called more than once")))
 	}
 	this.referenceCollector.process_2(externs, root)
 }
 
 func (this *CrossChunkReferenceCollector) process(root Node) {
-	if len(*this.topLevelStatements) != 0 {
+	if len(this.topLevelStatements) != 0 {
 		panic(new_IllegalStateException_String(objstr_("process() called more than once")))
 	}
 	this.referenceCollector.process(root)
@@ -149,7 +149,7 @@ func CrossChunkReferenceCollector_isPotentiallyMoveableGetElem(maybeGetElem Node
 }
 
 func (this *CrossChunkReferenceCollector) getTopLevelStatements() *[]*CrossChunkReferenceCollector_TopLevelStatement {
-	return this.topLevelStatements
+	return &this.topLevelStatements
 }
 
 func (this *CrossChunkReferenceCollector) canMoveValue(scope *Scope, valueNode Node) bool {
@@ -297,7 +297,7 @@ func (this *CrossChunkReferenceCollector_TopLevelStatementCollectingBehavior) af
 		return
 	}
 	if equalsId_(n, this.outer_.topLevelStatementDraft.statementNode) {
-		*this.outer_.topLevelStatements = append(*this.outer_.topLevelStatements, new_CrossChunkReferenceCollector_TopLevelStatement(this.outer_, this.outer_.topLevelStatementDraft))
+		this.outer_.topLevelStatements = append(this.outer_.topLevelStatements, new_CrossChunkReferenceCollector_TopLevelStatement(this.outer_, this.outer_.topLevelStatementDraft))
 		this.outer_.topLevelStatementDraft = nil
 	} else if (addedReference != nil) && n.isName() {
 		if addedReference.getNode() == this.outer_.topLevelStatementDraft.declaredNameNode {

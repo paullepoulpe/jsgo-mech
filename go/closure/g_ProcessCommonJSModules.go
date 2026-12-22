@@ -53,7 +53,7 @@ func (this *ProcessCommonJSModules) shouldTraverse_impl(t *NodeTraversal, n Node
 		var isCommonJsModule bool = finder.isCommonJsModule()
 		var exports *ImmutableList_Builder[*ProcessCommonJSModules_ExportInfo] = immutableListBuilder_(tc_p_ProcessCommonJSModules_ExportInfo)
 		if isCommonJsModule || forceModuleDetection {
-			if len(*finder.umdPatterns) != 0 {
+			if len(finder.umdPatterns) != 0 {
 				var needsRetraverse bool = false
 				if finder.replaceUmdPatterns() {
 					needsRetraverse = true
@@ -434,10 +434,10 @@ func new_ProcessCommonJSModules_ExportInfo(node Node, scope *Scope) *ProcessComm
 
 type ProcessCommonJSModules_FindImportsAndExports struct {
 	outer_                 *ProcessCommonJSModules
-	umdPatterns            *[]*ProcessCommonJSModules_UmdPattern
+	umdPatterns            []*ProcessCommonJSModules_UmdPattern
 	moduleExports          TList[*ProcessCommonJSModules_ExportInfo]
 	exports                TList[*ProcessCommonJSModules_ExportInfo]
-	errors_                *[]*JSError
+	errors_                []*JSError
 	script_                Node
 	hasGoogProvideOrModule bool
 }
@@ -445,10 +445,10 @@ type ProcessCommonJSModules_FindImportsAndExports struct {
 func (this *ProcessCommonJSModules_FindImportsAndExports) finit_ProcessCommonJSModules_FindImportsAndExports() {
 	this.hasGoogProvideOrModule = false
 	this.script_ = 0
-	this.umdPatterns = &[]*ProcessCommonJSModules_UmdPattern{}
+	this.umdPatterns = []*ProcessCommonJSModules_UmdPattern{}
 	initTList_(&this.moduleExports, tc_p_ProcessCommonJSModules_ExportInfo)
 	initTList_(&this.exports, tc_p_ProcessCommonJSModules_ExportInfo)
-	this.errors_ = &[]*JSError{}
+	this.errors_ = []*JSError{}
 }
 
 func (this *ProcessCommonJSModules_FindImportsAndExports) init_ProcessCommonJSModules_FindImportsAndExports() {
@@ -467,7 +467,7 @@ func (this *ProcessCommonJSModules_FindImportsAndExports) isCommonJsModule() boo
 }
 
 func (this *ProcessCommonJSModules_FindImportsAndExports) report_2(ignoredLevel CheckLevel, error_ *JSError) {
-	*this.errors_ = append(*this.errors_, error_)
+	this.errors_ = append(this.errors_, error_)
 }
 
 func (this *ProcessCommonJSModules_FindImportsAndExports) getModuleExports() *TList[*ProcessCommonJSModules_ExportInfo] {
@@ -505,18 +505,18 @@ func (this *ProcessCommonJSModules_FindImportsAndExports) visit(t *NodeTraversal
 			this.moduleExports.add(new_ProcessCommonJSModules_ExportInfo(n, t.getScope()))
 			var umdTestAncestor *ProcessCommonJSModules_FindImportsAndExports_UmdTestInfo = this.getOutermostUmdTest(parent)
 			if (umdTestAncestor != nil) && !this.isInIfTest(n) {
-				var existingPattern *ProcessCommonJSModules_UmdPattern = ProcessCommonJSModules_findUmdPattern(this.umdPatterns, umdTestAncestor.enclosingIf)
+				var existingPattern *ProcessCommonJSModules_UmdPattern = ProcessCommonJSModules_findUmdPattern(&this.umdPatterns, umdTestAncestor.enclosingIf)
 				if existingPattern == nil {
-					*this.umdPatterns = append(*this.umdPatterns, new_ProcessCommonJSModules_UmdPattern(umdTestAncestor.enclosingIf, umdTestAncestor.activeBranch))
+					this.umdPatterns = append(this.umdPatterns, new_ProcessCommonJSModules_UmdPattern(umdTestAncestor.enclosingIf, umdTestAncestor.activeBranch))
 				}
 			}
 		}
 	} else if ProcessCommonJSModules_DEFINE_AMD.matches(n) || ProcessCommonJSModules_WINDOW_DEFINE_AMD.matches(n) {
 		var umdTestAncestor *ProcessCommonJSModules_FindImportsAndExports_UmdTestInfo = this.getOutermostUmdTest(parent)
 		if (umdTestAncestor != nil) && this.isInIfTest(n) {
-			var existingPattern *ProcessCommonJSModules_UmdPattern = ProcessCommonJSModules_findUmdPattern(this.umdPatterns, umdTestAncestor.enclosingIf)
+			var existingPattern *ProcessCommonJSModules_UmdPattern = ProcessCommonJSModules_findUmdPattern(&this.umdPatterns, umdTestAncestor.enclosingIf)
 			if (existingPattern == nil) && (umdTestAncestor.enclosingIf.getChildAtIndex(2) == 0) {
-				*this.umdPatterns = append(*this.umdPatterns, new_ProcessCommonJSModules_UmdPattern(umdTestAncestor.enclosingIf, 0))
+				this.umdPatterns = append(this.umdPatterns, new_ProcessCommonJSModules_UmdPattern(umdTestAncestor.enclosingIf, 0))
 			}
 		}
 	}
@@ -528,15 +528,15 @@ func (this *ProcessCommonJSModules_FindImportsAndExports) visit(t *NodeTraversal
 				if (n.getGrandparent().isExprResult() && (n.getNext() != 0)) && ((n.getNext().isGetProp() && n.getNext().matchesQualifiedName((sstr_(ProcessCommonJSModules_MODULE) + "." + sstr_(ProcessCommonJSModules_EXPORTS)))) || (n.getNext().isAssign() && n.getNext().getFirstChild().matchesQualifiedName((sstr_(ProcessCommonJSModules_MODULE) + "." + sstr_(ProcessCommonJSModules_EXPORTS))))) {
 					this.exports.add(new_ProcessCommonJSModules_ExportInfo(n, t.getScope()))
 				} else if !this.hasGoogProvideOrModule && ((v == nil) || ((v.getNameNode() == 0) && (v.getNameNode().getFirstChild() != n))) {
-					*this.errors_ = append(*this.errors_, JSError_make_Node_DiagnosticType_StringArr(qNameRoot, ProcessCommonJSModules_SUSPICIOUS_EXPORTS_ASSIGNMENT, []string{}))
+					this.errors_ = append(this.errors_, JSError_make_Node_DiagnosticType_StringArr(qNameRoot, ProcessCommonJSModules_SUSPICIOUS_EXPORTS_ASSIGNMENT, []string{}))
 				}
 			} else {
 				this.exports.add(new_ProcessCommonJSModules_ExportInfo(n, t.getScope()))
 				var umdTestAncestor *ProcessCommonJSModules_FindImportsAndExports_UmdTestInfo = this.getOutermostUmdTest(parent)
 				if (umdTestAncestor != nil) && !this.isInIfTest(n) {
-					var existingPattern *ProcessCommonJSModules_UmdPattern = ProcessCommonJSModules_findUmdPattern(this.umdPatterns, umdTestAncestor.enclosingIf)
+					var existingPattern *ProcessCommonJSModules_UmdPattern = ProcessCommonJSModules_findUmdPattern(&this.umdPatterns, umdTestAncestor.enclosingIf)
 					if existingPattern == nil {
-						*this.umdPatterns = append(*this.umdPatterns, new_ProcessCommonJSModules_UmdPattern(umdTestAncestor.enclosingIf, umdTestAncestor.activeBranch))
+						this.umdPatterns = append(this.umdPatterns, new_ProcessCommonJSModules_UmdPattern(umdTestAncestor.enclosingIf, umdTestAncestor.activeBranch))
 					}
 				}
 			}
@@ -593,7 +593,7 @@ func (this *ProcessCommonJSModules_FindImportsAndExports) visitRequireEnsureCall
 }
 
 func (this *ProcessCommonJSModules_FindImportsAndExports) reportModuleErrors() {
-	for error_ := range sliceAll_(this.errors_) {
+	for error_ := range sliceAll_(&this.errors_) {
 		this.outer_.compiler_.report(error_)
 	}
 }
@@ -749,7 +749,7 @@ func (this *ProcessCommonJSModules_FindImportsAndExports) isInIfTest(n Node) boo
 func (this *ProcessCommonJSModules_FindImportsAndExports) replaceUmdPatterns() bool {
 	var needsRetraverse bool = false
 	var changeScope Node
-	for umdPattern := range sliceAll_(this.umdPatterns) {
+	for umdPattern := range sliceAll_(&this.umdPatterns) {
 		if NodeUtil_getEnclosingScript(umdPattern.ifRoot) == 0 {
 			this.outer_.reportNestedScopesDeleted(umdPattern.ifRoot)
 			continue
@@ -864,9 +864,9 @@ type ProcessCommonJSModules_RewriteModule struct {
 	NodeTraversal_AbstractPostOrderCallback
 	outer_                    *ProcessCommonJSModules
 	exports                   CollectionT[*ProcessCommonJSModules_ExportInfo]
-	imports                   *[]Node
-	rewrittenClassExpressions *[]Node
-	functionsToHoist          *[]Node
+	imports                   []Node
+	rewrittenClassExpressions []Node
+	functionsToHoist          []Node
 	allowFullRewrite          bool
 	defaultExportIsConst      bool
 }
@@ -879,9 +879,9 @@ func (this *ProcessCommonJSModules_RewriteModule) up_NodeTraversal_AbstractPostO
 }
 
 func (this *ProcessCommonJSModules_RewriteModule) finit_ProcessCommonJSModules_RewriteModule() {
-	this.imports = &[]Node{}
-	this.rewrittenClassExpressions = &[]Node{}
-	this.functionsToHoist = &[]Node{}
+	this.imports = []Node{}
+	this.rewrittenClassExpressions = []Node{}
+	this.functionsToHoist = []Node{}
 }
 
 func (this *ProcessCommonJSModules_RewriteModule) init_ProcessCommonJSModules_RewriteModule(allowFullRewrite bool, exports CollectionT[*ProcessCommonJSModules_ExportInfo], defaultExportIsConst bool) {
@@ -903,22 +903,22 @@ func new_ProcessCommonJSModules_RewriteModule(outer_ *ProcessCommonJSModules, al
 func (this *ProcessCommonJSModules_RewriteModule) visit_impl(t *NodeTraversal, n Node, parent Node) {
 	switch n.ns_().token {
 	case tokOrd1_SCRIPT:
-		for clazz := range sliceAll_(this.rewrittenClassExpressions) {
+		for clazz := range sliceAll_(&this.rewrittenClassExpressions) {
 			clazz.getFirstChild().replaceWith(IR_empty().srcref(clazz.getFirstChild()))
 			t.reportCodeChange()
 		}
 		var ci *CompilerInput = this.outer_.compiler_.getInput(n.getInputId())
 		var moduleName string = ProcessCommonJSModules_getModuleName(ci)
-		for i := int32(1); i < int32(len(*this.functionsToHoist)); i++ {
-			if sliceAt_(*this.functionsToHoist, i).getFirstFirstChild().matchesQualifiedName(optstrGet_(this.outer_.getBasePropertyImport(moduleName))) {
-				var fncVar Node = sliceAt_(*this.functionsToHoist, i)
-				sliceRemoveAt_(this.functionsToHoist, i)
-				sliceInsert_(this.functionsToHoist, 0, fncVar)
+		for i := int32(1); i < int32(len(this.functionsToHoist)); i++ {
+			if sliceAt_(this.functionsToHoist, i).getFirstFirstChild().matchesQualifiedName(optstrGet_(this.outer_.getBasePropertyImport(moduleName))) {
+				var fncVar Node = sliceAt_(this.functionsToHoist, i)
+				sliceRemoveAt_(&this.functionsToHoist, i)
+				sliceInsert_(&this.functionsToHoist, 0, fncVar)
 				break
 			}
 		}
-		for i := int32((int32(len(*this.functionsToHoist)) - 1)); i >= 0; i-- {
-			var functionExpr Node = sliceAt_(*this.functionsToHoist, i)
+		for i := int32((int32(len(this.functionsToHoist)) - 1)); i >= 0; i-- {
+			var functionExpr Node = sliceAt_(this.functionsToHoist, i)
 			var scopeRoot Node = t.getClosestHoistScopeRoot()
 			var insertionPoint Node = scopeRoot.getFirstChild()
 			if (insertionPoint == 0) || !(insertionPoint.isVar() && optstrOf_(insertionPoint.getFirstChild().getString()) == moduleName) {
@@ -935,12 +935,12 @@ func (this *ProcessCommonJSModules_RewriteModule) visit_impl(t *NodeTraversal, n
 		for export := range elemsT_(this.exports) {
 			this.visitExport(t, export)
 		}
-		for require := range sliceAll_(this.imports) {
+		for require := range sliceAll_(&this.imports) {
 			this.visitRequireCall(t, require)
 		}
 	case tokOrd1_CALL:
 		if this.outer_.isCommonJsImport(n) {
-			*this.imports = append(*this.imports, n)
+			this.imports = append(this.imports, n)
 		}
 	case tokOrd1_VAR, tokOrd1_LET, tokOrd1_CONST:
 		if (n.hasMoreThanOneChild() && !NodeUtil_isAnyFor(parent)) && !parent.isExport() {
@@ -1148,7 +1148,7 @@ func (this *ProcessCommonJSModules_RewriteModule) maybeUpdateName(t *NodeTravers
 		var exportedName string = this.getExportedName(t, n, var_)
 		if (((n != var_.getNode()) || n.getParent().isClass()) && exportedName == nullstr_) && (((var_ == nil) || (var_.getNameNode().getParent() == 0)) || !NodeUtil_isLhsByDestructuring(var_.getNameNode())) {
 			if n.getParent().isClass() && (n.getParent().getFirstChild() == n) {
-				*this.rewrittenClassExpressions = append(*this.rewrittenClassExpressions, n.getParent())
+				this.rewrittenClassExpressions = append(this.rewrittenClassExpressions, n.getParent())
 			}
 			return
 		}
@@ -1187,7 +1187,7 @@ func (this *ProcessCommonJSModules_RewriteModule) updateNameReference(t *NodeTra
 	switch parent.ns_().token {
 	case tokOrd1_CLASS:
 		if (parent.getIndexOfChild(nameRef) == 0) && (newNameIsQualified || requireFunctionExpressions) {
-			*this.rewrittenClassExpressions = append(*this.rewrittenClassExpressions, parent)
+			this.rewrittenClassExpressions = append(this.rewrittenClassExpressions, parent)
 			var newNameRef Node = NodeUtil_newQName_AbstractCompiler_String_Node_String(this.outer_.compiler_, newName, nameRef, optstrGet_(originalName))
 			if newNameIsModuleExport {
 				newNameRef.putBooleanProp(Node_MODULE_EXPORT, true)
@@ -1250,7 +1250,7 @@ func (this *ProcessCommonJSModules_RewriteModule) updateNameReference(t *NodeTra
 				expr.getFirstChild().setJSDocInfo(info.build())
 				this.fixTypeAnnotationsForNode(t, expr.getFirstChild())
 			}
-			*this.functionsToHoist = append(*this.functionsToHoist, expr)
+			this.functionsToHoist = append(this.functionsToHoist, expr)
 		} else {
 			nameRef.setString(newName)
 			nameRef.setOriginalName(optstrOr_(originalName, ""))

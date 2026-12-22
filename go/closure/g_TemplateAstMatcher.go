@@ -7,10 +7,10 @@ import "strings"
 type TemplateAstMatcher struct {
 	topScope             *TypedScope
 	typeRegistry         *JSTypeRegistry
-	templateParams       *[]string
-	paramNodeMatches     *[]Node
-	templateLocals       *[]string
-	localVarMatches      *[]string
+	templateParams       []string
+	paramNodeMatches     []Node
+	templateLocals       []string
+	localVarMatches      []string
 	stringLiteralMatches TMap[string, Node]
 	templateStart        Node
 	typeMatchingStrategy TypeMatchingStrategy
@@ -18,10 +18,10 @@ type TemplateAstMatcher struct {
 }
 
 func (this *TemplateAstMatcher) finit_TemplateAstMatcher() {
-	this.templateParams = &[]string{}
-	this.paramNodeMatches = &[]Node{}
-	this.templateLocals = &[]string{}
-	this.localVarMatches = &[]string{}
+	this.templateParams = []string{}
+	this.paramNodeMatches = []Node{}
+	this.templateLocals = []string{}
+	this.localVarMatches = []string{}
 	initTMap_(&this.stringLiteralMatches, tc_string, tc_Node)
 	this.isLooseMatchField = false
 }
@@ -52,7 +52,7 @@ func new_TemplateAstMatcher(compiler *AbstractCompiler, templateFunctionNode Nod
 
 func (this *TemplateAstMatcher) matches(n Node) bool {
 	if this.matchesTemplateShape(this.templateStart, n) {
-		if len(*this.paramNodeMatches) == 0 && len(*this.localVarMatches) == 0 {
+		if len(this.paramNodeMatches) == 0 && len(this.localVarMatches) == 0 {
 			return true
 		}
 		this.reset()
@@ -67,13 +67,13 @@ func (this *TemplateAstMatcher) isLooseMatch() bool {
 
 func (this *TemplateAstMatcher) getTemplateNodeToMatchMap() *TMap[string, Node] {
 	var map_ *TMap[string, Node] = tmapCopy_(tc_string, tc_Node, &this.stringLiteralMatches)
-	for i := int32(0); i < int32(len(*this.templateParams)); i++ {
-		var name string = sliceAt_(*this.templateParams, i)
-		map_.Put(name, sliceAt_(*this.paramNodeMatches, i))
+	for i := int32(0); i < int32(len(this.templateParams)); i++ {
+		var name string = sliceAt_(this.templateParams, i)
+		map_.Put(name, sliceAt_(this.paramNodeMatches, i))
 	}
-	for i := int32(0); i < int32(len(*this.templateLocals)); i++ {
-		var name string = sliceAt_(*this.templateLocals, i)
-		map_.Put(name, IR_name(sliceAt_(*this.localVarMatches, i)))
+	for i := int32(0); i < int32(len(this.templateLocals)); i++ {
+		var name string = sliceAt_(this.templateLocals, i)
+		map_.Put(name, IR_name(sliceAt_(this.localVarMatches, i)))
 	}
 	return map_
 }
@@ -88,18 +88,18 @@ func (this *TemplateAstMatcher) initTemplate(templateFunctionNode Node) Node {
 	} else {
 		startNode = body.getFirstChild()
 	}
-	for i := int32(0); i < int32(len(*this.templateLocals)); i++ {
-		*this.localVarMatches = append(*this.localVarMatches, nullstr_)
+	for i := int32(0); i < int32(len(this.templateLocals)); i++ {
+		this.localVarMatches = append(this.localVarMatches, nullstr_)
 	}
-	for i := int32(0); i < int32(len(*this.templateParams)); i++ {
-		*this.paramNodeMatches = append(*this.paramNodeMatches, 0)
+	for i := int32(0); i < int32(len(this.templateParams)); i++ {
+		this.paramNodeMatches = append(this.paramNodeMatches, 0)
 	}
 	return startNode
 }
 
 func (this *TemplateAstMatcher) prepTemplatePlaceholders(fn Node) {
-	var locals *[]string = this.templateLocals
-	var params *[]string = this.templateParams
+	var locals *[]string = &this.templateLocals
+	var params *[]string = &this.templateParams
 	var paramTypes map[string]*JSType = map[string]*JSType{}
 	var fnName string = fn.getFirstChild().getString()
 	fn.getFirstChild().setString("")
@@ -151,9 +151,9 @@ func (this *TemplateAstMatcher) traverse(n Node, callback func(Node)) {
 
 func (this *TemplateAstMatcher) reset() {
 	this.isLooseMatchField = false
-	Collections_fill(slicePtrView_(tc_string, this.localVarMatches), nil)
-	for i := int32(0); i < int32(len(*this.paramNodeMatches)); i++ {
-		(*this.paramNodeMatches)[i] = 0
+	Collections_fill(slicePtrView_(tc_string, &this.localVarMatches), nil)
+	for i := int32(0); i < int32(len(this.paramNodeMatches)); i++ {
+		(this.paramNodeMatches)[i] = 0
 	}
 }
 
@@ -248,7 +248,7 @@ func (this *TemplateAstMatcher) matchesTemplate(template Node, ast Node) bool {
 func (this *TemplateAstMatcher) matchesNode(template Node, ast Node) bool {
 	if this.isTemplateParameterNode(template) {
 		var paramIndex int32 = f2i_[int32](float64(template.getDouble()))
-		var previousMatch Node = sliceAt_(*this.paramNodeMatches, paramIndex)
+		var previousMatch Node = sliceAt_(this.paramNodeMatches, paramIndex)
 		if previousMatch != 0 {
 			return ast.isEquivalentTo(previousMatch)
 		}
@@ -263,14 +263,14 @@ func (this *TemplateAstMatcher) matchesNode(template Node, ast Node) bool {
 		this.isLooseMatchField = matchResult.isLooseMatch()
 		var isMatch bool = matchResult.isMatch()
 		if isMatch && (previousMatch == 0) {
-			(*this.paramNodeMatches)[paramIndex] = ast
+			(this.paramNodeMatches)[paramIndex] = ast
 		}
 		return isMatch
 	} else if this.isTemplateLocalNameNode(template) {
 		var paramIndex int32 = f2i_[int32](float64(template.getDouble()))
-		var previouslyMatched bool = (sliceAt_(*this.localVarMatches, paramIndex) != nullstr_)
+		var previouslyMatched bool = (sliceAt_(this.localVarMatches, paramIndex) != nullstr_)
 		if previouslyMatched {
-			return (ast.getString() == sliceAt_(*this.localVarMatches, paramIndex))
+			return (ast.getString() == sliceAt_(this.localVarMatches, paramIndex))
 		} else {
 			var originalName string = ast.getOriginalName()
 			var name string
@@ -279,16 +279,16 @@ func (this *TemplateAstMatcher) matchesNode(template Node, ast Node) bool {
 			} else {
 				name = ast.getString()
 			}
-			(*this.localVarMatches)[paramIndex] = name
+			(this.localVarMatches)[paramIndex] = name
 		}
 	} else if this.isTemplateParameterStringLiteralNode(template) {
 		var paramIndex int32 = f2i_[int32](float64(template.getDouble()))
-		var previousMatch Node = sliceAt_(*this.paramNodeMatches, paramIndex)
+		var previousMatch Node = sliceAt_(this.paramNodeMatches, paramIndex)
 		if previousMatch != 0 {
 			return ast.isEquivalentTo(previousMatch)
 		}
 		if NodeUtil_isSomeCompileTimeConstStringValue(ast) {
-			(*this.paramNodeMatches)[paramIndex] = ast
+			(this.paramNodeMatches)[paramIndex] = ast
 			return true
 		}
 		return false

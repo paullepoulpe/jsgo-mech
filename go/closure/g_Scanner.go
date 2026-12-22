@@ -8,7 +8,7 @@ type Scanner_parser struct {
 	lineNumberScanner  *LineNumberScanner
 	contents           string
 	contentsU16        utf16_
-	currentTokens      *[]*Token_parser
+	currentTokens      []*Token_parser
 	spare_             []*Token_parser // tokens the parser is done with (post-flip)
 	commentRecorder    Scanner_CommentRecorder
 	contentsLength     int32
@@ -22,7 +22,7 @@ func (this *Scanner_parser) zero_Scanner_parser() {
 }
 
 func (this *Scanner_parser) finit_Scanner_parser() {
-	this.currentTokens = &[]*Token_parser{}
+	this.currentTokens = []*Token_parser{}
 }
 
 func (this *Scanner_parser) init_Scanner_parser(errorReporter *ErrorReporter_util, commentRecorder Scanner_CommentRecorder, file *SourceFile_parser, offset int32) {
@@ -50,7 +50,7 @@ func (this *Scanner_parser) getFile() *SourceFile_parser {
 }
 
 func (this *Scanner_parser) getOffset() int32 {
-	if len(*this.currentTokens) == 0 {
+	if len(this.currentTokens) == 0 {
 		return this.index_
 	}
 	return this.peekToken().location_.startOffset
@@ -58,12 +58,12 @@ func (this *Scanner_parser) getOffset() int32 {
 
 func (this *Scanner_parser) setPosition(position SourcePosition_util) {
 	this.lineNumberScanner.rewindTo(position)
-	sliceClear_(this.currentTokens)
+	sliceClear_(&this.currentTokens)
 	this.index_ = position.offset
 }
 
 func (this *Scanner_parser) getPosition() SourcePosition_util {
-	if len(*this.currentTokens) == 0 {
+	if len(this.currentTokens) == 0 {
 		return this.getPosition_1(this.index_)
 	}
 	return this.peekToken().location_.start()
@@ -84,11 +84,11 @@ func (this *Scanner_parser) getTokenRangeSourcePosition(position SourcePosition_
 
 func (this *Scanner_parser) nextToken() *Token_parser {
 	this.peekToken()
-	return sliceRemoveAt_(this.currentTokens, 0)
+	return sliceRemoveAt_(&this.currentTokens, 0)
 }
 
 func (this *Scanner_parser) clearTokenLookahead() {
-	if len(*this.currentTokens) != 0 {
+	if len(this.currentTokens) != 0 {
 		this.setPosition(this.peekToken().location_.start())
 	}
 }
@@ -204,17 +204,17 @@ func (this *Scanner_parser) peekToken() *Token_parser {
 }
 
 func (this *Scanner_parser) peekToken_1(index int32) *Token_parser {
-	if ts := *this.currentTokens; uint32(index) < uint32(len(ts)) { // inlined (post-flip)
+	if ts := this.currentTokens; uint32(index) < uint32(len(ts)) { // inlined (post-flip)
 		return ts[index]
 	}
 	return this.peekTokenScan_(index)
 }
 
 func (this *Scanner_parser) peekTokenScan_(index int32) *Token_parser {
-	for int32(len(*this.currentTokens)) <= index {
-		*this.currentTokens = append(*this.currentTokens, this.scanToken())
+	for int32(len(this.currentTokens)) <= index {
+		this.currentTokens = append(this.currentTokens, this.scanToken())
 	}
-	return sliceAt_(*this.currentTokens, index)
+	return sliceAt_(this.currentTokens, index)
 }
 
 func (this *Scanner_parser) isAtEnd() bool {

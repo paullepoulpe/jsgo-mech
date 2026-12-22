@@ -305,7 +305,7 @@ func (this *PhaseOptimizer_ScopedChangeHandler) hasCodeChangedSinceLastCall() bo
 
 type PhaseOptimizer_Loop struct {
 	outer_                          *PhaseOptimizer
-	myPasses                        *[]*PhaseOptimizer_NamedPass
+	myPasses                        []*PhaseOptimizer_NamedPass
 	myNames                         map[string]struct{}
 	scopeHandler                    *PhaseOptimizer_ScopedChangeHandler
 	howmanyIterationsUnderThreshold int32
@@ -313,7 +313,7 @@ type PhaseOptimizer_Loop struct {
 }
 
 func (this *PhaseOptimizer_Loop) finit_PhaseOptimizer_Loop() {
-	this.myPasses = &[]*PhaseOptimizer_NamedPass{}
+	this.myPasses = []*PhaseOptimizer_NamedPass{}
 	this.myNames = map[string]struct{}{}
 	this.isCodeRemovalLoopField = false
 	this.howmanyIterationsUnderThreshold = 0
@@ -336,7 +336,7 @@ func (this *PhaseOptimizer_Loop) addLoopedPass(factory *PassFactory) {
 		panic(new_IllegalArgumentException_String(Strings_lenientFormat("Already a pass with name '%s' in this loop", name)))
 	}
 	this.myNames[name] = struct{}{}
-	*this.myPasses = append(*this.myPasses, new_PhaseOptimizer_NamedPass(this.outer_, factory))
+	this.myPasses = append(this.myPasses, new_PhaseOptimizer_NamedPass(this.outer_, factory))
 }
 
 func (this *PhaseOptimizer_Loop) process_2(externs Node, root Node) {
@@ -348,7 +348,7 @@ func (this *PhaseOptimizer_Loop) process_2(externs Node, root Node) {
 	this.scopeHandler = new_PhaseOptimizer_ScopedChangeHandler(this.outer_)
 	this.outer_.changeTracker.addChangeHandler(PhaseOptimizer_ScopedChangeHandler_as_CodeChangeHandler(this.scopeHandler))
 	this.outer_.lastRuns = map[*PhaseOptimizer_NamedPass]any{}
-	for pass := range sliceAll_(this.myPasses) {
+	for pass := range sliceAll_(&this.myPasses) {
 		this.outer_.lastRuns[pass] = int32(PhaseOptimizer_START_TIME)
 	}
 	var madeChanges map[*PhaseOptimizer_NamedPass]struct{} = map[*PhaseOptimizer_NamedPass]struct{}{}
@@ -372,7 +372,7 @@ func (this *PhaseOptimizer_Loop) process_2(externs Node, root Node) {
 		}
 		count++
 		lastIterMadeChanges = false
-		for pass := range sliceAll_(this.myPasses) {
+		for pass := range sliceAll_(&this.myPasses) {
 			if (((state == PhaseOptimizer_State_RUN_PASSES_NOT_RUN_IN_PREV_ITER) && !has_(runInPrevIter, pass)) && !has_(didNotMakeChanges, pass)) || ((state == PhaseOptimizer_State_RUN_PASSES_THAT_CHANGED_STH_IN_PREV_ITER) && has_(madeChanges, pass)) {
 				this.outer_.changeTracker.incrementChangeStamp()
 				this.outer_.currentPass = pass
@@ -426,11 +426,11 @@ func (this *PhaseOptimizer_Loop) isAstSufficientlyChanging(oldAstSize int32, new
 }
 
 func (this *PhaseOptimizer_Loop) isPopulated() bool {
-	return len(*this.myPasses) != 0
+	return len(this.myPasses) != 0
 }
 
 func (this *PhaseOptimizer_Loop) isCodeRemovalLoop() bool {
-	for pass := range sliceAll_(this.myPasses) {
+	for pass := range sliceAll_(&this.myPasses) {
 		if Collection_contains_s(PhaseOptimizer_CODE_REMOVING_PASSES.asImm(), pass.name_) {
 			return true
 		}
