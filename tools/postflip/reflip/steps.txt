@@ -1129,3 +1129,5 @@ d0732d460 run t constbits && f
 911fb2a92 patch 588-911fb2a92-manual.patch
 # 589. postflip (runtime and manual): a source range holds its file once, 32 bytes for 48: a token is 56 bytes for 72
 dddb27548 patch 589-dddb27548-manual.patch
+# 590. postflip (runtime and manual): scopes, the serializer's string pool and the set of referenced properties are keyed by string ids; one table of interned strings, not two
+cb095eafc patch 590-cb095eafc-manual.patch

@@ -1,0 +1,1161 @@
+diff --git a/go/closure/g_AnalyzePrototypeProperties.go b/go/closure/g_AnalyzePrototypeProperties.go
+index bc22e6934..9b8443159 100644
+--- a/go/closure/g_AnalyzePrototypeProperties.go
++++ b/go/closure/g_AnalyzePrototypeProperties.go
+@@ -384,7 +384,7 @@ func (this *AnalyzePrototypeProperties_ProcessProperties) processMemberDef(t *No
+ 	var classNameNode Node = NodeUtil_getNameNode(n.getGrandparent())
+ 	var var_ *Var
+ 	if (classNameNode != 0) && classNameNode.isName() {
+-		var_ = t.getVar(classNameNode.getString())
++		var_ = t.getVarId_(strId_(classNameNode.getStringId_()))
+ 	} else {
+ 		var_ = nil
+ 	}
+@@ -393,7 +393,7 @@ func (this *AnalyzePrototypeProperties_ProcessProperties) processMemberDef(t *No
+ 
+ func (this *AnalyzePrototypeProperties_ProcessProperties) maybeGetVar(t *NodeTraversal, maybeName Node) *Var {
+ 	if maybeName.isName() {
+-		return t.getVar(maybeName.getString())
++		return t.getVarId_(strId_(maybeName.getStringId_()))
+ 	}
+ 	return nil
+ }
+diff --git a/go/closure/g_CheckAccessControls.go b/go/closure/g_CheckAccessControls.go
+index 0aa8ec2ad..52106e787 100644
+--- a/go/closure/g_CheckAccessControls.go
++++ b/go/closure/g_CheckAccessControls.go
+@@ -193,7 +193,7 @@ func (this *CheckAccessControls) checkNameDeprecation(t *NodeTraversal, n Node)
+ 	if !this.shouldEmitDeprecationWarning(t, n) {
+ 		return
+ 	}
+-	var var_ *Var = t.getVar(n.getString())
++	var var_ *Var = t.getVarId_(strId_(n.getStringId_()))
+ 	var docInfo *JSDocInfo
+ 	if var_ == nil {
+ 		docInfo = nil
+@@ -234,7 +234,7 @@ func (this *CheckAccessControls) checkNameVisibility(scope *Scope, name Node) {
+ 	if !name.isName() {
+ 		return
+ 	}
+-	var var_ *Var = scope.getVar_String_rVar(name.getString())
++	var var_ *Var = scope.getVarId_(strId_(name.getStringId_()))
+ 	if var_ == nil {
+ 		return
+ 	}
+diff --git a/go/closure/g_CheckClosureImports.go b/go/closure/g_CheckClosureImports.go
+index ab1d9999c..49bd6fd1b 100644
+--- a/go/closure/g_CheckClosureImports.go
++++ b/go/closure/g_CheckClosureImports.go
+@@ -269,7 +269,7 @@ func (this *CheckClosureImports_Checker) kindOfCall(callNode Node) CheckClosureI
+ }
+ 
+ func (this *CheckClosureImports_Checker) checkValidImportCodeReference(t *NodeTraversal, nameNode Node) {
+-	var var_ *Var = t.getVar(nameNode.getString())
++	var var_ *Var = t.getVarId_(strId_(nameNode.getStringId_()))
+ 	if (var_ == nil) || (var_.getNameNode() == nameNode) {
+ 		return
+ 	}
+diff --git a/go/closure/g_CheckConstantCaseNames.go b/go/closure/g_CheckConstantCaseNames.go
+index bc79b5c7e..6df9b4b40 100644
+--- a/go/closure/g_CheckConstantCaseNames.go
++++ b/go/closure/g_CheckConstantCaseNames.go
+@@ -63,7 +63,7 @@ func (this *CheckConstantCaseNames) visit(t *NodeTraversal, n Node, parent Node)
+ 		if !NodeUtil_isLValue(n) {
+ 			return
+ 		}
+-		var v *Var = t.getVar(n.getString())
++		var v *Var = t.getVarId_(strId_(n.getStringId_()))
+ 		if v.getScopeRoot().isModuleBody() {
+ 			this.reassignedNames[n.getString()] = struct{}{}
+ 		}
+diff --git a/go/closure/g_CheckNoMutatedEs6Exports.go b/go/closure/g_CheckNoMutatedEs6Exports.go
+index 6b9e7ebfb..759df0e9e 100644
+--- a/go/closure/g_CheckNoMutatedEs6Exports.go
++++ b/go/closure/g_CheckNoMutatedEs6Exports.go
+@@ -97,7 +97,7 @@ func (this *CheckNoMutatedEs6Exports) visitExport(export Node) {
+ func (this *CheckNoMutatedEs6Exports) visitName(t *NodeTraversal, name Node) {
+ 	var scope *Scope = t.getScope()
+ 	if NodeUtil_isLValue(name) && !scope.getClosestHoistScope_rScope().isModuleScope() {
+-		var var_ *Var = scope.getVar_String_rVar(name.getString())
++		var var_ *Var = scope.getVarId_(strId_(name.getStringId_()))
+ 		if (var_ != nil) && var_.getScope_rAbstractScope_rScope().isModuleScope() {
+ 			this.mutatedNames.put(name.getString(), name)
+ 		}
+diff --git a/go/closure/g_CheckSideEffects.go b/go/closure/g_CheckSideEffects.go
+index af2892b3f..fd2e912b7 100644
+--- a/go/closure/g_CheckSideEffects.go
++++ b/go/closure/g_CheckSideEffects.go
+@@ -88,7 +88,7 @@ func (this *CheckSideEffects) visit_impl(t *NodeTraversal, n Node, parent Node)
+ 			if qname != "" {
+ 				if n.getFirstChild().isGetProp() {
+ 					var rootNameNode Node = NodeUtil_getRootOfQualifiedName(n.getFirstChild())
+-					isDefinedInSrc = (((rootNameNode != 0) && rootNameNode.isName()) && (t.getVar(rootNameNode.getString()) != nil))
++					isDefinedInSrc = (((rootNameNode != 0) && rootNameNode.isName()) && (t.getVarId_(strId_(rootNameNode.getStringId_())) != nil))
+ 				} else {
+ 					isDefinedInSrc = (t.getVar(qname) != nil)
+ 				}
+diff --git a/go/closure/g_CheckTypeImportCodeReferences.go b/go/closure/g_CheckTypeImportCodeReferences.go
+index 0f727c4f0..160169ea4 100644
+--- a/go/closure/g_CheckTypeImportCodeReferences.go
++++ b/go/closure/g_CheckTypeImportCodeReferences.go
+@@ -34,7 +34,7 @@ func (this *CheckTypeImportCodeReferences) visit_impl(t *NodeTraversal, n Node,
+ 	if !n.isName() {
+ 		return
+ 	}
+-	var var_ *Var = t.getVar(n.getString())
++	var var_ *Var = t.getVarId_(strId_(n.getStringId_()))
+ 	if var_ == nil {
+ 		return
+ 	}
+diff --git a/go/closure/g_ClosureRewriteModule.go b/go/closure/g_ClosureRewriteModule.go
+index 1be1013e2..b1e9d9b31 100644
+--- a/go/closure/g_ClosureRewriteModule.go
++++ b/go/closure/g_ClosureRewriteModule.go
+@@ -707,7 +707,7 @@ func (this *ClosureRewriteModule) maybeUpdateExportDeclToNode(t *NodeTraversal,
+ 	}
+ 	if value.isName() {
+ 		var currentScope *Scope = t.getScope()
+-		var v *Var = t.getVar(value.getString())
++		var v *Var = t.getVarId_(strId_(value.getStringId_()))
+ 		if v != nil {
+ 			var varScope *AbstractScope = v.getScope_rAbstractScope_rScope().up_AbstractScope()
+ 			if varScope.getDepth() == currentScope.getDepth() {
+@@ -1366,7 +1366,7 @@ func ClosureRewriteModule_ExportDefinition_newNamedExport(t *NodeTraversal, name
+ 	newExport.exportName_ = name
+ 	newExport.rhs = rhs
+ 	if (rhs != 0) && (rhs.isName() || rhs.isStringKey()) {
+-		newExport.nameDecl = t.getVar(rhs.getString())
++		newExport.nameDecl = t.getVarId_(strId_(rhs.getStringId_()))
+ 	}
+ 	return newExport
+ }
+diff --git a/go/closure/g_ConvertToTypedInterface.go b/go/closure/g_ConvertToTypedInterface.go
+index e68b6f81e..9e8d17973 100644
+--- a/go/closure/g_ConvertToTypedInterface.go
++++ b/go/closure/g_ConvertToTypedInterface.go
+@@ -75,7 +75,7 @@ func ConvertToTypedInterface_findNameDeclaration(scope *Scope, rhs Node) *Var {
+ 	if !rhs.isName() {
+ 		return nil
+ 	}
+-	return scope.getVar_String_rVar(rhs.getString())
++	return scope.getVarId_(strId_(rhs.getStringId_()))
+ }
+ 
+ func ConvertToTypedInterface_isSymbolProp(lhs Node) bool {
+diff --git a/go/closure/g_CrossChunkReferenceCollector.go b/go/closure/g_CrossChunkReferenceCollector.go
+index a2f807e9e..278195051 100644
+--- a/go/closure/g_CrossChunkReferenceCollector.go
++++ b/go/closure/g_CrossChunkReferenceCollector.go
+@@ -231,7 +231,7 @@ func (this *CrossChunkReferenceCollector) canMoveValue(scope *Scope, valueNode N
+ 		}
+ 		return true
+ 	case Token_rhino_NAME:
+-		var v *Var = scope.getVar_String_rVar(valueNode.getString())
++		var v *Var = scope.getVarId_(strId_(valueNode.getStringId_()))
+ 		if (v != nil) && v.isGlobal() {
+ 			var refCollection *ReferenceCollection = this.getReferences(v)
+ 			if ((refCollection != nil) && refCollection.isWellDefined()) && refCollection.isAssignedOnceInLifetime() {
+diff --git a/go/closure/g_Es6CheckModule.go b/go/closure/g_Es6CheckModule.go
+index 0bf3e5f5b..9db746a52 100644
+--- a/go/closure/g_Es6CheckModule.go
++++ b/go/closure/g_Es6CheckModule.go
+@@ -38,7 +38,7 @@ func (this *Es6CheckModule) visit_impl(t *NodeTraversal, n Node, parent Node) {
+ 		}
+ 	case tokOrd1_GETPROP, tokOrd1_GETELEM:
+ 		if (NodeUtil_isLValue(n) && !NodeUtil_isDeclarationLValue(n)) && n.getFirstChild().isName() {
+-			var var_ *Var = t.getVar(n.getFirstChild().getString())
++			var var_ *Var = t.getVarId_(strId_(n.getFirstChild().getStringId_()))
+ 			if var_ != nil {
+ 				var nameNode Node = var_.getNameNode()
+ 				if (nameNode != 0) && nameNode.isImportStar() {
+@@ -48,7 +48,7 @@ func (this *Es6CheckModule) visit_impl(t *NodeTraversal, n Node, parent Node) {
+ 		}
+ 	case tokOrd1_NAME:
+ 		if NodeUtil_isLValue(n) && !NodeUtil_isDeclarationLValue(n) {
+-			var var_ *Var = t.getVar(n.getString())
++			var var_ *Var = t.getVarId_(strId_(n.getStringId_()))
+ 			if var_ != nil {
+ 				var nameNode Node = var_.getNameNode()
+ 				if (nameNode != 0) && (nameNode != n) {
+diff --git a/go/closure/g_Es6NormalizeClasses.go b/go/closure/g_Es6NormalizeClasses.go
+index 4206dccaa..95f97a44c 100644
+--- a/go/closure/g_Es6NormalizeClasses.go
++++ b/go/closure/g_Es6NormalizeClasses.go
+@@ -1174,7 +1174,7 @@ func (this *Es6NormalizeClasses) maybeUpdateClassSelfRef(t *NodeTraversal, nameN
+ 		if (bindingIdentifier.matchesNameNode(klass.normalizedNames.classNameNode_) || (nameNode == bindingIdentifier)) || !nameNode.matchesQualifiedNameNode(bindingIdentifier) {
+ 			continue
+ 		}
+-		var var_ *Var = t.getVar(nameNode.getString())
++		var var_ *Var = t.getVarId_(strId_(nameNode.getStringId_()))
+ 		if (var_ == nil) || (var_.getNameNode() != bindingIdentifier) {
+ 			continue
+ 		}
+diff --git a/go/closure/g_Es6RewriteModules.go b/go/closure/g_Es6RewriteModules.go
+index 8125547e4..f534755c1 100644
+--- a/go/closure/g_Es6RewriteModules.go
++++ b/go/closure/g_Es6RewriteModules.go
+@@ -321,7 +321,7 @@ func (this *Es6RewriteModules) rewriteRequires(script Node) {
+ 			}
+ 		}
+ 		if n.isName() && has_(this.namesToInlineByAlias, n.getString()) {
+-			var v *Var = t.getVar(n.getString())
++			var v *Var = t.getVarId_(strId_(n.getStringId_()))
+ 			if (v == nil) || (v.getNameNode() != n) {
+ 				var replacementName *ModuleRenaming_GlobalizedModuleName = mapAt_(this.namesToInlineByAlias, n.getString())
+ 				var replacement Node = replacementName.toQname(this.astFactory_).srcrefTree(n)
+diff --git a/go/closure/g_Es6RewriteModulesToCommonJsModules.go b/go/closure/g_Es6RewriteModulesToCommonJsModules.go
+index 17d8fcd51..55796da1f 100644
+--- a/go/closure/g_Es6RewriteModulesToCommonJsModules.go
++++ b/go/closure/g_Es6RewriteModulesToCommonJsModules.go
+@@ -195,7 +195,7 @@ func (this *Es6RewriteModulesToCommonJsModules_Rewriter) maybeGetNameOfImportedV
+ 	if !nameNode.isName() {
+ 		panic(new_IllegalStateException_0())
+ 	}
+-	var var_ *Var = s.getVar_String_rVar(nameNode.getString())
++	var var_ *Var = s.getVarId_(strId_(nameNode.getStringId_()))
+ 	if (((var_ != nil) && (var_.getNameNode() != 0)) && NodeUtil_isImportedName(var_.getNameNode())) && (nameNode != var_.getNameNode()) {
+ 		return optstrOf_(this.getNameOfImportedValue(var_.getNameNode()))
+ 	}
+diff --git a/go/closure/g_EsModuleProcessor.go b/go/closure/g_EsModuleProcessor.go
+index a78b19451..b53d957d5 100644
+--- a/go/closure/g_EsModuleProcessor.go
++++ b/go/closure/g_EsModuleProcessor.go
+@@ -232,7 +232,7 @@ func (this *EsModuleProcessor_FindMutableExports) visit_impl(t *NodeTraversal, n
+ 	if exports.isEmpty() {
+ 		return
+ 	}
+-	var var_ *Var = scope.getVar_String_rVar(n.getString())
++	var var_ *Var = scope.getVarId_(strId_(n.getStringId_()))
+ 	if (var_ == nil) || !var_.getScope_rAbstractScope_rScope().isModuleScope() {
+ 		return
+ 	}
+diff --git a/go/closure/g_InlineObjectLiterals.go b/go/closure/g_InlineObjectLiterals.go
+index 5aa23eaf8..38d55a44f 100644
+--- a/go/closure/g_InlineObjectLiterals.go
++++ b/go/closure/g_InlineObjectLiterals.go
+@@ -400,6 +400,6 @@ func new_InlineObjectLiterals_InliningBehavior_1(outer_ *InlineObjectLiterals_In
+ 
+ func (this *InlineObjectLiterals_InliningBehavior_1) visit(node Node) {
+ 	if node.isName() {
+-		this.outer_.staleVars[vkey_(this.cap_scope.getVar_String_rVar(node.getString()))] = struct{}{}
++		this.outer_.staleVars[vkey_(this.cap_scope.getVarId_(strId_(node.getStringId_())))] = struct{}{}
+ 	}
+ }
+diff --git a/go/closure/g_IsolatePolyfills.go b/go/closure/g_IsolatePolyfills.go
+index 54b0aa6f1..ec4992cf4 100644
+--- a/go/closure/g_IsolatePolyfills.go
++++ b/go/closure/g_IsolatePolyfills.go
+@@ -171,7 +171,7 @@ func (this *IsolatePolyfills) createPolyfillMethodLookup(receiver Node, methodNa
+ func (this *IsolatePolyfills) cleanUpJscompLookupPolyfilledValue() {
+ 	var syntheticExternsRoot Node = this.compiler_.getSynthesizedExternsInput().getAstRoot(this.compiler_)
+ 	var syntheticExternsScope *Scope = new_SyntacticScopeCreator_AbstractCompiler(this.compiler_).createScope(syntheticExternsRoot, nil)
+-	var externVar *Var = syntheticExternsScope.getVar_String_rVar(this.jscompLookupMethod.getString())
++	var externVar *Var = syntheticExternsScope.getVarId_(strId_(this.jscompLookupMethod.getStringId_()))
+ 	if externVar == nil {
+ 		panic(new_NullPointerException_String("Failed to find synthetic $jscomp$lookupPolyfilledValue extern"))
+ 	}
+@@ -180,7 +180,7 @@ func (this *IsolatePolyfills) cleanUpJscompLookupPolyfilledValue() {
+ 		return
+ 	}
+ 	var syntheticCodeScope *Scope = new_SyntacticScopeCreator_AbstractCompiler(this.compiler_).createScope(this.compiler_.getNodeForCodeInsertion(nil), nil)
+-	var syntheticVar *Var = syntheticCodeScope.getVar_String_rVar(this.jscompLookupMethod.getString())
++	var syntheticVar *Var = syntheticCodeScope.getVarId_(strId_(this.jscompLookupMethod.getStringId_()))
+ 	if syntheticVar != nil {
+ 		NodeUtil_deleteNode(syntheticVar.getParentNode(), this.compiler_)
+ 	}
+diff --git a/go/closure/g_J2clClinitPrunerPass.go b/go/closure/g_J2clClinitPrunerPass.go
+index 9c2a6c7a7..8090cd507 100644
+--- a/go/closure/g_J2clClinitPrunerPass.go
++++ b/go/closure/g_J2clClinitPrunerPass.go
+@@ -258,7 +258,7 @@ func (this *J2clClinitPrunerPass_LookAheadRedundantClinitPruner) visit_impl(t *N
+ 	if (enclosingFunction == 0) || optstrOf_(callOrNewNode.getFirstChild().getString()) == NodeUtil_getNearestFunctionName(enclosingFunction) {
+ 		return
+ 	}
+-	var var_ *Var = t.getVar(callOrNewNode.getFirstChild().getString())
++	var var_ *Var = t.getVarId_(strId_(callOrNewNode.getFirstChild().getStringId_()))
+ 	if ((var_ == nil) || (var_.getInitialValue() == 0)) || !var_.getInitialValue().isFunction() {
+ 		return
+ 	}
+@@ -284,7 +284,7 @@ func (this *J2clClinitPrunerPass_LookAheadRedundantClinitPruner) isParameter(t *
+ 	if !n.isName() {
+ 		return false
+ 	}
+-	var var_ *Var = t.getVar(n.getString())
++	var var_ *Var = t.getVarId_(strId_(n.getStringId_()))
+ 	return var_.getParentNode().isParamList()
+ }
+ 
+diff --git a/go/closure/g_LiveVariablesAnalysis.go b/go/closure/g_LiveVariablesAnalysis.go
+index e25a46747..0b31a967f 100644
+--- a/go/closure/g_LiveVariablesAnalysis.go
++++ b/go/closure/g_LiveVariablesAnalysis.go
+@@ -239,7 +239,7 @@ func (this *LiveVariablesAnalysis) markAllParametersEscaped() {
+ 		var param Node = paramList.getFirstChild()
+ 		for ; param != 0; param = param.getNext() {
+ 			if param.isName() {
+-				this.escaped[vkey_(this.jsScope.getVar_String_rVar(param.getString()))] = struct{}{}
++				this.escaped[vkey_(this.jsScope.getVarId_(strId_(param.getStringId_())))] = struct{}{}
+ 			}
+ 		}
+ 	}
+diff --git a/go/closure/g_Node.go b/go/closure/g_Node.go
+index 3de3e04f5..31bb2ce12 100644
+--- a/go/closure/g_Node.go
++++ b/go/closure/g_Node.go
+@@ -314,7 +314,7 @@ func Node_newString_String(str string) Node {
+ 
+ func Node_newString_Token_String(token Token_rhino, str string) Node {
+ 	var n Node = new_Node_Token(token)
+-	n.payload_sets_(RhinoStringPool_addOrGet(str))
++	n.payload_sets_(str)
+ 	return n
+ }
+ 
+@@ -1085,7 +1085,7 @@ func (this Node) setString(str string) {
+ 	if !this.payload_iss_() {
+ 		panic(this.payloadKindMismatch("string"))
+ 	}
+-	this.payload_sets_(RhinoStringPool_addOrGet(str))
++	this.payload_sets_(str)
+ }
+ 
+ func (this Node) setStringFromStringPool(stringPool RhinoStringPool_LazyInternedStringList, offset int32) {
+diff --git a/go/closure/g_NodeTraversal.go b/go/closure/g_NodeTraversal.go
+index 0aa6b47d7..18b94863b 100644
+--- a/go/closure/g_NodeTraversal.go
++++ b/go/closure/g_NodeTraversal.go
+@@ -710,10 +710,7 @@ func (this *NodeTraversal) getInnermostNonEmptyDepth() int32 {
+ }
+ 
+ func (this *NodeTraversal) getVar(name string) *Var {
+-	if AbstractScope_ImplicitVar_of(name) == 0 {
+-		return this.getAbstractScope_1(this.getInnermostNonEmptyDepth()).untyped().getVar_String_rVar(name)
+-	}
+-	return this.getScope().getVar_String_rVar(name)
++	return this.getVarId_(strId_(strid_(name)))
+ }
+ 
+ func (this *NodeTraversal) isScopeEmpty() bool {
+diff --git a/go/closure/g_NodeUtil.go b/go/closure/g_NodeUtil.go
+index 650673586..6e73235dd 100644
+--- a/go/closure/g_NodeUtil.go
++++ b/go/closure/g_NodeUtil.go
+@@ -3261,7 +3261,7 @@ func NodeUtil_isConstantVar(node Node, scope *Scope) bool {
+ 	if !node.isName() || (scope == nil) {
+ 		return false
+ 	}
+-	var var_ *Var = scope.getVar_String_rVar(node.getString())
++	var var_ *Var = scope.getVarId_(strId_(node.getStringId_()))
+ 	return ((var_ != nil) && (var_.isDeclaredOrInferredConst() || var_.isConst()))
+ }
+ 
+@@ -3898,7 +3898,7 @@ func NodeUtil_isGoogModuleExportsReference(scope *Scope, possibleName Node) bool
+ 	if !possibleName.isName() || !(possibleName.getStringIs_(sid_exports)) {
+ 		return false
+ 	}
+-	var var_ *Var = scope.getVar_String_rVar(possibleName.getString())
++	var var_ *Var = scope.getVarId_(strId_(possibleName.getStringId_()))
+ 	var scopeRoot Node
+ 	if var_ != nil {
+ 		scopeRoot = var_.getScopeRoot()
+diff --git a/go/closure/g_Normalize.go b/go/closure/g_Normalize.go
+index 085c001bb..0a6694814 100644
+--- a/go/closure/g_Normalize.go
++++ b/go/closure/g_Normalize.go
+@@ -116,7 +116,7 @@ func (this *Normalize_PropagateConstantPropertyOverVars) visit(t *NodeTraversal,
+ 	if !n.isName() || n.getStringIs_(sidx_) {
+ 		return
+ 	}
+-	var var_ *Var = t.getVar(n.getString())
++	var var_ *Var = t.getVarId_(strId_(n.getStringId_()))
+ 	var info *JSDocInfo
+ 	if var_ != nil {
+ 		info = var_.getJSDocInfo()
+diff --git a/go/closure/g_OptimizeParameters.go b/go/closure/g_OptimizeParameters.go
+index 1e9e4c8f8..5aa2cca9c 100644
+--- a/go/closure/g_OptimizeParameters.go
++++ b/go/closure/g_OptimizeParameters.go
+@@ -486,7 +486,7 @@ func OptimizeParameters_isMovableValue(n Node, globalScope *Scope) bool {
+ 		if n.getStringIs_(sid_arguments) {
+ 			return false
+ 		} else {
+-			var v *Var = globalScope.getVar_String_rVar(n.getString())
++			var v *Var = globalScope.getVarId_(strId_(n.getStringId_()))
+ 			if v == nil {
+ 				return false
+ 			}
+diff --git a/go/closure/g_ProcessCommonJSModules.go b/go/closure/g_ProcessCommonJSModules.go
+index 9b03b5607..4187de3c7 100644
+--- a/go/closure/g_ProcessCommonJSModules.go
++++ b/go/closure/g_ProcessCommonJSModules.go
+@@ -167,7 +167,7 @@ func ProcessCommonJSModules_isCommonJsExport(t *NodeTraversal, export Node, reso
+ 			return true
+ 		}
+ 	} else if export.isName() && (export.getStringIs_(sid_exports)) {
+-		var v *Var = t.getVar(export.getString())
++		var v *Var = t.getVarId_(strId_(export.getStringId_()))
+ 		if (v == nil) || v.isGlobal() {
+ 			return true
+ 		}
+@@ -994,7 +994,7 @@ func (this *ProcessCommonJSModules_RewriteModule) visit_impl(t *NodeTraversal, n
+ 		}
+ 	case tokOrd1_TYPEOF:
+ 		if (this.allowFullRewrite && n.getFirstChild().isName()) && ((n.getFirstChild().getStringIs_(sid_module)) || (n.getFirstChild().getStringIs_(sid_exports))) {
+-			var v *Var = t.getVar(n.getFirstChild().getString())
++			var v *Var = t.getVarId_(strId_(n.getFirstChild().getStringId_()))
+ 			if (v == nil) || v.isExtern() {
+ 				n.replaceWith(IR_string("object"))
+ 			}
+@@ -1427,7 +1427,7 @@ func (this *ProcessCommonJSModules_RewriteModule) getExportedNameNode(info *Proc
+ 	if !rValue.isName() {
+ 		return 0
+ 	}
+-	var var_ *Var = info.scope_.getVar_String_rVar(rValue.getString())
++	var var_ *Var = info.scope_.getVarId_(strId_(rValue.getStringId_()))
+ 	if var_ == nil {
+ 		return 0
+ 	}
+diff --git a/go/closure/g_PureFunctionIdentifier.go b/go/closure/g_PureFunctionIdentifier.go
+index 39acb0f3b..b36dc105c 100644
+--- a/go/closure/g_PureFunctionIdentifier.go
++++ b/go/closure/g_PureFunctionIdentifier.go
+@@ -570,7 +570,7 @@ func (this *PureFunctionIdentifier_FunctionBodyAnalyzer) updateSideEffectsForNod
+ 			var value Node = node.getFirstChild()
+ 			if (value != 0) && !NodeUtil_evaluatesToLocalValue(value) {
+ 				var scope *Scope = traversal.getScope()
+-				var var_ *Var = scope.getVar_String_rVar(node.getString())
++				var var_ *Var = scope.getVarId_(strId_(node.getStringId_()))
+ 				sliceTop_(tc_p_PureFunctionIdentifier_FunctionBodyAnalyzer_FunctionStackEntry, *this.functionScopeStack).skiplistedVars[vkey_(var_)] = struct{}{}
+ 			}
+ 		}
+@@ -697,7 +697,7 @@ func (this *PureFunctionIdentifier_FunctionBodyAnalyzer) visitLhsNode(encloserSu
+ 		} else {
+ 			var objectNode Node = lhs.getFirstChild()
+ 			if objectNode.isName() {
+-				var var_ *Var = scope.getVar_String_rVar(objectNode.getString())
++				var var_ *Var = scope.getVarId_(strId_(objectNode.getStringId_()))
+ 				if PureFunctionIdentifier_FunctionBodyAnalyzer_isVarDeclaredInSameContainerScope(var_, scope) {
+ 					sliceTop_(tc_p_PureFunctionIdentifier_FunctionBodyAnalyzer_FunctionStackEntry, *this.functionScopeStack).taintedVars[vkey_(var_)] = struct{}{}
+ 				} else {
+@@ -711,7 +711,7 @@ func (this *PureFunctionIdentifier_FunctionBodyAnalyzer) visitLhsNode(encloserSu
+ 		if !lhs.isName() {
+ 			panic(new_IllegalStateException_String(tostr_(lhs)))
+ 		}
+-		var var_ *Var = scope.getVar_String_rVar(lhs.getString())
++		var var_ *Var = scope.getVarId_(strId_(lhs.getStringId_()))
+ 		if PureFunctionIdentifier_FunctionBodyAnalyzer_isVarDeclaredInSameContainerScope(var_, scope) {
+ 			if !hasLocalRhs.test(lhs) {
+ 				sliceTop_(tc_p_PureFunctionIdentifier_FunctionBodyAnalyzer_FunctionStackEntry, *this.functionScopeStack).skiplistedVars[vkey_(var_)] = struct{}{}
+@@ -829,7 +829,7 @@ func PureFunctionIdentifier_SideEffectPropagation_forInvocation(invocation Node,
+ }
+ 
+ func (this *PureFunctionIdentifier_SideEffectPropagation) holdsLocalValue(expr Node) bool {
+-	return (NodeUtil_evaluatesToLocalValue(expr) || (expr.isName() && this.callerEntry.isLocalVar(this.callScope.getVar_String_rVar(expr.getString()), this.callScope)))
++	return (NodeUtil_evaluatesToLocalValue(expr) || (expr.isName() && this.callerEntry.isLocalVar(this.callScope.getVarId_(strId_(expr.getStringId_())), this.callScope)))
+ }
+ 
+ func (this *PureFunctionIdentifier_SideEffectPropagation) mutatedArgumentsAreLocal(mutatedParamMask int64) bool {
+diff --git a/go/closure/g_Reference.go b/go/closure/g_Reference.go
+index 92e123add..d43857207 100644
+--- a/go/closure/g_Reference.go
++++ b/go/closure/g_Reference.go
+@@ -45,7 +45,7 @@ func (this *Reference) cloneWithNewScope(newScope *Scope) *Reference {
+ }
+ 
+ func (this *Reference) getSymbol_rVar() *Var {
+-	return this.scope_.getVar_String_rVar(this.nameNode_.getString())
++	return this.scope_.getVarId_(strId_(this.nameNode_.getStringId_()))
+ }
+ 
+ func (this *Reference) getNode() Node {
+diff --git a/go/closure/g_ReferenceCollector.go b/go/closure/g_ReferenceCollector.go
+index d45725f43..98c065d0d 100644
+--- a/go/closure/g_ReferenceCollector.go
++++ b/go/closure/g_ReferenceCollector.go
+@@ -234,7 +234,7 @@ func (this *ReferenceCollector) collectOnlyNames(names *TSet[string]) {
+ func (this *ReferenceCollector_CollectorCallback) visit(t *NodeTraversal, n Node, parent Node) {
+ 	var addedReference *Reference = nil
+ 	if (n.isName() || n.isImportStar()) && !ReferenceCollector_isNonLocalModuleSpecifierName(n, parent) && ((this.outer_.onlyNames == nil) || this.outer_.onlyNames.Has(n.getString())) {
+-		var v *Var = t.getVar(n.getString())
++		var v *Var = t.getVarId_(strId_(n.getStringId_()))
+ 		if v != nil {
+ 			addedReference = this.outer_.addReference(v, n, t)
+ 			if this.outer_.collectHoistedFunctionsInReferenceOrder {
+diff --git a/go/closure/g_RemoveUnusedCode.go b/go/closure/g_RemoveUnusedCode.go
+index 7ffd085f7..183c7fad0 100644
+--- a/go/closure/g_RemoveUnusedCode.go
++++ b/go/closure/g_RemoveUnusedCode.go
+@@ -466,7 +466,7 @@ func (this *RemoveUnusedCode) traverseObjectDefinePropertiesLiteral(propertyDefi
+ }
+ 
+ func (this *RemoveUnusedCode) getVarForNameNode(nameNode Node, scope *Scope) *Var {
+-	nn_ := scope.getVar_String_rVar(nameNode.getString())
++	nn_ := scope.getVarId_(strId_(nameNode.getStringId_()))
+ 	if nn_ == nil {
+ 		panic(new_NullPointerException_String(tostr_(nameNode)))
+ 	}
+diff --git a/go/closure/g_ReplaceStrings.go b/go/closure/g_ReplaceStrings.go
+index c66a0b84f..ee130327d 100644
+--- a/go/closure/g_ReplaceStrings.go
++++ b/go/closure/g_ReplaceStrings.go
+@@ -207,7 +207,7 @@ func (this *ReplaceStrings) buildReplacement(t *NodeTraversal, expr Node, prefix
+ 		keyBuilder.append(expr.getString())
+ 		return prefix
+ 	case Token_rhino_NAME:
+-		var var_ *Var = t.getVar(expr.getString())
++		var var_ *Var = t.getVarId_(strId_(expr.getStringId_()))
+ 		if (var_ != nil) && (var_.isDeclaredOrInferredConst() || var_.isConst()) {
+ 			var initialValue Node = var_.getInitialValue()
+ 			if initialValue != 0 {
+diff --git a/go/closure/g_RewriteGoogJsImports.go b/go/closure/g_RewriteGoogJsImports.go
+index d28e7d37f..2e9c96919 100644
+--- a/go/closure/g_RewriteGoogJsImports.go
++++ b/go/closure/g_RewriteGoogJsImports.go
+@@ -314,7 +314,7 @@ func (this *RewriteGoogJsImports_ReferenceReplacer) maybeRewriteBadGoogJsImportR
+ 	if !parent.isGetProp() || !(nameNode.getStringIs_(sid_goog)) {
+ 		return
+ 	}
+-	var var_ *Var = t.getVar(nameNode.getString())
++	var var_ *Var = t.getVarId_(strId_(nameNode.getStringId_()))
+ 	if ((var_ == nil) || (var_.getNameNode() == 0)) || (var_.getNameNode().getParent() != this.googImportNode) {
+ 		return
+ 	}
+diff --git a/go/closure/g_RhinoStringPool.go b/go/closure/g_RhinoStringPool.go
+index 0cf9cc8d0..2dc7cffc5 100644
+--- a/go/closure/g_RhinoStringPool.go
++++ b/go/closure/g_RhinoStringPool.go
+@@ -20,11 +20,9 @@ func RhinoStringPool_uncheckedEquals(a string, b string) bool {
+ }
+ 
+ func RhinoStringPool_addOrGet(s string) string {
+-	return Interner_intern_s(RhinoStringPool_INTERNER, s)
++	return strid_str_(strid_(s)) // the table of interned strings nodes hold ids into (post-flip)
+ }
+ 
+-var RhinoStringPool_INTERNER Interner
+-
+ var RhinoStringPool_clinit_done bool
+ 
+ func RhinoStringPool_clinit() {
+@@ -32,8 +30,6 @@ func RhinoStringPool_clinit() {
+ 		return
+ 	}
+ 	RhinoStringPool_clinit_done = true
+-	RhinoStringPool_INTERNER = Interners_newWeakInterner()
+-
+ }
+ 
+ type RhinoStringPool_LazyInternedStringList struct {
+diff --git a/go/closure/g_Scope.go b/go/closure/g_Scope.go
+index ba4cd09f5..67f6e144f 100644
+--- a/go/closure/g_Scope.go
++++ b/go/closure/g_Scope.go
+@@ -5,7 +5,7 @@ package closure
+ type Scope struct {
+ 	AbstractScope
+ 	parent       *Scope
+-	vars         *TMap[string, *Var]
++	vars         *TMap[strId_, *Var]
+ 	implicitVars MapT[AbstractScope_ImplicitVar, *Var]
+ 	depth        int32
+ }
+@@ -18,7 +18,7 @@ func (this *Scope) up_AbstractScope() *AbstractScope {
+ }
+ 
+ func (this *Scope) finit_Scope() {
+-	this.vars = tmapEmptyImm_(tc_string, tc_p_Var)
++	this.vars = tmapEmptyImm_(tc_strId, tc_p_Var)
+ 	this.implicitVars = tmapEmptyImm_(tc_p_AbstractScope_ImplicitVar, tc_p_Var).asMapT()
+ }
+ 
+@@ -80,14 +80,14 @@ func (this *Scope) declare(name string, nameNode Node, input *CompilerInput) *Va
+ 		panic(new_IllegalStateException_0())
+ 	}
+ 	var var_ *Var
+-	if this.vars == tmapEmptyImm_(tc_string, tc_p_Var) { // the first one is made together with the map (post-flip)
++	if this.vars == tmapEmptyImm_(tc_strId, tc_p_Var) { // the first one is made together with the map (post-flip)
+ 		o := &struct {
+-			TMap[string, *Var]
++			TMap[strId_, *Var]
+ 			v     [4]*Var
+-			k     [4]string
++			k     [4]strId_
+ 			first Var
+ 		}{}
+-		o.kc, o.vc, o.keys, o.vals = tc_string, tc_p_Var, o.k[:0], o.v[:0]
++		o.kc, o.vc, o.keys, o.vals = tc_strId, tc_p_Var, o.k[:0], o.v[:0]
+ 		var_ = &o.first
+ 		var_.self_ = var_
+ 		var_.zero_Var()
+@@ -151,25 +151,25 @@ func (this *Scope) undeclare(var_ *Var) {
+ 	if var_.getScope_rAbstractScope_rScope() != this {
+ 		panic(new_IllegalStateException_0())
+ 	}
+-	if !this.vars.Get(var_.getName()).equals_ScopedName(var_.up_ScopedName()) {
++	if !this.vars.Get(strId_(strid_(var_.getName()))).equals_ScopedName(var_.up_ScopedName()) {
+ 		panic(new_IllegalStateException_0())
+ 	}
+ 	this.undeclareInteral(var_)
+ }
+ 
+ func (this *Scope) undeclareInteral(var_ *Var) {
+-	this.vars.Delete(var_.getName())
++	this.vars.Delete(strId_(strid_(var_.getName())))
+ }
+ 
+ func (this *Scope) declareInternal(name string, var_ *Var) {
+ 	if ok_, a1_ := (this.hasOwnSlot(name) || this.canDeclare(name)), var_.getNode(); !ok_ {
+ 		panic(new_IllegalStateException_String(Strings_lenientFormat("Illegal shadow: %s", a1_.box_())))
+ 	}
+-	var emptySentinel *TMap[string, *Var] = tmapEmptyImm_(tc_string, tc_p_Var)
++	var emptySentinel *TMap[strId_, *Var] = tmapEmptyImm_(tc_strId, tc_p_Var)
+ 	if this.vars == emptySentinel {
+-		this.vars = newTMapN_(tc_string, tc_p_Var, 1)
++		this.vars = newTMapN_(tc_strId, tc_p_Var, 1)
+ 	}
+-	this.vars.Put(name, var_)
++	this.vars.Put(strId_(strid_(name)), var_)
+ }
+ 
+ func (this *Scope) clearVarsInternal_impl() {
+@@ -179,7 +179,8 @@ func (this *Scope) clearVarsInternal_impl() {
+ }
+ 
+ func (this *Scope) hasOwnSlot_impl(name string) bool {
+-	return (this.vars.Has(name) || this.hasOwnImplicitSlot(AbstractScope_ImplicitVar_of(name)))
++	var id strId_ = strId_(strid_(name))
++	return (this.vars.Has(id) || this.hasOwnImplicitSlot(implicitVarOf_(id)))
+ }
+ 
+ func (this *Scope) hasSlot_impl(name string) bool {
+@@ -211,11 +212,12 @@ func (this *Scope) getOwnImplicitSlot(name AbstractScope_ImplicitVar) *Var {
+ }
+ 
+ func (this *Scope) getOwnSlot_String_rAbstractVar_rVar(name string) *Var {
+-	var var_ *Var = this.vars.Get(name)
++	var id strId_ = strId_(strid_(name))
++	var var_ *Var = this.vars.Get(id)
+ 	if var_ != nil {
+ 		return var_
+ 	}
+-	return this.getOwnImplicitSlot(AbstractScope_ImplicitVar_of(name))
++	return this.getOwnImplicitSlot(implicitVarOf_(id))
+ }
+ 
+ func (this *Scope) getSlot_String_rAbstractVar_rVar(name string) *Var {
+@@ -223,16 +225,7 @@ func (this *Scope) getSlot_String_rAbstractVar_rVar(name string) *Var {
+ }
+ 
+ func (this *Scope) getVar_String_rVar(name string) *Var {
+-	{
+-		var scope *Scope = this
+-		for ; scope != nil; scope = scope.getParent_rScope() {
+-			var var_ *Var = scope.getOwnSlot_String_rAbstractVar_rVar(name)
+-			if var_ != nil {
+-				return var_
+-			}
+-		}
+-	}
+-	return nil
++	return this.getVarId_(strId_(strid_(name)))
+ }
+ 
+ func (this *Scope) getArgumentsVar_rVar() *Var {
+diff --git a/go/closure/g_SerializeTypesToPointers.go b/go/closure/g_SerializeTypesToPointers.go
+index 3bb92ab46..33eefea55 100644
+--- a/go/closure/g_SerializeTypesToPointers.go
++++ b/go/closure/g_SerializeTypesToPointers.go
+@@ -5,7 +5,7 @@ package closure
+ type SerializeTypesToPointers struct {
+ 	compiler_                 *AbstractCompiler
+ 	jstypeReconserializer     *JSTypeReconserializer
+-	propertiesReferencedInAst *TSet[string]
++	propertiesReferencedInAst *TSet[strId_]
+ 	typePointersByJstype      LinkedIdentityHashMap[*JSType, any]
+ 	typePool                  *TypePool
+ }
+@@ -15,14 +15,14 @@ func (this *SerializeTypesToPointers) finit_SerializeTypesToPointers() {
+ 	this.typePool = nil
+ }
+ 
+-func (this *SerializeTypesToPointers) init_SerializeTypesToPointers(compiler *AbstractCompiler, jstypeReconserializer *JSTypeReconserializer, propertiesReferencedInAst *TSet[string]) {
++func (this *SerializeTypesToPointers) init_SerializeTypesToPointers(compiler *AbstractCompiler, jstypeReconserializer *JSTypeReconserializer, propertiesReferencedInAst *TSet[strId_]) {
+ 	this.finit_SerializeTypesToPointers()
+ 	this.compiler_ = compiler
+ 	this.jstypeReconserializer = jstypeReconserializer
+ 	this.propertiesReferencedInAst = propertiesReferencedInAst
+ }
+ 
+-func new_SerializeTypesToPointers(compiler *AbstractCompiler, jstypeReconserializer *JSTypeReconserializer, propertiesReferencedInAst *TSet[string]) *SerializeTypesToPointers {
++func new_SerializeTypesToPointers(compiler *AbstractCompiler, jstypeReconserializer *JSTypeReconserializer, propertiesReferencedInAst *TSet[strId_]) *SerializeTypesToPointers {
+ 	this := &SerializeTypesToPointers{}
+ 	this.init_SerializeTypesToPointers(compiler, jstypeReconserializer, propertiesReferencedInAst)
+ 	return this
+@@ -30,9 +30,9 @@ func new_SerializeTypesToPointers(compiler *AbstractCompiler, jstypeReconseriali
+ 
+ func SerializeTypesToPointers_create(compiler *AbstractCompiler, stringPoolBuilder *StringPool_Builder, serializationOptions SerializationOptions) *SerializeTypesToPointers {
+ 	var invalidatingTypes InvalidatingTypes = new_InvalidatingTypes_Builder(compiler.getTypeRegistry()).addAllTypeMismatches(compiler.getTypeMismatches()).build()
+-	var propertiesReferencedInAst *TSet[string] = newTSet_(tc_string)
++	var propertiesReferencedInAst *TSet[strId_] = newTSet_(tc_strId)
+ 	var jsTypeReconserializer *JSTypeReconserializer = JSTypeReconserializer_create(compiler.getTypeRegistry(), invalidatingTypes, stringPoolBuilder, Predicate[string](func(p0 string) bool {
+-		return propertiesReferencedInAst.Has(p0)
++		return propertiesReferencedInAst.Has(strId_(strid_(p0)))
+ 	}), serializationOptions)
+ 	return new_SerializeTypesToPointers(compiler, jsTypeReconserializer, propertiesReferencedInAst)
+ }
+@@ -117,10 +117,10 @@ func (this *SerializeTypesToPointers_PropertySearchCallback) shouldTraverse(t *N
+ func (this *SerializeTypesToPointers_PropertySearchCallback) visit(t *NodeTraversal, n Node, parent Node) {
+ 	switch n.ns_().token {
+ 	case tokOrd1_GETPROP, tokOrd1_OPTCHAIN_GETPROP:
+-		this.outer_.propertiesReferencedInAst.Add(n.getString())
++		this.outer_.propertiesReferencedInAst.Add(strId_(n.getStringId_()))
+ 	case tokOrd1_STRING_KEY, tokOrd1_MEMBER_FUNCTION_DEF, tokOrd1_MEMBER_FIELD_DEF, tokOrd1_GETTER_DEF, tokOrd1_SETTER_DEF:
+ 		if !n.isQuotedStringKey() {
+-			this.outer_.propertiesReferencedInAst.Add(n.getString())
++			this.outer_.propertiesReferencedInAst.Add(strId_(n.getStringId_()))
+ 		}
+ 	default:
+ 	}
+diff --git a/go/closure/g_StrictModeCheck.go b/go/closure/g_StrictModeCheck.go
+index 3383620cd..b809f2520 100644
+--- a/go/closure/g_StrictModeCheck.go
++++ b/go/closure/g_StrictModeCheck.go
+@@ -80,7 +80,7 @@ func (this *StrictModeCheck) checkAssignment(n Node) {
+ 
+ func (this *StrictModeCheck) checkDelete(t *NodeTraversal, n Node) {
+ 	if n.getFirstChild().isName() {
+-		var v *Var = t.getVar(n.getFirstChild().getString())
++		var v *Var = t.getVarId_(strId_(n.getFirstChild().getStringId_()))
+ 		if v != nil {
+ 			this.report(n, StrictModeCheck_DELETE_VARIABLE, []string{})
+ 		}
+diff --git a/go/closure/g_StringPool.go b/go/closure/g_StringPool.go
+index 5190e646e..98925866f 100644
+--- a/go/closure/g_StringPool.go
++++ b/go/closure/g_StringPool.go
+@@ -72,13 +72,14 @@ func StringPool_clinit() {
+ }
+ 
+ type StringPool_Builder struct {
+-	pool      TMap[string, any]
++	pool      *TList[string]
++	offsets   []int32 // 1 + the offset of each string, by its id (post-flip)
+ 	maxLength int32
+ }
+ 
+ func (this *StringPool_Builder) finit_StringPool_Builder() {
+ 	this.maxLength = 0
+-	initTMap_(&this.pool, tc_string, tc_Integer)
++	this.pool = newTList_(tc_string)
+ }
+ 
+ func (this *StringPool_Builder) init_StringPool_Builder() {
+@@ -93,13 +94,24 @@ func new_StringPool_Builder() *StringPool_Builder {
+ }
+ 
+ func (this *StringPool_Builder) put(string_ string) int32 {
+-	string_U16 := utf16Of_(string_)
+-	if string_U16.length() > this.maxLength {
+-		this.maxLength = string_U16.length()
++	return this.putId_(strid_(string_))
++}
++
++// putId_ is put of the string with this id (post-flip).
++func (this *StringPool_Builder) putId_(id uint32) int32 {
++	if int(id) >= len(this.offsets) {
++		this.offsets = append(this.offsets, make([]int32, int(strTab_.n)-len(this.offsets))...)
++	}
++	if o := this.offsets[id]; o != 0 {
++		return (o - 1)
++	}
++	var string_ string = strid_str_(id)
++	if n := String_length(string_); n > this.maxLength {
++		this.maxLength = n
+ 	}
+-	return unbox_[int32](this.pool.ComputeIfAbsent(string_, Function[string, any](func(unused string) any {
+-		return int32(this.pool.Len())
+-	})))
++	this.pool.add(string_)
++	this.offsets[id] = this.pool.size()
++	return (this.pool.size() - 1)
+ }
+ 
+ func (this *StringPool_Builder) putAnd(string_ string) *StringPool_Builder {
+@@ -108,5 +120,5 @@ func (this *StringPool_Builder) putAnd(string_ string) *StringPool_Builder {
+ }
+ 
+ func (this *StringPool_Builder) build() *StringPool {
+-	return new_StringPool(this.maxLength, tlistFrom_(tc_string, Collection(Set_un_(this.pool.keySetT()))))
++	return new_StringPool(this.maxLength, this.pool)
+ }
+diff --git a/go/closure/g_SymbolTable.go b/go/closure/g_SymbolTable.go
+index cc5646aae..b253d81a5 100644
+--- a/go/closure/g_SymbolTable.go
++++ b/go/closure/g_SymbolTable.go
+@@ -1755,7 +1755,7 @@ func (this *SymbolTable_VisibilityCollector) visitName(t *NodeTraversal, n Node)
+ 	if symbol.getVisibility() != 0 {
+ 		return
+ 	}
+-	var var_ *Var = t.getVar(n.getString())
++	var var_ *Var = t.getVarId_(strId_(n.getStringId_()))
+ 	if var_ == nil {
+ 		return
+ 	}
+diff --git a/go/closure/g_TypeCheck.go b/go/closure/g_TypeCheck.go
+index 2d663e31e..f9f006e26 100644
+--- a/go/closure/g_TypeCheck.go
++++ b/go/closure/g_TypeCheck.go
+@@ -152,7 +152,7 @@ func (this *TypeCheck) shouldTraverse(t *NodeTraversal, n Node, parent Node) boo
+ 		this.validator.setSubtypingMode(this.subtypingMode)
+ 	} else if n.isFunction() {
+ 		var outerScope *TypedScope = t.getTypedScope()
+-		var var_ *TypedVar = outerScope.getVar_String_rTypedVar(n.getFirstChild().getString())
++		var var_ *TypedVar = outerScope.getTypedVarId_(strId_(n.getFirstChild().getStringId_()))
+ 		if (((var_ != nil) && var_.getScope_rAbstractScope_rTypedScope().hasSameContainerScope(outerScope)) && !is_FunctionType(var_.getType().self())) && !TypeValidator_hasDuplicateDeclarationSuppression(this.compiler_, var_.getNameNode()) {
+ 			this.report(n, TypeCheck_FUNCTION_MASKS_VARIABLE, []string{var_.getName()})
+ 		}
+@@ -962,7 +962,7 @@ func (this *TypeCheck) visitName(t *NodeTraversal, n Node, parent Node) bool {
+ 	var type_ *JSType = n.getJSType()
+ 	if type_ == nil {
+ 		type_ = this.getNativeType(JSTypeNative_UNKNOWN_TYPE)
+-		var var_ *TypedVar = t.getTypedScope().getVar_String_rTypedVar(n.getString())
++		var var_ *TypedVar = t.getTypedScope().getTypedVarId_(strId_(n.getStringId_()))
+ 		if var_ != nil {
+ 			type_ = var_.getType()
+ 			if type_ == nil {
+diff --git a/go/closure/g_TypeInference.go b/go/closure/g_TypeInference.go
+index 62aface7f..89094a074 100644
+--- a/go/closure/g_TypeInference.go
++++ b/go/closure/g_TypeInference.go
+@@ -160,7 +160,7 @@ func (this *TypeInference) inferParameters(entryFlowScope FlowScope) FlowScope {
+ 
+ func (this *TypeInference) updateDestructuringParameter(pattern Node, inferredType *JSType, entryFlowScope FlowScope) FlowScope {
+ 	entryFlowScope = this.traverseDestructuringPatternHelper(pattern, entryFlowScope, inferredType, func(scope FlowScope, lvalue Node, type_ *JSType) FlowScope {
+-		var var_ *TypedVar = this.containerScope.getVar_String_rTypedVar(lvalue.getString())
++		var var_ *TypedVar = this.containerScope.getTypedVarId_(strId_(lvalue.getStringId_()))
+ 		if var_ == nil {
+ 			panic(new_NullPointerException_0())
+ 		}
+@@ -177,7 +177,7 @@ func (this *TypeInference) updateDestructuringParameter(pattern Node, inferredTy
+ }
+ 
+ func (this *TypeInference) updateNamedParameter(paramName Node, hasDefaultValue bool, inferredType *JSType, entryFlowScope FlowScope) FlowScope {
+-	var var_ *TypedVar = this.containerScope.getVar_String_rTypedVar(paramName.getString())
++	var var_ *TypedVar = this.containerScope.getTypedVarId_(strId_(paramName.getStringId_()))
+ 	if var_ == nil {
+ 		panic(new_NullPointerException_String(Strings_lenientFormat("Missing var for parameter %s", paramName.box_())))
+ 	}
+diff --git a/go/closure/g_TypedAstSerializer.go b/go/closure/g_TypedAstSerializer.go
+index 4f162f248..498bf0d35 100644
+--- a/go/closure/g_TypedAstSerializer.go
++++ b/go/closure/g_TypedAstSerializer.go
+@@ -169,7 +169,7 @@ func (this *TypedAstSerializer) addType(n Node, builder *AstNode_Builder) {
+ func (this *TypedAstSerializer) valueTranslator(builder *AstNode_Builder, n Node) {
+ 	switch n.ns_().token {
+ 	case tokOrd1_GETPROP, tokOrd1_OPTCHAIN_GETPROP, tokOrd1_MEMBER_FUNCTION_DEF, tokOrd1_MEMBER_FIELD_DEF, tokOrd1_NAME, tokOrd1_STRINGLIT, tokOrd1_STRING_KEY, tokOrd1_GETTER_DEF, tokOrd1_SETTER_DEF, tokOrd1_LABEL_NAME, tokOrd1_IMPORT_STAR:
+-		builder.setStringValuePointer(this.stringPool.put(n.getString()))
++		builder.setStringValuePointer(this.stringPool.putId_(n.getStringId_()))
+ 		return
+ 	case tokOrd1_TEMPLATELIT_STRING:
+ 		builder.setTemplateStringValue(TemplateStringValue_newBuilder().setRawStringPointer(this.stringPool.put(n.getRawString())).setCookedStringPointer(func() int32 {
+diff --git a/go/closure/g_TypedScope.go b/go/closure/g_TypedScope.go
+index f0ace502b..adf3d46fc 100644
+--- a/go/closure/g_TypedScope.go
++++ b/go/closure/g_TypedScope.go
+@@ -9,7 +9,7 @@ type TypedScope struct {
+ 	parent        *TypedScope
+ 	module_       *Module
+ 	reservedNames *TSet[string]
+-	vars          *TMap[string, *TypedVar]
++	vars          *TMap[strId_, *TypedVar]
+ 	implicitVars  MapT[AbstractScope_ImplicitVar, *TypedVar]
+ 	depth         int32
+ 	isBottomField bool
+@@ -23,7 +23,7 @@ func (this *TypedScope) up_AbstractScope() *AbstractScope {
+ }
+ 
+ func (this *TypedScope) finit_TypedScope() {
+-	this.vars = tmapEmptyImm_(tc_string, tc_p_TypedVar)
++	this.vars = tmapEmptyImm_(tc_strId, tc_p_TypedVar)
+ 	this.implicitVars = tmapEmptyImm_(tc_p_AbstractScope_ImplicitVar, tc_p_TypedVar).asMapT()
+ }
+ 
+@@ -194,23 +194,24 @@ func (this *TypedScope) isDeclarativelyUnboundVarWithoutType(var_ *TypedVar) boo
+ }
+ 
+ func (this *TypedScope) getVar_String_rTypedVar(name string) *TypedVar {
+-	var ownSlot *TypedVar = this.getOwnSlot_String_rAbstractVar_rTypedVar(name)
++	return this.getTypedVarId_(strId_(strid_(name)))
++}
++
++// getTypedVarId_ is getVar of the name with this id (post-flip).
++func (this *TypedScope) getTypedVarId_(id strId_) *TypedVar {
++	var ownSlot *TypedVar = this.getOwnSlotId_(id)
+ 	if ownSlot != nil {
+ 		return ownSlot
+ 	} else if this.getParent_rTypedScope() == nil {
+ 		return nil
+ 	}
++	var name string = strid_str_(uint32(id))
+ 	var dot int32 = int32(strings.IndexByte(name, '.'))
+-	var rootName string
+ 	if dot < 0 {
+-		rootName = name
+-	} else {
+-		rootName = name[:dot]
++		return this.getParent_rTypedScope().getVarSuperId_(id)
+ 	}
+-	var rootVar *TypedVar = this.getVarSuper(rootName)
+-	if dot < 0 {
+-		return rootVar
+-	} else if rootVar == nil {
++	var rootVar *TypedVar = this.getVarSuper(name[:dot])
++	if rootVar == nil {
+ 		return this.getParent_rTypedScope().getGlobalScope_rTypedScope().getOwnSlot_String_rAbstractVar_rTypedVar(name)
+ 	} else {
+ 		return rootVar.getScope_rAbstractScope_rTypedScope().getOwnSlot_String_rAbstractVar_rTypedVar(name)
+@@ -276,25 +277,25 @@ func (this *TypedScope) undeclare(var_ *TypedVar) {
+ 	if var_.getScope_rAbstractScope_rTypedScope() != this {
+ 		panic(new_IllegalStateException_0())
+ 	}
+-	if !this.vars.Get(var_.getName()).equals_ScopedName(var_.up_ScopedName()) {
++	if !this.vars.Get(strId_(strid_(var_.getName()))).equals_ScopedName(var_.up_ScopedName()) {
+ 		panic(new_IllegalStateException_0())
+ 	}
+ 	this.undeclareInteral(var_)
+ }
+ 
+ func (this *TypedScope) undeclareInteral(var_ *TypedVar) {
+-	this.vars.Delete(var_.getName())
++	this.vars.Delete(strId_(strid_(var_.getName())))
+ }
+ 
+ func (this *TypedScope) declareInternal(name string, var_ *TypedVar) {
+ 	if ok_, a1_ := (this.hasOwnSlot(name) || this.canDeclare(name)), var_.getNode(); !ok_ {
+ 		panic(new_IllegalStateException_String(Strings_lenientFormat("Illegal shadow: %s", a1_.box_())))
+ 	}
+-	var emptySentinel *TMap[string, *TypedVar] = tmapEmptyImm_(tc_string, tc_p_TypedVar)
++	var emptySentinel *TMap[strId_, *TypedVar] = tmapEmptyImm_(tc_strId, tc_p_TypedVar)
+ 	if this.vars == emptySentinel {
+-		this.vars = newTMapN_(tc_string, tc_p_TypedVar, 1)
++		this.vars = newTMapN_(tc_strId, tc_p_TypedVar, 1)
+ 	}
+-	this.vars.Put(name, var_)
++	this.vars.Put(strId_(strid_(name)), var_)
+ }
+ 
+ func (this *TypedScope) clearVarsInternal_impl() {
+@@ -304,7 +305,8 @@ func (this *TypedScope) clearVarsInternal_impl() {
+ }
+ 
+ func (this *TypedScope) hasOwnSlot_impl(name string) bool {
+-	return (this.vars.Has(name) || this.hasOwnImplicitSlot(AbstractScope_ImplicitVar_of(name)))
++	var id strId_ = strId_(strid_(name))
++	return (this.vars.Has(id) || this.hasOwnImplicitSlot(implicitVarOf_(id)))
+ }
+ 
+ func (this *TypedScope) hasSlot_impl(name string) bool {
+@@ -331,11 +333,15 @@ func (this *TypedScope) getOwnImplicitSlot(name AbstractScope_ImplicitVar) *Type
+ }
+ 
+ func (this *TypedScope) getOwnSlot_String_rAbstractVar_rTypedVar(name string) *TypedVar {
+-	var var_ *TypedVar = this.vars.Get(name)
++	return this.getOwnSlotId_(strId_(strid_(name)))
++}
++
++func (this *TypedScope) getOwnSlotId_(id strId_) *TypedVar {
++	var var_ *TypedVar = this.vars.Get(id)
+ 	if var_ != nil {
+ 		return var_
+ 	}
+-	return this.getOwnImplicitSlot(AbstractScope_ImplicitVar_of(name))
++	return this.getOwnImplicitSlot(implicitVarOf_(id))
+ }
+ 
+ func (this *TypedScope) getSlot_String_rAbstractVar_rTypedVar(name string) *TypedVar {
+@@ -343,16 +349,7 @@ func (this *TypedScope) getSlot_String_rAbstractVar_rTypedVar(name string) *Type
+ }
+ 
+ func (this *TypedScope) getVarSuper(name string) *TypedVar {
+-	{
+-		var scope *TypedScope = this
+-		for ; scope != nil; scope = scope.getParent_rTypedScope() {
+-			var var_ *TypedVar = scope.getOwnSlot_String_rAbstractVar_rTypedVar(name)
+-			if var_ != nil {
+-				return var_
+-			}
+-		}
+-	}
+-	return nil
++	return this.getVarSuperId_(strId_(strid_(name)))
+ }
+ 
+ func (this *TypedScope) getArgumentsVar_rTypedVar() *TypedVar {
+diff --git a/go/closure/g_TypedScopeCreator.go b/go/closure/g_TypedScopeCreator.go
+index caed90fa4..43ce7839b 100644
+--- a/go/closure/g_TypedScopeCreator.go
++++ b/go/closure/g_TypedScopeCreator.go
+@@ -1556,7 +1556,7 @@ func (this *TypedScopeCreator_AbstractScopeBuilder) getLValueRootScope(n Node) *
+ 				if this.isGoogModuleExports(root) {
+ 					return this.currentScope
+ 				}
+-				var var_ *TypedVar = this.currentScope.getVar_String_rTypedVar(root.getString())
++				var var_ *TypedVar = this.currentScope.getTypedVarId_(strId_(root.getStringId_()))
+ 				if var_ != nil {
+ 					return var_.getScope_rAbstractScope_rTypedScope()
+ 				}
+diff --git a/go/closure/g_ValidityCheck.go b/go/closure/g_ValidityCheck.go
+index 455bdf750..8f52860d3 100644
+--- a/go/closure/g_ValidityCheck.go
++++ b/go/closure/g_ValidityCheck.go
+@@ -135,7 +135,7 @@ func (this *ValidityCheck_VerifyConstants) visit_impl(t *NodeTraversal, n Node,
+ 			} else {
+ 				expectedConst = false
+ 				var info *JSDocInfo = nil
+-				var var_ *Var = t.getVar(n.getString())
++				var var_ *Var = t.getVarId_(strId_(n.getStringId_()))
+ 				if var_ != nil {
+ 					info = var_.getJSDocInfo()
+ 				}
+diff --git a/go/closure/g_VarCheck.go b/go/closure/g_VarCheck.go
+index 465671445..834d226b7 100644
+--- a/go/closure/g_VarCheck.go
++++ b/go/closure/g_VarCheck.go
+@@ -272,7 +272,7 @@ func (this *VarCheck_NameRefInExternsCheck) visit(t *NodeTraversal, n Node, pare
+ 		case tokOrd1_GETPROP:
+ 			if n == parent.getFirstChild() {
+ 				var scope *Scope = t.getScope()
+-				var var_ *Var = scope.getVar_String_rVar(n.getString())
++				var var_ *Var = scope.getVarId_(strId_(n.getStringId_()))
+ 				if var_ != nil {
+ 					return
+ 				}
+@@ -299,7 +299,7 @@ func (this *VarCheck_NameRefInExternsCheck) visit(t *NodeTraversal, n Node, pare
+ 		}
+ 		t.report(n, VarCheck_NAME_REFERENCE_IN_EXTERNS_ERROR, []string{n.getString()})
+ 		var scope *Scope = t.getScope()
+-		var var_ *Var = scope.getVar_String_rVar(n.getString())
++		var var_ *Var = scope.getVarId_(strId_(n.getStringId_()))
+ 		if var_ == nil {
+ 			this.outer_.undefinedNamesFromExterns.Add(n.getString())
+ 		}
+diff --git a/go/closure/rt_ids.go b/go/closure/rt_ids.go
+index 9a14f3823..0d86a4ef0 100644
+--- a/go/closure/rt_ids.go
++++ b/go/closure/rt_ids.go
+@@ -89,7 +89,11 @@ var (
+ func strIdsInit_() map[string]uint32 {
+ 	strTab_.add(nullstr_)
+ 	strTab_.add("")
+-	return map[string]uint32{nullstr_: 0, "": 1}
++	m := map[string]uint32{nullstr_: 0, "": 1}
++	for _, s := range implicitVarNames_ {
++		m[s] = strTab_.add(s)
++	}
++	return m
+ }
+ 
+ // strid_ is the id of string s, interning it on first use.
+diff --git a/go/closure/rt_scopeid.go b/go/closure/rt_scopeid.go
+new file mode 100644
+index 000000000..305c15a50
+--- /dev/null
++++ b/go/closure/rt_scopeid.go
+@@ -0,0 +1,65 @@
++package closure
++
++// Scopes find their variables by the id of the name (post-flip): a name is a string of a node, whose
++// id the node holds, so a lookup compares numbers and neither hashes nor reads the name. The name is
++// turned into its id once, not for each scope up to the variable's.
++
++// strId_ is the id strid_ gives a string.
++type strId_ uint32
++
++var tc_strId = &tconv_[strId_]{
++	box:   func(v strId_) any { return strobj_(strid_str_(uint32(v))) },
++	unbox: func(v any) strId_ { return strId_(strid_(str_(v))) },
++}
++
++// implicitVarNames_ are the names of the implicit variables in the order of AbstractScope_ImplicitVar:
++// their ids are the first ones after the empty string's.
++var implicitVarNames_ = [...]string{"arguments", "exports", "super", "this"}
++
++// implicitVarOf_ is AbstractScope_ImplicitVar_of of the name with this id.
++func implicitVarOf_(id strId_) AbstractScope_ImplicitVar {
++	if id-2 < strId_(len(implicitVarNames_)) {
++		return AbstractScope_ImplicitVar(id - 1)
++	}
++	return 0
++}
++
++// getVarId_ is getVar of the name with this id.
++func (this *Scope) getVarId_(id strId_) *Var {
++	implicit := implicitVarOf_(id)
++	for scope := this; scope != nil; scope = scope.parent {
++		if i := scope.vars.find(id); i >= 0 {
++			return scope.vars.vals[i]
++		}
++		if implicit != 0 {
++			if v := scope.getOwnImplicitSlot(implicit); v != nil {
++				return v
++			}
++		}
++	}
++	return nil
++}
++
++// getVarId_ is getVarSuper of the name with this id.
++func (this *TypedScope) getVarSuperId_(id strId_) *TypedVar {
++	implicit := implicitVarOf_(id)
++	for scope := this; scope != nil; scope = scope.getParent_rTypedScope() {
++		if i := scope.vars.find(id); i >= 0 {
++			return scope.vars.vals[i]
++		}
++		if implicit != 0 {
++			if v := scope.getOwnImplicitSlot(implicit); v != nil {
++				return v
++			}
++		}
++	}
++	return nil
++}
++
++// getVarId_ is getVar of the name with this id.
++func (this *NodeTraversal) getVarId_(id strId_) *Var {
++	if implicitVarOf_(id) == 0 {
++		return this.getAbstractScope_1(this.getInnermostNonEmptyDepth()).untyped().getVarId_(id)
++	}
++	return this.getScope().getVarId_(id)
++}
+diff --git a/go/closure/rt_scopeid_test.go b/go/closure/rt_scopeid_test.go
+new file mode 100644
+index 000000000..cbcfbb6e0
+--- /dev/null
++++ b/go/closure/rt_scopeid_test.go
+@@ -0,0 +1,26 @@
++package closure
++
++import "testing"
++
++// TestImplicitVarIds: the ids of the implicit variables' names give what AbstractScope_ImplicitVar_of gives the names.
++func TestImplicitVarIds(t *testing.T) {
++	for _, s := range []string{"", nullstr_, "arguments", "exports", "super", "this", "x", "argument"} {
++		if a, b := implicitVarOf_(strId_(strid_(s))), AbstractScope_ImplicitVar_of(s); a != b {
++			t.Errorf("%q: %d, want %d", s, a, b)
++		}
++	}
++}
++
++// TestStringPoolIds: a string keeps its first offset, and the pool has the strings in the order of their offsets.
++func TestStringPoolIds(t *testing.T) {
++	b := StringPool_builder()
++	for i, s := range []string{"", "pool-a", "pool-b", "pool-a", "", "pool-\u00e9\U0001F600"} {
++		if want := []int32{0, 1, 2, 1, 0, 3}[i]; b.put(s) != want {
++			t.Errorf("%q is not at %d", s, want)
++		}
++	}
++	p := b.build()
++	if p.maxLength != 8 || p.get(1) != "pool-a" || p.get(3) != "pool-\u00e9\U0001F600" {
++		t.Errorf("pool %v", p)
++	}
++}
