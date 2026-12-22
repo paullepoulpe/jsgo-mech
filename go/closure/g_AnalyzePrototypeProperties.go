@@ -86,12 +86,12 @@ func (this *AnalyzePrototypeProperties) getAllNameInfo() CollectionT[*AnalyzePro
 }
 
 func (this *AnalyzePrototypeProperties) getNameInfoForName(name string, type_ AnalyzePrototypeProperties_SymbolType) *AnalyzePrototypeProperties_NameInfo {
-	var map_ *TMap[string, *AnalyzePrototypeProperties_NameInfo] = func() *TMap[string, *AnalyzePrototypeProperties_NameInfo] {
-		if type_ == AnalyzePrototypeProperties_PROPERTY {
-			return &this.propertyNameInfo
-		}
-		return &this.varNameInfo
-	}()
+	var map_ *TMap[string, *AnalyzePrototypeProperties_NameInfo]
+	if type_ == AnalyzePrototypeProperties_PROPERTY {
+		map_ = &this.propertyNameInfo
+	} else {
+		map_ = &this.varNameInfo
+	}
 	if map_.Has(name) {
 		return map_.Get(name)
 	} else {
@@ -149,12 +149,12 @@ func (this *AnalyzePrototypeProperties_ProcessProperties) enterScope(t *NodeTrav
 			*this.symbolStack = append(*this.symbolStack, new_AnalyzePrototypeProperties_NameContext(this.outer_.getNameInfoForName(optstrGet_(propName), AnalyzePrototypeProperties_PROPERTY), scope))
 		} else if this.isGlobalFunctionDeclaration(t, n) {
 			var parent Node = n.getParent()
-			var name string = func() string {
-				if parent.isName() {
-					return parent.getString()
-				}
-				return n.getFirstChild().getString()
-			}()
+			var name string
+			if parent.isName() {
+				name = parent.getString()
+			} else {
+				name = n.getFirstChild().getString()
+			}
 			*this.symbolStack = append(*this.symbolStack, new_AnalyzePrototypeProperties_NameContext(this.outer_.getNameInfoForName(name, AnalyzePrototypeProperties_VAR), scope.getClosestHoistScope_rScope()))
 		} else {
 			*this.symbolStack = append(*this.symbolStack, new_AnalyzePrototypeProperties_NameContext(this.outer_.anonymousNode, scope))
@@ -382,22 +382,20 @@ func (this *AnalyzePrototypeProperties_ProcessProperties) processMemberDef(t *No
 		return
 	}
 	var classNameNode Node = NodeUtil_getNameNode(n.getGrandparent())
-	var var_ *Var = func() *Var {
-		if (classNameNode != 0) && classNameNode.isName() {
-			return t.getScope().getVar_String_rVar(classNameNode.getString())
-		}
-		return nil
-	}()
+	var var_ *Var
+	if (classNameNode != 0) && classNameNode.isName() {
+		var_ = t.getScope().getVar_String_rVar(classNameNode.getString())
+	} else {
+		var_ = nil
+	}
 	this.outer_.getNameInfoForName(name, AnalyzePrototypeProperties_PROPERTY).getDeclarations().add(AnalyzePrototypeProperties_Symbol(new_AnalyzePrototypeProperties_ClassMemberFunction(n, var_, t.getChunk())))
 }
 
 func (this *AnalyzePrototypeProperties_ProcessProperties) maybeGetVar(t *NodeTraversal, maybeName Node) *Var {
-	return func() *Var {
-		if maybeName.isName() {
-			return t.getScope().getVar_String_rVar(maybeName.getString())
-		}
-		return nil
-	}()
+	if maybeName.isName() {
+		return t.getScope().getVar_String_rVar(maybeName.getString())
+	}
+	return nil
 }
 
 func (this *AnalyzePrototypeProperties_ProcessProperties) addGlobalUseOfSymbol(name string, chunk *JSChunk, type_ AnalyzePrototypeProperties_SymbolType) {

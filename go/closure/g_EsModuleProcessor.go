@@ -29,14 +29,12 @@ func (this *EsModuleProcessor) process(metadata *ModuleMetadataMap_ModuleMetadat
 }
 
 func (this *EsModuleProcessor) shouldTraverse(t *NodeTraversal, n Node, parent Node) bool {
-	return func() bool {
-		switch n.ns_().token {
-		case tokOrd1_ROOT, tokOrd1_SCRIPT, tokOrd1_MODULE_BODY, tokOrd1_EXPORT, tokOrd1_IMPORT:
-			return true
-		default:
-			return false
-		}
-	}()
+	switch n.ns_().token {
+	case tokOrd1_ROOT, tokOrd1_SCRIPT, tokOrd1_MODULE_BODY, tokOrd1_EXPORT, tokOrd1_IMPORT:
+		return true
+	default:
+		return false
+	}
 }
 
 func (this *EsModuleProcessor) visit(t *NodeTraversal, n Node, parent Node) {
@@ -426,12 +424,12 @@ func (this *EsModuleProcessor_UnresolvedEsModule) resolveImportImpl(moduleReques
 				this.outer_.compiler_.report(JSError_make_Optional_int_int_DiagnosticType_StringArr(optstrOf_(this.path_.toString()), i.importNode().getLineno(), i.importNode().getCharno(), EsModuleProcessor_NAMESPACE_IMPORT_CANNOT_USE_STAR, []string{i.localName(), i.moduleRequest()}))
 				return ResolveExportResult_ERROR
 			}
-			var closureNamespace string = func() string {
-				if GoogEsImports_isGoogImportSpecifier(i.moduleRequest()) {
-					return optstrOf_(GoogEsImports_getClosureIdFromGoogImportSpecifier(i.moduleRequest()))
-				}
-				return nullstr_
-			}()
+			var closureNamespace string
+			if GoogEsImports_isGoogImportSpecifier(i.moduleRequest()) {
+				closureNamespace = optstrOf_(GoogEsImports_getClosureIdFromGoogImportSpecifier(i.moduleRequest()))
+			} else {
+				closureNamespace = nullstr_
+			}
 			return ResolveExportResult_of(Binding_from_ModuleMetadata_Optional_Node(requested.metadata(), closureNamespace, i.nameNode()))
 		} else {
 			var result *ResolveExportResult = requested.resolveExport_5(moduleRequestResolver, optstrOf_(i.moduleRequest()), optstrOf_(i.importName()), resolveSet, exportStarSet)
@@ -442,12 +440,12 @@ func (this *EsModuleProcessor_UnresolvedEsModule) resolveImportImpl(moduleReques
 				this.outer_.compiler_.report(JSError_make_Optional_int_int_DiagnosticType_StringArr(optstrOf_(this.path_.toString()), i.importNode().getLineno(), i.importNode().getCharno(), EsModuleProcessor_IMPORTED_AMBIGUOUS_EXPORT, []string{i.importName()}))
 				return ResolveExportResult_ERROR
 			}
-			var forSourceInfo Node = func() Node {
-				if i.nameNode() == 0 {
-					return i.importNode()
-				}
-				return i.nameNode()
-			}()
+			var forSourceInfo Node
+			if i.nameNode() == 0 {
+				forSourceInfo = i.importNode()
+			} else {
+				forSourceInfo = i.nameNode()
+			}
 			return result.copy(forSourceInfo, Binding_CreatedBy_IMPORT)
 		}
 	}
@@ -517,12 +515,12 @@ func (this *EsModuleProcessor_UnresolvedEsModule) resolveExport_4(moduleRequestR
 	for i_1 := 0; i_1 < len(l_1.items); i_1++ {
 		var e *Export = l_1.items[i_1]
 		if exportName == e.exportName() {
-			var forSourceInfo Node = func() Node {
-				if e.nameNode() != 0 {
-					return e.nameNode()
-				}
-				return e.exportNode()
-			}()
+			var forSourceInfo Node
+			if e.nameNode() != 0 {
+				forSourceInfo = e.nameNode()
+			} else {
+				forSourceInfo = e.exportNode()
+			}
 			return ResolveExportResult_of(Binding_from_Export_Node(e, forSourceInfo))
 		}
 	}
@@ -589,12 +587,10 @@ func (this *EsModuleProcessor_UnresolvedEsModule) resolveExport_4(moduleRequestR
 
 func (this *EsModuleProcessor_UnresolvedEsModule) resolveExport_5_impl(moduleRequestResolver ModuleRequestResolver, moduleSpecifier string, exportName string, resolveSet map[exportTraceKey_]struct{}, exportStarSet map[*UnresolvedModule]struct{}) *ResolveExportResult {
 	if exportName != nullstr_ && has_(this.resolvedExports, optstrGet_(exportName)) {
-		return func() *ResolveExportResult {
-			if exportName != nullstr_ {
-				return this.resolvedExports[optstrGet_(exportName)]
-			}
-			return nil
-		}()
+		if exportName != nullstr_ {
+			return this.resolvedExports[optstrGet_(exportName)]
+		}
+		return nil
 	}
 	var b *ResolveExportResult = this.resolveExport_4(moduleRequestResolver, exportName, resolveSet, exportStarSet)
 	this.resolvedExports[exportName] = b

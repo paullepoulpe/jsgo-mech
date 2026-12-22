@@ -960,16 +960,14 @@ func IR_mayBeExpressionOrEmpty(n Node) bool {
 }
 
 func IR_mayBeStatementNoReturn(n Node) bool {
-	return func() bool {
-		switch n.ns_().token {
-		case tokOrd1_EMPTY, tokOrd1_FUNCTION:
-			return true
-		case tokOrd1_BLOCK, tokOrd1_BREAK, tokOrd1_CLASS, tokOrd1_CONST, tokOrd1_CONTINUE, tokOrd1_DEBUGGER, tokOrd1_DO, tokOrd1_ENUM, tokOrd1_EXPR_RESULT, tokOrd1_FOR, tokOrd1_FOR_IN, tokOrd1_FOR_OF, tokOrd1_FOR_AWAIT_OF, tokOrd1_IF, tokOrd1_INTERFACE, tokOrd1_LABEL, tokOrd1_LET, tokOrd1_SWITCH, tokOrd1_THROW, tokOrd1_TRY, tokOrd1_VAR, tokOrd1_WHILE, tokOrd1_WITH:
-			return true
-		default:
-			return false
-		}
-	}()
+	switch n.ns_().token {
+	case tokOrd1_EMPTY, tokOrd1_FUNCTION:
+		return true
+	case tokOrd1_BLOCK, tokOrd1_BREAK, tokOrd1_CLASS, tokOrd1_CONST, tokOrd1_CONTINUE, tokOrd1_DEBUGGER, tokOrd1_DO, tokOrd1_ENUM, tokOrd1_EXPR_RESULT, tokOrd1_FOR, tokOrd1_FOR_IN, tokOrd1_FOR_OF, tokOrd1_FOR_AWAIT_OF, tokOrd1_IF, tokOrd1_INTERFACE, tokOrd1_LABEL, tokOrd1_LET, tokOrd1_SWITCH, tokOrd1_THROW, tokOrd1_TRY, tokOrd1_VAR, tokOrd1_WHILE, tokOrd1_WITH:
+		return true
+	default:
+		return false
+	}
 }
 
 func IR_mayBeStatement(n Node) bool {
@@ -980,14 +978,12 @@ func IR_mayBeStatement(n Node) bool {
 }
 
 func IR_mayBeExpression(n Node) bool {
-	return func() bool {
-		switch n.ns_().token {
-		case tokOrd1_FUNCTION, tokOrd1_CLASS:
-			return true
-		case tokOrd1_ADD, tokOrd1_AND, tokOrd1_ARRAYLIT, tokOrd1_ASSIGN, tokOrd1_ASSIGN_BITOR, tokOrd1_ASSIGN_BITXOR, tokOrd1_ASSIGN_BITAND, tokOrd1_ASSIGN_LSH, tokOrd1_ASSIGN_RSH, tokOrd1_ASSIGN_URSH, tokOrd1_ASSIGN_ADD, tokOrd1_ASSIGN_SUB, tokOrd1_ASSIGN_MUL, tokOrd1_ASSIGN_EXPONENT, tokOrd1_ASSIGN_DIV, tokOrd1_ASSIGN_MOD, tokOrd1_ASSIGN_OR, tokOrd1_ASSIGN_AND, tokOrd1_ASSIGN_COALESCE, tokOrd1_AWAIT, tokOrd1_BIGINT, tokOrd1_BITAND, tokOrd1_BITOR, tokOrd1_BITNOT, tokOrd1_BITXOR, tokOrd1_CALL, tokOrd1_CAST, tokOrd1_COALESCE, tokOrd1_COMMA, tokOrd1_DEC, tokOrd1_DELPROP, tokOrd1_DIV, tokOrd1_DYNAMIC_IMPORT, tokOrd1_EQ, tokOrd1_EXPONENT, tokOrd1_FALSE, tokOrd1_GE, tokOrd1_GETPROP, tokOrd1_GETELEM, tokOrd1_GT, tokOrd1_HOOK, tokOrd1_IMPORT_META, tokOrd1_IN, tokOrd1_INC, tokOrd1_INSTANCEOF, tokOrd1_LE, tokOrd1_LSH, tokOrd1_LT, tokOrd1_MOD, tokOrd1_MUL, tokOrd1_NAME, tokOrd1_NE, tokOrd1_NEG, tokOrd1_NEW, tokOrd1_NEW_TARGET, tokOrd1_NOT, tokOrd1_NUMBER, tokOrd1_NULL, tokOrd1_OBJECTLIT, tokOrd1_OPTCHAIN_CALL, tokOrd1_OPTCHAIN_GETELEM, tokOrd1_OPTCHAIN_GETPROP, tokOrd1_OR, tokOrd1_POS, tokOrd1_REGEXP, tokOrd1_RSH, tokOrd1_SHEQ, tokOrd1_SHNE, tokOrd1_STRINGLIT, tokOrd1_SUB, tokOrd1_SUPER, tokOrd1_TEMPLATELIT, tokOrd1_TAGGED_TEMPLATELIT, tokOrd1_THIS, tokOrd1_TYPEOF, tokOrd1_TRUE, tokOrd1_URSH, tokOrd1_VOID, tokOrd1_YIELD:
-			return true
-		default:
-			return false
-		}
-	}()
+	switch n.ns_().token {
+	case tokOrd1_FUNCTION, tokOrd1_CLASS:
+		return true
+	case tokOrd1_ADD, tokOrd1_AND, tokOrd1_ARRAYLIT, tokOrd1_ASSIGN, tokOrd1_ASSIGN_BITOR, tokOrd1_ASSIGN_BITXOR, tokOrd1_ASSIGN_BITAND, tokOrd1_ASSIGN_LSH, tokOrd1_ASSIGN_RSH, tokOrd1_ASSIGN_URSH, tokOrd1_ASSIGN_ADD, tokOrd1_ASSIGN_SUB, tokOrd1_ASSIGN_MUL, tokOrd1_ASSIGN_EXPONENT, tokOrd1_ASSIGN_DIV, tokOrd1_ASSIGN_MOD, tokOrd1_ASSIGN_OR, tokOrd1_ASSIGN_AND, tokOrd1_ASSIGN_COALESCE, tokOrd1_AWAIT, tokOrd1_BIGINT, tokOrd1_BITAND, tokOrd1_BITOR, tokOrd1_BITNOT, tokOrd1_BITXOR, tokOrd1_CALL, tokOrd1_CAST, tokOrd1_COALESCE, tokOrd1_COMMA, tokOrd1_DEC, tokOrd1_DELPROP, tokOrd1_DIV, tokOrd1_DYNAMIC_IMPORT, tokOrd1_EQ, tokOrd1_EXPONENT, tokOrd1_FALSE, tokOrd1_GE, tokOrd1_GETPROP, tokOrd1_GETELEM, tokOrd1_GT, tokOrd1_HOOK, tokOrd1_IMPORT_META, tokOrd1_IN, tokOrd1_INC, tokOrd1_INSTANCEOF, tokOrd1_LE, tokOrd1_LSH, tokOrd1_LT, tokOrd1_MOD, tokOrd1_MUL, tokOrd1_NAME, tokOrd1_NE, tokOrd1_NEG, tokOrd1_NEW, tokOrd1_NEW_TARGET, tokOrd1_NOT, tokOrd1_NUMBER, tokOrd1_NULL, tokOrd1_OBJECTLIT, tokOrd1_OPTCHAIN_CALL, tokOrd1_OPTCHAIN_GETELEM, tokOrd1_OPTCHAIN_GETPROP, tokOrd1_OR, tokOrd1_POS, tokOrd1_REGEXP, tokOrd1_RSH, tokOrd1_SHEQ, tokOrd1_SHNE, tokOrd1_STRINGLIT, tokOrd1_SUB, tokOrd1_SUPER, tokOrd1_TEMPLATELIT, tokOrd1_TAGGED_TEMPLATELIT, tokOrd1_THIS, tokOrd1_TYPEOF, tokOrd1_TRUE, tokOrd1_URSH, tokOrd1_VOID, tokOrd1_YIELD:
+		return true
+	default:
+		return false
+	}
 }

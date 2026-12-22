@@ -55,13 +55,14 @@ func (this *AbstractCommandLineRunner) finit_AbstractCommandLineRunner() {
 	this.externsSupplierForTesting = nil
 	this.inputsSupplierForTesting = nil
 	this.chunksSupplierForTesting = nil
-	this.exitCodeReceiver = func() Function_base[any, any] {
+	{
 		v_ := AbstractCommandLineRunner_SystemExitCodeReceiver_INSTANCE
 		if v_ == nil {
-			return nil
+			this.exitCodeReceiver = nil
+		} else {
+			this.exitCodeReceiver = v_.apply
 		}
-		return v_.apply
-	}()
+	}
 	this.rootRelativePathsMap = nil
 	this.parsedChunkWrappers = nil
 	this.parsedChunkOutputFiles = nil
@@ -106,13 +107,14 @@ func (this *AbstractCommandLineRunner) enableTestMode(externsSupplier Supplier_b
 }
 
 func (this *AbstractCommandLineRunner) setExitCodeReceiver(newExitCodeReceiver Function_base[any, any]) {
-	this.exitCodeReceiver = func() Function_base[any, any] {
+	{
 		f_ := newExitCodeReceiver
 		if f_ == nil {
 			panic(new_NullPointerException_0())
+		} else {
+			this.exitCodeReceiver = f_
 		}
-		return f_
-	}()
+	}
 }
 
 func (this *AbstractCommandLineRunner) isInTestMode() bool {
@@ -426,12 +428,12 @@ func (this *AbstractCommandLineRunner) createInputs_4(files *TList[*AbstractComm
 	var usingStdin bool = false
 	var jsChunkIndex int32 = 0
 	var jsChunkSpec *AbstractCommandLineRunner_JsChunkSpec = Iterables_getFirstT_[*AbstractCommandLineRunner_JsChunkSpec](slicePtrViewT_(tc_p_AbstractCommandLineRunner_JsChunkSpec, jsChunkSpecs), nil)
-	var cumulatedInputFilesExpected int32 = func() int32 {
-		if jsChunkSpec == nil {
-			return int32(2147483647)
-		}
-		return jsChunkSpec.getNumInputs()
-	}()
+	var cumulatedInputFilesExpected int32
+	if jsChunkSpec == nil {
+		cumulatedInputFilesExpected = int32(2147483647)
+	} else {
+		cumulatedInputFilesExpected = jsChunkSpec.getNumInputs()
+	}
 	for i := int32(0); i < files.size(); i++ {
 		var file *AbstractCommandLineRunner_FlagEntry[any] = files.get(i)
 		var filename string = file.value_
@@ -462,12 +464,12 @@ func (this *AbstractCommandLineRunner) createInputs_4(files *TList[*AbstractComm
 				}
 			}
 		} else if !("-" == filename) {
-			var kind StaticSourceFile_SourceKind = func() StaticSourceFile_SourceKind {
-				if cast_[AbstractCommandLineRunner_JsSourceType](file.flag_) == AbstractCommandLineRunner_JsSourceType_WEAKDEP {
-					return StaticSourceFile_SourceKind_WEAK
-				}
-				return StaticSourceFile_SourceKind_STRONG
-			}()
+			var kind StaticSourceFile_SourceKind
+			if cast_[AbstractCommandLineRunner_JsSourceType](file.flag_) == AbstractCommandLineRunner_JsSourceType_WEAKDEP {
+				kind = StaticSourceFile_SourceKind_WEAK
+			} else {
+				kind = StaticSourceFile_SourceKind_STRONG
+			}
 			var newFile *SourceFile_jscomp = SourceFile_jscomp_builder().withPath(filename).withCharset(this.inputCharset).withKind(kind).build()
 			inputs.add(newFile)
 		} else {
@@ -776,12 +778,12 @@ func (this *AbstractCommandLineRunner) writeOutput_8(out Appendable, compiler *C
 	if compiler.getOptions().getOutputJs() != CompilerOptions_OutputJs_NORMAL {
 		panic(new_IllegalStateException_0())
 	}
-	var code string = func() string {
-		if chunk == nil {
-			return compiler.toSource()
-		}
-		return compiler.toSource_2(licenseTracker, chunk)
-	}()
+	var code string
+	if chunk == nil {
+		code = compiler.toSource()
+	} else {
+		code = compiler.toSource_2(licenseTracker, chunk)
+	}
 	this.writeOutput(out, compiler, code, wrapper, codePlaceholder, escaper, filename)
 }
 
@@ -1095,12 +1097,11 @@ func (this *AbstractCommandLineRunner) runCompilerPasses(metricsRecorder Compile
 		actionMetricsName = "stage 3/3"
 		runStage3 = true
 	} else {
-		actionMetricsName = func() string {
-			if this.compiler_.getOptions().isChecksOnly() {
-				return "checks-only"
-			}
-			return "full compile"
-		}()
+		if this.compiler_.getOptions().isChecksOnly() {
+			actionMetricsName = "checks-only"
+		} else {
+			actionMetricsName = "full compile"
+		}
 		runStage1 = true
 		runStage2 = true
 		runStage3 = true
@@ -1752,12 +1753,12 @@ func AbstractCommandLineRunner_createDefineReplacements(definitions *TList[strin
 		var assignment []string = AbstractCommandLineRunner_EQUALS_PATTERN.split_String_int(override, 2)
 		var defName string = assignment[0]
 		if len(defName) != 0 {
-			var defValue string = func() string {
-				if int32(len(assignment)) == 1 {
-					return "true"
-				}
-				return assignment[1]
-			}()
+			var defValue string
+			if int32(len(assignment)) == 1 {
+				defValue = "true"
+			} else {
+				defValue = assignment[1]
+			}
 			var isTrue bool = (defValue == "true")
 			var isFalse bool = (defValue == "false")
 			defValueU16 := utf16Of_(defValue)
@@ -2013,12 +2014,12 @@ func (this *AbstractCommandLineRunner) printBundleTo(chunk *JSChunk, out Appenda
 			continue
 		}
 		var rootRelativePath string = mapStr_(this.rootRelativePathsMap, name)
-		var displayName string = func() string {
-			if rootRelativePath != nullstr_ {
-				return optstrGet_(rootRelativePath)
-			}
-			return input.getName()
-		}()
+		var displayName string
+		if rootRelativePath != nullstr_ {
+			displayName = optstrGet_(rootRelativePath)
+		} else {
+			displayName = input.getName()
+		}
 		Appendable_append_s(out, "//")
 		Appendable_append_s(out, displayName)
 		Appendable_append_s(out, "\n")
@@ -2758,14 +2759,13 @@ func AbstractCommandLineRunner_JsonFileSpec_readJson(object *SimpleJsonValue) *O
 	for it_1.next() {
 		var member *TEntry[string, *SimpleJsonValue] = it_1.entry()
 		var name string = member.getKey()
-		var known bool = func() bool {
-			switch name {
-			case "src", "path", "source_map", "sourceMap", "webpack_id", "webpackId":
-				return true
-			default:
-				return false
-			}
-		}()
+		var known bool
+		switch name {
+		case "src", "path", "source_map", "sourceMap", "webpack_id", "webpackId":
+			known = true
+		default:
+			known = false
+		}
 		if !known {
 			continue
 		}
@@ -2994,12 +2994,12 @@ func AbstractCommandLineRunner_JsChunkSpec_create(specString string, isFirstChun
 		return Outcome_base_err[*AbstractCommandLineRunner_JsChunkSpec](new_FlagUsageException(("Expected 2-4 colon-delimited parts in chunk spec: " + sstr_(specString))).up_Throwable())
 	}
 	var name string = parts[0]
-	var deps []string = func() []string {
-		if (int32(len(parts)) > 2) && (len(parts[2]) != 0) {
-			return AbstractCommandLineRunner_COMMA_PATTERN.split(parts[2])
-		}
-		return newstrarr_(0)
-	}()
+	var deps []string
+	if (int32(len(parts)) > 2) && (len(parts[2]) != 0) {
+		deps = AbstractCommandLineRunner_COMMA_PATTERN.split(parts[2])
+	} else {
+		deps = newstrarr_(0)
+	}
 	var numInputs int32 = -1
 	var parsedNumInputs any = JSCompStrings_parseIntOrNull(optstrOf_(parts[1]))
 	if parsedNumInputs != nil {

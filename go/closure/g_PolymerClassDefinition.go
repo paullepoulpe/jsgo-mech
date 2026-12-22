@@ -79,12 +79,12 @@ func PolymerClassDefinition_extractFromCallNode(callNode Node, compiler *Abstrac
 			target = callNode.getParent().getFirstChild().cloneTree()
 		}
 	} else {
-		var elNameStringBase string = func() string {
-			if elName.isQualifiedName() {
-				return strings.ReplaceAll(elName.getQualifiedName(), ".", "$")
-			}
-			return elName.getString()
-		}()
+		var elNameStringBase string
+		if elName.isQualifiedName() {
+			elNameStringBase = strings.ReplaceAll(elName.getQualifiedName(), ".", "$")
+		} else {
+			elNameStringBase = elName.getString()
+		}
 		var elNameString string = CaseFormat_LOWER_HYPHEN.to(CaseFormat_UPPER_CAMEL, elNameStringBase)
 		elNameString += "Element"
 		target = IR_name(elNameString)
@@ -101,12 +101,12 @@ func PolymerClassDefinition_extractFromCallNode(callNode Node, compiler *Abstrac
 		ctorInfo = NodeUtil_getBestJSDocInfo(constructor)
 	}
 	var baseClass Node = NodeUtil_getFirstPropMatchingKey(descriptor, "extends")
-	var nativeBaseElement string = func() string {
-		if baseClass == 0 {
-			return nullstr_
-		}
-		return optstrOf_(baseClass.getString())
-	}()
+	var nativeBaseElement string
+	if baseClass == 0 {
+		nativeBaseElement = nullstr_
+	} else {
+		nativeBaseElement = optstrOf_(baseClass.getString())
+	}
 	var behaviorArray Node = NodeUtil_getFirstPropMatchingKey(descriptor, "behaviors")
 	var behaviors *TList[*PolymerBehaviorExtractor_BehaviorDefinition] = behaviorExtractor.extractBehaviors(behaviorArray, moduleMetadata)
 	var properties *TList[*PolymerPass_MemberDefinition] = newTList_(tc_p_PolymerPass_MemberDefinition)

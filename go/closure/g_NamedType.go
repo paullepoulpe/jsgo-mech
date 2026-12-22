@@ -97,12 +97,10 @@ func (this *NamedType) getBangType() *JSType {
 	if this.restrictByNull {
 		return this.up_JSType()
 	} else if this.isResolved() {
-		return func() *JSType {
-			if this.isNoResolvedType() || this.isUnknownType() {
-				return this.up_JSType()
-			}
-			return this.getReferencedType().restrictByNotNullOrUndefined()
-		}()
+		if this.isNoResolvedType() || this.isUnknownType() {
+			return this.up_JSType()
+		}
+		return this.getReferencedType().restrictByNotNullOrUndefined()
 	}
 	return this.toBuilder().setRestrictByNull(true).build().up_JSType()
 }
@@ -155,21 +153,17 @@ func (this *NamedType) toMaybeNamedType_impl() *NamedType {
 }
 
 func (this *NamedType) isNominalType_impl() bool {
-	return func() bool {
-		if this.isResolved() {
-			return this.ProxyObjectType.isNominalType_impl()
-		}
-		return true
-	}()
+	if this.isResolved() {
+		return this.ProxyObjectType.isNominalType_impl()
+	}
+	return true
 }
 
 func (this *NamedType) recursionUnsafeHashCode_impl() int32 {
-	return func() int32 {
-		if this.isSuccessfullyResolved() {
-			return this.ProxyObjectType.recursionUnsafeHashCode_impl()
-		}
-		return NamedType_nominalHashCode(this.up_ObjectType())
-	}()
+	if this.isSuccessfullyResolved() {
+		return this.ProxyObjectType.recursionUnsafeHashCode_impl()
+	}
+	return NamedType_nominalHashCode(this.up_ObjectType())
 }
 
 func (this *NamedType) resolveInternal_impl(reporter ErrorReporter_rhino) *JSType {
@@ -286,12 +280,12 @@ func (this *NamedType) handleUnresolvedType(reporter ErrorReporter_rhino) {
 	if !isForwardDeclared {
 		var msg string = ("Bad type annotation. Unknown type " + sstr_(this.reference))
 		referenceU16 := utf16Of_(this.reference)
-		var root string = func() string {
-			if JString_contains_s(this.reference, ".") {
-				return referenceU16.substring(0, referenceU16.indexOf_String("."))
-			}
-			return this.reference
-		}()
+		var root string
+		if JString_contains_s(this.reference, ".") {
+			root = referenceU16.substring(0, referenceU16.indexOf_String("."))
+		} else {
+			root = this.reference
+		}
 		if this.localVariableShadowsGlobalNamespace(root) {
 			msg += sstr_(("\nIt's possible that a local variable called '" + sstr_(root) + "' is shadowing the intended global namespace."))
 		} else if this.resolutionScope.getSlot_String_rStaticTypedSlot(root) != nil {

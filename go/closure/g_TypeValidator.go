@@ -85,24 +85,23 @@ func (this *TypeValidator) expectAutoboxesToIterable(n Node, type_ *JSType, msg 
 		l_1 := type_.toMaybeUnionType().getAlternates()
 		for i_1 := 0; i_1 < len(l_1.items); i_1++ {
 			var alt *JSType = l_1.items[i_1]
-			alt = func() *JSType {
-				if alt.isBoxableScalar() {
-					return alt.autoboxesTo()
-				}
-				return alt
-			}()
+			if alt.isBoxableScalar() {
+				alt = alt.autoboxesTo()
+			} else {
+				alt = alt
+			}
 			if !alt.isSubtypeOf(this.getNativeType(JSTypeNative_ITERABLE_TYPE)) {
 				this.mismatch(n, msg, type_, JSTypeNative_ITERABLE_TYPE)
 				return false
 			}
 		}
 	} else {
-		var autoboxedType *JSType = func() *JSType {
-			if type_.isBoxableScalar() {
-				return type_.autoboxesTo()
-			}
-			return type_
-		}()
+		var autoboxedType *JSType
+		if type_.isBoxableScalar() {
+			autoboxedType = type_.autoboxesTo()
+		} else {
+			autoboxedType = type_
+		}
 		if !autoboxedType.isSubtypeOf(this.getNativeType(JSTypeNative_ITERABLE_TYPE)) {
 			this.mismatch(n, msg, type_, JSTypeNative_ITERABLE_TYPE)
 			return false
@@ -260,12 +259,12 @@ func (this *TypeValidator) expectIndexMatch(n Node, objType *JSType, indexType *
 	if !(((n.isGetElem() || n.isOptChainGetElem()) || n.isComputedProp()) || n.isComputedFieldDef()) {
 		panic(new_IllegalStateException_String(tostr_(n)))
 	}
-	var indexNode Node = func() Node {
-		if n.isGetElem() {
-			return n.getLastChild()
-		}
-		return n.getFirstChild()
-	}()
+	var indexNode Node
+	if n.isGetElem() {
+		indexNode = n.getLastChild()
+	} else {
+		indexNode = n.getFirstChild()
+	}
 	if indexType.isSymbolValueType() {
 		return
 	}
@@ -352,12 +351,12 @@ func (this *TypeValidator) expectArgumentMatchesParameter(n Node, argType *JSTyp
 func (this *TypeValidator) expectSuperType(n Node, superObject *ObjectType, subObject *ObjectType) {
 	var subCtor *FunctionType = subObject.getConstructor()
 	var implicitProto *ObjectType = subObject.getImplicitPrototype()
-	var declaredSuper *ObjectType = func() *ObjectType {
-		if implicitProto == nil {
-			return nil
-		}
-		return implicitProto.getImplicitPrototype()
-	}()
+	var declaredSuper *ObjectType
+	if implicitProto == nil {
+		declaredSuper = nil
+	} else {
+		declaredSuper = implicitProto.getImplicitPrototype()
+	}
 	if (declaredSuper != nil) && declaredSuper.isTemplatizedType() {
 		declaredSuper = declaredSuper.toMaybeTemplatizedType().getReferencedType()
 	}
@@ -488,12 +487,11 @@ func (this *TypeValidator) expectInterfaceProperty(n Node, instance *ObjectType,
 			}
 			return prop.getDeclaration_rStaticTypedRef_rProperty().getNode()
 		}()
-		propNode = func() Node {
-			if propNode == 0 {
-				return n
-			}
-			return propNode
-		}()
+		if propNode == 0 {
+			propNode = n
+		} else {
+			propNode = propNode
+		}
 		this.checkPropertyType(propNode, instance.up_JSType(), implementedInterface, propName, prop.getType())
 	}
 }

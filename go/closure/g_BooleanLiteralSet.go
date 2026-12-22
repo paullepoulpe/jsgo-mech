@@ -38,20 +38,18 @@ func (this BooleanLiteralSet) self() any {
 }
 
 func (this BooleanLiteralSet) fromOrdinal(ordinal int32) BooleanLiteralSet {
-	return func() BooleanLiteralSet {
-		switch ordinal {
-		case 0:
-			return BooleanLiteralSet_EMPTY
-		case 1:
-			return BooleanLiteralSet_TRUE
-		case 2:
-			return BooleanLiteralSet_FALSE
-		case 3:
-			return BooleanLiteralSet_BOTH
-		default:
-			panic(new_IllegalArgumentException_String(("Ordinal: " + istr_(int64(ordinal)))))
-		}
-	}()
+	switch ordinal {
+	case 0:
+		return BooleanLiteralSet_EMPTY
+	case 1:
+		return BooleanLiteralSet_TRUE
+	case 2:
+		return BooleanLiteralSet_FALSE
+	case 3:
+		return BooleanLiteralSet_BOTH
+	default:
+		panic(new_IllegalArgumentException_String(("Ordinal: " + istr_(int64(ordinal)))))
+	}
 }
 
 func (this BooleanLiteralSet) intersection(that BooleanLiteralSet) BooleanLiteralSet {
@@ -63,29 +61,25 @@ func (this BooleanLiteralSet) union(that BooleanLiteralSet) BooleanLiteralSet {
 }
 
 func (this BooleanLiteralSet) contains(literalValue bool) bool {
-	return func() bool {
-		switch this.ordinal() {
-		case 0:
-			return false
-		case 1:
-			return literalValue
-		case 2:
-			return !literalValue
-		case 3:
-			return true
-		default:
-			panic(new_IndexOutOfBoundsException_String(("Ordinal: " + istr_(int64(this.ordinal())))))
-		}
-	}()
+	switch this.ordinal() {
+	case 0:
+		return false
+	case 1:
+		return literalValue
+	case 2:
+		return !literalValue
+	case 3:
+		return true
+	default:
+		panic(new_IndexOutOfBoundsException_String(("Ordinal: " + istr_(int64(this.ordinal())))))
+	}
 }
 
 func BooleanLiteralSet_get(literalValue bool) BooleanLiteralSet {
-	return func() BooleanLiteralSet {
-		if literalValue {
-			return BooleanLiteralSet_TRUE
-		}
-		return BooleanLiteralSet_FALSE
-	}()
+	if literalValue {
+		return BooleanLiteralSet_TRUE
+	}
+	return BooleanLiteralSet_FALSE
 }
 
 func (this BooleanLiteralSet) toTri() Tri {

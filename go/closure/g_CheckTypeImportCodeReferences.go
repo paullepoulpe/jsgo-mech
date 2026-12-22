@@ -42,12 +42,12 @@ func (this *CheckTypeImportCodeReferences) visit_impl(t *NodeTraversal, n Node, 
 	if ((declNameNode == 0) || (declNameNode == n)) || !NodeUtil_isDeclarationLValue(declNameNode) {
 		return
 	}
-	var decl Node = func() Node {
-		if declNameNode.getParent().isStringKey() {
-			return declNameNode.getGrandparent().getGrandparent()
-		}
-		return declNameNode.getParent()
-	}()
+	var decl Node
+	if declNameNode.getParent().isStringKey() {
+		decl = declNameNode.getGrandparent().getGrandparent()
+	} else {
+		decl = declNameNode.getParent()
+	}
 	if ((!NodeUtil_isNameDeclaration(decl) || !decl.hasOneChild()) || !decl.getFirstChild().hasChildren()) || !decl.getFirstChild().getLastChild().isCall() {
 		return
 	}

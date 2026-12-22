@@ -29,39 +29,37 @@ func new_PeepholeMinimizeConditions(late bool) *PeepholeMinimizeConditions {
 }
 
 func (this *PeepholeMinimizeConditions) optimizeSubtree_impl(node Node) Node {
-	return func() Node {
-		switch node.ns_().token {
-		case tokOrd1_THROW, tokOrd1_RETURN:
-			var result Node = this.tryRemoveRedundantExit(node)
-			if result != node {
-				return result
-			}
-			return this.tryReplaceExitWithBreak(node)
-		case tokOrd1_NOT:
-			this.tryMinimizeCondition(node.getFirstChild())
-			return this.tryMinimizeNot(node)
-		case tokOrd1_IF:
-			this.performConditionSubstitutions(node.getFirstChild())
-			return this.tryMinimizeIf(node)
-		case tokOrd1_EXPR_RESULT:
-			this.performConditionSubstitutions(node.getFirstChild())
-			return this.tryMinimizeExprResult(node)
-		case tokOrd1_HOOK:
-			this.performConditionSubstitutions(node.getFirstChild())
-			return this.tryMinimizeHook(node)
-		case tokOrd1_WHILE, tokOrd1_DO:
-			this.tryMinimizeCondition(NodeUtil_getConditionExpression(node))
-			return node
-		case tokOrd1_FOR:
-			this.tryJoinForCondition(node)
-			this.tryMinimizeCondition(NodeUtil_getConditionExpression(node))
-			return node
-		case tokOrd1_BLOCK:
-			return this.tryReplaceIf(node)
-		default:
-			return node
+	switch node.ns_().token {
+	case tokOrd1_THROW, tokOrd1_RETURN:
+		var result Node = this.tryRemoveRedundantExit(node)
+		if result != node {
+			return result
 		}
-	}()
+		return this.tryReplaceExitWithBreak(node)
+	case tokOrd1_NOT:
+		this.tryMinimizeCondition(node.getFirstChild())
+		return this.tryMinimizeNot(node)
+	case tokOrd1_IF:
+		this.performConditionSubstitutions(node.getFirstChild())
+		return this.tryMinimizeIf(node)
+	case tokOrd1_EXPR_RESULT:
+		this.performConditionSubstitutions(node.getFirstChild())
+		return this.tryMinimizeExprResult(node)
+	case tokOrd1_HOOK:
+		this.performConditionSubstitutions(node.getFirstChild())
+		return this.tryMinimizeHook(node)
+	case tokOrd1_WHILE, tokOrd1_DO:
+		this.tryMinimizeCondition(NodeUtil_getConditionExpression(node))
+		return node
+	case tokOrd1_FOR:
+		this.tryJoinForCondition(node)
+		this.tryMinimizeCondition(NodeUtil_getConditionExpression(node))
+		return node
+	case tokOrd1_BLOCK:
+		return this.tryReplaceIf(node)
+	default:
+		return node
+	}
 }
 
 func (this *PeepholeMinimizeConditions) tryJoinForCondition(n Node) {
@@ -304,12 +302,11 @@ func (this *PeepholeMinimizeConditions) tryMinimizeHook(n Node) Node {
 		var replacement Node = 0
 		if (thenVal == Tri_TRUE) && (elseVal == Tri_FALSE) {
 			var cond Node = originalCond.detach()
-			replacement = func() Node {
-				if NodeUtil_isBooleanResult(cond) {
-					return cond
-				}
-				return IR_not(IR_not(cond).srcref(n)).srcref(n)
-			}()
+			if NodeUtil_isBooleanResult(cond) {
+				replacement = cond
+			} else {
+				replacement = IR_not(IR_not(cond).srcref(n)).srcref(n)
+			}
 		} else if (thenVal == Tri_FALSE) && (elseVal == Tri_TRUE) {
 			var cond Node = originalCond.detach()
 			replacement = IR_not(cond).srcref(n)
@@ -318,12 +315,10 @@ func (this *PeepholeMinimizeConditions) tryMinimizeHook(n Node) Node {
 			n.replaceWith(replacement)
 			this.reportChangeToEnclosingScope(replacement)
 			this.markFunctionsDeleted(n)
-			return func() Node {
-				if replacement.isNot() {
-					return this.tryMinimizeNot(replacement)
-				}
-				return replacement
-			}()
+			if replacement.isNot() {
+				return this.tryMinimizeNot(replacement)
+			}
+			return replacement
 		}
 	}
 	var minCond MinimizedCondition = MinimizedCondition_fromConditionNode(originalCond)
@@ -660,80 +655,78 @@ func (this *PeepholeMinimizeConditions) replaceNode(original Node, measuredNodeR
 
 func (this *PeepholeMinimizeConditions) performConditionSubstitutions(n Node) Node {
 	var parent Node = n.getParent()
-	return func() Node {
-		switch n.ns_().token {
-		case tokOrd1_OR, tokOrd1_AND:
-			var left Node = n.getFirstChild()
-			var right Node = n.getLastChild()
-			left = this.performConditionSubstitutions(left)
-			right = this.performConditionSubstitutions(right)
-			var rightVal Tri = this.getSideEffectFreeBooleanValue(right)
-			if this.getSideEffectFreeBooleanValue(right) != Tri_UNKNOWN {
-				var type_ Token_rhino = n.getToken()
-				var replacement Node = 0
-				var rval bool = rightVal.toBoolean(true)
-				if ((type_ == Token_rhino_OR) && !rval) || ((type_ == Token_rhino_AND) && rval) {
-					replacement = left
-				} else if !this.mayHaveSideEffects(left) {
-					replacement = right
-				} else {
-					n.detachChildren()
-					replacement = IR_comma(left, right)
-				}
-				if replacement != 0 {
-					n.detachChildren()
-					n.replaceWith(replacement)
-					this.reportChangeToEnclosingScope(parent)
-					return replacement
-				}
-			}
-			return n
-		case tokOrd1_HOOK:
-			var condition Node = n.getFirstChild()
-			var trueNode Node = n.getSecondChild()
-			var falseNode Node = n.getLastChild()
-			trueNode = this.performConditionSubstitutions(trueNode)
-			falseNode = this.performConditionSubstitutions(falseNode)
+	switch n.ns_().token {
+	case tokOrd1_OR, tokOrd1_AND:
+		var left Node = n.getFirstChild()
+		var right Node = n.getLastChild()
+		left = this.performConditionSubstitutions(left)
+		right = this.performConditionSubstitutions(right)
+		var rightVal Tri = this.getSideEffectFreeBooleanValue(right)
+		if this.getSideEffectFreeBooleanValue(right) != Tri_UNKNOWN {
+			var type_ Token_rhino = n.getToken()
 			var replacement Node = 0
-			var trueNodeVal Tri = this.getSideEffectFreeBooleanValue(trueNode)
-			var falseNodeVal Tri = this.getSideEffectFreeBooleanValue(falseNode)
-			if (trueNodeVal == Tri_TRUE) && (falseNodeVal == Tri_FALSE) {
-				condition.detach()
-				replacement = condition
-			} else if (trueNodeVal == Tri_FALSE) && (falseNodeVal == Tri_TRUE) {
-				condition.detach()
-				replacement = IR_not(condition)
-			} else if trueNodeVal == Tri_TRUE {
+			var rval bool = rightVal.toBoolean(true)
+			if ((type_ == Token_rhino_OR) && !rval) || ((type_ == Token_rhino_AND) && rval) {
+				replacement = left
+			} else if !this.mayHaveSideEffects(left) {
+				replacement = right
+			} else {
 				n.detachChildren()
-				replacement = IR_or(condition, falseNode)
-			} else if falseNodeVal == Tri_FALSE {
-				n.detachChildren()
-				replacement = IR_and(condition, trueNode)
-			} else if (!this.mayHaveSideEffects(condition) && !this.mayHaveSideEffects(trueNode)) && condition.isEquivalentTo(trueNode) {
-				n.detachChildren()
-				replacement = IR_or(trueNode, falseNode)
+				replacement = IR_comma(left, right)
 			}
 			if replacement != 0 {
+				n.detachChildren()
 				n.replaceWith(replacement)
-				this.reportChangeToEnclosingScope(replacement)
-				n = replacement
+				this.reportChangeToEnclosingScope(parent)
+				return replacement
 			}
-			return n
-		default:
-			var nVal Tri = this.getSideEffectFreeBooleanValue(n)
-			if nVal != Tri_UNKNOWN {
-				var result bool = nVal.toBoolean(true)
-				var equivalentResult int32 = func() int32 {
-					if result {
-						return 1
-					}
-					return 0
-				}()
-				return this.maybeReplaceChildWithNumber(n, equivalentResult)
-			}
-			return n
 		}
-	}()
+		return n
+	case tokOrd1_HOOK:
+		var condition Node = n.getFirstChild()
+		var trueNode Node = n.getSecondChild()
+		var falseNode Node = n.getLastChild()
+		trueNode = this.performConditionSubstitutions(trueNode)
+		falseNode = this.performConditionSubstitutions(falseNode)
+		var replacement Node = 0
+		var trueNodeVal Tri = this.getSideEffectFreeBooleanValue(trueNode)
+		var falseNodeVal Tri = this.getSideEffectFreeBooleanValue(falseNode)
+		if (trueNodeVal == Tri_TRUE) && (falseNodeVal == Tri_FALSE) {
+			condition.detach()
+			replacement = condition
+		} else if (trueNodeVal == Tri_FALSE) && (falseNodeVal == Tri_TRUE) {
+			condition.detach()
+			replacement = IR_not(condition)
+		} else if trueNodeVal == Tri_TRUE {
+			n.detachChildren()
+			replacement = IR_or(condition, falseNode)
+		} else if falseNodeVal == Tri_FALSE {
+			n.detachChildren()
+			replacement = IR_and(condition, trueNode)
+		} else if (!this.mayHaveSideEffects(condition) && !this.mayHaveSideEffects(trueNode)) && condition.isEquivalentTo(trueNode) {
+			n.detachChildren()
+			replacement = IR_or(trueNode, falseNode)
+		}
+		if replacement != 0 {
+			n.replaceWith(replacement)
+			this.reportChangeToEnclosingScope(replacement)
+			n = replacement
+		}
+		return n
+	default:
+		var nVal Tri = this.getSideEffectFreeBooleanValue(n)
+		if nVal != Tri_UNKNOWN {
+			var result bool = nVal.toBoolean(true)
+			var equivalentResult int32
+			if result {
+				equivalentResult = 1
+			} else {
+				equivalentResult = 0
+			}
+			return this.maybeReplaceChildWithNumber(n, equivalentResult)
+		}
+		return n
+	}
 }
 
 func (this *PeepholeMinimizeConditions) maybeReplaceChildWithNumber(n Node, num int32) Node {

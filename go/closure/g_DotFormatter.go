@@ -68,12 +68,12 @@ func DotFormatter_toDot_GraphvizGraph(graph GraphvizGraph) string {
 	builder.append(" {\n")
 	builder.append(DotFormatter_INDENT)
 	builder.append("node [color=lightblue2, style=filled];\n")
-	var edgeSymbol string = func() string {
-		if graph.isDirected() {
-			return DotFormatter_ARROW
-		}
-		return DotFormatter_LINE
-	}()
+	var edgeSymbol string
+	if graph.isDirected() {
+		edgeSymbol = DotFormatter_ARROW
+	} else {
+		edgeSymbol = DotFormatter_LINE
+	}
 	var nodes []GraphvizGraph_GraphvizNode = graph.getGraphvizNodes()
 	var nodeNames []string = newstrarr_(int32(len(nodes)))
 	for i := int32(0); i < int32(len(nodeNames)); i++ {

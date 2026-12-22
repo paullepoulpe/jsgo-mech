@@ -89,12 +89,12 @@ func (this *ExtractPrototypeMemberDeclarations) replacePrototypeMemberDeclaratio
 	var name Node = NodeUtil_newQName_AbstractCompiler_String_Node_String(this.compiler_, (sstr_(alias) + "." + sstr_(declar.memberName)), declar.node_, declar.memberName)
 	var accessNode Node = declar.lhs.getFirstFirstChild()
 	var originalName string = accessNode.getOriginalName()
-	var className string = func() string {
-		if originalName != "" {
-			return originalName
-		}
-		return "?"
-	}()
+	var className string
+	if originalName != "" {
+		className = originalName
+	} else {
+		className = "?"
+	}
 	name.getFirstChild().srcrefTree(lhs)
 	name.putBooleanProp(Node_IS_CONSTANT_NAME, lhs.getBooleanProp(Node_IS_CONSTANT_NAME))
 	name.getFirstChild().setOriginalName((sstr_(className) + ".prototype"))

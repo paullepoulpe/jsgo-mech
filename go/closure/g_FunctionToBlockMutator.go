@@ -180,12 +180,12 @@ func (this *FunctionToBlockMutator) makeLocalNamesUnique(fnNode Node, isCallInLo
 }
 
 func (this *FunctionToBlockMutator) getLabelNameForFunction(fnName string) string {
-	var name string = func() string {
-		if fnName == "" {
-			return "anon"
-		}
-		return fnName
-	}()
+	var name string
+	if fnName == "" {
+		name = "anon"
+	} else {
+		name = fnName
+	}
 	return ("JSCompiler_inline_label_" + sstr_(name) + "_" + sstr_(this.safeNameIdSupplier_.get()))
 }
 

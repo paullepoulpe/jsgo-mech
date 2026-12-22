@@ -48,12 +48,11 @@ func (this *JsDocInfoParser) init_JsDocInfoParser(stream *JsDocTokenStream, comm
 	this.jsDocSourceKind = jsDocSourceKind
 	this.onlyParseLicenseJsDoc = (config.jsDocParsingMode() == Config_JsDocParsing_LICENSE_COMMENTS_ONLY)
 	this.errorReporter = errorReporter
-	this.templateNode = func() Node {
-		if templateNode == 0 {
-			return IR_script_0()
-		}
-		return templateNode
-	}()
+	if templateNode == 0 {
+		this.templateNode = IR_script_0()
+	} else {
+		this.templateNode = templateNode
+	}
 }
 
 func new_JsDocInfoParser(stream *JsDocTokenStream, comment string, commentPosition int32, templateNode Node, config *Config, jsDocSourceKind JsDocInfoParser_JsDocSourceKind, errorReporter ErrorReporter_rhino) *JsDocInfoParser {
@@ -119,12 +118,10 @@ func (this *JsDocInfoParser) getSourceFile() StaticSourceFile {
 
 func (this *JsDocInfoParser) getSourceName() string {
 	var sourceFile StaticSourceFile = this.getSourceFile()
-	return func() string {
-		if sourceFile == nil {
-			return nullstr_
-		}
-		return optstrOf_(sourceFile.getName())
-	}()
+	if sourceFile == nil {
+		return nullstr_
+	}
+	return optstrOf_(sourceFile.getName())
 }
 
 func (this *JsDocInfoParser) parseInlineTypeDoc() *JSDocInfo {
@@ -773,12 +770,12 @@ func (this *JsDocInfoParser) parseAnnotation(token JsDocToken, extendedTypes *[]
 			if !this.match(JsDocToken_COLON) {
 				for do_3 := true; do_3; do_3 = this.eatIfMatch(JsDocToken_COMMA) {
 					var nameNode Node = this.parseNameExpression(this.next())
-					var templateName string = func() string {
-						if nameNode == 0 {
-							return nullstr_
-						}
-						return optstrOf_(nameNode.getString())
-					}()
+					var templateName string
+					if nameNode == 0 {
+						templateName = nullstr_
+					} else {
+						templateName = optstrOf_(nameNode.getString())
+					}
 					if JsDocInfoParser_validTemplateTypeName(templateName) {
 						templateNames = append(templateNames, optstrGet_(templateName))
 					}
@@ -1221,57 +1218,53 @@ func (this *JsDocInfoParser) parseAndRecordParamTypeNode(token JsDocToken) Node 
 }
 
 func (this *JsDocInfoParser) toString(token JsDocToken) string {
-	return func() string {
-		switch token {
-		case JsDocToken_ANNOTATION:
-			return ("@" + sstr_(this.stream.getString()))
-		case JsDocToken_BANG:
-			return "!"
-		case JsDocToken_COMMA:
-			return ","
-		case JsDocToken_COLON:
-			return ":"
-		case JsDocToken_RIGHT_ANGLE:
-			return ">"
-		case JsDocToken_LEFT_SQUARE:
-			return "["
-		case JsDocToken_LEFT_CURLY:
-			return "{"
-		case JsDocToken_LEFT_PAREN:
-			return "("
-		case JsDocToken_LEFT_ANGLE:
-			return "<"
-		case JsDocToken_QMARK:
-			return "?"
-		case JsDocToken_PIPE:
-			return "|"
-		case JsDocToken_RIGHT_SQUARE:
-			return "]"
-		case JsDocToken_RIGHT_CURLY:
-			return "}"
-		case JsDocToken_RIGHT_PAREN:
-			return ")"
-		case JsDocToken_STAR:
-			return "*"
-		case JsDocToken_ITER_REST:
-			return "..."
-		case JsDocToken_EQUALS:
-			return "="
-		case JsDocToken_STRING:
-			return this.stream.getString()
-		default:
-			panic(new_IllegalStateException_String(tostrR_(token)))
-		}
-	}()
+	switch token {
+	case JsDocToken_ANNOTATION:
+		return ("@" + sstr_(this.stream.getString()))
+	case JsDocToken_BANG:
+		return "!"
+	case JsDocToken_COMMA:
+		return ","
+	case JsDocToken_COLON:
+		return ":"
+	case JsDocToken_RIGHT_ANGLE:
+		return ">"
+	case JsDocToken_LEFT_SQUARE:
+		return "["
+	case JsDocToken_LEFT_CURLY:
+		return "{"
+	case JsDocToken_LEFT_PAREN:
+		return "("
+	case JsDocToken_LEFT_ANGLE:
+		return "<"
+	case JsDocToken_QMARK:
+		return "?"
+	case JsDocToken_PIPE:
+		return "|"
+	case JsDocToken_RIGHT_SQUARE:
+		return "]"
+	case JsDocToken_RIGHT_CURLY:
+		return "}"
+	case JsDocToken_RIGHT_PAREN:
+		return ")"
+	case JsDocToken_STAR:
+		return "*"
+	case JsDocToken_ITER_REST:
+		return "..."
+	case JsDocToken_EQUALS:
+		return "="
+	case JsDocToken_STRING:
+		return this.stream.getString()
+	default:
+		panic(new_IllegalStateException_String(tostrR_(token)))
+	}
 }
 
 func (this *JsDocInfoParser) createJSTypeExpression(n Node) *JSTypeExpression {
-	return func() *JSTypeExpression {
-		if n == 0 {
-			return nil
-		}
-		return new_JSTypeExpression(n, optstrOr_(this.getSourceName(), ""))
-	}()
+	if n == 0 {
+		return nil
+	}
+	return new_JSTypeExpression(n, optstrOr_(this.getSourceName(), ""))
 }
 
 func (this *JsDocInfoParser) extractSingleLineBlock() JsDocInfoParser_ExtractionInfo {
@@ -1297,12 +1290,10 @@ func (this *JsDocInfoParser) extractMultilineTextualBlock_3(token JsDocToken, op
 }
 
 func (this *JsDocInfoParser) getWhitespaceOption(defaultValue JsDocInfoParser_WhitespaceOption) JsDocInfoParser_WhitespaceOption {
-	return func() JsDocInfoParser_WhitespaceOption {
-		if this.preserveWhitespace {
-			return JsDocInfoParser_WhitespaceOption_PRESERVE
-		}
-		return defaultValue
-	}()
+	if this.preserveWhitespace {
+		return JsDocInfoParser_WhitespaceOption_PRESERVE
+	}
+	return defaultValue
 }
 
 func (this *JsDocInfoParser) extractBlockComment(token JsDocToken) JsDocInfoParser_ExtractionInfo {
@@ -1540,33 +1531,31 @@ func (this *JsDocInfoParser) parseTypeExpressionList(typeName string, token JsDo
 func (this *JsDocInfoParser) parseTypeExpression(token JsDocToken) Node {
 	var lineno int32 = this.stream.getLineno()
 	var charno int32 = this.stream.getCharno()
-	return func() Node {
-		switch token {
-		case JsDocToken_QMARK:
-			token = this.next()
-			if (((((((((token == JsDocToken_COMMA) || (token == JsDocToken_EQUALS)) || (token == JsDocToken_RIGHT_SQUARE)) || (token == JsDocToken_RIGHT_CURLY)) || (token == JsDocToken_RIGHT_PAREN)) || (token == JsDocToken_PIPE)) || (token == JsDocToken_RIGHT_ANGLE)) || (token == JsDocToken_EOC)) || (token == JsDocToken_EOL)) || (token == JsDocToken_EOF) {
-				this.restoreLookAhead(token)
-				return this.newNode(Token_rhino_QMARK)
-			}
-			return this.wrapNode_4(Token_rhino_QMARK, this.parseBasicTypeExpression(token), lineno, charno)
-		case JsDocToken_BANG:
-			return this.wrapNode_4(Token_rhino_BANG, this.parseBasicTypeExpression(this.next()), lineno, charno)
-		default:
-			var basicTypeExpr Node = this.parseBasicTypeExpression(token)
-			lineno = this.stream.getLineno()
-			charno = this.stream.getCharno()
-			if basicTypeExpr != 0 {
-				if this.match(JsDocToken_QMARK) {
-					this.next()
-					return this.wrapNode_4(Token_rhino_QMARK, basicTypeExpr, lineno, charno)
-				} else if this.match(JsDocToken_BANG) {
-					this.next()
-					return this.wrapNode_4(Token_rhino_BANG, basicTypeExpr, lineno, charno)
-				}
-			}
-			return basicTypeExpr
+	switch token {
+	case JsDocToken_QMARK:
+		token = this.next()
+		if (((((((((token == JsDocToken_COMMA) || (token == JsDocToken_EQUALS)) || (token == JsDocToken_RIGHT_SQUARE)) || (token == JsDocToken_RIGHT_CURLY)) || (token == JsDocToken_RIGHT_PAREN)) || (token == JsDocToken_PIPE)) || (token == JsDocToken_RIGHT_ANGLE)) || (token == JsDocToken_EOC)) || (token == JsDocToken_EOL)) || (token == JsDocToken_EOF) {
+			this.restoreLookAhead(token)
+			return this.newNode(Token_rhino_QMARK)
 		}
-	}()
+		return this.wrapNode_4(Token_rhino_QMARK, this.parseBasicTypeExpression(token), lineno, charno)
+	case JsDocToken_BANG:
+		return this.wrapNode_4(Token_rhino_BANG, this.parseBasicTypeExpression(this.next()), lineno, charno)
+	default:
+		var basicTypeExpr Node = this.parseBasicTypeExpression(token)
+		lineno = this.stream.getLineno()
+		charno = this.stream.getCharno()
+		if basicTypeExpr != 0 {
+			if this.match(JsDocToken_QMARK) {
+				this.next()
+				return this.wrapNode_4(Token_rhino_QMARK, basicTypeExpr, lineno, charno)
+			} else if this.match(JsDocToken_BANG) {
+				this.next()
+				return this.wrapNode_4(Token_rhino_BANG, basicTypeExpr, lineno, charno)
+			}
+		}
+		return basicTypeExpr
+	}
 }
 
 func (this *JsDocInfoParser) parseContextTypeExpression(token JsDocToken) Node {
@@ -1588,20 +1577,18 @@ func (this *JsDocInfoParser) parseBasicTypeExpression(token JsDocToken) Node {
 		return this.parseUnionType(this.next())
 	} else if token == JsDocToken_STRING {
 		var string_ string = this.stream.getString()
-		return func() Node {
-			switch string_ {
-			case "function":
-				this.skipEOLs()
-				return this.parseFunctionType(this.next())
-			case "null", "undefined":
-				return this.newStringNode(string_)
-			case "typeof":
-				this.skipEOLs()
-				return this.parseTypeofType(this.next())
-			default:
-				return this.parseTypeName(token)
-			}
-		}()
+		switch string_ {
+		case "function":
+			this.skipEOLs()
+			return this.parseFunctionType(this.next())
+		case "null", "undefined":
+			return this.newStringNode(string_)
+		case "typeof":
+			this.skipEOLs()
+			return this.parseTypeofType(this.next())
+		default:
+			return this.parseTypeName(token)
+		}
 	}
 	this.restoreLookAhead(token)
 	return this.reportGenericTypeSyntaxWarning()
@@ -1853,12 +1840,12 @@ func (this *JsDocInfoParser) parseFieldTypeList(token JsDocToken) Node {
 		if fieldType == 0 {
 			return 0
 		}
-		var name string = func() string {
-			if fieldType.isStringKey() {
-				return fieldType.getString()
-			}
-			return fieldType.getFirstChild().getString()
-		}()
+		var name string
+		if fieldType.isStringKey() {
+			name = fieldType.getString()
+		} else {
+			name = fieldType.getFirstChild().getString()
+		}
 		if setAdd_(names, name) {
 			fieldTypeList.addChildToBack(fieldType)
 		} else {
@@ -1910,21 +1897,17 @@ func (this *JsDocInfoParser) parseFieldName(token JsDocToken) Node {
 }
 
 func (this *JsDocInfoParser) wrapNode(type_ Token_rhino, n Node) Node {
-	return func() Node {
-		if n == 0 {
-			return 0
-		}
-		return this.wrapNode_4(type_, n, n.getLineno(), n.getCharno())
-	}()
+	if n == 0 {
+		return 0
+	}
+	return this.wrapNode_4(type_, n, n.getLineno(), n.getCharno())
 }
 
 func (this *JsDocInfoParser) wrapNode_4(type_ Token_rhino, n Node, lineno int32, charno int32) Node {
-	return func() Node {
-		if n == 0 {
-			return 0
-		}
-		return new_Node_Token_Node(type_, n).setLinenoCharno(lineno, charno).clonePropsFrom(this.templateNode)
-	}()
+	if n == 0 {
+		return 0
+	}
+	return new_Node_Token_Node(type_, n).setLinenoCharno(lineno, charno).clonePropsFrom(this.templateNode)
 }
 
 func (this *JsDocInfoParser) newNode(type_ Token_rhino) Node {
@@ -2073,17 +2056,16 @@ func (this *JsDocInfoParser) parseClosureUnawareCode() JsDocToken {
 	var token JsDocToken = this.next()
 	if this.match(JsDocToken_STRING) {
 		var value string = this.stream.getString()
-		var mode JSDocInfo_PerFileClosureUnawareMode = func() JSDocInfo_PerFileClosureUnawareMode {
-			switch value {
-			case "WHITESPACE":
-				return JSDocInfo_PerFileClosureUnawareMode_WHITESPACE
-			case "SIMPLE":
-				return JSDocInfo_PerFileClosureUnawareMode_SIMPLE
-			default:
-				this.addParserWarning_2(Msg_JSDOC_CLOSURE_UNAWARE_CONFIG_INVALID_VALUE, value)
-				return JSDocInfo_PerFileClosureUnawareMode_SIMPLE
-			}
-		}()
+		var mode JSDocInfo_PerFileClosureUnawareMode
+		switch value {
+		case "WHITESPACE":
+			mode = JSDocInfo_PerFileClosureUnawareMode_WHITESPACE
+		case "SIMPLE":
+			mode = JSDocInfo_PerFileClosureUnawareMode_SIMPLE
+		default:
+			this.addParserWarning_2(Msg_JSDOC_CLOSURE_UNAWARE_CONFIG_INVALID_VALUE, value)
+			mode = JSDocInfo_PerFileClosureUnawareMode_SIMPLE
+		}
 		if !this.jsdocBuilder.recordClosureUnawareCode_1(mode) {
 			this.addParserWarning(Msg_JSDOC_CLOSURE_UNAWARE_CODE_EXTRA)
 		}

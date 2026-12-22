@@ -326,34 +326,30 @@ func (this AbstractScope_ImplicitVar) init_AbstractScope_ImplicitVar(name string
 }
 
 func (this AbstractScope_ImplicitVar) isMadeByScope(scope *AbstractScope) bool {
-	return func() bool {
-		switch this {
-		case AbstractScope_ImplicitVar_EXPORTS:
-			return (scope.isModuleScope() && scope.getRootNode().getParent().getBooleanProp(Node_GOOG_MODULE))
-		case AbstractScope_ImplicitVar_SUPER, AbstractScope_ImplicitVar_THIS:
-			return (((scope.isStaticBlockScope() || NodeUtil_isNonArrowFunction(scope.getRootNode())) || scope.isMemberFieldDefScope()) || scope.isComputedFieldDefRhsScope())
-		case AbstractScope_ImplicitVar_ARGUMENTS:
-			return NodeUtil_isNonArrowFunction(scope.getRootNode())
-		}
-		panic(new_NullPointerException_0())
-	}()
+	switch this {
+	case AbstractScope_ImplicitVar_EXPORTS:
+		return (scope.isModuleScope() && scope.getRootNode().getParent().getBooleanProp(Node_GOOG_MODULE))
+	case AbstractScope_ImplicitVar_SUPER, AbstractScope_ImplicitVar_THIS:
+		return (((scope.isStaticBlockScope() || NodeUtil_isNonArrowFunction(scope.getRootNode())) || scope.isMemberFieldDefScope()) || scope.isComputedFieldDefRhsScope())
+	case AbstractScope_ImplicitVar_ARGUMENTS:
+		return NodeUtil_isNonArrowFunction(scope.getRootNode())
+	}
+	panic(new_NullPointerException_0())
 }
 
 func AbstractScope_ImplicitVar_of(name string) AbstractScope_ImplicitVar {
-	return func() AbstractScope_ImplicitVar {
-		switch name {
-		case "arguments":
-			return AbstractScope_ImplicitVar_ARGUMENTS
-		case "super":
-			return AbstractScope_ImplicitVar_SUPER
-		case "this":
-			return AbstractScope_ImplicitVar_THIS
-		case "exports":
-			return AbstractScope_ImplicitVar_EXPORTS
-		default:
-			return 0
-		}
-	}()
+	switch name {
+	case "arguments":
+		return AbstractScope_ImplicitVar_ARGUMENTS
+	case "super":
+		return AbstractScope_ImplicitVar_SUPER
+	case "this":
+		return AbstractScope_ImplicitVar_THIS
+	case "exports":
+		return AbstractScope_ImplicitVar_EXPORTS
+	default:
+		return 0
+	}
 }
 
 func AbstractScope_ImplicitVar_values() []AbstractScope_ImplicitVar {

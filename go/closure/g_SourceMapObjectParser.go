@@ -251,12 +251,12 @@ func SourceMapObjectParser_buildSection(section *SimpleJsonValue) *Outcome_base[
 		}
 		return Outcome_base_ok_Object[*SourceMapSection](SourceMapSection_forURL(url.get(), unbox_[int32](line.get()), unbox_[int32](column.get())))
 	} else if map_ != nil {
-		var mapStr string = func() string {
-			if map_.kind() == SimpleJsonValue_Kind_STRING {
-				return map_.asString().get()
-			}
-			return map_.toString()
-		}()
+		var mapStr string
+		if map_.kind() == SimpleJsonValue_Kind_STRING {
+			mapStr = map_.asString().get()
+		} else {
+			mapStr = map_.toString()
+		}
 		return Outcome_base_ok_Object[*SourceMapSection](SourceMapSection_forMap(mapStr, unbox_[int32](line.get()), unbox_[int32](column.get())))
 	}
 	return Outcome_base_err[*SourceMapSection](new_SourceMapParseException("Invalid map format: section must have either 'map' or 'url'").up_Throwable())

@@ -140,12 +140,12 @@ func (this *CheckJSDocStyle) isFunctionThatShouldHaveJsDoc(t *NodeTraversal, fun
 
 func (this *CheckJSDocStyle) isTestMethod(function Node) bool {
 	var bestLValue Node = NodeUtil_getBestLValue(function)
-	var name string = func() string {
-		if bestLValue != 0 {
-			return NodeUtil_getBestLValueName(bestLValue)
-		}
-		return nullstr_
-	}()
+	var name string
+	if bestLValue != 0 {
+		name = NodeUtil_getBestLValueName(bestLValue)
+	} else {
+		name = nullstr_
+	}
 	return (name != nullstr_ && ExportTestFunctions_isTestFunction(name))
 }
 
@@ -157,12 +157,12 @@ func (this *CheckJSDocStyle) checkParams(t *NodeTraversal, function Node, jsDoc 
 	if (jsDoc != nil) && (jsDoc.getType() != nil) {
 		return
 	}
-	var paramsFromJsDoc *TList[string] = func() *TList[string] {
-		if jsDoc == nil {
-			return tlistEmptyImm_(tc_string)
-		}
-		return immutableListCopyOf_(tc_string, Collection(jsDoc.getParameterNames().asSet()))
-	}()
+	var paramsFromJsDoc *TList[string]
+	if jsDoc == nil {
+		paramsFromJsDoc = tlistEmptyImm_(tc_string)
+	} else {
+		paramsFromJsDoc = immutableListCopyOf_(tc_string, Collection(jsDoc.getParameterNames().asSet()))
+	}
 	if paramsFromJsDoc.isEmpty() {
 		this.checkInlineParams(t, function, jsDoc)
 	} else {
@@ -197,12 +197,12 @@ func (this *CheckJSDocStyle) checkInlineParams(t *NodeTraversal, function Node, 
 	{
 		var param Node = paramList.getFirstChild()
 		for ; param != 0; param = param.getNext() {
-			var jsDoc *JSDocInfo = func() *JSDocInfo {
-				if param.isDefaultValue() {
-					return param.getFirstChild().getJSDocInfo()
-				}
-				return param.getJSDocInfo()
-			}()
+			var jsDoc *JSDocInfo
+			if param.isDefaultValue() {
+				jsDoc = param.getFirstChild().getJSDocInfo()
+			} else {
+				jsDoc = param.getJSDocInfo()
+			}
 			if jsDoc == nil {
 				this.compiler_.report(JSError_make_Node_DiagnosticType_StringArr(param, CheckJSDocStyle_MISSING_PARAMETER_JSDOC, []string{func() string {
 					if (fnJSDoc != nil) && fnJSDoc.isOverride() {
@@ -249,12 +249,12 @@ func (this *CheckJSDocStyle) checkParam(t *NodeTraversal, param Node, name strin
 	if jsDocOptional {
 		return false
 	}
-	var errorSource Node = func() Node {
-		if paramType != nil {
-			return paramType.getRoot()
-		}
-		return nodeToCheck
-	}()
+	var errorSource Node
+	if paramType != nil {
+		errorSource = paramType.getRoot()
+	} else {
+		errorSource = nodeToCheck
+	}
 	t.report(errorSource, CheckJSDocStyle_OPTIONAL_PARAM_NOT_MARKED_OPTIONAL, []string{optstrOr_(name, "null")})
 	return true
 }

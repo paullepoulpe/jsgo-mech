@@ -37,12 +37,10 @@ func (this *BrowserModuleResolver) resolveJsModule_impl(scriptAddress string, mo
 }
 
 func (this *BrowserModuleResolver) resolveJsModuleSilently_impl(scriptAddress string, moduleAddress string) string {
-	return func() string {
-		if ModuleLoader_isAmbiguousIdentifier(moduleAddress) {
-			return nullstr_
-		}
-		return this.locate(scriptAddress, moduleAddress)
-	}()
+	if ModuleLoader_isAmbiguousIdentifier(moduleAddress) {
+		return nullstr_
+	}
+	return this.locate(scriptAddress, moduleAddress)
 }
 
 var BrowserModuleResolver_FACTORY ModuleLoader_ModuleResolverFactory

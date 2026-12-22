@@ -238,12 +238,12 @@ func (this *CharRanges) difference(subtrahendRanges *CharRanges) *CharRanges {
 			pos = subtrahend[(sIdx + 1)]
 			sIdx += 2
 		} else {
-			var end int32 = func() int32 {
-				if sIdx < sn {
-					return Math_min(minuend[(mIdx+1)], subtrahend[sIdx])
-				}
-				return minuend[(mIdx + 1)]
-			}()
+			var end int32
+			if sIdx < sn {
+				end = Math_min(minuend[(mIdx+1)], subtrahend[sIdx])
+			} else {
+				end = minuend[(mIdx + 1)]
+			}
 			if (dIdx != 0) && (difference[(dIdx-1)] == pos) {
 				difference[(dIdx - 1)] = pos
 			} else {

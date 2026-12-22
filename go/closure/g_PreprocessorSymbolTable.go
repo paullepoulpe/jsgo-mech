@@ -68,14 +68,12 @@ func (this *PreprocessorSymbolTable) addReference_2(node Node, name string) {
 }
 
 func (this *PreprocessorSymbolTable) getQualifiedName(n Node) string {
-	return func() string {
-		if n.isStringLit() {
-			return optstrOf_(n.getString())
-		}
-		return optstrFilter_(optstrOf_(n.getQualifiedName()), func(s string) bool {
-			return s != ""
-		})
-	}()
+	if n.isStringLit() {
+		return optstrOf_(n.getString())
+	}
+	return optstrFilter_(optstrOf_(n.getQualifiedName()), func(s string) bool {
+		return s != ""
+	})
 }
 
 func (this *PreprocessorSymbolTable) lookupQualifiedName(p0 *QualifiedName) *JSType {

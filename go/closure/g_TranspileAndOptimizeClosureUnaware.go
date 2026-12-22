@@ -158,15 +158,13 @@ func (this *TranspileAndOptimizeClosureUnaware_CollectShadowAsts) shouldTraverse
 		return true
 	}
 	var minificationLevel JSDocInfo_PerFileClosureUnawareMode = fileJsDoc.getPerFileClosureUnawareMode()
-	return func() bool {
-		switch minificationLevel {
-		case JSDocInfo_PerFileClosureUnawareMode_UNSPECIFIED, JSDocInfo_PerFileClosureUnawareMode_SIMPLE:
-			return true
-		case JSDocInfo_PerFileClosureUnawareMode_WHITESPACE:
-			return false
-		}
-		panic(new_NullPointerException_0())
-	}()
+	switch minificationLevel {
+	case JSDocInfo_PerFileClosureUnawareMode_UNSPECIFIED, JSDocInfo_PerFileClosureUnawareMode_SIMPLE:
+		return true
+	case JSDocInfo_PerFileClosureUnawareMode_WHITESPACE:
+		return false
+	}
+	panic(new_NullPointerException_0())
 }
 
 func (this *TranspileAndOptimizeClosureUnaware_CollectShadowAsts) visit(t *NodeTraversal, n Node, parent Node) {
@@ -174,12 +172,12 @@ func (this *TranspileAndOptimizeClosureUnaware_CollectShadowAsts) visit(t *NodeT
 	if shadow == 0 {
 		return
 	}
-	var callNode Node = func() Node {
-		if n.getParent().isCall() {
-			return n.getParent()
-		}
-		return n.getGrandparent()
-	}()
+	var callNode Node
+	if n.getParent().isCall() {
+		callNode = n.getParent()
+	} else {
+		callNode = n.getGrandparent()
+	}
 	if !callNode.isCall() {
 		panic(new_IllegalStateException_String(tostr_(callNode)))
 	}

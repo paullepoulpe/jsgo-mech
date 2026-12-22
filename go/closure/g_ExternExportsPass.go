@@ -171,12 +171,12 @@ func (this *ExternExportsPass) lookForAtExportOnThisDotProperty(t *NodeTraversal
 	if !NodeUtil_isConstructor(constructorNode) {
 		return
 	}
-	var classNode Node = func() Node {
-		if NodeUtil_isEs6Constructor(constructorNode) {
-			return NodeUtil_getEnclosingClass(constructorNode)
-		}
-		return constructorNode
-	}()
+	var classNode Node
+	if NodeUtil_isEs6Constructor(constructorNode) {
+		classNode = NodeUtil_getEnclosingClass(constructorNode)
+	} else {
+		classNode = constructorNode
+	}
 	var className string = NodeUtil_getName(classNode)
 	var propertyName string = thisDotPropName.getString()
 	var prototypeName string = (sstr_(className) + ".prototype")
@@ -355,12 +355,12 @@ func (this *ExternExportsPass_Export) createExternsParamListFromOriginalParamLis
 	var paramList Node = IR_paramList([]Node{})
 	var nameGenerator NameGenerator = NameGenerator(new_DefaultNameGenerator_Set_String_Set(immutableSetCopyOf_(tc_string, Collection(List_un_(originalParamNames))).asSetT(), "", tsetEmptyImm_(tc_Character)))
 	for originalParamName := range elemsT_(originalParamNames) {
-		var externParamName string = func() string {
-			if originalParamName == "" {
-				return nameGenerator.generateNextName()
-			}
-			return originalParamName
-		}()
+		var externParamName string
+		if originalParamName == "" {
+			externParamName = nameGenerator.generateNextName()
+		} else {
+			externParamName = originalParamName
+		}
 		paramList.addChildToBack(IR_name(externParamName))
 	}
 	return paramList
@@ -377,12 +377,10 @@ func (this *ExternExportsPass_Export) getOriginalNameForParam(paramNode Node) st
 	}
 	if nameOrPatternNode.isName() {
 		var originalName string = nameOrPatternNode.getOriginalName()
-		return func() string {
-			if originalName != "" {
-				return originalName
-			}
-			return nameOrPatternNode.getString()
-		}()
+		if originalName != "" {
+			return originalName
+		}
+		return nameOrPatternNode.getString()
 	} else {
 		if !nameOrPatternNode.isDestructuringPattern() {
 			panic(new_IllegalStateException_String(tostr_(nameOrPatternNode)))

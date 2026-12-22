@@ -128,12 +128,12 @@ func (this *CheckJSDoc) validateTypedefs(n Node, info *JSDocInfo) {
 		this.reportMisplaced(n, "typedef", "@typedef is not allowed on a class declaration.")
 		return
 	}
-	var lvalue Node = func() Node {
-		if NodeUtil_isNameDeclaration(n) || n.isAssign() {
-			return n.getFirstChild()
-		}
-		return n
-	}()
+	var lvalue Node
+	if NodeUtil_isNameDeclaration(n) || n.isAssign() {
+		lvalue = n.getFirstChild()
+	} else {
+		lvalue = n
+	}
 	if !lvalue.isQualifiedName() {
 		this.reportMisplaced(n, "typedef", "@typedef is only allowed on qualified name declarations. Did you mean @type?")
 	} else if CheckJSDoc_isPrototypeOrInstanceDecl(lvalue) {
@@ -273,26 +273,24 @@ func (this *CheckJSDoc) validateFunctionJsDoc(n Node, info *JSDocInfo) {
 }
 
 func (this *CheckJSDoc) isJSDocOnFunctionNode(n Node, info *JSDocInfo) bool {
-	return func() bool {
-		switch n.ns_().token {
-		case tokOrd1_FUNCTION, tokOrd1_GETTER_DEF, tokOrd1_SETTER_DEF, tokOrd1_MEMBER_FUNCTION_DEF, tokOrd1_STRING_KEY, tokOrd1_COMPUTED_PROP, tokOrd1_EXPORT, tokOrd1_MEMBER_FIELD_DEF, tokOrd1_COMPUTED_FIELD_DEF:
+	switch n.ns_().token {
+	case tokOrd1_FUNCTION, tokOrd1_GETTER_DEF, tokOrd1_SETTER_DEF, tokOrd1_MEMBER_FUNCTION_DEF, tokOrd1_STRING_KEY, tokOrd1_COMPUTED_PROP, tokOrd1_EXPORT, tokOrd1_MEMBER_FIELD_DEF, tokOrd1_COMPUTED_FIELD_DEF:
+		return true
+	case tokOrd1_GETELEM, tokOrd1_GETPROP:
+		if n.getFirstChild().isQualifiedName() {
 			return true
-		case tokOrd1_GETELEM, tokOrd1_GETPROP:
-			if n.getFirstChild().isQualifiedName() {
-				return true
-			}
-			return false
-		case tokOrd1_VAR, tokOrd1_LET, tokOrd1_CONST, tokOrd1_ASSIGN:
-			var lhs Node = n.getFirstChild()
-			var rhs Node = NodeUtil_getRValueOfLValue(lhs)
-			if ((rhs != 0) && this.isClass(rhs)) && !info.isConstructor() {
-				return false
-			}
-			return true
-		default:
+		}
+		return false
+	case tokOrd1_VAR, tokOrd1_LET, tokOrd1_CONST, tokOrd1_ASSIGN:
+		var lhs Node = n.getFirstChild()
+		var rhs Node = NodeUtil_getRValueOfLValue(lhs)
+		if ((rhs != 0) && this.isClass(rhs)) && !info.isConstructor() {
 			return false
 		}
-	}()
+		return true
+	default:
+		return false
+	}
 }
 
 func (this *CheckJSDoc) validateMsgJsDoc(n Node, info *JSDocInfo) {
@@ -402,12 +400,11 @@ func (this *CheckJSDoc) validateRestParameter(restParam Node) {
 			paramTypeAnnotation = functionInfo.getParameterType(optstrOf_(paramName))
 		} else {
 			var indexOfRest int32 = paramList.getIndexOfChild(restParam)
-			paramTypeAnnotation = func() *JSTypeExpression {
-				if functionInfo.getParameterCount() >= indexOfRest {
-					return functionInfo.getParameterType(functionInfo.getParameterNameAt(indexOfRest))
-				}
-				return nil
-			}()
+			if functionInfo.getParameterCount() >= indexOfRest {
+				paramTypeAnnotation = functionInfo.getParameterType(functionInfo.getParameterNameAt(indexOfRest))
+			} else {
+				paramTypeAnnotation = nil
+			}
 		}
 	} else {
 		paramTypeAnnotation = nil
@@ -582,12 +579,12 @@ func (this *CheckJSDoc_CheckJsdocTypes) visit(typeRefNode Node) {
 	}
 	var typeName string = typeRefNode.getString()
 	var dot int32 = int32(strings.IndexByte(typeName, '.'))
-	var rootOfType string = func() string {
-		if dot == -1 {
-			return typeName
-		}
-		return typeName[:dot]
-	}()
+	var rootOfType string
+	if dot == -1 {
+		rootOfType = typeName
+	} else {
+		rootOfType = typeName[:dot]
+	}
 	if ClosureRewriteModule_isModuleExport(rootOfType) || ClosureRewriteModule_isModuleContent(rootOfType) {
 		typeRefNode.setString(("UnrecognizedType_" + sstr_(typeName)))
 	}

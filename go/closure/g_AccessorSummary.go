@@ -54,19 +54,17 @@ func (this *AccessorSummary) toProto() *AccessorSummaryProto {
 }
 
 func AccessorSummary_toProto(kind AccessorSummary_PropertyAccessKind) PropertyAccessKindProto {
-	return func() PropertyAccessKindProto {
-		switch kind {
-		case AccessorSummary_PropertyAccessKind_NORMAL:
-			return PropertyAccessKindProto_KIND_NORMAL
-		case AccessorSummary_PropertyAccessKind_GETTER_ONLY:
-			return PropertyAccessKindProto_KIND_GETTER_ONLY
-		case AccessorSummary_PropertyAccessKind_SETTER_ONLY:
-			return PropertyAccessKindProto_KIND_SETTER_ONLY
-		case AccessorSummary_PropertyAccessKind_GETTER_AND_SETTER:
-			return PropertyAccessKindProto_KIND_GETTER_AND_SETTER
-		}
-		panic(new_NullPointerException_0())
-	}()
+	switch kind {
+	case AccessorSummary_PropertyAccessKind_NORMAL:
+		return PropertyAccessKindProto_KIND_NORMAL
+	case AccessorSummary_PropertyAccessKind_GETTER_ONLY:
+		return PropertyAccessKindProto_KIND_GETTER_ONLY
+	case AccessorSummary_PropertyAccessKind_SETTER_ONLY:
+		return PropertyAccessKindProto_KIND_SETTER_ONLY
+	case AccessorSummary_PropertyAccessKind_GETTER_AND_SETTER:
+		return PropertyAccessKindProto_KIND_GETTER_AND_SETTER
+	}
+	panic(new_NullPointerException_0())
 }
 
 func AccessorSummary_fromProto(proto *AccessorSummaryProto) *AccessorSummary {
@@ -81,20 +79,18 @@ func AccessorSummary_fromProto(proto *AccessorSummaryProto) *AccessorSummary {
 }
 
 func AccessorSummary_fromProtoPropertyAccessKindProto(kind PropertyAccessKindProto) AccessorSummary_PropertyAccessKind {
-	return func() AccessorSummary_PropertyAccessKind {
-		switch kind {
-		case PropertyAccessKindProto_KIND_NORMAL:
-			return AccessorSummary_PropertyAccessKind_NORMAL
-		case PropertyAccessKindProto_KIND_GETTER_ONLY:
-			return AccessorSummary_PropertyAccessKind_GETTER_ONLY
-		case PropertyAccessKindProto_KIND_SETTER_ONLY:
-			return AccessorSummary_PropertyAccessKind_SETTER_ONLY
-		case PropertyAccessKindProto_KIND_GETTER_AND_SETTER:
-			return AccessorSummary_PropertyAccessKind_GETTER_AND_SETTER
-		default:
-			panic(new_IllegalArgumentException_String(("Unknown kind: " + jtostr_(kind))))
-		}
-	}()
+	switch kind {
+	case PropertyAccessKindProto_KIND_NORMAL:
+		return AccessorSummary_PropertyAccessKind_NORMAL
+	case PropertyAccessKindProto_KIND_GETTER_ONLY:
+		return AccessorSummary_PropertyAccessKind_GETTER_ONLY
+	case PropertyAccessKindProto_KIND_SETTER_ONLY:
+		return AccessorSummary_PropertyAccessKind_SETTER_ONLY
+	case PropertyAccessKindProto_KIND_GETTER_AND_SETTER:
+		return AccessorSummary_PropertyAccessKind_GETTER_AND_SETTER
+	default:
+		panic(new_IllegalArgumentException_String(("Unknown kind: " + jtostr_(kind))))
+	}
 }
 
 type AccessorSummary_PropertyAccessKind uint8
@@ -156,20 +152,18 @@ func (this AccessorSummary_PropertyAccessKind) hasGetterOrSetter() bool {
 
 func (this AccessorSummary_PropertyAccessKind) unionWith(other AccessorSummary_PropertyAccessKind) AccessorSummary_PropertyAccessKind {
 	var combinedFlags int32 = (int32(AccessorSummary_PropertyAccessKind_flags_[this-1]) | int32(AccessorSummary_PropertyAccessKind_flags_[other-1]))
-	return func() AccessorSummary_PropertyAccessKind {
-		switch combinedFlags {
-		case 0:
-			return AccessorSummary_PropertyAccessKind_NORMAL
-		case 1:
-			return AccessorSummary_PropertyAccessKind_GETTER_ONLY
-		case 2:
-			return AccessorSummary_PropertyAccessKind_SETTER_ONLY
-		case 3:
-			return AccessorSummary_PropertyAccessKind_GETTER_AND_SETTER
-		default:
-			panic(new_IllegalStateException_String(("unexpected value: " + istr_(int64(combinedFlags)))))
-		}
-	}()
+	switch combinedFlags {
+	case 0:
+		return AccessorSummary_PropertyAccessKind_NORMAL
+	case 1:
+		return AccessorSummary_PropertyAccessKind_GETTER_ONLY
+	case 2:
+		return AccessorSummary_PropertyAccessKind_SETTER_ONLY
+	case 3:
+		return AccessorSummary_PropertyAccessKind_GETTER_AND_SETTER
+	default:
+		panic(new_IllegalStateException_String(("unexpected value: " + istr_(int64(combinedFlags)))))
+	}
 }
 
 func AccessorSummary_PropertyAccessKind_values() []AccessorSummary_PropertyAccessKind {

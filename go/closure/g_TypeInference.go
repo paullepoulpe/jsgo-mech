@@ -99,12 +99,12 @@ func (this *TypeInference) inferParameters(entryFlowScope FlowScope) FlowScope {
 	}
 	var functionType *FunctionType = JSType_toMaybeFunctionType(functionNode.getJSType())
 	var parameterTypes IteratorT[*FunctionType_Parameter] = functionType.getParameters().iterator_t()
-	var parameter *FunctionType_Parameter = func() *FunctionType_Parameter {
-		if parameterTypes.hasNext() {
-			return parameterTypes.next_t()
-		}
-		return nil
-	}()
+	var parameter *FunctionType_Parameter
+	if parameterTypes.hasNext() {
+		parameter = parameterTypes.next_t()
+	} else {
+		parameter = nil
+	}
 	{
 		var astParamItr Node = astParameters.getFirstChild()
 		for ; astParamItr != 0; astParamItr = astParamItr.getNext() {
@@ -139,18 +139,16 @@ func (this *TypeInference) inferParameters(entryFlowScope FlowScope) FlowScope {
 			} else {
 				entryFlowScope = this.updateNamedParameter(astParam, (defaultValue != 0), inferredType, entryFlowScope)
 			}
-			parameter = func() *FunctionType_Parameter {
-				if parameterTypes.hasNext() {
-					return parameterTypes.next_t()
-				}
-				return nil
-			}()
-			iifeArgumentNode = func() Node {
-				if iifeArgumentNode != 0 {
-					return iifeArgumentNode.getNext()
-				}
-				return 0
-			}()
+			if parameterTypes.hasNext() {
+				parameter = parameterTypes.next_t()
+			} else {
+				parameter = nil
+			}
+			if iifeArgumentNode != 0 {
+				iifeArgumentNode = iifeArgumentNode.getNext()
+			} else {
+				iifeArgumentNode = 0
+			}
 		}
 	}
 	return entryFlowScope
@@ -228,12 +226,12 @@ func (this *TypeInference) updateModuleScope(module *Module, syntacticBlockScope
 			panic(new_NullPointerException_String(Strings_lenientFormat("Missing exports var for %s", nn1_)))
 		}
 		var exportsVar *TypedVar = nn_
-		var exportsType *JSType = func() *JSType {
-			if exportsVar.getType() != nil {
-				return exportsVar.getType()
-			}
-			return this.unknownType.up_JSType()
-		}()
+		var exportsType *JSType
+		if exportsVar.getType() != nil {
+			exportsType = exportsVar.getType()
+		} else {
+			exportsType = this.unknownType.up_JSType()
+		}
 		var rootNode Node = syntacticBlockScope.getRootNode()
 		if rootNode.isModuleBody() {
 			rootNode.setJSType(exportsType)
@@ -256,12 +254,12 @@ func (this *TypeInference) updateModuleScope(module *Module, syntacticBlockScope
 		var moduleQname *QualifiedName = QualifiedName_of(optstrGet_(moduleId))
 		if !moduleQname.isSimple() {
 			var parentType *JSType = globalScope.lookupQualifiedName(moduleQname.getOwner())
-			var parentObjectType *ObjectType = func() *ObjectType {
-				if parentType != nil {
-					return parentType.toMaybeObjectType()
-				}
-				return nil
-			}()
+			var parentObjectType *ObjectType
+			if parentType != nil {
+				parentObjectType = parentType.toMaybeObjectType()
+			} else {
+				parentObjectType = nil
+			}
 			if (parentObjectType != nil) && !parentObjectType.isPropertyTypeDeclared(moduleQname.getComponent()) {
 				parentObjectType.defineInferredProperty(moduleQname.getComponent(), exportsType, exportsVar.getNode())
 			}
@@ -280,21 +278,17 @@ func (this *TypeInference) isBranched_impl() bool {
 }
 
 func (this *TypeInference) createFlowJoiner_impl() DataFlowAnalysis_FlowJoiner[FlowScope] {
-	return func() DataFlowAnalysis_FlowJoiner[FlowScope] {
-		if v := new_LinkedFlowScope_FlowScopeJoinOp(icast_CompilerInputProvider(this.compiler_.self())); v != nil {
-			return v
-		}
-		return nil
-	}()
+	if v := new_LinkedFlowScope_FlowScopeJoinOp(icast_CompilerInputProvider(this.compiler_.self())); v != nil {
+		return v
+	}
+	return nil
 }
 
 func (this *TypeInference) createFlowBrancher_impl(source Node, output FlowScope) DataFlowAnalysis_FlowBrancher[FlowScope] {
-	return func() DataFlowAnalysis_FlowBrancher[FlowScope] {
-		if v := new_TypeInference_1(this, source, output); v != nil {
-			return v
-		}
-		return nil
-	}()
+	if v := new_TypeInference_1(this, source, output); v != nil {
+		return v
+	}
+	return nil
 }
 
 func (this *TypeInference) traverse(n Node, scope FlowScope) FlowScope {
@@ -560,12 +554,12 @@ func (this *TypeInference) traverseNewTarget(newTargetNode Node) {
 	var root Node = scope.getRootNode()
 	var parent Node = root.getParent()
 	if parent.getGrandparent().isClass() {
-		var type_ JSTypeNative = func() JSTypeNative {
-			if NodeUtil_isEs6ConstructorMemberFunctionDef(parent) {
-				return JSTypeNative_FUNCTION_TYPE
-			}
-			return JSTypeNative_VOID_TYPE
-		}()
+		var type_ JSTypeNative
+		if NodeUtil_isEs6ConstructorMemberFunctionDef(parent) {
+			type_ = JSTypeNative_FUNCTION_TYPE
+		} else {
+			type_ = JSTypeNative_VOID_TYPE
+		}
 		newTargetNode.setJSType(this.registry.getNativeType(type_))
 	} else {
 		newTargetNode.setJSType(this.registry.createUnionType([]*JSType{this.registry.getNativeType(JSTypeNative_FUNCTION_TYPE), this.registry.getNativeType(JSTypeNative_VOID_TYPE)}))
@@ -685,12 +679,12 @@ func (this *TypeInference) updateScopeForAssignment_5(scope FlowScope, target No
 	case tokOrd1_NAME:
 		var varName string = target.getString()
 		var var_ *TypedVar = TypeInference_getDeclaredVar(scope, varName)
-		var varType *JSType = func() *JSType {
-			if var_ == nil {
-				return nil
-			}
-			return var_.getType()
-		}()
+		var varType *JSType
+		if var_ == nil {
+			varType = nil
+		} else {
+			varType = var_.getType()
+		}
 		var isVarDeclaration bool = ((((type_ == TypeInference_AssignmentType_DECLARATION) && (var_ != nil)) && !var_.isTypeInferred()) && (var_.getNameNode() != 0))
 		var isTypelessConstDecl bool = ((((isVarDeclaration && var_.getNameNode().isName()) && NodeUtil_isConstantDeclaration(var_.getJSDocInfo(), var_.getNameNode())) && !((var_.getJSDocInfo() != nil) && var_.getJSDocInfo().containsDeclarationExcludingTypelessConst())) && !((var_.getType() != nil) && var_.getType().isNoResolvedType()))
 		var isVarTypeBetter bool = (((isVarDeclaration && !resultType.isNullType()) && !resultType.isVoidType()) && !isTypelessConstDecl)
@@ -725,12 +719,12 @@ func (this *TypeInference) updateScopeForAssignment_5(scope FlowScope, target No
 					declaredSlotType = objType.isPropertyTypeDeclared(propName)
 				}
 			}
-			var safeLeftType *JSType = func() *JSType {
-				if targetType == nil {
-					return this.unknownType.up_JSType()
-				}
-				return targetType
-			}()
+			var safeLeftType *JSType
+			if targetType == nil {
+				safeLeftType = this.unknownType.up_JSType()
+			} else {
+				safeLeftType = targetType
+			}
 			scope = scope.inferQualifiedSlot_Node_String_JSType_JSType_boolean(target, qualifiedName, safeLeftType, resultType, declaredSlotType)
 		}
 		if updateNode != 0 {
@@ -832,12 +826,11 @@ func (this *TypeInference) traverseDeclarationChild(n Node, scope FlowScope) Flo
 
 func (this *TypeInference) traverseDestructuringPattern(pattern Node, scope FlowScope, patternType *JSType, assignmentType TypeInference_AssignmentType) FlowScope {
 	return this.traverseDestructuringPatternHelper(pattern, scope, patternType, func(flowScope FlowScope, targetNode Node, targetType *JSType) FlowScope {
-		targetType = func() *JSType {
-			if targetType != nil {
-				return targetType
-			}
-			return this.getNativeType(JSTypeNative_UNKNOWN_TYPE)
-		}()
+		if targetType != nil {
+			targetType = targetType
+		} else {
+			targetType = this.getNativeType(JSTypeNative_UNKNOWN_TYPE)
+		}
 		return this.updateScopeForAssignment(flowScope, targetNode, targetType, assignmentType)
 	})
 }
@@ -859,12 +852,11 @@ func (this *TypeInference) traverseDestructuringPatternHelper(pattern Node, scop
 				this.traverse(target.getDefaultValue(), scope)
 			}
 			var targetType *JSType = target.inferType()
-			targetType = func() *JSType {
-				if targetType != nil {
-					return targetType
-				}
-				return this.getNativeType(JSTypeNative_UNKNOWN_TYPE)
-			}()
+			if targetType != nil {
+				targetType = targetType
+			} else {
+				targetType = this.getNativeType(JSTypeNative_UNKNOWN_TYPE)
+			}
 			scope = this.traverseDestructuringPatternHelper(targetNode, scope, targetType, declarer)
 		} else {
 			scope = this.traverse(targetNode, scope)
@@ -890,12 +882,12 @@ func (this *TypeInference) traverseName(n Node, scope FlowScope) FlowScope {
 		TypeInference_addMissingInterfaceProperties(type_)
 	}
 	if n.getParent().isLet() {
-		var resultType *JSType = func() *JSType {
-			if type_ != nil {
-				return type_
-			}
-			return this.getNativeType(JSTypeNative_VOID_TYPE)
-		}()
+		var resultType *JSType
+		if type_ != nil {
+			resultType = type_
+		} else {
+			resultType = this.getNativeType(JSTypeNative_VOID_TYPE)
+		}
 		scope = this.updateScopeForAssignment(scope, n, resultType, TypeInference_AssignmentType_DECLARATION)
 		type_ = resultType
 	} else {
@@ -903,12 +895,12 @@ func (this *TypeInference) traverseName(n Node, scope FlowScope) FlowScope {
 		if var_ != nil {
 			var isInferred bool = var_.isTypeInferred()
 			var unflowable bool = (isInferred && this.isUnflowable(TypeInference_getDeclaredVar(scope, varName)))
-			var maybeOuterVar *TypedVar = func() *TypedVar {
-				if isInferred && this.containerScope.isLocal() {
-					return this.containerScope.getParent_rTypedScope().getVar_String_rTypedVar(varName)
-				}
-				return nil
-			}()
+			var maybeOuterVar *TypedVar
+			if isInferred && this.containerScope.isLocal() {
+				maybeOuterVar = this.containerScope.getParent_rTypedScope().getVar_String_rTypedVar(varName)
+			} else {
+				maybeOuterVar = nil
+			}
 			var nonLocalInferredSlot bool = (equalsDyn_(var_, obj_(maybeOuterVar)) && !maybeOuterVar.isMarkedAssignedExactlyOnce())
 			if !unflowable && !nonLocalInferredSlot {
 				type_ = var_.getType()
@@ -1031,44 +1023,40 @@ func (this *TypeInference) traverseClass(n Node, scope FlowScope) FlowScope {
 }
 
 func (this *TypeInference) traverseClassMemberRhs(member Node, scope FlowScope) FlowScope {
-	return func() FlowScope {
-		switch member.ns_().token {
-		case tokOrd1_MEMBER_FIELD_DEF, tokOrd1_COMPUTED_FIELD_DEF:
-			var rhs Node = TypeInference_getRhsOfField(member)
-			if rhs != 0 {
-				var computedFieldDefTypedScope *TypedScope = this.scopeCreator.createScope(member)
-				var computedFieldDefFlowScope FlowScope = scope.withSyntacticScope(TypedScope_as_StaticTypedScope(computedFieldDefTypedScope))
-				var rhsScope FlowScope = this.traverse(rhs, computedFieldDefFlowScope).withSyntacticScope(scope.getDeclarationScope())
-				if member.isStaticMember() {
-					return rhsScope
-				}
+	switch member.ns_().token {
+	case tokOrd1_MEMBER_FIELD_DEF, tokOrd1_COMPUTED_FIELD_DEF:
+		var rhs Node = TypeInference_getRhsOfField(member)
+		if rhs != 0 {
+			var computedFieldDefTypedScope *TypedScope = this.scopeCreator.createScope(member)
+			var computedFieldDefFlowScope FlowScope = scope.withSyntacticScope(TypedScope_as_StaticTypedScope(computedFieldDefTypedScope))
+			var rhsScope FlowScope = this.traverse(rhs, computedFieldDefFlowScope).withSyntacticScope(scope.getDeclarationScope())
+			if member.isStaticMember() {
+				return rhsScope
 			}
-			return scope
-		case tokOrd1_MEMBER_FUNCTION_DEF, tokOrd1_COMPUTED_PROP, tokOrd1_BLOCK, tokOrd1_GETTER_DEF, tokOrd1_SETTER_DEF:
-			return scope
-		default:
-			panic(new_AssertionError_0())
 		}
-	}()
+		return scope
+	case tokOrd1_MEMBER_FUNCTION_DEF, tokOrd1_COMPUTED_PROP, tokOrd1_BLOCK, tokOrd1_GETTER_DEF, tokOrd1_SETTER_DEF:
+		return scope
+	default:
+		panic(new_AssertionError_0())
+	}
 }
 
 func TypeInference_getRhsOfField(fieldNode Node) Node {
-	return func() Node {
-		switch fieldNode.ns_().token {
-		case tokOrd1_MEMBER_FIELD_DEF:
-			if fieldNode.hasOneChild() {
-				return fieldNode.getFirstChild()
-			}
-			return 0
-		case tokOrd1_COMPUTED_FIELD_DEF:
-			if fieldNode.hasTwoChildren() {
-				return fieldNode.getSecondChild()
-			}
-			return 0
-		default:
-			panic(new_AssertionError_0())
+	switch fieldNode.ns_().token {
+	case tokOrd1_MEMBER_FIELD_DEF:
+		if fieldNode.hasOneChild() {
+			return fieldNode.getFirstChild()
 		}
-	}()
+		return 0
+	case tokOrd1_COMPUTED_FIELD_DEF:
+		if fieldNode.hasTwoChildren() {
+			return fieldNode.getSecondChild()
+		}
+		return 0
+	default:
+		panic(new_AssertionError_0())
+	}
 }
 
 func (this *TypeInference) traverseArrayLiteral(n Node, scope FlowScope) FlowScope {
@@ -1268,12 +1256,10 @@ func (this *TypeInference) getGoogModuleDependencyCallResultType(callNode Node) 
 			return nil
 		}()
 		if otherVar != nil {
-			return func() *JSType {
-				if otherVar.getType() != nil {
-					return otherVar.getType()
-				}
-				return this.unknownType.up_JSType()
-			}()
+			if otherVar.getType() != nil {
+				return otherVar.getType()
+			}
+			return this.unknownType.up_JSType()
 		}
 		if (otherModuleScope != nil) && (module.metadata().moduleType() == ModuleMetadataMap_ModuleType_GOOG_PROVIDE) {
 			return otherModuleScope.getTypeThroughNamespace(moduleId)
@@ -1304,12 +1290,12 @@ func (this *TypeInference) tightenTypesAfterAssertions(scope FlowScope, callNode
 		callNode.setJSType(truthyType)
 	case CodingConvention_AssertionFunctionSpec_AssertionKind_MATCHES_RETURN_TYPE:
 		var callType *FunctionType = JSType_toMaybeFunctionType(left.getJSType())
-		var assertedType *JSType = func() *JSType {
-			if callType != nil {
-				return callType.getReturnType()
-			}
-			return this.unknownType.up_JSType()
-		}()
+		var assertedType *JSType
+		if callType != nil {
+			assertedType = callType.getReturnType()
+		} else {
+			assertedType = this.unknownType.up_JSType()
+		}
 		var type_ *JSType = this.getJSType(assertedNode)
 		var narrowed *JSType
 		if assertedType.isUnknownType() || type_.isUnknownType() {
@@ -1388,12 +1374,12 @@ func (this *TypeInference) updateTypeOfArguments(n Node, fnType *FunctionType) {
 		iArgument = arguments.next_t()
 		var iArgumentType *JSType = this.getJSType(iArgument)
 		iParameter = parameters.next_t()
-		var iParameterType *JSType = func() *JSType {
-			if iParameter.getJSType() != nil {
-				return iParameter.getJSType()
-			}
-			return this.unknownType.up_JSType()
-		}()
+		var iParameterType *JSType
+		if iParameter.getJSType() != nil {
+			iParameterType = iParameter.getJSType()
+		} else {
+			iParameterType = this.unknownType.up_JSType()
+		}
 		TypeInference_inferPropertyTypesToMatchConstraint(iArgumentType, iParameterType)
 		var restrictedParameter *FunctionType = nil
 		if iParameterType.isUnionType() {
@@ -1471,12 +1457,10 @@ func (this *TypeInference) inferTemplatedTypesForCall(n Node, fnType *FunctionTy
 		inferred.Put(key, bindings.GetOr(key, this.unknownType.up_JSType()))
 	}
 	Map_replaceAllT_[*TemplateType, *JSType](inferred.asMapT(), BiFunction[*TemplateType, *JSType, *JSType](func(k *TemplateType, v *JSType) *JSType {
-		return func() *JSType {
-			if v.isSubtypeOf(k.getBound()) {
-				return v
-			}
-			return k.getBound()
-		}()
+		if v.isSubtypeOf(k.getBound()) {
+			return v
+		}
+		return k.getBound()
 	}))
 	var typeTransformations *TMap[*TemplateType, *JSType] = this.evaluateTypeTransformations(keys, inferred, scope)
 	if typeTransformations != nil {
@@ -1595,12 +1579,12 @@ func (this *TypeInference) inferGetElemType(n Node) {
 
 func (this *TypeInference) dereferenceKnownSymbolProp(obj *JSType, indexSymbol *KnownSymbolType) *JSType {
 	var argumentTypes *UnionType_Builder = UnionType_builder(this.registry)
-	var alternates CollectionT[*JSType] = func() CollectionT[*JSType] {
-		if obj.isUnionType() {
-			return obj.toMaybeUnionType().getAlternates().asCollT()
-		}
-		return immutableListOf_[*JSType](tc_p_JSType, obj).asCollT()
-	}()
+	var alternates CollectionT[*JSType]
+	if obj.isUnionType() {
+		alternates = obj.toMaybeUnionType().getAlternates().asCollT()
+	} else {
+		alternates = immutableListOf_[*JSType](tc_p_JSType, obj).asCollT()
+	}
 	var key Property_Key = Property_Key(new_Property_SymbolKey(indexSymbol))
 	for option := range elemsT_(alternates) {
 		if option.toMaybeObjectType() == nil {
@@ -1614,22 +1598,20 @@ func (this *TypeInference) dereferenceKnownSymbolProp(obj *JSType, indexSymbol *
 		}
 		argumentTypes.addAlternate(propertyType)
 	}
-	return func() *JSType {
-		if argumentTypes == nil {
-			return nil
-		}
-		return argumentTypes.build()
-	}()
+	if argumentTypes == nil {
+		return nil
+	}
+	return argumentTypes.build()
 }
 
 func (this *TypeInference) dereferenceIndexSignature(obj *JSType) *JSType {
 	var argumentTypes *UnionType_Builder = UnionType_builder(this.registry)
-	var alternates CollectionT[*JSType] = func() CollectionT[*JSType] {
-		if obj.isUnionType() {
-			return obj.toMaybeUnionType().getAlternates().asCollT()
-		}
-		return immutableListOf_[*JSType](tc_p_JSType, obj).asCollT()
-	}()
+	var alternates CollectionT[*JSType]
+	if obj.isUnionType() {
+		alternates = obj.toMaybeUnionType().getAlternates().asCollT()
+	} else {
+		alternates = immutableListOf_[*JSType](tc_p_JSType, obj).asCollT()
+	}
 	for option := range elemsT_(alternates) {
 		var typeMap *TemplateTypeMap = option.getTemplateTypeMap()
 		if !typeMap.hasTemplateType(this.registry.getObjectElementKey()) {
@@ -1638,12 +1620,10 @@ func (this *TypeInference) dereferenceIndexSignature(obj *JSType) *JSType {
 		}
 		argumentTypes.addAlternate(typeMap.getResolvedTemplateType(this.registry.getObjectElementKey()))
 	}
-	return func() *JSType {
-		if argumentTypes == nil {
-			return nil
-		}
-		return argumentTypes.build()
-	}()
+	if argumentTypes == nil {
+		return nil
+	}
+	return argumentTypes.build()
 }
 
 func (this *TypeInference) traverseGetProp(n Node, scope FlowScope) FlowScope {
@@ -1661,18 +1641,16 @@ func (this *TypeInference) setGetPropNodeTypeAfterChildrenTraversed(n Node, scop
 }
 
 func (this *TypeInference) setOptChainNodeTypeAfterChildrenTraversed(n Node, scopeAfterChildren FlowScope) FlowScope {
-	return func() FlowScope {
-		switch n.ns_().token {
-		case tokOrd1_OPTCHAIN_GETPROP:
-			return this.setGetPropNodeTypeAfterChildrenTraversed(n, scopeAfterChildren)
-		case tokOrd1_OPTCHAIN_GETELEM:
-			return this.setGetElemNodeTypeAfterChildrenTraversed(n, scopeAfterChildren)
-		case tokOrd1_OPTCHAIN_CALL:
-			return this.setCallNodeTypeAfterChildrenTraversed(n, scopeAfterChildren)
-		default:
-			panic(new_IllegalStateException_String("Illegal token inside finishTraversingOptChain"))
-		}
-	}()
+	switch n.ns_().token {
+	case tokOrd1_OPTCHAIN_GETPROP:
+		return this.setGetPropNodeTypeAfterChildrenTraversed(n, scopeAfterChildren)
+	case tokOrd1_OPTCHAIN_GETELEM:
+		return this.setGetElemNodeTypeAfterChildrenTraversed(n, scopeAfterChildren)
+	case tokOrd1_OPTCHAIN_CALL:
+		return this.setCallNodeTypeAfterChildrenTraversed(n, scopeAfterChildren)
+	default:
+		panic(new_IllegalStateException_String("Illegal token inside finishTraversingOptChain"))
+	}
 }
 
 func (this *TypeInference) traverseOptChain(n Node, scope FlowScope) FlowScope {
@@ -1756,12 +1734,12 @@ func (this *TypeInference) getPropertyType(objType *JSType, propName string, n N
 	var propertyType *JSType = nil
 	var isLocallyInferred bool = false
 	var qualifiedName string = n.getQualifiedName()
-	var var_ StaticTypedSlot = func() StaticTypedSlot {
-		if qualifiedName != "" {
-			return scope.getSlot_String_rStaticTypedSlot(qualifiedName)
-		}
-		return nil
-	}()
+	var var_ StaticTypedSlot
+	if qualifiedName != "" {
+		var_ = scope.getSlot_String_rStaticTypedSlot(qualifiedName)
+	} else {
+		var_ = nil
+	}
 	if var_ != nil {
 		var varType *JSType = var_.getType()
 		if varType != nil {
@@ -1846,17 +1824,15 @@ func (this *TypeInference) traverseShortCircuitingBinOp(n Node, left Node, leftO
 }
 
 func (this *TypeInference) traverseWithinShortCircuitingBinOp(n Node, scope FlowScope) *TypeInference_BooleanOutcomePair {
-	return func() *TypeInference_BooleanOutcomePair {
-		switch n.ns_().token {
-		case tokOrd1_AND:
-			return this.traverseAnd(n, scope)
-		case tokOrd1_OR:
-			return this.traverseOr(n, scope)
-		default:
-			scope = this.traverse(n, scope)
-			return this.newBooleanOutcomePair(n.getJSType(), scope)
-		}
-	}()
+	switch n.ns_().token {
+	case tokOrd1_AND:
+		return this.traverseAnd(n, scope)
+	case tokOrd1_OR:
+		return this.traverseOr(n, scope)
+	default:
+		scope = this.traverse(n, scope)
+		return this.newBooleanOutcomePair(n.getJSType(), scope)
+	}
 }
 
 func (this *TypeInference) traverseAwait(await Node, scope FlowScope) FlowScope {
@@ -1876,21 +1852,21 @@ func (this *TypeInference) traverseDynamicImport(dynamicImport Node, scope FlowS
 		var targetPath *ModuleLoader_ModulePath = input.getPath().resolveJsModule(importSpecifier.getString(), optstrFilter_(optstrOf_(importSpecifier.getSourceFileName()), func(s string) bool {
 			return s != ""
 		}), importSpecifier.getLineno(), importSpecifier.getCharno())
-		var targetModule *Module = func() *Module {
-			if targetPath != nil {
-				return moduleMap.getModule(targetPath)
-			}
-			return nil
-		}()
+		var targetModule *Module
+		if targetPath != nil {
+			targetModule = moduleMap.getModule(targetPath)
+		} else {
+			targetModule = nil
+		}
 		if targetModule != nil {
 			var scriptNode Node = targetModule.metadata().rootNode()
 			if scriptNode.hasOneChild() && scriptNode.getFirstChild().isModuleBody() {
-				var exportNamespaceType *JSType = func() *JSType {
-					if scriptNode != 0 {
-						return scriptNode.getOnlyChild().getJSType()
-					}
-					return nil
-				}()
+				var exportNamespaceType *JSType
+				if scriptNode != 0 {
+					exportNamespaceType = scriptNode.getOnlyChild().getJSType()
+				} else {
+					exportNamespaceType = nil
+				}
 				if exportNamespaceType != nil {
 					templateType = exportNamespaceType
 				}
@@ -2231,12 +2207,11 @@ func (this *TypeInference_1) branchFlow(branch ControlFlowGraph_Branch) FlowScop
 		}
 		if this.condition.isAnd() || this.condition.isOr() {
 			if this.conditionOutcomes == nil {
-				this.conditionOutcomes = func() *TypeInference_BooleanOutcomePair {
-					if this.condition.isAnd() {
-						return this.outer_.traverseAnd(this.condition, this.cap_output)
-					}
-					return this.outer_.traverseOr(this.condition, this.cap_output)
-				}()
+				if this.condition.isAnd() {
+					this.conditionOutcomes = this.outer_.traverseAnd(this.condition, this.cap_output)
+				} else {
+					this.conditionOutcomes = this.outer_.traverseOr(this.condition, this.cap_output)
+				}
 			}
 			return this.outer_.reverseInterpreter.getPreciserScopeKnowingConditionOutcome(this.condition, this.conditionOutcomes.getOutcomeFlowScope(this.condition.getToken(), (branch == ControlFlowGraph_Branch_ON_TRUE)), Outcome_rhino_forBoolean(eqR_(branch, ControlFlowGraph_Branch_ON_TRUE)))
 		}

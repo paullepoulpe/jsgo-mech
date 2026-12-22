@@ -532,22 +532,18 @@ func (this *JsMessage_PlaceholderReference) isPlaceholder() bool {
 
 func (this *JsMessage_PlaceholderReference) getJsPlaceholderName() string {
 	var storedPlaceholderName string = this.storedPlaceholderName()
-	return func() string {
-		if this.canonicalFormat() {
-			return JsMessage_toLowerCamelCaseWithNumericSuffixes(storedPlaceholderName)
-		}
-		return storedPlaceholderName
-	}()
+	if this.canonicalFormat() {
+		return JsMessage_toLowerCamelCaseWithNumericSuffixes(storedPlaceholderName)
+	}
+	return storedPlaceholderName
 }
 
 func (this *JsMessage_PlaceholderReference) getCanonicalPlaceholderName() string {
 	var storedPlaceholderName string = this.storedPlaceholderName()
-	return func() string {
-		if this.canonicalFormat() {
-			return storedPlaceholderName
-		}
-		return CaseFormat_LOWER_CAMEL.to(CaseFormat_UPPER_UNDERSCORE, storedPlaceholderName)
-	}()
+	if this.canonicalFormat() {
+		return storedPlaceholderName
+	}
+	return CaseFormat_LOWER_CAMEL.to(CaseFormat_UPPER_UNDERSCORE, storedPlaceholderName)
 }
 
 func (this *JsMessage_PlaceholderReference) getString() string {

@@ -179,12 +179,12 @@ func (this *SemanticReverseAbstractInterpreter) getPreciserScopeKnowingCondition
 func (this *SemanticReverseAbstractInterpreter) caseIsArray(value Node, blindScope FlowScope, outcome Outcome_rhino) FlowScope {
 	var type_ *JSType = this.getTypeIfRefinable(value, blindScope)
 	if type_ != nil {
-		var visitor Visitor[*JSType] = func() Visitor[*JSType] {
-			if outcome.isTruthy() {
-				return this.restrictToArrayVisitor
-			}
-			return this.restrictToNotArrayVisitor
-		}()
+		var visitor Visitor[*JSType]
+		if outcome.isTruthy() {
+			visitor = this.restrictToArrayVisitor
+		} else {
+			visitor = this.restrictToNotArrayVisitor
+		}
 		return this.maybeRestrictName(blindScope, value, type_, JSType_visit(type_, visitor))
 	}
 	return blindScope
@@ -283,24 +283,24 @@ func (this *SemanticReverseAbstractInterpreter) caseAndOrMaybeShortCircuiting(le
 	var refinements *TSet[string] = newTSet_(tc_string)
 	blindScope = FlowScope(new_SemanticReverseAbstractInterpreter_RefinementTrackingFlowScope(blindScope, refinements))
 	var leftScope FlowScope = this.firstPreciserScopeKnowingConditionOutcome(left, blindScope, outcome.not())
-	var leftVar StaticTypedSlot = func() StaticTypedSlot {
-		if refinements.Len() == 1 {
-			return leftScope.getSlot_String_rStaticTypedSlot(refinements.iterator_t().next_t())
-		}
-		return nil
-	}()
+	var leftVar StaticTypedSlot
+	if refinements.Len() == 1 {
+		leftVar = leftScope.getSlot_String_rStaticTypedSlot(refinements.iterator_t().next_t())
+	} else {
+		leftVar = nil
+	}
 	if leftVar == nil {
 		return SemanticReverseAbstractInterpreter_unwrap(blindScope)
 	}
 	refinements.Clear()
 	var rightScope FlowScope = FlowScope(new_SemanticReverseAbstractInterpreter_RefinementTrackingFlowScope(this.firstPreciserScopeKnowingConditionOutcome(left, blindScope, outcome), refinements))
 	rightScope = this.firstPreciserScopeKnowingConditionOutcome(right, rightScope, outcome.not())
-	var rightVar StaticTypedSlot = func() StaticTypedSlot {
-		if refinements.Len() == 1 {
-			return rightScope.getSlot_String_rStaticTypedSlot(refinements.iterator_t().next_t())
-		}
-		return nil
-	}()
+	var rightVar StaticTypedSlot
+	if refinements.Len() == 1 {
+		rightVar = rightScope.getSlot_String_rStaticTypedSlot(refinements.iterator_t().next_t())
+	} else {
+		rightVar = nil
+	}
 	if (rightVar == nil) || !(leftVar.getName() == rightVar.getName()) {
 		return SemanticReverseAbstractInterpreter_unwrap(blindScope)
 	}
@@ -365,12 +365,11 @@ func (this *SemanticReverseAbstractInterpreter) caseInstanceOf(left Node, right 
 
 func (this *SemanticReverseAbstractInterpreter) caseIn(object Node, propertyName string, blindScope FlowScope) FlowScope {
 	var jsType *JSType = object.getJSType()
-	jsType = func() *JSType {
-		if jsType != nil {
-			return jsType.restrictByNotNullOrUndefined()
-		}
-		return nil
-	}()
+	if jsType != nil {
+		jsType = jsType.restrictByNotNullOrUndefined()
+	} else {
+		jsType = nil
+	}
 	var hasProperty bool = false
 	var objectType *ObjectType = ObjectType_cast(jsType)
 	if objectType != nil {
@@ -559,12 +558,10 @@ func (this *SemanticReverseAbstractInterpreter_RefinementTrackingFlowScope) infe
 }
 
 func (this *SemanticReverseAbstractInterpreter_RefinementTrackingFlowScope) wrap(scope FlowScope) FlowScope {
-	return func() FlowScope {
-		if scope != this.delegate {
-			return FlowScope(new_SemanticReverseAbstractInterpreter_RefinementTrackingFlowScope(scope, this.refinements))
-		}
-		return FlowScope(this)
-	}()
+	if scope != this.delegate {
+		return FlowScope(new_SemanticReverseAbstractInterpreter_RefinementTrackingFlowScope(scope, this.refinements))
+	}
+	return FlowScope(this)
 }
 
 func (this *SemanticReverseAbstractInterpreter_RefinementTrackingFlowScope) getDeclarationScope() StaticTypedScope {

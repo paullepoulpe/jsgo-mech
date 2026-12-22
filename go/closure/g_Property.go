@@ -54,22 +54,20 @@ func Property_createFromKey(name Property_Key, type_ *JSType, inferred bool, pro
 }
 
 func (this *Property) getName() string {
-	return func() string {
-		{
-			sel_ := this.name_
-			_ = sel_
-			switch {
-			case isstr_(sel_):
-				var s string = str_(sel_)
-				return s
-			case is_[*KnownSymbolType](sel_):
-				var s *KnownSymbolType = cast_[*KnownSymbolType](sel_)
-				return optstrGet_(s.getDisplayName())
-			default:
-				panic(new_AssertionError_0())
-			}
+	{
+		sel_ := this.name_
+		_ = sel_
+		switch {
+		case isstr_(sel_):
+			var s string = str_(sel_)
+			return s
+		case is_[*KnownSymbolType](sel_):
+			var s *KnownSymbolType = cast_[*KnownSymbolType](sel_)
+			return optstrGet_(s.getDisplayName())
+		default:
+			panic(new_AssertionError_0())
 		}
-	}()
+	}
 }
 
 func (this *Property) getNode() Node {
@@ -77,12 +75,10 @@ func (this *Property) getNode() Node {
 }
 
 func (this *Property) getSourceFile() StaticSourceFile {
-	return func() StaticSourceFile {
-		if this.propertyNode == 0 {
-			return nil
-		}
-		return this.propertyNode.getStaticSourceFile()
-	}()
+	if this.propertyNode == 0 {
+		return nil
+	}
+	return this.propertyNode.getStaticSourceFile()
 }
 
 func (this *Property) getSymbol_rStaticTypedSlot_rProperty() *Property {
@@ -90,12 +86,10 @@ func (this *Property) getSymbol_rStaticTypedSlot_rProperty() *Property {
 }
 
 func (this *Property) getDeclaration_rStaticTypedRef_rProperty() *Property {
-	return func() *Property {
-		if this.propertyNode == 0 {
-			return nil
-		}
-		return this
-	}()
+	if this.propertyNode == 0 {
+		return nil
+	}
+	return this
 }
 
 func (this *Property) getType() *JSType {
@@ -107,12 +101,10 @@ func (this *Property) isTypeInferred() bool {
 }
 
 func (this *Property) isFromExterns() bool {
-	return func() bool {
-		if this.propertyNode == 0 {
-			return false
-		}
-		return this.propertyNode.isFromExterns()
-	}()
+	if this.propertyNode == 0 {
+		return false
+	}
+	return this.propertyNode.isFromExterns()
 }
 
 func (this *Property) setType(type_ *JSType) {
@@ -391,19 +383,15 @@ func (this *Property_OwnedProperty) getValue() *Property {
 }
 
 func (this *Property_OwnedProperty) getOwnerInstanceType() *ObjectType {
-	return func() *ObjectType {
-		if this.owner_.isFunctionPrototypeType() {
-			return this.owner_.getOwnerFunction().getInstanceType()
-		}
-		return this.owner_
-	}()
+	if this.owner_.isFunctionPrototypeType() {
+		return this.owner_.getOwnerFunction().getInstanceType()
+	}
+	return this.owner_
 }
 
 func (this *Property_OwnedProperty) isOwnedByInterface() bool {
-	return func() bool {
-		if this.owner_.isFunctionPrototypeType() {
-			return this.owner_.getOwnerFunction().isInterface()
-		}
-		return this.owner_.isInterface()
-	}()
+	if this.owner_.isFunctionPrototypeType() {
+		return this.owner_.getOwnerFunction().isInterface()
+	}
+	return this.owner_.isInterface()
 }

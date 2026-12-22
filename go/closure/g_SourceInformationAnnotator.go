@@ -53,16 +53,14 @@ func (this *SourceInformationAnnotator) visit_impl(t *NodeTraversal, n Node, par
 }
 
 func SourceInformationAnnotator_isStringNodeRequiringOriginalName(node Node) bool {
-	return func() bool {
-		switch node.ns_().token {
-		case tokOrd1_GETPROP, tokOrd1_OPTCHAIN_GETPROP, tokOrd1_NAME:
-			return true
-		case tokOrd1_MEMBER_FUNCTION_DEF, tokOrd1_GETTER_DEF, tokOrd1_SETTER_DEF, tokOrd1_STRING_KEY:
-			return (node.getParent().isObjectLit() && !node.isQuotedStringKey())
-		default:
-			return false
-		}
-	}()
+	switch node.ns_().token {
+	case tokOrd1_GETPROP, tokOrd1_OPTCHAIN_GETPROP, tokOrd1_NAME:
+		return true
+	case tokOrd1_MEMBER_FUNCTION_DEF, tokOrd1_GETTER_DEF, tokOrd1_SETTER_DEF, tokOrd1_STRING_KEY:
+		return (node.getParent().isObjectLit() && !node.isQuotedStringKey())
+	default:
+		return false
+	}
 }
 
 func SourceInformationAnnotator_setOriginalNameString(n Node, name string) {

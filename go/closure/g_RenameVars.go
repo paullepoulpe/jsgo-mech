@@ -157,12 +157,12 @@ func (this *RenameVars) reusePreviouslyUsedVariableMap(varsToRename *TSet[*Renam
 func (this *RenameVars) assignNames(varsToRename *TSet[*RenameVars_Assignment]) {
 	this.nameGenerator.reset(this.reservedNames, this.prefix_, this.reservedCharacters)
 	var globalNameGenerator NameGenerator = this.nameGenerator
-	var localNameGenerator NameGenerator = func() NameGenerator {
-		if this.prefix_ == "" {
-			return globalNameGenerator
-		}
-		return this.nameGenerator.clone(this.reservedNames, "", this.reservedCharacters)
-	}()
+	var localNameGenerator NameGenerator
+	if this.prefix_ == "" {
+		localNameGenerator = globalNameGenerator
+	} else {
+		localNameGenerator = this.nameGenerator.clone(this.reservedNames, "", this.reservedCharacters)
+	}
 	var pendingAssignments []*RenameVars_Assignment = []*RenameVars_Assignment{}
 	var generatedNamesForAssignments []string = []string{}
 	for a := range varsToRename.All() {

@@ -116,12 +116,11 @@ func DToA_d2b(d float64, e []int32, bits []int32) *BigInteger {
 			DToA_stuffBits(dbl_bits, 4, y)
 		}
 		DToA_stuffBits(dbl_bits, 0, z)
-		i = func() int32 {
-			if z != 0 {
-				return 2
-			}
-			return 1
-		}()
+		if z != 0 {
+			i = 2
+		} else {
+			i = 1
+		}
 	} else {
 		dbl_bits = make([]int8, 4)
 		k = DToA_lo0bits(z)
@@ -238,12 +237,11 @@ func DToA_JS_dtoa(d float64, mode int32, biasUp bool, ndigits int32, sign []bool
 		denorm = false
 	} else {
 		i = ((bbits[0] + be[0]) + 1074)
-		x = func() int64 {
-			if i > 32 {
-				return ((int64(DToA_word0(d)) << (uint32((64 - i)) & 63)) | int64(int32(uint32(DToA_word1(d))>>(uint32((i-32))&31))))
-			}
-			return (int64(DToA_word1(d)) << (uint32((32 - i)) & 63))
-		}()
+		if i > 32 {
+			x = ((int64(DToA_word0(d)) << (uint32((64 - i)) & 63)) | int64(int32(uint32(DToA_word1(d))>>(uint32((i-32))&31))))
+		} else {
+			x = (int64(DToA_word1(d)) << (uint32((32 - i)) & 63))
+		}
 		d2 = DToA_setWord0(float64(x), (DToA_word0(float64(x)) - 32505856))
 		i -= 1075
 		denorm = true
@@ -535,12 +533,11 @@ func DToA_JS_dtoa(d float64, mode int32, biasUp bool, ndigits int32, sign []bool
 	mhi = nil
 	if leftright {
 		if mode < 2 {
-			i = func() int32 {
-				if denorm {
-					return (be[0] + 1075)
-				}
-				return (54 - bbits[0])
-			}()
+			if denorm {
+				i = (be[0] + 1075)
+			} else {
+				i = (54 - bbits[0])
+			}
 		} else {
 			j = (ilim - 1)
 			if m5 >= j {
@@ -562,12 +559,11 @@ func DToA_JS_dtoa(d float64, mode int32, biasUp bool, ndigits int32, sign []bool
 		mhi = BigInteger_valueOf(1)
 	}
 	if (m2 > 0) && (s2 > 0) {
-		i = func() int32 {
-			if m2 < s2 {
-				return m2
-			}
-			return s2
-		}()
+		if m2 < s2 {
+			i = m2
+		} else {
+			i = s2
+		}
 		b2 -= i
 		m2 -= i
 		s2 -= i
@@ -676,12 +672,11 @@ func DToA_JS_dtoa(d float64, mode int32, biasUp bool, ndigits int32, sign []bool
 				dig = uint16((divResult[0].intValue() + 48))
 				j = b.compareTo(obj_(mlo))
 				delta = S.subtract(mhi)
-				j1 = func() int32 {
-					if delta.signum() <= 0 {
-						return 1
-					}
-					return b.compareTo(obj_(delta))
-				}()
+				if delta.signum() <= 0 {
+					j1 = 1
+				} else {
+					j1 = b.compareTo(obj_(delta))
+				}
 				if ((j1 == 0) && (mode == 0)) && ((DToA_word1(d) & 1) == 0) {
 					if dig == '9' {
 						buf.append_char('9')

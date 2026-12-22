@@ -50,12 +50,11 @@ func (this *TypedScopeCreator) init_TypedScopeCreator_AbstractCompiler_CodingCon
 	this.typeRegistry = compiler.getTypeRegistry()
 	this.typeParsingErrorReporter = this.typeRegistry.getErrorReporter()
 	this.unknownType = this.typeRegistry.getNativeObjectType(JSTypeNative_UNKNOWN_TYPE)
-	this.metadataMap = func() *ModuleMetadataMap {
-		if compiler.getModuleMetadataMap() != nil {
-			return compiler.getModuleMetadataMap()
-		}
-		return new_ModuleMetadataMap(tmapEmptyImm_(tc_string, tc_p_ModuleMetadataMap_ModuleMetadata), tmapEmptyImm_(tc_string, tc_p_ModuleMetadataMap_ModuleMetadata))
-	}()
+	if compiler.getModuleMetadataMap() != nil {
+		this.metadataMap = compiler.getModuleMetadataMap()
+	} else {
+		this.metadataMap = new_ModuleMetadataMap(tmapEmptyImm_(tc_string, tc_p_ModuleMetadataMap_ModuleMetadata), tmapEmptyImm_(tc_string, tc_p_ModuleMetadataMap_ModuleMetadata))
+	}
 	this.moduleMap = compiler.getModuleMap()
 	this.moduleImportResolver = new_ModuleImportResolver(this.moduleMap, this.getNodeToScopeMapper(), this.typeRegistry)
 	this.processClosurePrimitives = !this.metadataMap.getModulesByGoogNamespace().IsEmpty()
@@ -98,12 +97,10 @@ func (this *TypedScopeCreator) getAllMemoizedScopes() CollectionT[*TypedScope] {
 
 func (this *TypedScopeCreator) createScope(n Node) *TypedScope {
 	var s *TypedScope = Map_getK_[Node, *TypedScope](this.memoized, n)
-	return func() *TypedScope {
-		if s != nil {
-			return s
-		}
-		return this.createScopeAbstractScope_Node_AbstractScope_rTypedScope(n, this.createScope(NodeUtil_getEnclosingScopeRoot(n.getParent())).up_AbstractScope())
-	}()
+	if s != nil {
+		return s
+	}
+	return this.createScopeAbstractScope_Node_AbstractScope_rTypedScope(n, this.createScope(NodeUtil_getEnclosingScopeRoot(n.getParent())).up_AbstractScope())
 }
 
 func (this *TypedScopeCreator) createScopeAbstractScope_Node_AbstractScope_rTypedScope(root Node, parent *AbstractScope) *TypedScope {
@@ -331,12 +328,10 @@ func TypedScopeCreator_containingGoogModuleIdOf(scope *TypedScope) string {
 	var module *Module = scope.getModule()
 	if module == nil {
 		var parent *TypedScope = scope.getParent_rTypedScope()
-		return func() string {
-			if parent != nil {
-				return TypedScopeCreator_containingGoogModuleIdOf(parent)
-			}
-			return nullstr_
-		}()
+		if parent != nil {
+			return TypedScopeCreator_containingGoogModuleIdOf(parent)
+		}
+		return nullstr_
 	}
 	var metadata *ModuleMetadataMap_ModuleMetadata = module.metadata()
 	if !metadata.isModule() {
@@ -355,12 +350,10 @@ func TypedScopeCreator_extractKnownSymbolKey(currentScope *TypedScope, key Node)
 		return nil
 	}
 	var type_ *JSType = currentScope.lookupQualifiedName(key.getQualifiedNameObject())
-	return func() *KnownSymbolType {
-		if type_ != nil {
-			return type_.toMaybeKnownSymbolType()
-		}
-		return nil
-	}()
+	if type_ != nil {
+		return type_.toMaybeKnownSymbolType()
+	}
+	return nil
 }
 
 func (this *TypedScopeCreator) getReferences_StaticSlot(p0 *TypedVar) IterableT[*TypedVar] {
@@ -498,12 +491,12 @@ func new_TypedScopeCreator_WeakModuleImport(outer_ *TypedScopeCreator, moduleLoc
 
 func (this *TypedScopeCreator_WeakModuleImport) resolve() {
 	var resolvedScope *TypedScope = Map_getK_[Node, *TypedScope](this.outer_.memoized, this.scopedImport.getScopeRoot())
-	var requiredVar *TypedVar = func() *TypedVar {
-		if resolvedScope != nil {
-			return resolvedScope.getSlot_String_rAbstractVar_rTypedVar(this.scopedImport.getName())
-		}
-		return nil
-	}()
+	var requiredVar *TypedVar
+	if resolvedScope != nil {
+		requiredVar = resolvedScope.getSlot_String_rAbstractVar_rTypedVar(this.scopedImport.getName())
+	} else {
+		requiredVar = nil
+	}
 	var type_ *JSType
 	var isInferred bool
 	if requiredVar != nil {
@@ -511,12 +504,11 @@ func (this *TypedScopeCreator_WeakModuleImport) resolve() {
 		isInferred = requiredVar.isTypeInferred()
 	} else if resolvedScope != nil {
 		var nsType *JSType = resolvedScope.getTypeThroughNamespace(this.scopedImport.getName())
-		type_ = func() *JSType {
-			if nsType != nil {
-				return nsType
-			}
-			return this.outer_.unknownType.up_JSType()
-		}()
+		if nsType != nil {
+			type_ = nsType
+		} else {
+			type_ = this.outer_.unknownType.up_JSType()
+		}
 		isInferred = (nsType == nil)
 	} else {
 		type_ = this.outer_.unknownType.up_JSType()
@@ -876,12 +868,12 @@ func (this *TypedScopeCreator_AbstractScopeBuilder) processObjectLitProperties(o
 			}
 			var info *JSDocInfo = keyNode.getJSDocInfo()
 			var valueType *JSType = this.getDeclaredType(info, keyNode, value, nil)
-			var keyType *JSType = func() *JSType {
-				if objLitType.isEnumType() {
-					return objLitType.toMaybeEnumType().getElementsType().up_JSType()
-				}
-				return TypeCheck_getObjectLitKeyTypeFromValueType(keyNode, valueType)
-			}()
+			var keyType *JSType
+			if objLitType.isEnumType() {
+				keyType = objLitType.toMaybeEnumType().getElementsType().up_JSType()
+			} else {
+				keyType = TypeCheck_getObjectLitKeyTypeFromValueType(keyNode, valueType)
+			}
 			if qualifiedName != nullstr_ {
 				new_TypedScopeCreator_AbstractScopeBuilder_SlotDefiner(this).forDeclarationNode(keyNode).forVariableName(qualifiedName).inScope(this.getLValueRootScope(keyNode)).withType(keyType).allowLaterTypeInference((keyType == nil)).defineSlot()
 			} else if keyType != nil {
@@ -899,12 +891,12 @@ func (this *TypedScopeCreator_AbstractScopeBuilder) getDeclaredTypeInAnnotation(
 		panic(new_IllegalArgumentException_String(objstr_(info)))
 	}
 	var ownerTypeKeys *TList[*TemplateType] = this.findOwnerTypeKeys(node)
-	var templateScope StaticTypedScope = func() StaticTypedScope {
-		if !ownerTypeKeys.isEmpty() {
-			return this.outer_.typeRegistry.createScopeWithTemplates(TypedScope_as_StaticTypedScope(this.currentScope), ownerTypeKeys.asIterable())
-		}
-		return TypedScope_as_StaticTypedScope(this.currentScope)
-	}()
+	var templateScope StaticTypedScope
+	if !ownerTypeKeys.isEmpty() {
+		templateScope = this.outer_.typeRegistry.createScopeWithTemplates(TypedScope_as_StaticTypedScope(this.currentScope), ownerTypeKeys.asIterable())
+	} else {
+		templateScope = TypedScope_as_StaticTypedScope(this.currentScope)
+	}
 	return info.getType().evaluate(templateScope, this.outer_.typeRegistry)
 }
 
@@ -965,12 +957,12 @@ func (this *TypedScopeCreator_AbstractScopeBuilder) defineVars(n Node) {
 		panic(new_IllegalStateException_0())
 	}
 	var info *JSDocInfo = n.getJSDocInfo()
-	var scope *TypedScope = func() *TypedScope {
-		if n.isVar() {
-			return this.currentHoistScope
-		}
-		return this.currentScope
-	}()
+	var scope *TypedScope
+	if n.isVar() {
+		scope = this.currentHoistScope
+	} else {
+		scope = this.currentScope
+	}
 	if n.hasMoreThanOneChild() && (info != nil) {
 		this.outer_.report(JSError_make_Node_DiagnosticType_StringArr(n, TypeCheck_MULTIPLE_VAR_DEF, []string{}))
 	}
@@ -1008,12 +1000,10 @@ func (this *TypedScopeCreator_AbstractScopeBuilder) defineVarChild(declarationIn
 			return
 		}
 		this.defineDestructuringPatternInVarDeclaration(pattern, scope, Supplier_base[*TypedScopeCreator_RValueInfo](func() *TypedScopeCreator_RValueInfo {
-			return func() *TypedScopeCreator_RValueInfo {
-				if value != 0 {
-					return new_TypedScopeCreator_RValueInfo(this.getDeclaredRValueType(0, value), value.getQualifiedNameObject())
-				}
-				return new_TypedScopeCreator_RValueInfo(this.outer_.unknownType.up_JSType(), nil)
-			}()
+			if value != 0 {
+				return new_TypedScopeCreator_RValueInfo(this.getDeclaredRValueType(0, value), value.getQualifiedNameObject())
+			}
+			return new_TypedScopeCreator_RValueInfo(this.outer_.unknownType.up_JSType(), nil)
 		}))
 	}
 }
@@ -1025,12 +1015,12 @@ func (this *TypedScopeCreator_AbstractScopeBuilder) inferTypeForDestructuredTarg
 	var rvalue *TypedScopeCreator_RValueInfo = patternTypeSupplier.get()
 	var patternType *JSType = rvalue.type__
 	var propertyName string = target.getStringKey().getString()
-	var qname *QualifiedName = func() *QualifiedName {
-		if rvalue.qualifiedName_ != nil {
-			return rvalue.qualifiedName_.getprop(propertyName)
-		}
-		return nil
-	}()
+	var qname *QualifiedName
+	if rvalue.qualifiedName_ != nil {
+		qname = rvalue.qualifiedName_.getprop(propertyName)
+	} else {
+		qname = nil
+	}
 	if (patternType == nil) || patternType.isUnknownType() {
 		return new_TypedScopeCreator_RValueInfo(nil, qname)
 	}
@@ -1057,12 +1047,11 @@ func (this *TypedScopeCreator_AbstractScopeBuilder) defineDestructuringPatternIn
 			}
 			var type_ *JSType = this.getDeclaredType(name.getJSDocInfo(), name, 0, typeSupplier)
 			if type_ == nil {
-				type_ = func() *JSType {
-					if name.isFromExterns() {
-						return this.outer_.unknownType.up_JSType()
-					}
-					return nil
-				}()
+				if name.isFromExterns() {
+					type_ = this.outer_.unknownType.up_JSType()
+				} else {
+					type_ = nil
+				}
 			}
 			new_TypedScopeCreator_AbstractScopeBuilder_SlotDefiner(this).forDeclarationNode(name).forVariableName(optstrOf_(name.getString())).inScope(scope).withType(type_).allowLaterTypeInference((type_ == nil)).defineSlot()
 		}
@@ -1114,26 +1103,25 @@ func (this *TypedScopeCreator_AbstractScopeBuilder) defineName(name Node, value 
 	}
 	var type_ *JSType = this.getDeclaredType(info, name, value, nil)
 	if type_ == nil {
-		type_ = func() *JSType {
-			if name.isFromExterns() {
-				return this.outer_.unknownType.up_JSType()
-			}
-			return nil
-		}()
+		if name.isFromExterns() {
+			type_ = this.outer_.unknownType.up_JSType()
+		} else {
+			type_ = nil
+		}
 	}
 	new_TypedScopeCreator_AbstractScopeBuilder_SlotDefiner(this).forDeclarationNode(name).forVariableName(optstrOf_(name.getString())).inScope(scope).withType(type_).allowLaterTypeInference((type_ == nil)).defineSlot()
 }
 
 func (this *TypedScopeCreator_AbstractScopeBuilder) defineModuleImport(localNameNode Node, importedModuleObject *ScopedName, optionalProperty string, scopeToDeclareIn *TypedScope) {
 	if importedModuleObject == nil {
-		var fallbackType *JSType = func() *JSType {
-			if this.outer_.compiler_.getOptions().assumeForwardDeclaredForMissingTypes() {
-				return this.outer_.typeRegistry.createNamedType(TypedScope_as_StaticTypedScope(this.currentScope), localNameNode.getString(), optstrFilter_(optstrOf_(localNameNode.getSourceFileName()), func(s string) bool {
-					return s != ""
-				}), localNameNode.getLineno(), localNameNode.getCharno()).up_JSType()
-			}
-			return this.outer_.unknownType.up_JSType()
-		}()
+		var fallbackType *JSType
+		if this.outer_.compiler_.getOptions().assumeForwardDeclaredForMissingTypes() {
+			fallbackType = this.outer_.typeRegistry.createNamedType(TypedScope_as_StaticTypedScope(this.currentScope), localNameNode.getString(), optstrFilter_(optstrOf_(localNameNode.getSourceFileName()), func(s string) bool {
+				return s != ""
+			}), localNameNode.getLineno(), localNameNode.getCharno()).up_JSType()
+		} else {
+			fallbackType = this.outer_.unknownType.up_JSType()
+		}
 		new_TypedScopeCreator_AbstractScopeBuilder_SlotDefiner(this).forDeclarationNode(localNameNode).forVariableName(optstrOf_(localNameNode.getString())).inScope(scopeToDeclareIn).withType(fallbackType).allowLaterTypeInference((fallbackType.isUnknownType() && !this.outer_.compiler_.getOptions().assumeForwardDeclaredForMissingTypes())).defineSlot()
 		return
 	}
@@ -1143,12 +1131,12 @@ func (this *TypedScopeCreator_AbstractScopeBuilder) defineModuleImport(localName
 	} else {
 		exportedName = ScopedName_of((sstr_(importedModuleObject.getName()) + "." + sstr_(optstrGet_(optionalProperty))), importedModuleObject.getScopeRoot())
 	}
-	var exportScope *TypedScope = func() *TypedScope {
-		if exportedName.getScopeRoot() != 0 {
-			return Map_getK_[Node, *TypedScope](this.outer_.memoized, exportedName.getScopeRoot())
-		}
-		return nil
-	}()
+	var exportScope *TypedScope
+	if exportedName.getScopeRoot() != 0 {
+		exportScope = Map_getK_[Node, *TypedScope](this.outer_.memoized, exportedName.getScopeRoot())
+	} else {
+		exportScope = nil
+	}
 	if exportScope != nil {
 		var type_ *JSType = exportScope.lookupQualifiedName(QualifiedName_of(exportedName.getName()))
 		if type_ != nil {
@@ -1193,12 +1181,12 @@ func (this *TypedScopeCreator_AbstractScopeBuilder) createClassTypeFromNodes(cla
 	} else if extendsClause.isEmpty() {
 		builder.inferImplicitConstructorParameters(tlistEmptyImm_(tc_p_FunctionType_Parameter))
 	} else {
-		var extendsCtor *FunctionType = func() *FunctionType {
-			if baseType != nil {
-				return baseType.getConstructor()
-			}
-			return nil
-		}()
+		var extendsCtor *FunctionType
+		if baseType != nil {
+			extendsCtor = baseType.getConstructor()
+		} else {
+			extendsCtor = nil
+		}
 		if extendsCtor != nil {
 			builder.inferImplicitConstructorParameters(extendsCtor.getParameters())
 		} else {
@@ -1234,12 +1222,11 @@ func (this *TypedScopeCreator_AbstractScopeBuilder) findSuperClassFromNodes(exte
 			ctorType = this.currentScope.lookupQualifiedName(QualifiedName_of(superclass))
 			if ctorType == nil {
 				var var_ *TypedVar = this.currentScope.getVar_String_rTypedVar(superclass)
-				ctorType = func() *JSType {
-					if var_ != nil {
-						return var_.getType()
-					}
-					return nil
-				}()
+				if var_ != nil {
+					ctorType = var_.getType()
+				} else {
+					ctorType = nil
+				}
 			}
 			if ctorType == nil {
 				return ObjectType_cast(this.outer_.typeRegistry.getType_5(TypedScope_as_StaticTypedScope(this.currentScope), superclass, optstrFilter_(optstrOf_(extendsNode.getSourceFileName()), func(s string) bool {
@@ -1314,12 +1301,12 @@ func (this *TypedScopeCreator_AbstractScopeBuilder) createFunctionTypeFromNodes(
 			return functionType
 		}
 	}
-	var errorRoot Node = func() Node {
-		if rValue == 0 {
-			return lvalueNode
-		}
-		return rValue
-	}()
+	var errorRoot Node
+	if rValue == 0 {
+		errorRoot = lvalueNode
+	} else {
+		errorRoot = rValue
+	}
 	var isFnLiteral bool = ((rValue != 0) && rValue.isFunction())
 	var fnRoot Node = func() Node {
 		if isFnLiteral {
@@ -1327,18 +1314,18 @@ func (this *TypedScopeCreator_AbstractScopeBuilder) createFunctionTypeFromNodes(
 		}
 		return 0
 	}()
-	var parametersNode Node = func() Node {
-		if isFnLiteral {
-			return rValue.getSecondChild()
-		}
-		return 0
-	}()
-	var classRoot Node = func() Node {
-		if (lvalueNode != 0) && lvalueNode.getParent().isClassMembers() {
-			return lvalueNode.getGrandparent()
-		}
-		return 0
-	}()
+	var parametersNode Node
+	if isFnLiteral {
+		parametersNode = rValue.getSecondChild()
+	} else {
+		parametersNode = 0
+	}
+	var classRoot Node
+	if (lvalueNode != 0) && lvalueNode.getParent().isClassMembers() {
+		classRoot = lvalueNode.getGrandparent()
+	} else {
+		classRoot = 0
+	}
 	var ownerNode Node = NodeUtil_getBestLValueOwner(lvalueNode)
 	var ownerType *ObjectType = nil
 	var propName string = nullstr_
@@ -1347,12 +1334,11 @@ func (this *TypedScopeCreator_AbstractScopeBuilder) createFunctionTypeFromNodes(
 		if !lvalueNode.isStaticMember() && (ownerType != nil) {
 			ownerType = to_FunctionType(ownerType.self()).getPrototype()
 		}
-		propName = func() string {
-			if lvalueNode.isComputedProp() {
-				return nullstr_
-			}
-			return optstrOf_(lvalueNode.getString())
-		}()
+		if lvalueNode.isComputedProp() {
+			propName = nullstr_
+		} else {
+			propName = optstrOf_(lvalueNode.getString())
+		}
 	} else {
 		var ownerName string = NodeUtil_getBestLValueName(ownerNode)
 		if ownerName != nullstr_ {
@@ -1383,12 +1369,12 @@ func (this *TypedScopeCreator_AbstractScopeBuilder) createFunctionTypeFromNodes(
 			}
 		}
 	}
-	var contents *FunctionTypeBuilder_AstFunctionContents = func() *FunctionTypeBuilder_AstFunctionContents {
-		if fnRoot != 0 {
-			return new_FunctionTypeBuilder_AstFunctionContents(fnRoot)
-		}
-		return nil
-	}()
+	var contents *FunctionTypeBuilder_AstFunctionContents
+	if fnRoot != 0 {
+		contents = new_FunctionTypeBuilder_AstFunctionContents(fnRoot)
+	} else {
+		contents = nil
+	}
 	if has_(this.outer_.functionsWithNonEmptyReturns, fnRoot) {
 		contents.recordNonEmptyReturn()
 	}
@@ -1693,20 +1679,16 @@ func (this *TypedScopeCreator_AbstractScopeBuilder) isGoogModuleExports(lValue N
 func (this *TypedScopeCreator_AbstractScopeBuilder) getDefinitionNode(qname *QualifiedName, scope *TypedScope) Node {
 	if qname.isSimple() {
 		var var_ *TypedVar = scope.getVar_String_rTypedVar(qname.getComponent())
-		return func() Node {
-			if var_ != nil {
-				return var_.getNameNode()
-			}
-			return 0
-		}()
-	}
-	var parent *ObjectType = ObjectType_cast(scope.lookupQualifiedName(qname.getOwner()))
-	return func() Node {
-		if parent != nil {
-			return parent.getPropertyDefSite(qname.getComponent())
+		if var_ != nil {
+			return var_.getNameNode()
 		}
 		return 0
-	}()
+	}
+	var parent *ObjectType = ObjectType_cast(scope.lookupQualifiedName(qname.getOwner()))
+	if parent != nil {
+		return parent.getPropertyDefSite(qname.getComponent())
+	}
+	return 0
 }
 
 func (this *TypedScopeCreator_AbstractScopeBuilder) getDeclaredRValueType(lValue Node, rValue Node) *JSType {
@@ -1878,12 +1860,12 @@ func (this *TypedScopeCreator_AbstractScopeBuilder) isQualifiedNameInferred(qNam
 	if qName != nullstr_ && strings.HasSuffix(optstrGet_(qName), ".prototype") {
 		var className string = cutBytes_(optstrGet_(qName), 0, int32(strings.LastIndex(optstrGet_(qName), ".prototype")))
 		var slot *TypedVar = this.currentScope.getVar_String_rTypedVar(className)
-		var classType *JSType = func() *JSType {
-			if slot == nil {
-				return nil
-			}
-			return slot.getType()
-		}()
+		var classType *JSType
+		if slot == nil {
+			classType = nil
+		} else {
+			classType = slot.getType()
+		}
 		if (classType != nil) && (classType.isConstructor() || classType.isInterface()) {
 			return false
 		}
@@ -2321,20 +2303,19 @@ func (this *TypedScopeCreator_FunctionScopeBuilder) declareParameters(functionNo
 				if (iifeArgumentNode != 0) && iifeArgumentNode.isSpread() {
 					iifeArgumentNode = 0
 				}
-				var declaredType *JSType = func() *JSType {
-					if jsDocParameter == nil {
-						return this.outer_.unknownType.up_JSType()
-					}
-					return jsDocParameter.getJSType()
-				}()
+				var declaredType *JSType
+				if jsDocParameter == nil {
+					declaredType = this.outer_.unknownType.up_JSType()
+				} else {
+					declaredType = jsDocParameter.getJSType()
+				}
 				this.declareNamesInPositionalParameter(astParameter, declaredType, iifeArgumentNode)
 				if jsDocParameter != nil {
-					jsDocParameter = func() *FunctionType_Parameter {
-						if jsdocParameters.hasNext() {
-							return jsdocParameters.next_t()
-						}
-						return nil
-					}()
+					if jsdocParameters.hasNext() {
+						jsDocParameter = jsdocParameters.next_t()
+					} else {
+						jsDocParameter = nil
+					}
 				}
 				if iifeArgumentNode != 0 {
 					iifeArgumentNode = iifeArgumentNode.getNext()
@@ -2379,12 +2360,12 @@ func (this *TypedScopeCreator_FunctionScopeBuilder) declareNamesInPositionalPara
 	var isInferred bool = paramType.equals_JSType(this.outer_.unknownType.up_JSType())
 	if (iifeArgumentNode != 0) && isInferred {
 		var argumentName string = iifeArgumentNode.getQualifiedName()
-		var argumentVar *TypedVar = func() *TypedVar {
-			if argumentName == "" || (this.currentScope.getParent_rTypedScope() == nil) {
-				return nil
-			}
-			return this.currentScope.getParent_rTypedScope().getVar_String_rTypedVar(argumentName)
-		}()
+		var argumentVar *TypedVar
+		if argumentName == "" || (this.currentScope.getParent_rTypedScope() == nil) {
+			argumentVar = nil
+		} else {
+			argumentVar = this.currentScope.getParent_rTypedScope().getVar_String_rTypedVar(argumentName)
+		}
 		if (argumentVar != nil) && !argumentVar.isTypeInferred() {
 			paramType = argumentVar.getType()
 		}
@@ -2515,12 +2496,11 @@ func (this *TypedScopeCreator_ClassScopeBuilder) defineMemberField(n Node) {
 			}
 			return this.TypedScopeCreator_AbstractScopeBuilder.getDeclaredRValueType(0, rhs)
 		}()
-		declaredType = func() *JSType {
-			if (rhsType != nil) && !rhsType.isUnknownType() {
-				return rhsType
-			}
-			return this.outer_.getNativeType(JSTypeNative_ALL_TYPE)
-		}()
+		if (rhsType != nil) && !rhsType.isUnknownType() {
+			declaredType = rhsType
+		} else {
+			declaredType = this.outer_.getNativeType(JSTypeNative_ALL_TYPE)
+		}
 	}
 	var ownerType *ObjectType = this.determineOwnerTypeForClassMember(n)
 	var propName string = n.getString()
@@ -2546,12 +2526,11 @@ func (this *TypedScopeCreator_ClassScopeBuilder) defineComputedMemberField(n Nod
 			}
 			return this.TypedScopeCreator_AbstractScopeBuilder.getDeclaredRValueType(0, rhs)
 		}()
-		declaredType = func() *JSType {
-			if (rhsType != nil) && !rhsType.isUnknownType() {
-				return rhsType
-			}
-			return this.outer_.getNativeType(JSTypeNative_ALL_TYPE)
-		}()
+		if (rhsType != nil) && !rhsType.isUnknownType() {
+			declaredType = rhsType
+		} else {
+			declaredType = this.outer_.getNativeType(JSTypeNative_ALL_TYPE)
+		}
 	}
 	var ownerType *ObjectType = this.determineOwnerTypeForClassMember(n)
 	ownerType.defineDeclaredPropertyKey(Property_Key(new_Property_SymbolKey(keyType.toMaybeKnownSymbolType())), declaredType, n)
@@ -2561,26 +2540,27 @@ func (this *TypedScopeCreator_ClassScopeBuilder) defineComputedMemberField(n Nod
 func (this *TypedScopeCreator_ClassScopeBuilder) defineGetterSetter(n Node) {
 	var name string = n.getString()
 	var methodType *FunctionType = n.getLastChild().getJSType().toMaybeFunctionType()
-	var propertyType *JSType = func() *JSType {
-		switch n.ns_().token {
-		case tokOrd1_GETTER_DEF:
-			return func() *JSType {
-				if methodType.isReturnTypeInferred() {
-					return this.outer_.unknownType.up_JSType()
-				}
-				return methodType.getReturnType()
-			}()
-		case tokOrd1_SETTER_DEF:
-			return func() *JSType {
-				if methodType.getParameters().isEmpty() {
-					return this.outer_.unknownType.up_JSType()
-				}
-				return methodType.getParameters().get(0).getJSType()
-			}()
-		default:
-			panic(new_AssertionError_Object(strobj_(n.toStringTree())))
+	var propertyType *JSType
+	switch n.ns_().token {
+	case tokOrd1_GETTER_DEF:
+		{
+			if methodType.isReturnTypeInferred() {
+				propertyType = this.outer_.unknownType.up_JSType()
+			} else {
+				propertyType = methodType.getReturnType()
+			}
 		}
-	}()
+	case tokOrd1_SETTER_DEF:
+		{
+			if methodType.getParameters().isEmpty() {
+				propertyType = this.outer_.unknownType.up_JSType()
+			} else {
+				propertyType = methodType.getParameters().get(0).getJSType()
+			}
+		}
+	default:
+		panic(new_AssertionError_Object(strobj_(n.toStringTree())))
+	}
 	var ownerType *ObjectType = this.determineOwnerTypeForClassMember(n)
 	ownerType.defineDeclaredProperty(name, propertyType, n)
 }

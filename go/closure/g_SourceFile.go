@@ -89,14 +89,12 @@ func (this *SourceFile_jscomp) getNumBytes() int32 {
 }
 
 func SourceFile_jscomp_isLineTerminator(ch uint16) bool {
-	return func() bool {
-		switch ch {
-		case '\n', '\r', 0x2028, 0x2029:
-			return true
-		default:
-			return false
-		}
-	}()
+	switch ch {
+	case '\n', '\r', 0x2028, 0x2029:
+		return true
+	default:
+		return false
+	}
 }
 
 func (this *SourceFile_jscomp) findLineOffsets() {
@@ -295,12 +293,11 @@ func (this *SourceFile_jscomp) getLines(lineNumber int32, length int32) Region {
 	var endChar int32 = pos
 	var endLine int32 = lineNumber
 	for ; (endChar < (pos + length)) && (endLine <= int32(len(this.lineOffsets))); endLine++ {
-		endChar = func() int32 {
-			if endLine < int32(len(this.lineOffsets)) {
-				return this.lineOffsets[endLine]
-			}
-			return jsU16.length()
-		}()
+		if endLine < int32(len(this.lineOffsets)) {
+			endChar = this.lineOffsets[endLine]
+		} else {
+			endChar = jsU16.length()
+		}
 	}
 	if endChar > pos {
 		if jsU16.charAt((endChar - 1)) == '\n' {
@@ -466,18 +463,16 @@ func (this *SourceFile_jscomp) restoreCachedStateFrom(protoSourceFile *SourceFil
 	if protoNumBytes < -1 {
 		panic(new_IllegalStateException_String(Strings_lenientFormat("protoNumBytes must be >= -1: %s", protoNumBytes)))
 	}
-	this.numLines = func() int32 {
-		if protoNumLines != -1 {
-			return protoNumLines
-		}
-		return this.numLines
-	}()
-	this.numBytes = func() int32 {
-		if protoNumBytes != -1 {
-			return protoNumBytes
-		}
-		return this.numBytes
-	}()
+	if protoNumLines != -1 {
+		this.numLines = protoNumLines
+	} else {
+		this.numLines = this.numLines
+	}
+	if protoNumBytes != -1 {
+		this.numBytes = protoNumBytes
+	} else {
+		this.numBytes = this.numBytes
+	}
 	this.isClosureUnawareCodeField = protoSourceFile.getIsClosureUnawareCode()
 }
 
@@ -505,12 +500,12 @@ func SourceFile_jscomp_fromProto_SourceFileProto_SourceKind(protoSourceFile *Sou
 	case SourceFileProto_LoaderCase_PRELOADED_CONTENTS:
 		return SourceFile_jscomp_fromCode_String_String_SourceKind(protoSourceFile.getFilename(), protoSourceFile.getPreloadedContents(), sourceKind)
 	case SourceFileProto_LoaderCase_FILE_ON_DISK:
-		var pathOnDisk string = func() string {
-			if protoSourceFile.getFileOnDisk().getActualPath() == "" {
-				return protoSourceFile.getFilename()
-			}
-			return protoSourceFile.getFileOnDisk().getActualPath()
-		}()
+		var pathOnDisk string
+		if protoSourceFile.getFileOnDisk().getActualPath() == "" {
+			pathOnDisk = protoSourceFile.getFilename()
+		} else {
+			pathOnDisk = protoSourceFile.getFileOnDisk().getActualPath()
+		}
 		return SourceFile_jscomp_builder().withCharset(SourceFile_jscomp_toCharset(protoSourceFile.getFileOnDisk().getCharset())).withOriginalPath(protoSourceFile.getFilename()).withKind(sourceKind).withPath(pathOnDisk).build()
 	case SourceFileProto_LoaderCase_ZIP_ENTRY:
 		var zipEntry *SourceFileProto_ZipEntryOnDisk = protoSourceFile.getZipEntry()
@@ -523,17 +518,15 @@ func SourceFile_jscomp_fromProto_SourceFileProto_SourceKind(protoSourceFile *Sou
 }
 
 func SourceFile_jscomp_getSourceKindFromProto(protoSourceFile *SourceFileProto) StaticSourceFile_SourceKind {
-	return func() StaticSourceFile_SourceKind {
-		switch protoSourceFile.getSourceKind() {
-		case SourceFileProto_SourceKind_EXTERN:
-			return StaticSourceFile_SourceKind_EXTERN
-		case SourceFileProto_SourceKind_CODE:
-			return StaticSourceFile_SourceKind_STRONG
-		case SourceFileProto_SourceKind_NOT_SPECIFIED, SourceFileProto_SourceKind_UNRECOGNIZED:
-			panic(new_AssertionError_Object(strobj_(tostrR_(protoSourceFile.getSourceKind()))))
-		}
-		panic(new_NullPointerException_0())
-	}()
+	switch protoSourceFile.getSourceKind() {
+	case SourceFileProto_SourceKind_EXTERN:
+		return StaticSourceFile_SourceKind_EXTERN
+	case SourceFileProto_SourceKind_CODE:
+		return StaticSourceFile_SourceKind_STRONG
+	case SourceFileProto_SourceKind_NOT_SPECIFIED, SourceFileProto_SourceKind_UNRECOGNIZED:
+		panic(new_AssertionError_Object(strobj_(tostrR_(protoSourceFile.getSourceKind()))))
+	}
+	panic(new_NullPointerException_0())
 }
 
 func SourceFile_jscomp_toCharset(protoCharset string) string {
@@ -552,17 +545,15 @@ func (this *SourceFile_jscomp) getProto() *SourceFileProto {
 }
 
 func SourceFile_jscomp_sourceKindToProto(sourceKind StaticSourceFile_SourceKind) SourceFileProto_SourceKind {
-	return func() SourceFileProto_SourceKind {
-		switch sourceKind {
-		case StaticSourceFile_SourceKind_EXTERN:
-			return SourceFileProto_SourceKind_EXTERN
-		case StaticSourceFile_SourceKind_STRONG, StaticSourceFile_SourceKind_WEAK:
-			return SourceFileProto_SourceKind_CODE
-		case StaticSourceFile_SourceKind_NON_CODE:
-			panic(new_AssertionError_Object(strobj_(tostrR_(sourceKind))))
-		}
-		panic(new_NullPointerException_0())
-	}()
+	switch sourceKind {
+	case StaticSourceFile_SourceKind_EXTERN:
+		return SourceFileProto_SourceKind_EXTERN
+	case StaticSourceFile_SourceKind_STRONG, StaticSourceFile_SourceKind_WEAK:
+		return SourceFileProto_SourceKind_CODE
+	case StaticSourceFile_SourceKind_NON_CODE:
+		panic(new_AssertionError_Object(strobj_(tostrR_(sourceKind))))
+	}
+	panic(new_NullPointerException_0())
 }
 
 func (this *SourceFile_jscomp) isStrong() bool {
@@ -673,17 +664,18 @@ func (this *SourceFile_Builder) setIsStubSourceFileForAlreadyProvidedInput() *So
 }
 
 func (this *SourceFile_Builder) build() *SourceFile_jscomp {
-	var displayPath string = func() string {
-		if this.originalPath != nullstr_ {
-			return this.originalPath
-		}
-		return func() string {
+	var displayPath string
+	if this.originalPath != nullstr_ {
+		displayPath = this.originalPath
+	} else {
+		{
 			if this.zipEntryPath == nullstr_ {
-				return this.path_
+				displayPath = this.path_
+			} else {
+				displayPath = optstrOf_((sstr_(optstrOr_(this.path_, "null")) + sstr_(SourceFile_jscomp_BANG_SLASH) + sstr_(optstrGet_(this.zipEntryPath))))
 			}
-			return optstrOf_((sstr_(optstrOr_(this.path_, "null")) + sstr_(SourceFile_jscomp_BANG_SLASH) + sstr_(optstrGet_(this.zipEntryPath))))
-		}()
-	}()
+		}
+	}
 	if this.isStubSourceFileForAlreadyProvidedInput_ {
 		var file *SourceFile_jscomp = new_SourceFile_jscomp(new_SourceFile_CodeLoader_StubSourceFileCodeLoader().up_SourceFile_CodeLoader(), optstrGet_(displayPath), this.kind_)
 		file.setIsStubSourceFileForAlreadyProvidedInput(true)

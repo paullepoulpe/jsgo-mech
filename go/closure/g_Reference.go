@@ -148,22 +148,20 @@ func (this *Reference) isSimpleAssignmentToName() bool {
 func (this *Reference) isLvalue() bool {
 	var parent Node = this.getParent()
 	var parentType Token_rhino = parent.getToken()
-	return func() bool {
-		switch parentType {
-		case Token_rhino_VAR, Token_rhino_LET, Token_rhino_CONST:
-			return (this.nameNode_.hasChildren() || Reference_isLhsOfEnhancedForExpression(this.nameNode_))
-		case Token_rhino_DEFAULT_VALUE:
-			return (parent.getFirstChild() == this.nameNode_)
-		case Token_rhino_INC, Token_rhino_DEC, Token_rhino_CATCH, Token_rhino_ITER_REST, Token_rhino_OBJECT_REST, Token_rhino_PARAM_LIST:
-			return true
-		case Token_rhino_FOR, Token_rhino_FOR_IN, Token_rhino_FOR_OF, Token_rhino_FOR_AWAIT_OF:
-			return (NodeUtil_isEnhancedFor(parent) && (parent.getFirstChild() == this.nameNode_))
-		case Token_rhino_ARRAY_PATTERN, Token_rhino_STRING_KEY, Token_rhino_COMPUTED_PROP:
-			return NodeUtil_isLhsByDestructuring(this.nameNode_)
-		default:
-			return (NodeUtil_isAssignmentOp(parent) && (parent.getFirstChild() == this.nameNode_))
-		}
-	}()
+	switch parentType {
+	case Token_rhino_VAR, Token_rhino_LET, Token_rhino_CONST:
+		return (this.nameNode_.hasChildren() || Reference_isLhsOfEnhancedForExpression(this.nameNode_))
+	case Token_rhino_DEFAULT_VALUE:
+		return (parent.getFirstChild() == this.nameNode_)
+	case Token_rhino_INC, Token_rhino_DEC, Token_rhino_CATCH, Token_rhino_ITER_REST, Token_rhino_OBJECT_REST, Token_rhino_PARAM_LIST:
+		return true
+	case Token_rhino_FOR, Token_rhino_FOR_IN, Token_rhino_FOR_OF, Token_rhino_FOR_AWAIT_OF:
+		return (NodeUtil_isEnhancedFor(parent) && (parent.getFirstChild() == this.nameNode_))
+	case Token_rhino_ARRAY_PATTERN, Token_rhino_STRING_KEY, Token_rhino_COMPUTED_PROP:
+		return NodeUtil_isLhsByDestructuring(this.nameNode_)
+	default:
+		return (NodeUtil_isAssignmentOp(parent) && (parent.getFirstChild() == this.nameNode_))
+	}
 }
 
 func (this *Reference) getScope() *Scope {

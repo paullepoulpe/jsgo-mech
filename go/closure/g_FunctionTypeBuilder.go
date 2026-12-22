@@ -93,12 +93,10 @@ func (this *FunctionTypeBuilder) createImplementedTypeValidator() *FunctionTypeB
 }
 
 func (this *FunctionTypeBuilder) formatFnName() string {
-	return func() string {
-		if this.fnName == "" {
-			return "<anonymous>"
-		}
-		return this.fnName
-	}()
+	if this.fnName == "" {
+		return "<anonymous>"
+	}
+	return this.fnName
 }
 
 func (this *FunctionTypeBuilder) setSyntacticFunctionName(syntacticFnName string) *FunctionTypeBuilder {
@@ -166,12 +164,12 @@ func (this *FunctionTypeBuilder) inferFromOverriddenFunction(oldType *FunctionTy
 
 func (this *FunctionTypeBuilder) inferReturnType(info *JSDocInfo, fromInlineDoc bool) *FunctionTypeBuilder {
 	if info != nil {
-		var returnTypeExpr *JSTypeExpression = func() *JSTypeExpression {
-			if fromInlineDoc {
-				return info.getType()
-			}
-			return info.getReturnType()
-		}()
+		var returnTypeExpr *JSTypeExpression
+		if fromInlineDoc {
+			returnTypeExpr = info.getType()
+		} else {
+			returnTypeExpr = info.getReturnType()
+		}
 		if returnTypeExpr != nil {
 			this.returnType = returnTypeExpr.evaluate(this.templateScope, this.typeRegistry)
 			this.returnTypeInferred = false
@@ -347,23 +345,22 @@ func (this *FunctionTypeBuilder) inferParameterTypes_2(paramsParent Node, info *
 	var oldParameterType *FunctionType_Parameter = nil
 	if this.parameters != nil {
 		oldParameters = this.parameters.iterator_t()
-		oldParameterType = func() *FunctionType_Parameter {
-			if oldParameters.hasNext() {
-				return oldParameters.next_t()
-			}
-			return nil
-		}()
+		if oldParameters.hasNext() {
+			oldParameterType = oldParameters.next_t()
+		} else {
+			oldParameterType = nil
+		}
 	} else {
 		oldParameters = iteratorAs_(tc_p_FunctionType_Parameter, Collections_emptyIterator())
 	}
 	var builder *FunctionParamBuilder = new_FunctionParamBuilder_JSTypeRegistry(this.typeRegistry)
 	var warnedAboutArgList bool = false
-	var allJsDocParams *TSet[string] = func() *TSet[string] {
-		if info == nil {
-			return newTSet_(tc_string)
-		}
-		return tsetCopy_(tc_string, info.getParameterNames())
-	}()
+	var allJsDocParams *TSet[string]
+	if info == nil {
+		allJsDocParams = newTSet_(tc_string)
+	} else {
+		allJsDocParams = tsetCopy_(tc_string, info.getParameterNames())
+	}
 	var isVarArgs bool = false
 	var paramIndex int32 = 0
 	{
@@ -418,24 +415,22 @@ func (this *FunctionTypeBuilder) inferParameterTypes_2(paramsParent Node, info *
 				parameterType = this.typeRegistry.getNativeType(JSTypeNative_UNKNOWN_TYPE)
 			}
 			warnedAboutArgList = bor_(warnedAboutArgList, this.addParameter(builder, parameterType, warnedAboutArgList, isOptionalParam, isVarArgs))
-			oldParameterType = func() *FunctionType_Parameter {
-				if oldParameters.hasNext() {
-					return oldParameters.next_t()
-				}
-				return nil
-			}()
+			if oldParameters.hasNext() {
+				oldParameterType = oldParameters.next_t()
+			} else {
+				oldParameterType = nil
+			}
 			paramIndex++
 		}
 	}
 	if !isVarArgs {
 		for (oldParameterType != nil) && !isVarArgs {
 			builder.newParameterFrom(oldParameterType)
-			oldParameterType = func() *FunctionType_Parameter {
-				if oldParameters.hasNext() {
-					return oldParameters.next_t()
-				}
-				return nil
-			}()
+			if oldParameters.hasNext() {
+				oldParameterType = oldParameters.next_t()
+			} else {
+				oldParameterType = nil
+			}
 		}
 	}
 	for inexistentName := range allJsDocParams.All() {
@@ -477,12 +472,11 @@ func (this *FunctionTypeBuilder) inferClosurePrimitive(info *JSDocInfo) *Functio
 func (this *FunctionTypeBuilder) setConstructorTemplateTypeNames(templates *TList[*TemplateType], ctor Node) {
 	if !templates.isEmpty() {
 		this.constructorTemplateTypeNames = immutableListCopyOfT_(tc_p_TemplateType, templates)
-		this.templateTypeNames = func() *TList[*TemplateType] {
-			if this.templateTypeNames.isEmpty() {
-				return immutableListCopyOfT_(tc_p_TemplateType, templates)
-			}
-			return immutableListBuilder_(tc_p_TemplateType).addAll(this.templateTypeNames.asIterable()).addAll(this.constructorTemplateTypeNames.asIterable()).build()
-		}()
+		if this.templateTypeNames.isEmpty() {
+			this.templateTypeNames = immutableListCopyOfT_(tc_p_TemplateType, templates)
+		} else {
+			this.templateTypeNames = immutableListBuilder_(tc_p_TemplateType).addAll(this.templateTypeNames.asIterable()).addAll(this.constructorTemplateTypeNames.asIterable()).build()
+		}
 		this.registerTemplates(templates.asIterable(), ctor)
 	}
 }
@@ -562,12 +556,12 @@ func (this *FunctionTypeBuilder) inferTemplateTypeName(info *JSDocInfo, ownerTyp
 			this.templateTypeNames = templates
 		}
 	}
-	var ownerTypeKeys *TList[*TemplateType] = func() *TList[*TemplateType] {
-		if ownerType != nil {
-			return ownerType.getTemplateTypeMap().getTemplateKeys()
-		}
-		return tlistEmptyImm_(tc_p_TemplateType)
-	}()
+	var ownerTypeKeys *TList[*TemplateType]
+	if ownerType != nil {
+		ownerTypeKeys = ownerType.getTemplateTypeMap().getTemplateKeys()
+	} else {
+		ownerTypeKeys = tlistEmptyImm_(tc_p_TemplateType)
+	}
 	if !this.templateTypeNames.isEmpty() || !ownerTypeKeys.isEmpty() {
 		this.registerTemplates(iterableAs_(tc_p_TemplateType, Iterables_concat(Iterable(this.templateTypeNames.asList()), Iterable(ownerTypeKeys.asList()))), this.contents.getSourceNode())
 	}
@@ -678,12 +672,12 @@ func (this *FunctionTypeBuilder) getOrCreateConstructor() *FunctionType {
 	if existingType != nil {
 		var isInstanceObject bool = existingType.isInstanceType()
 		if isInstanceObject || (this.fnName == "Function") {
-			var existingFn *FunctionType = func() *FunctionType {
-				if isInstanceObject {
-					return existingType.toObjectType().getConstructor()
-				}
-				return this.typeRegistry.getNativeFunctionType(JSTypeNative_FUNCTION_FUNCTION_TYPE)
-			}()
+			var existingFn *FunctionType
+			if isInstanceObject {
+				existingFn = existingType.toObjectType().getConstructor()
+			} else {
+				existingFn = this.typeRegistry.getNativeFunctionType(JSTypeNative_FUNCTION_FUNCTION_TYPE)
+			}
 			if existingFn.getSource() == 0 {
 				existingFn.setSource(this.contents.getSourceNode())
 			}

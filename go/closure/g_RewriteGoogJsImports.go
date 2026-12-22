@@ -374,20 +374,18 @@ func (this *RewriteGoogJsImports_FindReexports) checkIfNameFowardedExport(t *Nod
 }
 
 func (this *RewriteGoogJsImports_FindReexports) shouldTraverse_impl(t *NodeTraversal, n Node, parent Node) bool {
-	return func() bool {
-		switch n.ns_().token {
-		case tokOrd1_ROOT, tokOrd1_SCRIPT, tokOrd1_MODULE_BODY, tokOrd1_EXPORT_SPECS, tokOrd1_EXPORT_SPEC:
-			return true
-		case tokOrd1_EXPORT:
-			this.checkIfForwardingExport(t, n)
-			return true
-		case tokOrd1_NAME:
-			this.checkIfNameFowardedExport(t, n, parent)
-			return false
-		default:
-			return false
-		}
-	}()
+	switch n.ns_().token {
+	case tokOrd1_ROOT, tokOrd1_SCRIPT, tokOrd1_MODULE_BODY, tokOrd1_EXPORT_SPECS, tokOrd1_EXPORT_SPEC:
+		return true
+	case tokOrd1_EXPORT:
+		this.checkIfForwardingExport(t, n)
+		return true
+	case tokOrd1_NAME:
+		this.checkIfNameFowardedExport(t, n, parent)
+		return false
+	default:
+		return false
+	}
 }
 
 // visit: an object that is exactly a RewriteGoogJsImports_ReferenceReplacer calls its visit_impl directly (post-flip); others dispatch.

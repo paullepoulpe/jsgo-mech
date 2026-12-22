@@ -205,12 +205,10 @@ func (this *AmbiguateProperties_PropertyGraph) getNode_Object(property *Ambiguat
 }
 
 func (this *AmbiguateProperties_PropertyGraph) newSubGraph() SubGraph[*AmbiguateProperties_Property, any] {
-	return func() SubGraph[*AmbiguateProperties_Property, any] {
-		if v := new_AmbiguateProperties_PropertySubGraph(); v != nil {
-			return v
-		}
-		return nil
-	}()
+	if v := new_AmbiguateProperties_PropertySubGraph(); v != nil {
+		return v
+	}
+	return nil
 }
 
 func (this *AmbiguateProperties_PropertyGraph) clearNodeAnnotations() {
@@ -411,12 +409,12 @@ func (this *AmbiguateProperties_ProcessPropertiesAndConstructors) processClass(c
 	var classConstructorType *Color = this.outer_.getColor(classNode)
 	this.outer_.graphNodeFactory.createNode(classConstructorType)
 	var possiblePrototypes *TSet[*Color] = classConstructorType.getPrototypes()
-	var classPrototype *Color = func() *Color {
-		if possiblePrototypes.IsEmpty() {
-			return StandardColors_UNKNOWN
-		}
-		return Color_createUnion(possiblePrototypes)
-	}()
+	var classPrototype *Color
+	if possiblePrototypes.IsEmpty() {
+		classPrototype = StandardColors_UNKNOWN
+	} else {
+		classPrototype = Color_createUnion(possiblePrototypes)
+	}
 	{
 		var member Node = NodeUtil_getClassMembers(classNode).getFirstChild()
 		for ; member != 0; member = member.getNext() {
@@ -438,12 +436,11 @@ func (this *AmbiguateProperties_ProcessPropertiesAndConstructors) processClass(c
 				memberOwnerColor = classConstructorType
 			} else if member.isMemberFieldDef() {
 				var possibleInstances *TSet[*Color] = classConstructorType.getInstanceColors()
-				memberOwnerColor = func() *Color {
-					if possibleInstances.IsEmpty() {
-						return StandardColors_UNKNOWN
-					}
-					return Color_createUnion(possibleInstances)
-				}()
+				if possibleInstances.IsEmpty() {
+					memberOwnerColor = StandardColors_UNKNOWN
+				} else {
+					memberOwnerColor = Color_createUnion(possibleInstances)
+				}
 			} else {
 				if !((member.isMemberFunctionDef() || member.isGetterDef()) || member.isSetterDef()) {
 					panic(new_IllegalStateException_0())

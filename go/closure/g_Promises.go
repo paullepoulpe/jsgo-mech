@@ -50,12 +50,12 @@ func Promises_createAsyncReturnableType(registry *JSTypeRegistry, maybeThenable 
 	var unknownType *JSType = registry.getNativeType(JSTypeNative_UNKNOWN_TYPE)
 	var iThenableType *ObjectType = registry.getNativeObjectType(JSTypeNative_I_THENABLE_TYPE)
 	var iThenableOfUnknownType *JSType = registry.createTemplatizedType(iThenableType, []*JSType{unknownType}).up_JSType()
-	var alternates *TList[*JSType] = func() *TList[*JSType] {
-		if maybeThenable.isUnionType() {
-			return maybeThenable.toMaybeUnionType().getAlternates()
-		}
-		return immutableListOf_[*JSType](tc_p_JSType, maybeThenable)
-	}()
+	var alternates *TList[*JSType]
+	if maybeThenable.isUnionType() {
+		alternates = maybeThenable.toMaybeUnionType().getAlternates()
+	} else {
+		alternates = immutableListOf_[*JSType](tc_p_JSType, maybeThenable)
+	}
 	var asyncTemplateAlternatesBuilder *ImmutableList_Builder[*JSType] = immutableListBuilder_(tc_p_JSType)
 	for t := range alternates.All() {
 		if t.isSubtypeOf(iThenableOfUnknownType) {

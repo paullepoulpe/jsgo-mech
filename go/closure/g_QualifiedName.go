@@ -161,12 +161,10 @@ func new_QualifiedName_StringListQname(terms *TList[string], size int32) *Qualif
 }
 
 func (this *QualifiedName_StringListQname) getOwner_impl() *QualifiedName {
-	return func() *QualifiedName {
-		if this.size_ > 1 {
-			return new_QualifiedName_StringListQname(this.terms, (this.size_ - 1)).up_QualifiedName()
-		}
-		return nil
-	}()
+	if this.size_ > 1 {
+		return new_QualifiedName_StringListQname(this.terms, (this.size_ - 1)).up_QualifiedName()
+	}
+	return nil
 }
 
 func (this *QualifiedName_StringListQname) getComponent_impl() string {
@@ -207,18 +205,16 @@ func (this *QualifiedName_StringListQname) matches_impl(n Node) bool {
 		return false
 	}
 	var term string = this.terms.get(0)
-	return func() bool {
-		switch n.ns_().token {
-		case tokOrd1_NAME, tokOrd1_MEMBER_FUNCTION_DEF:
-			return RhinoStringPool_uncheckedEquals(term, n.getString())
-		case tokOrd1_THIS:
-			return RhinoStringPool_uncheckedEquals(term, QualifiedName_THIS)
-		case tokOrd1_SUPER:
-			return RhinoStringPool_uncheckedEquals(term, QualifiedName_SUPER)
-		default:
-			return false
-		}
-	}()
+	switch n.ns_().token {
+	case tokOrd1_NAME, tokOrd1_MEMBER_FUNCTION_DEF:
+		return RhinoStringPool_uncheckedEquals(term, n.getString())
+	case tokOrd1_THIS:
+		return RhinoStringPool_uncheckedEquals(term, QualifiedName_THIS)
+	case tokOrd1_SUPER:
+		return RhinoStringPool_uncheckedEquals(term, QualifiedName_SUPER)
+	default:
+		return false
+	}
 }
 
 type QualifiedName_GetpropQname struct {
@@ -302,27 +298,23 @@ func new_QualifiedName_NodeQname(n Node) *QualifiedName_NodeQname {
 }
 
 func (this *QualifiedName_NodeQname) getOwner_impl() *QualifiedName {
-	return func() *QualifiedName {
-		if this.node_.isGetProp() {
-			return new_QualifiedName_NodeQname(this.node_.getFirstChild()).up_QualifiedName()
-		}
-		return nil
-	}()
+	if this.node_.isGetProp() {
+		return new_QualifiedName_NodeQname(this.node_.getFirstChild()).up_QualifiedName()
+	}
+	return nil
 }
 
 func (this *QualifiedName_NodeQname) getComponent_impl() string {
-	return func() string {
-		switch this.node_.getToken() {
-		case Token_rhino_THIS:
-			return QualifiedName_THIS
-		case Token_rhino_SUPER:
-			return QualifiedName_SUPER
-		case Token_rhino_NAME, Token_rhino_GETPROP, Token_rhino_MEMBER_FUNCTION_DEF:
-			return this.node_.getString()
-		default:
-			panic(new_IllegalStateException_String(("Not a qualified name: " + tostrH_(this.node_))))
-		}
-	}()
+	switch this.node_.getToken() {
+	case Token_rhino_THIS:
+		return QualifiedName_THIS
+	case Token_rhino_SUPER:
+		return QualifiedName_SUPER
+	case Token_rhino_NAME, Token_rhino_GETPROP, Token_rhino_MEMBER_FUNCTION_DEF:
+		return this.node_.getString()
+	default:
+		panic(new_IllegalStateException_String(("Not a qualified name: " + tostrH_(this.node_))))
+	}
 }
 
 func (this *QualifiedName_NodeQname) isSimple_impl() bool {

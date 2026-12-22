@@ -128,25 +128,21 @@ func (this *JSError) toString() string {
 }
 
 func (this *JSError) format(level CheckLevel, formatter MessageFormatter) string {
-	return func() string {
-		switch level {
-		case CheckLevel_ERROR:
-			return optstrOf_(formatter.formatError(this))
-		case CheckLevel_WARNING:
-			return optstrOf_(formatter.formatWarning(this))
-		default:
-			return nullstr_
-		}
-	}()
+	switch level {
+	case CheckLevel_ERROR:
+		return optstrOf_(formatter.formatError(this))
+	case CheckLevel_WARNING:
+		return optstrOf_(formatter.formatWarning(this))
+	default:
+		return nullstr_
+	}
 }
 
 func (this *JSError) getNodeSourceOffset() int32 {
-	return func() int32 {
-		if this.node() != 0 {
-			return this.node().getSourceOffset()
-		}
-		return -1
-	}()
+	if this.node() != 0 {
+		return this.node().getSourceOffset()
+	}
+	return -1
 }
 
 func (this *JSError) getLineNumber() int32 {

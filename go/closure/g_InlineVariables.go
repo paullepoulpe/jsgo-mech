@@ -476,22 +476,20 @@ func (this *InlineVariables_InliningBehavior) canMoveAggressively(value Node) bo
 func (this *InlineVariables_InliningBehavior) canMoveModerately(initialization *Reference, reference *Reference) bool {
 	var it IteratorT[Node]
 	if NodeUtil_isNameDeclaration(initialization.getParent()) {
-		it = func() IteratorT[Node] {
-			if v := NodeIterators_LocalVarMotion_forVar(this.outer_.compiler_, initialization.getNode(), initialization.getParent(), initialization.getGrandparent()); v != nil {
-				return v
-			}
-			return nil
-		}()
+		if v := NodeIterators_LocalVarMotion_forVar(this.outer_.compiler_, initialization.getNode(), initialization.getParent(), initialization.getGrandparent()); v != nil {
+			it = v
+		} else {
+			it = nil
+		}
 	} else if initialization.getParent().isAssign() {
 		if !initialization.getGrandparent().isExprResult() {
 			panic(new_IllegalStateException_0())
 		}
-		it = func() IteratorT[Node] {
-			if v := NodeIterators_LocalVarMotion_forAssign(this.outer_.compiler_, initialization.getNode(), initialization.getParent(), initialization.getGrandparent(), initialization.getGrandparent().getParent()); v != nil {
-				return v
-			}
-			return nil
-		}()
+		if v := NodeIterators_LocalVarMotion_forAssign(this.outer_.compiler_, initialization.getNode(), initialization.getParent(), initialization.getGrandparent(), initialization.getGrandparent().getParent()); v != nil {
+			it = v
+		} else {
+			it = nil
+		}
 	} else {
 		panic(new_IllegalStateException_String(("Unexpected initialization parent\n" + sstr_(initialization.getParent().toStringTree()))))
 	}
@@ -672,12 +670,12 @@ func (this *InlineVariables_InliningBehavior_StandardVarExpert) getInitializatio
 	if this.initializationReference.isKnown() {
 		return this.initializationReference.getKnownValue()
 	} else {
-		var initRef *Reference = func() *Reference {
-			if this.isDeclaredOrInferredConstant {
-				return this.referenceInfo.getInitializingReferenceForConstants()
-			}
-			return this.referenceInfo.getInitializingReference()
-		}()
+		var initRef *Reference
+		if this.isDeclaredOrInferredConstant {
+			initRef = this.referenceInfo.getInitializingReferenceForConstants()
+		} else {
+			initRef = this.referenceInfo.getInitializingReference()
+		}
 		return this.initializationReference.setKnownValueOnce(initRef)
 	}
 }
@@ -717,12 +715,12 @@ func (this *InlineVariables_InliningBehavior_StandardVarExpert) analyze_impl() *
 		return this.getNegativeInlineVarAnalysis()
 	}
 	var initialization *Reference = this.getInitialization()
-	var initValue Node = func() Node {
-		if initialization == nil {
-			return 0
-		}
-		return initialization.getAssignedValue()
-	}()
+	var initValue Node
+	if initialization == nil {
+		initValue = 0
+	} else {
+		initValue = initialization.getAssignedValue()
+	}
 	var initialValueAnalysis *InlineVariables_InliningBehavior_StandardVarExpert_InitialValueAnalysis = new_InlineVariables_InliningBehavior_StandardVarExpert_InitialValueAnalysis(this, initValue)
 	if (this.isDeclaredOrInferredConstant && initialValueAnalysis.isImmutableValue()) && this.isAssignedOnceInLifetime() {
 		return this.createInlineWellDefinedVarAnalysis(initValue).up_InlineVariables_InlineVarAnalysis()
@@ -749,12 +747,12 @@ func (this *InlineVariables_InliningBehavior_StandardVarExpert) analyzeWithIniti
 		if this.isWellDefined() && (initialValueAnalysis.isImmutableValue() || (initValue.isThis() && !this.referenceInfo.isThisRebound())) {
 			return this.createInlineWellDefinedVarAnalysis(initValue).up_InlineVariables_InlineVarAnalysis()
 		}
-		var firstReadRefIndex int32 = func() int32 {
-			if this.declaration_ == initialization {
-				return 1
-			}
-			return 2
-		}()
+		var firstReadRefIndex int32
+		if this.declaration_ == initialization {
+			firstReadRefIndex = 1
+		} else {
+			firstReadRefIndex = 2
+		}
 		var numReadRefs int32 = (refCount - firstReadRefIndex)
 		if numReadRefs == 0 {
 			return this.createInlineWellDefinedVarAnalysis(initValue).up_InlineVariables_InlineVarAnalysis()
@@ -789,12 +787,12 @@ func (this *InlineVariables_InliningBehavior_StandardVarExpert) createInlineWell
 
 func (this *InlineVariables_InliningBehavior_StandardVarExpert) reanalyzeAfterAliasedVar_impl(aliasedVar *Var, aliasedVarAnalysis *InlineVariables_InlineVarAnalysis) *InlineVariables_InlineVarAnalysis {
 	var initialization *Reference = this.getInitialization()
-	var initValue Node = func() Node {
-		if initialization == nil {
-			return 0
-		}
-		return initialization.getAssignedValue()
-	}()
+	var initValue Node
+	if initialization == nil {
+		initValue = 0
+	} else {
+		initValue = initialization.getAssignedValue()
+	}
 	var initialValueAnalysis *InlineVariables_InliningBehavior_StandardVarExpert_InitialValueAnalysis = new_InlineVariables_InliningBehavior_StandardVarExpert_InitialValueAnalysis(this, initValue)
 	if (this.isDeclaredOrInferredConstant && initialValueAnalysis.isImmutableValue()) && this.isAssignedOnceInLifetime() {
 		return this.createInlineWellDefinedVarAnalysis(initValue).up_InlineVariables_InlineVarAnalysis()

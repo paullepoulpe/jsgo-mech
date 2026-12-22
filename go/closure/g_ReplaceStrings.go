@@ -33,12 +33,11 @@ func (this *ReplaceStrings) init_ReplaceStrings(compiler *AbstractCompiler, plac
 	this.NodeTraversal_AbstractPostOrderCallback.init_NodeTraversal_AbstractPostOrderCallback()
 	this.finit_ReplaceStrings()
 	this.compiler_ = compiler
-	this.placeholderToken = func() string {
-		if placeholderToken == "" {
-			return ReplaceStrings_DEFAULT_PLACEHOLDER_TOKEN
-		}
-		return placeholderToken
-	}()
+	if placeholderToken == "" {
+		this.placeholderToken = ReplaceStrings_DEFAULT_PLACEHOLDER_TOKEN
+	} else {
+		this.placeholderToken = placeholderToken
+	}
 	this.nameGenerator = ReplaceStrings_createNameGenerator()
 	this.parseConfigurationList(functionsToInspect)
 }

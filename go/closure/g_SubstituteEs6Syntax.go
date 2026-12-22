@@ -64,12 +64,12 @@ func (this *SubstituteEs6Syntax) maybeSimplifyArrowFunctionBody(arrowFunction No
 		return
 	}
 	var returnValue Node = body.getFirstChild().removeFirstChild()
-	var replacement Node = func() Node {
-		if returnValue != 0 {
-			return returnValue
-		}
-		return IR_name("undefined")
-	}()
+	var replacement Node
+	if returnValue != 0 {
+		replacement = returnValue
+	} else {
+		replacement = IR_name("undefined")
+	}
 	body.replaceWith(replacement)
 	this.compiler_.reportChangeToEnclosingScope(replacement)
 }

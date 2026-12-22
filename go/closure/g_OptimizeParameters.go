@@ -337,12 +337,10 @@ func (this *OptimizeParameters) findFixedArguments(refs ListT[Node]) *[]*Optimiz
 			}
 		}
 	}
-	return func() *[]*OptimizeParameters_Parameter {
-		if continueLooking {
-			return parameters
-		}
-		return nil
-	}()
+	if continueLooking {
+		return parameters
+	}
+	return nil
 }
 
 func OptimizeParameters_hasSpreadInFirstCallParam(n Node) bool {

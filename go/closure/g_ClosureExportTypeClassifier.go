@@ -152,12 +152,11 @@ func (this *ClosureExportTypeClassifier) kindOfName(info *ClosureExportTypeClass
 	if (info.value_ != 0) || (info.jsdoc != nil) {
 		kind = this.kindOfValue(info.value_, info.jsdoc, depth)
 	} else {
-		kind = func() ClosureExportTypeClassifier_Kind {
-			if info.isGoogModuleExports_ {
-				return ClosureExportTypeClassifier_Kind_EMPTY_OBJECT
-			}
-			return ClosureExportTypeClassifier_Kind_NOT_NAMESPACE
-		}()
+		if info.isGoogModuleExports_ {
+			kind = ClosureExportTypeClassifier_Kind_EMPTY_OBJECT
+		} else {
+			kind = ClosureExportTypeClassifier_Kind_NOT_NAMESPACE
+		}
 	}
 	if (kind == ClosureExportTypeClassifier_Kind_EMPTY_OBJECT) && (info.propertyCount > 0) {
 		return ClosureExportTypeClassifier_Kind_NAMESPACE
@@ -177,45 +176,39 @@ func (this *ClosureExportTypeClassifier) kindOfValue(value Node, jsdoc *JSDocInf
 	if value == 0 {
 		return ClosureExportTypeClassifier_Kind_NOT_NAMESPACE
 	}
-	return func() ClosureExportTypeClassifier_Kind {
-		switch value.ns_().token {
-		case tokOrd1_OBJECTLIT:
-			{
-				var member Node = value.getFirstChild()
-				for ; member != 0; member = member.getNext() {
-					if !member.isComputedProp() && !member.isSpread() {
-						return ClosureExportTypeClassifier_Kind_NAMESPACE
-					}
+	switch value.ns_().token {
+	case tokOrd1_OBJECTLIT:
+		{
+			var member Node = value.getFirstChild()
+			for ; member != 0; member = member.getNext() {
+				if !member.isComputedProp() && !member.isSpread() {
+					return ClosureExportTypeClassifier_Kind_NAMESPACE
 				}
 			}
-			return ClosureExportTypeClassifier_Kind_EMPTY_OBJECT
-		case tokOrd1_NAME:
-			if depth >= ClosureExportTypeClassifier_MAX_ALIAS_DEPTH {
-				return ClosureExportTypeClassifier_Kind_NOT_NAMESPACE
-			}
-			var aliased *ClosureExportTypeClassifier_NameInfo = this.topLevelNames[value.getString()]
-			return func() ClosureExportTypeClassifier_Kind {
-				if aliased == nil {
-					return ClosureExportTypeClassifier_Kind_NOT_NAMESPACE
-				}
-				return this.kindOfName(aliased, (depth + 1))
-			}()
-		case tokOrd1_CAST:
-			return this.kindOfValue(value.getFirstChild(), value.getJSDocInfo(), depth)
-		default:
+		}
+		return ClosureExportTypeClassifier_Kind_EMPTY_OBJECT
+	case tokOrd1_NAME:
+		if depth >= ClosureExportTypeClassifier_MAX_ALIAS_DEPTH {
 			return ClosureExportTypeClassifier_Kind_NOT_NAMESPACE
 		}
-	}()
+		var aliased *ClosureExportTypeClassifier_NameInfo = this.topLevelNames[value.getString()]
+		if aliased == nil {
+			return ClosureExportTypeClassifier_Kind_NOT_NAMESPACE
+		}
+		return this.kindOfName(aliased, (depth + 1))
+	case tokOrd1_CAST:
+		return this.kindOfValue(value.getFirstChild(), value.getJSDocInfo(), depth)
+	default:
+		return ClosureExportTypeClassifier_Kind_NOT_NAMESPACE
+	}
 }
 
 func ClosureExportTypeClassifier_kindOfDeclaredType(type_ *JSTypeExpression) ClosureExportTypeClassifier_Kind {
 	var root Node = type_.getRoot()
-	return func() ClosureExportTypeClassifier_Kind {
-		if root.ns_().token == tokOrd1_LC {
-			return ClosureExportTypeClassifier_Kind_NAMESPACE
-		}
-		return ClosureExportTypeClassifier_Kind_NOT_NAMESPACE
-	}()
+	if root.ns_().token == tokOrd1_LC {
+		return ClosureExportTypeClassifier_Kind_NAMESPACE
+	}
+	return ClosureExportTypeClassifier_Kind_NOT_NAMESPACE
 }
 
 const ClosureExportTypeClassifier_EXPORTS string = "exports"

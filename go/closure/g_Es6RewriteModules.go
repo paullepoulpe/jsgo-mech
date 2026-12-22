@@ -449,12 +449,12 @@ func (this *Es6RewriteModules) maybeAddAliasToSymbolTable(n Node, module string)
 		return
 	}
 	n.putBooleanProp(Node_MODULE_ALIAS, true)
-	var nodeName string = func() string {
-		if n.isStringLit() || n.isImportStar() {
-			return optstrOf_(n.getString())
-		}
-		return this.preprocessorSymbolTable.getQualifiedName(n)
-	}()
+	var nodeName string
+	if n.isStringLit() || n.isImportStar() {
+		nodeName = optstrOf_(n.getString())
+	} else {
+		nodeName = this.preprocessorSymbolTable.getQualifiedName(n)
+	}
 	var name string = ("alias_" + sstr_(optstrOr_(module, "null")) + "_" + sstr_(optstrOr_(nodeName, "null")))
 	this.preprocessorSymbolTable.addReference_2(n, name)
 }
@@ -637,12 +637,12 @@ func (this *Es6RewriteModules_RewriteRequiresForEs6Modules) visit_impl(t *NodeTr
 		} else {
 			if isForwardDeclare || isRequireType {
 				if !statementNode.isConst() {
-					var diagnostic *DiagnosticType = func() *DiagnosticType {
-						if isForwardDeclare {
-							return Es6RewriteModules_FORWARD_DECLARE_FOR_ES6_SHOULD_BE_CONST
-						}
-						return Es6RewriteModules_REQUIRE_TYPE_FOR_ES6_SHOULD_BE_CONST
-					}()
+					var diagnostic *DiagnosticType
+					if isForwardDeclare {
+						diagnostic = Es6RewriteModules_FORWARD_DECLARE_FOR_ES6_SHOULD_BE_CONST
+					} else {
+						diagnostic = Es6RewriteModules_REQUIRE_TYPE_FOR_ES6_SHOULD_BE_CONST
+					}
 					t.report(statementNode, diagnostic, []string{})
 					return
 				}
@@ -746,12 +746,11 @@ func (this *Es6RewriteModules_RenameGlobalVars) replace(n Node, binding *Binding
 	var newNode Node
 	if !globalName.isSimple() {
 		var root string = globalName.getRoot()
-		newNode = func() Node {
-			if (this.outer_.globalTypedScope != nil) && this.outer_.globalTypedScope.hasSlot(root) {
-				return this.outer_.astFactory_.createQNameUsingJSTypeInfo(this.outer_.globalTypedScope, optstrGet_(globalName.join()))
-			}
-			return this.outer_.astFactory_.createQNameWithUnknownType(optstrGet_(globalName.join()))
-		}()
+		if (this.outer_.globalTypedScope != nil) && this.outer_.globalTypedScope.hasSlot(root) {
+			newNode = this.outer_.astFactory_.createQNameUsingJSTypeInfo(this.outer_.globalTypedScope, optstrGet_(globalName.join()))
+		} else {
+			newNode = this.outer_.astFactory_.createQNameWithUnknownType(optstrGet_(globalName.join()))
+		}
 	} else {
 		newNode = this.outer_.astFactory_.createName(globalName.getRoot(), AstFactory_type_Node(n))
 	}

@@ -102,19 +102,18 @@ func (this *ReplaceToggles_Traversal) visit_impl(t *NodeTraversal, n Node, paren
 				}
 				var child Node = c.getFirstChild()
 				var doubleValue any = NodeUtil_getNumberValue(child)
-				var intValue int32 = func() int32 {
-					if doubleValue != nil {
-						return Double_intValue(doubleValue)
-					}
-					return -1
-				}()
+				var intValue int32
+				if doubleValue != nil {
+					intValue = Double_intValue(doubleValue)
+				} else {
+					intValue = -1
+				}
 				if child.isTrue() || child.isFalse() {
-					intValue = func() int32 {
-						if child.isTrue() {
-							return ReplaceToggles_TRUE_VALUE
-						}
-						return ReplaceToggles_FALSE_VALUE
-					}()
+					if child.isTrue() {
+						intValue = ReplaceToggles_TRUE_VALUE
+					} else {
+						intValue = ReplaceToggles_FALSE_VALUE
+					}
 				} else if (!child.isNumber() || (intValue < 0)) || (float64(intValue) != unbox_[float64](doubleValue)) {
 					this.outer_.compiler_.report(JSError_make_Node_DiagnosticType_StringArr(c, ReplaceToggles_INVALID_ORDINAL_MAPPING, []string{"value not a boolean or whole number literal"}))
 					return
@@ -141,12 +140,12 @@ func (this *ReplaceToggles_Traversal) visit_impl(t *NodeTraversal, n Node, paren
 		this.outer_.compiler_.report(JSError_make_Node_DiagnosticType_StringArr(n, ReplaceToggles_INVALID_TOGGLE_PARAMETER, []string{}))
 		return
 	}
-	var ordinal any = func() any {
-		if this.outer_.ordinalMapping != nil {
-			return this.outer_.ordinalMapping.Get(arg.getString())
-		}
-		return nil
-	}()
+	var ordinal any
+	if this.outer_.ordinalMapping != nil {
+		ordinal = this.outer_.ordinalMapping.Get(arg.getString())
+	} else {
+		ordinal = nil
+	}
 	if (ordinal == nil) || (unbox_[int32](ordinal) < 0) {
 		n.replaceWith(this.outer_.astFactory_.createBoolean(((ordinal != nil) && (unbox_[int32](ordinal) == ReplaceToggles_TRUE_VALUE))).srcrefTreeIfMissing(n))
 		t.reportCodeChange()

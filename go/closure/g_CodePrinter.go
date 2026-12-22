@@ -21,12 +21,12 @@ func CodePrinter_toSource(root Node, outputFormat CodePrinter_Format, options *C
 	if options.getSourceMapDetailLevel() == 0 {
 		panic(new_IllegalStateException_0())
 	}
-	var mcp *CodePrinter_MappedCodePrinter = func() *CodePrinter_MappedCodePrinter {
-		if outputFormat == CodePrinter_Format_COMPACT {
-			return new_CodePrinter_CompactCodePrinter(lineBreak, options.getLineLengthThreshold(), options.shouldGatherSourceMapInfo(), options.getSourceMapDetailLevel(), licenseTracker).up_CodePrinter_MappedCodePrinter()
-		}
-		return new_CodePrinter_PrettyCodePrinter(options.getLineLengthThreshold(), options.shouldGatherSourceMapInfo(), options.getSourceMapDetailLevel(), licenseTracker).up_CodePrinter_MappedCodePrinter()
-	}()
+	var mcp *CodePrinter_MappedCodePrinter
+	if outputFormat == CodePrinter_Format_COMPACT {
+		mcp = new_CodePrinter_CompactCodePrinter(lineBreak, options.getLineLengthThreshold(), options.shouldGatherSourceMapInfo(), options.getSourceMapDetailLevel(), licenseTracker).up_CodePrinter_MappedCodePrinter()
+	} else {
+		mcp = new_CodePrinter_PrettyCodePrinter(options.getLineLengthThreshold(), options.shouldGatherSourceMapInfo(), options.getSourceMapDetailLevel(), licenseTracker).up_CodePrinter_MappedCodePrinter()
+	}
 	var cg *CodeGenerator = codeGeneratorFactory(outputFormat, mcp.up_CodeConsumer())
 	if tagAsTypeSummary {
 		cg.tagAsTypeSummary()
@@ -90,32 +90,28 @@ func (this *CodePrinter_MappedCodePrinter) init_CodePrinter_MappedCodePrinter(li
 	if sourceMapDetailLevel == 0 {
 		panic(new_IllegalStateException_0())
 	}
-	this.lineLengthThreshold = func() int32 {
-		if lineLengthThreshold <= 0 {
-			return int32(2147483647)
-		}
-		return lineLengthThreshold
-	}()
+	if lineLengthThreshold <= 0 {
+		this.lineLengthThreshold = int32(2147483647)
+	} else {
+		this.lineLengthThreshold = lineLengthThreshold
+	}
 	this.createSrcMap = createSrcMap
 	this.sourceMapDetailLevel = sourceMapDetailLevel
-	this.mappings = func() *[]*SourceMap_Mapping {
-		if createSrcMap {
-			return &[]*SourceMap_Mapping{}
-		}
-		return nil
-	}()
-	this.allMappings = func() *[]*SourceMap_Mapping {
-		if createSrcMap {
-			return &[]*SourceMap_Mapping{}
-		}
-		return nil
-	}()
-	this.completeMappings = func() *[]*SourceMap_Mapping {
-		if createSrcMap {
-			return &[]*SourceMap_Mapping{}
-		}
-		return nil
-	}()
+	if createSrcMap {
+		this.mappings = &[]*SourceMap_Mapping{}
+	} else {
+		this.mappings = nil
+	}
+	if createSrcMap {
+		this.allMappings = &[]*SourceMap_Mapping{}
+	} else {
+		this.allMappings = nil
+	}
+	if createSrcMap {
+		this.completeMappings = &[]*SourceMap_Mapping{}
+	} else {
+		this.completeMappings = nil
+	}
 	this.licenseTracker = licenseTracker
 }
 
@@ -210,12 +206,10 @@ func (this *CodePrinter_MappedCodePrinter) getCode() string {
 }
 
 func (this *CodePrinter_MappedCodePrinter) getLastChar_impl() uint16 {
-	return func() uint16 {
-		if this.code_.length() > 0 {
-			return this.code_.charAt((this.code_.length() - 1))
-		}
-		return 0x0000
-	}()
+	if this.code_.length() > 0 {
+		return this.code_.charAt((this.code_.length() - 1))
+	}
+	return 0x0000
 }
 
 func (this *CodePrinter_MappedCodePrinter) getCurrentCharIndex() int32 {
@@ -423,22 +417,20 @@ func (this *CodePrinter_PrettyCodePrinter) breakAfterBlockFor_impl(n Node, isSta
 	}
 	var parent Node = n.getParent()
 	var type_ Token_rhino = parent.getToken()
-	return func() bool {
-		switch type_ {
-		case Token_rhino_DO:
-			return false
-		case Token_rhino_FUNCTION:
-			return false
-		case Token_rhino_TRY:
-			return (n != parent.getFirstChild())
-		case Token_rhino_CATCH:
-			return !NodeUtil_hasFinally(CodePrinter_PrettyCodePrinter_getTryForCatch(parent))
-		case Token_rhino_IF:
-			return (n == parent.getLastChild())
-		default:
-			return true
-		}
-	}()
+	switch type_ {
+	case Token_rhino_DO:
+		return false
+	case Token_rhino_FUNCTION:
+		return false
+	case Token_rhino_TRY:
+		return (n != parent.getFirstChild())
+	case Token_rhino_CATCH:
+		return !NodeUtil_hasFinally(CodePrinter_PrettyCodePrinter_getTryForCatch(parent))
+	case Token_rhino_IF:
+		return (n == parent.getLastChild())
+	default:
+		return true
+	}
 }
 
 func (this *CodePrinter_PrettyCodePrinter) endStatement_2_impl(needsSemicolon bool, hasTrailingCommentOnSameLine bool) {
@@ -786,12 +778,10 @@ func new_CodePrinter_Builder_1(outer_ *CodePrinter_Builder) *CodePrinter_Builder
 }
 
 func (this *CodePrinter_Builder_1) getCodeGenerator(outputFormat CodePrinter_Format, cc *CodeConsumer) *CodeGenerator {
-	return func() *CodeGenerator {
-		if outputFormat == CodePrinter_Format_TYPED {
-			return new_TypedCodeGenerator(cc, this.outer_.options_, this.outer_.registry).up_CodeGenerator()
-		}
-		return new_CodeGenerator_CodeConsumer_CompilerOptions(cc, this.outer_.options_)
-	}()
+	if outputFormat == CodePrinter_Format_TYPED {
+		return new_TypedCodeGenerator(cc, this.outer_.options_, this.outer_.registry).up_CodeGenerator()
+	}
+	return new_CodeGenerator_CodeConsumer_CompilerOptions(cc, this.outer_.options_)
 }
 
 // append: an object that is exactly a CodePrinter_MappedCodePrinter calls its append_impl directly (post-flip); others dispatch.

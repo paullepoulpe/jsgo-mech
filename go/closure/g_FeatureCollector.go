@@ -206,31 +206,27 @@ func (this *FeatureCollector) addScriptFeature(x FeatureSet_Feature) {
 }
 
 func FeatureCollector_contextFor(contextStack *[]FeatureCollector_FeatureContext, node Node) FeatureCollector_FeatureContext {
-	return func() FeatureCollector_FeatureContext {
-		switch node.ns_().token {
-		case tokOrd1_PARAM_LIST:
-			return FeatureCollector_FeatureContext_PARAM_LIST
-		case tokOrd1_CLASS_MEMBERS:
-			return FeatureCollector_FeatureContext_CLASS_MEMBERS
-		case tokOrd1_CLASS:
-			return FeatureCollector_FeatureContext_CLASS
-		case tokOrd1_CATCH:
-			return FeatureCollector_FeatureContext_CATCH
-		case tokOrd1_BLOCK:
-			return func() FeatureCollector_FeatureContext {
-				if eqR_(sliceGetLast_(*contextStack), FeatureCollector_FeatureContext_FUNCTION) {
-					return FeatureCollector_FeatureContext_NONE
-				}
-				return FeatureCollector_FeatureContext_BLOCK_SCOPE
-			}()
-		case tokOrd1_FUNCTION:
-			return FeatureCollector_FeatureContext_FUNCTION
-		case tokOrd1_OBJECTLIT:
-			return FeatureCollector_FeatureContext_OBJECT_LITERAL
-		default:
+	switch node.ns_().token {
+	case tokOrd1_PARAM_LIST:
+		return FeatureCollector_FeatureContext_PARAM_LIST
+	case tokOrd1_CLASS_MEMBERS:
+		return FeatureCollector_FeatureContext_CLASS_MEMBERS
+	case tokOrd1_CLASS:
+		return FeatureCollector_FeatureContext_CLASS
+	case tokOrd1_CATCH:
+		return FeatureCollector_FeatureContext_CATCH
+	case tokOrd1_BLOCK:
+		if eqR_(sliceGetLast_(*contextStack), FeatureCollector_FeatureContext_FUNCTION) {
 			return FeatureCollector_FeatureContext_NONE
 		}
-	}()
+		return FeatureCollector_FeatureContext_BLOCK_SCOPE
+	case tokOrd1_FUNCTION:
+		return FeatureCollector_FeatureContext_FUNCTION
+	case tokOrd1_OBJECTLIT:
+		return FeatureCollector_FeatureContext_OBJECT_LITERAL
+	default:
+		return FeatureCollector_FeatureContext_NONE
+	}
 }
 
 type FeatureCollector_FeatureContext uint8

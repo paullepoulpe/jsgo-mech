@@ -120,12 +120,11 @@ func (this *CrossChunkReferenceCollector) initializeDraftStatement(chunk *JSChun
 				}
 			} else if NodeUtil_isObjectDefinePropertiesDefinition(expr) {
 				var targetObject Node = expr.getSecondChild()
-				nameNode = func() Node {
-					if targetObject.isName() {
-						return targetObject
-					}
-					return targetObject.getFirstChild()
-				}()
+				if targetObject.isName() {
+					nameNode = targetObject
+				} else {
+					nameNode = targetObject.getFirstChild()
+				}
 				valueNode = targetObject.getNext()
 			}
 			if nameNode != 0 {

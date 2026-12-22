@@ -99,12 +99,10 @@ func (this *TemplatizedType) getTemplateTypes_impl() *TList[*JSType] {
 
 func (this *TemplatizedType) getPropertyTypeKey_impl(propertyName Property_Key) *JSType {
 	var result *JSType = this.ProxyObjectType.getPropertyTypeKey_impl(propertyName)
-	return func() *JSType {
-		if result == nil {
-			return nil
-		}
-		return JSType_visit(result, TemplateTypeReplacer_as_Visitor(this.replacer))
-	}()
+	if result == nil {
+		return nil
+	}
+	return JSType_visit(result, TemplateTypeReplacer_as_Visitor(this.replacer))
 }
 
 func (this *TemplatizedType) wrapsSameRawType(that *JSType) bool {

@@ -242,19 +242,17 @@ func (this *CoalesceVariableNames) computeVariableNamesInterferenceGraph(cfg *Co
 
 func (this *CoalesceVariableNames) isInMultipleLvalueDecl(v *Var) bool {
 	var declarationType Token_rhino = v.declarationType()
-	return func() bool {
-		switch declarationType {
-		case Token_rhino_LET, Token_rhino_CONST, Token_rhino_VAR:
-			var nameDecl Node = NodeUtil_getEnclosingNode(v.getNode(), Predicate_base[Node](NodeUtil_isNameDeclaration))
-			var count []int32 = []int32{0}
-			NodeUtil_visitLhsNodesInNode(nameDecl, Consumer[Node](func(lhs Node) {
-				count[0]++
-			}))
-			return (count[0] > 1)
-		default:
-			return false
-		}
-	}()
+	switch declarationType {
+	case Token_rhino_LET, Token_rhino_CONST, Token_rhino_VAR:
+		var nameDecl Node = NodeUtil_getEnclosingNode(v.getNode(), Predicate_base[Node](NodeUtil_isNameDeclaration))
+		var count []int32 = []int32{0}
+		NodeUtil_visitLhsNodesInNode(nameDecl, Consumer[Node](func(lhs Node) {
+			count[0]++
+		}))
+		return (count[0] > 1)
+	default:
+		return false
+	}
 }
 
 func (this *CoalesceVariableNames) removeVarDeclaration(name Node, originalVar *Var) {

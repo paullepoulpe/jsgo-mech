@@ -281,12 +281,11 @@ func (this *SuggestedFix_Builder) rename_3(n Node, name string, replaceNameSubtr
 	case tokOrd1_CALL, tokOrd1_TAGGED_TEMPLATELIT:
 		return this.rename_3(n.getFirstChild(), name, replaceNameSubtree)
 	case tokOrd1_GETPROP:
-		range_ = func() Node {
-			if replaceNameSubtree {
-				return SuggestedFix_Builder_subtreeRangeOfIdentifier(n)
-			}
-			return n
-		}()
+		if replaceNameSubtree {
+			range_ = SuggestedFix_Builder_subtreeRangeOfIdentifier(n)
+		} else {
+			range_ = n
+		}
 	case tokOrd1_STRINGLIT:
 		if !n.getParent().isGetProp() {
 			panic(new_IllegalStateException_String(tostr_(n)))
@@ -586,12 +585,12 @@ func (this *SuggestedFix_Builder) addImport(m *Match, namespace string, importTy
 	var newImportNode Node = SuggestedFix_Builder_createImportNode(importType, alias, namespace)
 	if nodeToInsertBefore == 0 {
 		if (lastModuleOrProvideNode != 0) || (lastGoogRequireNode != 0) {
-			var nodeToInsertAfter Node = func() Node {
-				if lastGoogRequireNode != 0 {
-					return lastGoogRequireNode
-				}
-				return lastModuleOrProvideNode
-			}()
+			var nodeToInsertAfter Node
+			if lastGoogRequireNode != 0 {
+				nodeToInsertAfter = lastGoogRequireNode
+			} else {
+				nodeToInsertAfter = lastModuleOrProvideNode
+			}
 			var startPosition int32 = ((nodeToInsertAfter.getSourceOffset() + nodeToInsertAfter.getLength()) + 2)
 			this.replacements.put(nodeToInsertAfter.getSourceFileName(), CodeReplacement_create_int_int_String_String(startPosition, 0, this.generateCode(m.getMetadata().getCompiler(), newImportNode), namespace))
 			return this

@@ -151,12 +151,10 @@ func (this *TemplateTypeReplacer) caseFunctionTypeUnguarded(type_ *FunctionType)
 }
 
 func (this *TemplateTypeReplacer) coerseToThisType(type_ *JSType) *JSType {
-	return func() *JSType {
-		if type_ != nil {
-			return type_
-		}
-		return this.registry.getNativeObjectType(JSTypeNative_UNKNOWN_TYPE).up_JSType()
-	}()
+	if type_ != nil {
+		return type_
+	}
+	return this.registry.getNativeObjectType(JSTypeNative_UNKNOWN_TYPE).up_JSType()
 }
 
 func (this *TemplateTypeReplacer) caseObjectType(objType *ObjectType) *JSType {
@@ -182,12 +180,12 @@ func (this *TemplateTypeReplacer) caseObjectTypeUnguarded(objType *ObjectType) *
 		}
 		builder.addProperty(prop, afterType, propertyNode)
 	}
-	var result *JSType = func() *JSType {
-		if changed {
-			return builder.build()
-		}
-		return objType.up_JSType()
-	}()
+	var result *JSType
+	if changed {
+		result = builder.build()
+	} else {
+		result = objType.up_JSType()
+	}
 	this.visitedObjectTypes.put_t(objType.up_JSType(), result)
 	return result
 }
@@ -271,23 +269,19 @@ func (this *TemplateTypeReplacer) caseUnionTypeUnguarded(type_ *UnionType) *JSTy
 func (this *TemplateTypeReplacer) caseTemplateType(type_ *TemplateType) *JSType {
 	this.hasMadeReplacementField = true
 	if !(type_ == this.keyType) && !this.bindings.hasTemplateKey_2(type_, this.ownSubMapBoundary) {
-		return func() *JSType {
-			if this.useUnknownForMissingKeys {
-				return this.getNativeType(JSTypeNative_UNKNOWN_TYPE)
-			}
-			return type_.up_JSType()
-		}()
+		if this.useUnknownForMissingKeys {
+			return this.getNativeType(JSTypeNative_UNKNOWN_TYPE)
+		}
+		return type_.up_JSType()
 	}
 	this.initSeenTypes()
 	if Set_containsE_[*JSType](this.seenTypes, type_.up_JSType()) {
 		return type_.up_JSType()
 	} else if !this.bindings.hasTemplateType(type_) {
-		return func() *JSType {
-			if this.useUnknownForMissingValues {
-				return this.getNativeType(JSTypeNative_UNKNOWN_TYPE)
-			}
-			return type_.up_JSType()
-		}()
+		if this.useUnknownForMissingValues {
+			return this.getNativeType(JSTypeNative_UNKNOWN_TYPE)
+		}
+		return type_.up_JSType()
 	}
 	var replacement *JSType = this.bindings.getUnresolvedOriginalTemplateType(type_)
 	if (replacement == this.keyType.up_JSType()) || Set_containsE_[*JSType](this.seenTypes, replacement) {

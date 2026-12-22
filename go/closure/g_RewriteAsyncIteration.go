@@ -359,12 +359,10 @@ func (this *RewriteAsyncIteration) createOuterFinally(ctx *RewriteAsyncIteration
 }
 
 func (this *RewriteAsyncIteration) ensureBlock(possiblyBlock Node) Node {
-	return func() Node {
-		if possiblyBlock.isBlock() {
-			return possiblyBlock
-		}
-		return this.astFactory_.createBlock([]Node{possiblyBlock}).srcref(possiblyBlock)
-	}()
+	if possiblyBlock.isBlock() {
+		return possiblyBlock
+	}
+	return this.astFactory_.createBlock([]Node{possiblyBlock}).srcref(possiblyBlock)
 }
 
 func (this *RewriteAsyncIteration) constructAwaitNextResult(ctx *RewriteAsyncIteration_LexicalContext, iteratorTempName string, iteratorType AstFactory_Type, iterableResultType AstFactory_Type) Node {

@@ -366,12 +366,10 @@ func (this *CodingConventions_DefaultCodingConvention) isFunctionCallThatAlwaysT
 func (this *CodingConventions_DefaultCodingConvention) getPackageName(source StaticSourceFile) string {
 	var name string = source.getName()
 	var lastSlash int32 = int32(strings.LastIndexByte(name, '/'))
-	return func() string {
-		if lastSlash == -1 {
-			return ""
-		}
-		return optstrOf_(name[:lastSlash])
-	}()
+	if lastSlash == -1 {
+		return ""
+	}
+	return optstrOf_(name[:lastSlash])
 }
 
 func (this *CodingConventions_DefaultCodingConvention) isExported_2(name string, local bool) bool {

@@ -47,12 +47,10 @@ func (this *PropertyClustering) getOriginalNameClusterRep() *ColorGraphNode {
 	if this.isInvalidated() {
 		panic(new_IllegalStateException_0())
 	}
-	return func() *ColorGraphNode {
-		if this.originalNameClusterRep == nil {
-			return nil
-		}
-		return this.clusters.find(this.originalNameClusterRep)
-	}()
+	if this.originalNameClusterRep == nil {
+		return nil
+	}
+	return this.clusters.find(this.originalNameClusterRep)
 }
 
 func (this *PropertyClustering) isInvalidated() bool {

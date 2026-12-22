@@ -521,12 +521,11 @@ func (this *StripCode_Strip) nameIncludesFieldNameToStrip(n Node) bool {
 			var newStart int32 = (end + 1)
 			var newEnd int32 = nameStringU16.indexOf_int_int(36, newStart)
 			start = newStart
-			end = func() int32 {
-				if newEnd == -1 {
-					return nameStringU16.length()
-				}
-				return newEnd
-			}()
+			if newEnd == -1 {
+				end = nameStringU16.length()
+			} else {
+				end = newEnd
+			}
 		}
 	}
 	return false

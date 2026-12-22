@@ -57,12 +57,10 @@ func SourceMapResolver_getRelativePath(baseFilePath string, relativePath string)
 
 func SourceMapResolver_resolveSibling(baseFilePath string, path string) string {
 	var directory string = FilePaths_parent(baseFilePath)
-	return func() string {
-		if directory == nullstr_ {
-			return FilePaths_clean(path)
-		}
-		return FilePaths_resolve(optstrGet_(directory), path)
-	}()
+	if directory == nullstr_ {
+		return FilePaths_clean(path)
+	}
+	return FilePaths_resolve(optstrGet_(directory), path)
 }
 
 func SourceMapResolver_addBase64PrefixToEncodedSourceMap(encoded string) string {

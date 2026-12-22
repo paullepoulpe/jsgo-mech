@@ -28,12 +28,11 @@ func (this *ByPathWarningsGuard) init_ByPathWarningsGuard(paths *TList[string], 
 	this.paths = paths
 	this.include = include
 	this.levelField = level
-	this.priority = func() int32 {
-		if level == CheckLevel_ERROR {
-			return WarningsGuard_Priority_value__[WarningsGuard_Priority_STRICT-1]
-		}
-		return WarningsGuard_Priority_value__[WarningsGuard_Priority_FILTER_BY_PATH-1]
-	}()
+	if level == CheckLevel_ERROR {
+		this.priority = WarningsGuard_Priority_value__[WarningsGuard_Priority_STRICT-1]
+	} else {
+		this.priority = WarningsGuard_Priority_value__[WarningsGuard_Priority_FILTER_BY_PATH-1]
+	}
 }
 
 func new_ByPathWarningsGuard(paths *TList[string], include bool, level CheckLevel) *ByPathWarningsGuard {

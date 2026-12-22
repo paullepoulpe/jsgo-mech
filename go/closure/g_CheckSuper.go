@@ -65,12 +65,10 @@ func (this *CheckSuper) getContextForFunctionNode(currentContext *CheckSuper_Con
 			return new_CheckSuper_MethodContext(fn).up_CheckSuper_Context()
 		}
 	} else {
-		return func() *CheckSuper_Context {
-			if fn.isArrowFunction() {
-				return currentContext.getContextForArrowFunctionNode(fn)
-			}
-			return new_CheckSuper_SuperNotAllowedContext(fn).up_CheckSuper_Context()
-		}()
+		if fn.isArrowFunction() {
+			return currentContext.getContextForArrowFunctionNode(fn)
+		}
+		return new_CheckSuper_SuperNotAllowedContext(fn).up_CheckSuper_Context()
 	}
 }
 

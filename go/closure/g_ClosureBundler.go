@@ -85,12 +85,12 @@ func (this *ClosureBundler) disableJ2clMinifier() *ClosureBundler {
 }
 
 func (this *ClosureBundler) useEval(useEval bool) *ClosureBundler {
-	var newMode ClosureBundler_EvalMode = func() ClosureBundler_EvalMode {
-		if useEval {
-			return ClosureBundler_EvalMode_EVAL
-		}
-		return ClosureBundler_EvalMode_NORMAL
-	}()
+	var newMode ClosureBundler_EvalMode
+	if useEval {
+		newMode = ClosureBundler_EvalMode_EVAL
+	} else {
+		newMode = ClosureBundler_EvalMode_NORMAL
+	}
 	return new_ClosureBundler_Transpiler_Transpiler_EvalMode_Optional_String_Object_Map_boolean(this.transpiler, this.es6ModuleTranspiler, newMode, this.sourceUrl_, this.path_, this.minifier, this.sourceMapCache, this.embedSourcemapField)
 }
 
@@ -148,12 +148,10 @@ func (this *ClosureBundler) transpile_2(s string, t Transpiler_transpile) string
 	}
 	var result *TranspileResult = t.transpile(this.path_, s)
 	this.sourceMapCache.put_t(this.path_, result.sourceMap())
-	return func() string {
-		if this.embedSourcemapField {
-			return result.embedSourcemapBase64().transpiled()
-		}
-		return result.transpiled()
-	}()
+	if this.embedSourcemapField {
+		return result.embedSourcemapBase64().transpiled()
+	}
+	return result.transpiled()
 }
 
 func (this *ClosureBundler) transpile(s string) string {

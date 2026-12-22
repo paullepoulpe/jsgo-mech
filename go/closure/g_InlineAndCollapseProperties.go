@@ -96,20 +96,16 @@ func InlineAndCollapseProperties_maybeGetInnerNameNode(maybeFunctionOrClassNode 
 		if !nameNode.isName() {
 			panic(new_IllegalStateException_String(tostr_(nameNode)))
 		}
-		return func() Node {
-			if nameNode.getStringIs_(sidx_) {
-				return 0
-			}
-			return nameNode
-		}()
+		if nameNode.getStringIs_(sidx_) {
+			return 0
+		}
+		return nameNode
 	} else if NodeUtil_isClassExpression(maybeFunctionOrClassNode) {
 		var nameNode Node = maybeFunctionOrClassNode.getFirstChild()
-		return func() Node {
-			if nameNode.isName() {
-				return nameNode
-			}
-			return 0
-		}()
+		if nameNode.isName() {
+			return nameNode
+		}
+		return 0
 	} else {
 		return 0
 	}
@@ -144,12 +140,12 @@ func InlineAndCollapseProperties_mayBeGlobalAlias(alias *GlobalNamespace_Ref) bo
 	if !aliasParent.isAssign() && !aliasParent.isName() {
 		return true
 	}
-	var aliasLhsNode Node = func() Node {
-		if aliasParent.isName() {
-			return aliasParent
-		}
-		return aliasParent.getFirstChild()
-	}()
+	var aliasLhsNode Node
+	if aliasParent.isName() {
+		aliasLhsNode = aliasParent
+	} else {
+		aliasLhsNode = aliasParent.getFirstChild()
+	}
 	if !aliasLhsNode.isName() {
 		return true
 	}
@@ -237,12 +233,10 @@ func InlineAndCollapseProperties_isSafeNamespaceReinit(ref *GlobalNamespace_Ref)
 
 func InlineAndCollapseProperties_getValueParent(ref *GlobalNamespace_Ref) Node {
 	var n Node = ref.getNode().getParent()
-	return func() Node {
-		if (n != 0) && NodeUtil_isNameDeclaration(n) {
-			return ref.getNode()
-		}
-		return ref.getNode().getParent()
-	}()
+	if (n != 0) && NodeUtil_isNameDeclaration(n) {
+		return ref.getNode()
+	}
+	return ref.getNode().getParent()
 }
 
 var InlineAndCollapseProperties_PARTIAL_NAMESPACE_WARNING *DiagnosticType
@@ -498,12 +492,12 @@ func (this *InlineAndCollapseProperties_AggressiveInlineAliases) isInlineableMod
 func (this *InlineAndCollapseProperties_AggressiveInlineAliases) inlineAliasIfPossible(name *GlobalNamespace_Name, alias *GlobalNamespace_Ref, namespace *GlobalNamespace) {
 	var aliasParent Node = alias.getNode().getParent()
 	if aliasParent.isName() || aliasParent.isAssign() {
-		var aliasLhsNode Node = func() Node {
-			if aliasParent.isName() {
-				return aliasParent
-			}
-			return aliasParent.getFirstChild()
-		}()
+		var aliasLhsNode Node
+		if aliasParent.isName() {
+			aliasLhsNode = aliasParent
+		} else {
+			aliasLhsNode = aliasParent.getFirstChild()
+		}
 		var aliasVarName string = aliasLhsNode.getString()
 		var aliasVar *Var = alias.scope_.getVar_String_rVar(aliasVarName)
 		if aliasVar == nil {
@@ -517,12 +511,12 @@ func (this *InlineAndCollapseProperties_AggressiveInlineAliases) inlineAliasIfPo
 		if aliasRefs.isWellDefined() && (aliasRefs.isAssignedOnceInLifetime() || this.isInlineableModuleExportsAlias(name, aliasRefs)) {
 			var readNodes *TSet[GlobalNamespace_AstChange] = newTSet_(tch_GlobalNamespace_AstChange)
 			var size int32 = aliasRefs.references.size()
-			var firstRead int32 = func() int32 {
-				if aliasRefs.references.get(0).isInitializingDeclaration() {
-					return 1
-				}
-				return 2
-			}()
+			var firstRead int32
+			if aliasRefs.references.get(0).isInitializingDeclaration() {
+				firstRead = 1
+			} else {
+				firstRead = 2
+			}
 			for i := int32(firstRead); i < size; i++ {
 				var aliasRef *Reference = aliasRefs.references.get(i)
 				readNodes.Add(this.replaceAliasReference(alias, aliasRef))
@@ -611,12 +605,12 @@ func (this *InlineAndCollapseProperties_AggressiveInlineAliases) replaceAliasRef
 	if !nodeToReplace.isQualifiedName() {
 		panic(new_IllegalStateException_String(tostr_(nodeToReplace)))
 	}
-	var newNode Node = func() Node {
-		if originalRefNode.isName() {
-			return originalRefNode.cloneNode()
-		}
-		return originalRefNode.cloneTree()
-	}()
+	var newNode Node
+	if originalRefNode.isName() {
+		newNode = originalRefNode.cloneNode()
+	} else {
+		newNode = originalRefNode.cloneTree()
+	}
 	newNode.srcrefTree(nodeToReplace)
 	nodeToReplace.replaceWith(newNode)
 	this.outer_.compiler_.reportChangeToEnclosingScope(newNode)
@@ -626,12 +620,12 @@ func (this *InlineAndCollapseProperties_AggressiveInlineAliases) replaceAliasRef
 func (this *InlineAndCollapseProperties_AggressiveInlineAliases) inlineGlobalAliasIfPossible(name *GlobalNamespace_Name, alias *GlobalNamespace_Ref, namespace *GlobalNamespace) {
 	var aliasParent Node = alias.getNode().getParent()
 	if ((aliasParent.isAssign() || aliasParent.isName()) && NodeUtil_isExecutedExactlyOnce(aliasParent)) || (aliasParent.isName() && name.isConstructor()) {
-		var lvalue Node = func() Node {
-			if aliasParent.isName() {
-				return aliasParent
-			}
-			return aliasParent.getFirstChild()
-		}()
+		var lvalue Node
+		if aliasParent.isName() {
+			lvalue = aliasParent
+		} else {
+			lvalue = aliasParent.getFirstChild()
+		}
 		if !lvalue.isQualifiedName() {
 			return
 		}
@@ -678,12 +672,12 @@ func (this *InlineAndCollapseProperties_AggressiveInlineAliases) inlineGlobalAli
 func (this *InlineAndCollapseProperties_AggressiveInlineAliases) rewriteAliasReferences(aliasingName *GlobalNamespace_Name, aliasingRef *GlobalNamespace_Ref, aliasInlinability GlobalNamespace_Inlinability) *TSet[GlobalNamespace_AstChange] {
 	var newNodes *TSet[GlobalNamespace_AstChange] = newTSet_(tch_GlobalNamespace_AstChange)
 	var refs []*GlobalNamespace_Ref = sliceFrom_(tc_p_GlobalNamespace_Ref, Collection_un_(aliasingName.getRefs()))
-	var initializationChunk *JSChunk = func() *JSChunk {
-		if aliasingName.getInitialization() != nil {
-			return aliasingName.getInitialization().getChunk()
-		}
-		return aliasingName.getDeclaration_rRef().getChunk()
-	}()
+	var initializationChunk *JSChunk
+	if aliasingName.getInitialization() != nil {
+		initializationChunk = aliasingName.getInitialization().getChunk()
+	} else {
+		initializationChunk = aliasingName.getDeclaration_rRef().getChunk()
+	}
 	for _, ref := range refs {
 		if ref.isSetFromGlobal() {
 			if !eqR_(ref.getChunk(), initializationChunk) && !ref.isUninitializedDeclaration() {

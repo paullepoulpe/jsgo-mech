@@ -235,15 +235,13 @@ func (this *ModuleMetadataMap_ModuleMetadata) isNonProvideScript() bool {
 }
 
 func (this *ModuleMetadataMap_ModuleMetadata) isModule() bool {
-	return func() bool {
-		switch this.moduleType() {
-		case ModuleMetadataMap_ModuleType_GOOG_PROVIDE, ModuleMetadataMap_ModuleType_SCRIPT:
-			return false
-		case ModuleMetadataMap_ModuleType_COMMON_JS, ModuleMetadataMap_ModuleType_ES6_MODULE, ModuleMetadataMap_ModuleType_GOOG_MODULE, ModuleMetadataMap_ModuleType_LEGACY_GOOG_MODULE:
-			return true
-		}
-		panic(new_NullPointerException_0())
-	}()
+	switch this.moduleType() {
+	case ModuleMetadataMap_ModuleType_GOOG_PROVIDE, ModuleMetadataMap_ModuleType_SCRIPT:
+		return false
+	case ModuleMetadataMap_ModuleType_COMMON_JS, ModuleMetadataMap_ModuleType_ES6_MODULE, ModuleMetadataMap_ModuleType_GOOG_MODULE, ModuleMetadataMap_ModuleType_LEGACY_GOOG_MODULE:
+		return true
+	}
+	panic(new_NullPointerException_0())
 }
 
 func ModuleMetadataMap_ModuleMetadata_builder() *ModuleMetadataMap_ModuleMetadata_Builder {

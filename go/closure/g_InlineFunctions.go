@@ -651,12 +651,12 @@ func (this *InlineFunctions_FindCandidatesReferences) maybeAddReference(t *NodeT
 	if !functionState.canInline() {
 		return
 	}
-	var mode FunctionInjector_InliningMode = func() FunctionInjector_InliningMode {
-		if functionState.canInlineDirectly() {
-			return FunctionInjector_InliningMode_DIRECT
-		}
-		return FunctionInjector_InliningMode_BLOCK
-	}()
+	var mode FunctionInjector_InliningMode
+	if functionState.canInlineDirectly() {
+		mode = FunctionInjector_InliningMode_DIRECT
+	} else {
+		mode = FunctionInjector_InliningMode_BLOCK
+	}
 	var referenceAdded bool = this.maybeAddReferenceUsingMode(t, functionState, callNode, chunk, mode)
 	if !referenceAdded && (mode == FunctionInjector_InliningMode_DIRECT) {
 		mode = FunctionInjector_InliningMode_BLOCK
@@ -842,12 +842,10 @@ func (this *InlineFunctions_FunctionState) setFn(fn InlineFunctions_Function) {
 }
 
 func (this *InlineFunctions_FunctionState) getSafeFnNode() Node {
-	return func() Node {
-		if this.safeFnNode != 0 {
-			return this.safeFnNode
-		}
-		return this.fn.getFunctionNode()
-	}()
+	if this.safeFnNode != 0 {
+		return this.safeFnNode
+	}
+	return this.fn.getFunctionNode()
 }
 
 func (this *InlineFunctions_FunctionState) setSafeFnNode(safeFnNode Node) {

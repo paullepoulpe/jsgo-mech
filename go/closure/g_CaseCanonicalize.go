@@ -43,12 +43,10 @@ func CaseCanonicalize_caseCanonicalizeString(s string) string {
 
 func CaseCanonicalize_caseCanonicalize(ch uint16) uint16 {
 	if int32(ch) < 128 {
-		return func() uint16 {
-			if (65 <= int32(ch)) && (int32(ch) <= 90) {
-				return uint16((int32(ch) | 32))
-			}
-			return ch
-		}()
+		if (65 <= int32(ch)) && (int32(ch) <= 90) {
+			return uint16((int32(ch) | 32))
+		}
+		return ch
 	}
 	if CaseCanonicalize_CASE_SENSITIVE.contains(int32(ch)) {
 		l_1 := CaseCanonicalize_CANON_DELTA_SETS

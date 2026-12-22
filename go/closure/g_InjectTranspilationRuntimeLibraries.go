@@ -108,12 +108,10 @@ func (this *InjectTranspilationRuntimeLibraries) process_2(externs Node, root No
 
 func InjectTranspilationRuntimeLibraries_getScriptFeatures(script Node) *FeatureSet {
 	var features *FeatureSet = NodeUtil_getFeatureSetOfScript(script)
-	return func() *FeatureSet {
-		if features != nil {
-			return features
-		}
-		return FeatureSet_ES3
-	}()
+	if features != nil {
+		return features
+	}
+	return FeatureSet_ES3
 }
 
 func (this *InjectTranspilationRuntimeLibraries) checkForClassExtends(n Node) {

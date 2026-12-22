@@ -40,12 +40,10 @@ func (this Outcome_rhino) self() any {
 func (this Outcome_rhino) as_Outcome_rhino() Outcome_rhino { return this }
 
 func Outcome_rhino_forBoolean(val bool) Outcome_rhino {
-	return func() Outcome_rhino {
-		if val {
-			return Outcome_rhino_TRUE
-		}
-		return Outcome_rhino_FALSE
-	}()
+	if val {
+		return Outcome_rhino_TRUE
+	}
+	return Outcome_rhino_FALSE
 }
 
 func (this Outcome_rhino) isTruthy() bool {

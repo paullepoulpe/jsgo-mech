@@ -94,12 +94,12 @@ func (this *ClosureOptimizePrimitives) canOptimizeObjectCreateSet(firstParam Nod
 			return false
 		}
 		if curParam.isStringLit() || curParam.isNumber() {
-			var key string = func() string {
-				if curParam.isStringLit() {
-					return curParam.getString()
-				}
-				return DToA_numberToString(curParam.getDouble())
-			}()
+			var key string
+			if curParam.isStringLit() {
+				key = curParam.getString()
+			} else {
+				key = DToA_numberToString(curParam.getDouble())
+			}
 			if !setAdd_(keys, key) {
 				this.compiler_.report(JSError_make_Node_DiagnosticType_StringArr(firstParam.getPrevious(), ClosureOptimizePrimitives_DUPLICATE_SET_MEMBER, []string{key}))
 				return false

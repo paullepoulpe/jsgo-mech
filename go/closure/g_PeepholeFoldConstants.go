@@ -34,32 +34,30 @@ func new_PeepholeFoldConstants(late bool, shouldUseTypes bool) *PeepholeFoldCons
 }
 
 func (this *PeepholeFoldConstants) optimizeSubtree_impl(subtree Node) Node {
-	return func() Node {
-		switch subtree.ns_().token {
-		case tokOrd1_OPTCHAIN_CALL, tokOrd1_CALL:
-			return this.tryFoldUselessObjectDotDefinePropertiesCall(subtree)
-		case tokOrd1_NEW:
-			return this.tryFoldCtorCall(subtree)
-		case tokOrd1_TYPEOF:
-			return this.tryFoldTypeof(subtree)
-		case tokOrd1_ITER_SPREAD:
-			return this.tryFoldSpread(subtree)
-		case tokOrd1_ARRAYLIT, tokOrd1_OBJECTLIT:
-			return this.tryFlattenArrayOrObjectLit(subtree)
-		case tokOrd1_NOT, tokOrd1_POS, tokOrd1_NEG, tokOrd1_BITNOT:
-			this.tryReduceOperandsForOp(subtree)
-			return this.tryFoldUnaryOperator(subtree)
-		case tokOrd1_VOID:
-			return this.tryReduceVoid(subtree)
-		case tokOrd1_OPTCHAIN_GETPROP, tokOrd1_GETPROP:
-			return this.tryFoldGetProp(subtree)
-		case tokOrd1_TEMPLATELIT:
-			return this.tryFoldTemplateLiteralSubstitutions(subtree)
-		default:
-			this.tryReduceOperandsForOp(subtree)
-			return this.tryFoldBinaryOperator(subtree)
-		}
-	}()
+	switch subtree.ns_().token {
+	case tokOrd1_OPTCHAIN_CALL, tokOrd1_CALL:
+		return this.tryFoldUselessObjectDotDefinePropertiesCall(subtree)
+	case tokOrd1_NEW:
+		return this.tryFoldCtorCall(subtree)
+	case tokOrd1_TYPEOF:
+		return this.tryFoldTypeof(subtree)
+	case tokOrd1_ITER_SPREAD:
+		return this.tryFoldSpread(subtree)
+	case tokOrd1_ARRAYLIT, tokOrd1_OBJECTLIT:
+		return this.tryFlattenArrayOrObjectLit(subtree)
+	case tokOrd1_NOT, tokOrd1_POS, tokOrd1_NEG, tokOrd1_BITNOT:
+		this.tryReduceOperandsForOp(subtree)
+		return this.tryFoldUnaryOperator(subtree)
+	case tokOrd1_VOID:
+		return this.tryReduceVoid(subtree)
+	case tokOrd1_OPTCHAIN_GETPROP, tokOrd1_GETPROP:
+		return this.tryFoldGetProp(subtree)
+	case tokOrd1_TEMPLATELIT:
+		return this.tryFoldTemplateLiteralSubstitutions(subtree)
+	default:
+		this.tryReduceOperandsForOp(subtree)
+		return this.tryFoldBinaryOperator(subtree)
+	}
 }
 
 func (this *PeepholeFoldConstants) tryFoldBinaryOperator(subtree Node) Node {
@@ -71,38 +69,36 @@ func (this *PeepholeFoldConstants) tryFoldBinaryOperator(subtree Node) Node {
 	if right == 0 {
 		return subtree
 	}
-	return func() Node {
-		switch subtree.ns_().token {
-		case tokOrd1_GETELEM, tokOrd1_OPTCHAIN_GETELEM:
-			return this.tryFoldGetElem(subtree, left, right)
-		case tokOrd1_INSTANCEOF:
-			return this.tryFoldInstanceof(subtree, left, right)
-		case tokOrd1_AND, tokOrd1_OR:
-			return this.tryFoldAndOr(subtree, left, right)
-		case tokOrd1_COALESCE:
-			return this.tryFoldCoalesce(subtree, left, right)
-		case tokOrd1_LSH, tokOrd1_RSH, tokOrd1_URSH:
-			return this.tryFoldShift(subtree, left, right)
-		case tokOrd1_ASSIGN:
-			return this.tryFoldAssign(subtree, left, right)
-		case tokOrd1_ASSIGN_BITOR, tokOrd1_ASSIGN_BITXOR, tokOrd1_ASSIGN_BITAND, tokOrd1_ASSIGN_LSH, tokOrd1_ASSIGN_RSH, tokOrd1_ASSIGN_URSH, tokOrd1_ASSIGN_ADD, tokOrd1_ASSIGN_SUB, tokOrd1_ASSIGN_MUL, tokOrd1_ASSIGN_DIV, tokOrd1_ASSIGN_MOD, tokOrd1_ASSIGN_EXPONENT:
-			return this.tryUnfoldAssignOp(subtree, left, right)
-		case tokOrd1_ADD:
-			return this.tryFoldAdd(subtree, left, right)
-		case tokOrd1_SUB, tokOrd1_DIV, tokOrd1_MOD, tokOrd1_MUL, tokOrd1_EXPONENT:
-			return this.tryFoldArithmeticOp(subtree, left, right)
-		case tokOrd1_BITAND, tokOrd1_BITOR, tokOrd1_BITXOR:
-			var result Node = this.tryFoldArithmeticOp(subtree, left, right)
-			if result != subtree {
-				return result
-			}
-			return this.tryFoldLeftChildOp(subtree, left, right)
-		case tokOrd1_LT, tokOrd1_GT, tokOrd1_LE, tokOrd1_GE, tokOrd1_EQ, tokOrd1_NE, tokOrd1_SHEQ, tokOrd1_SHNE:
-			return this.tryFoldComparison(subtree, left, right)
-		default:
-			return subtree
+	switch subtree.ns_().token {
+	case tokOrd1_GETELEM, tokOrd1_OPTCHAIN_GETELEM:
+		return this.tryFoldGetElem(subtree, left, right)
+	case tokOrd1_INSTANCEOF:
+		return this.tryFoldInstanceof(subtree, left, right)
+	case tokOrd1_AND, tokOrd1_OR:
+		return this.tryFoldAndOr(subtree, left, right)
+	case tokOrd1_COALESCE:
+		return this.tryFoldCoalesce(subtree, left, right)
+	case tokOrd1_LSH, tokOrd1_RSH, tokOrd1_URSH:
+		return this.tryFoldShift(subtree, left, right)
+	case tokOrd1_ASSIGN:
+		return this.tryFoldAssign(subtree, left, right)
+	case tokOrd1_ASSIGN_BITOR, tokOrd1_ASSIGN_BITXOR, tokOrd1_ASSIGN_BITAND, tokOrd1_ASSIGN_LSH, tokOrd1_ASSIGN_RSH, tokOrd1_ASSIGN_URSH, tokOrd1_ASSIGN_ADD, tokOrd1_ASSIGN_SUB, tokOrd1_ASSIGN_MUL, tokOrd1_ASSIGN_DIV, tokOrd1_ASSIGN_MOD, tokOrd1_ASSIGN_EXPONENT:
+		return this.tryUnfoldAssignOp(subtree, left, right)
+	case tokOrd1_ADD:
+		return this.tryFoldAdd(subtree, left, right)
+	case tokOrd1_SUB, tokOrd1_DIV, tokOrd1_MOD, tokOrd1_MUL, tokOrd1_EXPONENT:
+		return this.tryFoldArithmeticOp(subtree, left, right)
+	case tokOrd1_BITAND, tokOrd1_BITOR, tokOrd1_BITXOR:
+		var result Node = this.tryFoldArithmeticOp(subtree, left, right)
+		if result != subtree {
+			return result
 		}
-	}()
+		return this.tryFoldLeftChildOp(subtree, left, right)
+	case tokOrd1_LT, tokOrd1_GT, tokOrd1_LE, tokOrd1_GE, tokOrd1_EQ, tokOrd1_NE, tokOrd1_SHEQ, tokOrd1_SHNE:
+		return this.tryFoldComparison(subtree, left, right)
+	default:
+		return subtree
+	}
 }
 
 func (this *PeepholeFoldConstants) tryReduceVoid(n Node) Node {
@@ -222,68 +218,66 @@ func (this *PeepholeFoldConstants) tryFoldUnaryOperator(n Node) Node {
 	if leftVal == Tri_UNKNOWN {
 		return n
 	}
-	return func() Node {
-		switch n.ns_().token {
-		case tokOrd1_NOT:
-			if this.late && left.isNumber() {
-				var numValue float64 = left.getDouble()
-				if (numValue == 0) || (numValue == 1) {
-					return n
-				}
+	switch n.ns_().token {
+	case tokOrd1_NOT:
+		if this.late && left.isNumber() {
+			var numValue float64 = left.getDouble()
+			if (numValue == 0) || (numValue == 1) {
+				return n
 			}
-			var replacementNode Node = NodeUtil_booleanNode(!leftVal.toBoolean(true))
-			n.replaceWith(replacementNode)
-			this.reportChangeToEnclosingScope(parent)
-			return replacementNode
-		case tokOrd1_POS:
-			if NodeUtil_isNumericResult(left) {
-				n.replaceWith(left.detach())
-				this.reportChangeToEnclosingScope(parent)
-				return left
-			}
-			return n
-		case tokOrd1_NEG:
-			var result Node = 0
-			if left.isName() && (left.getStringIs_(sid_NaN)) {
-				result = left.detach()
-			} else if left.isNeg() {
-				var leftLeft Node = left.getOnlyChild()
-				if leftLeft.isBigInt() || leftLeft.isNumber() {
-					result = leftLeft.detach()
-				}
-			}
-			if result != 0 {
-				n.replaceWith(result)
-				this.reportChangeToEnclosingScope(parent)
-				return result
-			}
-			return n
-		case tokOrd1_BITNOT:
-			var doubleVal any = this.getSideEffectFreeNumberValue(left)
-			if doubleVal != nil {
-				if JSCompDoubles_isMathematicalInteger(unbox_[float64](doubleVal)) {
-					var intVal int32 = JSCompDoubles_ecmascriptToInt32(unbox_[float64](doubleVal))
-					var notIntValNode Node = NodeUtil_numberNode(float64((^intVal)), left)
-					n.replaceWith(notIntValNode)
-					this.reportChangeToEnclosingScope(parent)
-					return notIntValNode
-				} else {
-					this.report(PeepholeFoldConstants_FRACTIONAL_BITWISE_OPERAND, left)
-					return n
-				}
-			}
-			var bigintVal *BigInteger = this.getSideEffectFreeBigIntValue(n)
-			if bigintVal != nil {
-				var bigintNotNode Node = PeepholeFoldConstants_bigintNode(bigintVal, n)
-				n.replaceWith(bigintNotNode)
-				this.reportChangeToEnclosingScope(parent)
-				return bigintNotNode
-			}
-			return n
-		default:
-			return n
 		}
-	}()
+		var replacementNode Node = NodeUtil_booleanNode(!leftVal.toBoolean(true))
+		n.replaceWith(replacementNode)
+		this.reportChangeToEnclosingScope(parent)
+		return replacementNode
+	case tokOrd1_POS:
+		if NodeUtil_isNumericResult(left) {
+			n.replaceWith(left.detach())
+			this.reportChangeToEnclosingScope(parent)
+			return left
+		}
+		return n
+	case tokOrd1_NEG:
+		var result Node = 0
+		if left.isName() && (left.getStringIs_(sid_NaN)) {
+			result = left.detach()
+		} else if left.isNeg() {
+			var leftLeft Node = left.getOnlyChild()
+			if leftLeft.isBigInt() || leftLeft.isNumber() {
+				result = leftLeft.detach()
+			}
+		}
+		if result != 0 {
+			n.replaceWith(result)
+			this.reportChangeToEnclosingScope(parent)
+			return result
+		}
+		return n
+	case tokOrd1_BITNOT:
+		var doubleVal any = this.getSideEffectFreeNumberValue(left)
+		if doubleVal != nil {
+			if JSCompDoubles_isMathematicalInteger(unbox_[float64](doubleVal)) {
+				var intVal int32 = JSCompDoubles_ecmascriptToInt32(unbox_[float64](doubleVal))
+				var notIntValNode Node = NodeUtil_numberNode(float64((^intVal)), left)
+				n.replaceWith(notIntValNode)
+				this.reportChangeToEnclosingScope(parent)
+				return notIntValNode
+			} else {
+				this.report(PeepholeFoldConstants_FRACTIONAL_BITWISE_OPERAND, left)
+				return n
+			}
+		}
+		var bigintVal *BigInteger = this.getSideEffectFreeBigIntValue(n)
+		if bigintVal != nil {
+			var bigintNotNode Node = PeepholeFoldConstants_bigintNode(bigintVal, n)
+			n.replaceWith(bigintNotNode)
+			this.reportChangeToEnclosingScope(parent)
+			return bigintNotNode
+		}
+		return n
+	default:
+		return n
+	}
 }
 
 func (this *PeepholeFoldConstants) isReasonableDoubleValue(x any) bool {
@@ -323,36 +317,35 @@ func (this *PeepholeFoldConstants) tryFoldAssign(n Node, left Node, right Node) 
 		return n
 	}
 	var operator Token_rhino = right.getToken()
-	var newType Token_rhino = func() Token_rhino {
-		switch operator {
-		case Token_rhino_ADD:
-			return Token_rhino_ASSIGN_ADD
-		case Token_rhino_BITAND:
-			return Token_rhino_ASSIGN_BITAND
-		case Token_rhino_BITOR:
-			return Token_rhino_ASSIGN_BITOR
-		case Token_rhino_BITXOR:
-			return Token_rhino_ASSIGN_BITXOR
-		case Token_rhino_DIV:
-			return Token_rhino_ASSIGN_DIV
-		case Token_rhino_LSH:
-			return Token_rhino_ASSIGN_LSH
-		case Token_rhino_MOD:
-			return Token_rhino_ASSIGN_MOD
-		case Token_rhino_MUL:
-			return Token_rhino_ASSIGN_MUL
-		case Token_rhino_RSH:
-			return Token_rhino_ASSIGN_RSH
-		case Token_rhino_SUB:
-			return Token_rhino_ASSIGN_SUB
-		case Token_rhino_URSH:
-			return Token_rhino_ASSIGN_URSH
-		case Token_rhino_EXPONENT:
-			return Token_rhino_ASSIGN_EXPONENT
-		default:
-			return 0
-		}
-	}()
+	var newType Token_rhino
+	switch operator {
+	case Token_rhino_ADD:
+		newType = Token_rhino_ASSIGN_ADD
+	case Token_rhino_BITAND:
+		newType = Token_rhino_ASSIGN_BITAND
+	case Token_rhino_BITOR:
+		newType = Token_rhino_ASSIGN_BITOR
+	case Token_rhino_BITXOR:
+		newType = Token_rhino_ASSIGN_BITXOR
+	case Token_rhino_DIV:
+		newType = Token_rhino_ASSIGN_DIV
+	case Token_rhino_LSH:
+		newType = Token_rhino_ASSIGN_LSH
+	case Token_rhino_MOD:
+		newType = Token_rhino_ASSIGN_MOD
+	case Token_rhino_MUL:
+		newType = Token_rhino_ASSIGN_MUL
+	case Token_rhino_RSH:
+		newType = Token_rhino_ASSIGN_RSH
+	case Token_rhino_SUB:
+		newType = Token_rhino_ASSIGN_SUB
+	case Token_rhino_URSH:
+		newType = Token_rhino_ASSIGN_URSH
+	case Token_rhino_EXPONENT:
+		newType = Token_rhino_ASSIGN_EXPONENT
+	default:
+		newType = 0
+	}
 	if newType == 0 {
 		return n
 	}
@@ -670,38 +663,36 @@ func (this *PeepholeFoldConstants) performBigIntArithmeticOp(n Node, left Node, 
 			return 0
 		}
 	}
-	return func() Node {
-		switch n.ns_().token {
-		case tokOrd1_ADD:
-			if (lVal != nil) && equalsBy_(lVal, obj_(BigInteger_ZERO), (*BigInteger).equals) {
-				return right.cloneTree_1(true)
-			} else if (rVal != nil) && equalsBy_(rVal, obj_(BigInteger_ZERO), (*BigInteger).equals) {
-				return left.cloneTree_1(true)
-			}
-			return 0
-		case tokOrd1_SUB:
-			if (lVal != nil) && equalsBy_(lVal, obj_(BigInteger_ZERO), (*BigInteger).equals) {
-				return IR_neg(right.cloneTree_1(true))
-			} else if (rVal != nil) && equalsBy_(rVal, obj_(BigInteger_ZERO), (*BigInteger).equals) {
-				return left.cloneTree_1(true)
-			}
-			return 0
-		case tokOrd1_MUL:
-			if (lVal != nil) && equalsBy_(lVal, obj_(BigInteger_ONE), (*BigInteger).equals) {
-				return right.cloneTree_1(true)
-			} else if (rVal != nil) && equalsBy_(rVal, obj_(BigInteger_ONE), (*BigInteger).equals) {
-				return left.cloneTree_1(true)
-			}
-			return 0
-		case tokOrd1_DIV:
-			if (rVal != nil) && equalsBy_(rVal, obj_(BigInteger_ONE), (*BigInteger).equals) {
-				return left.cloneTree_1(true)
-			}
-			return 0
-		default:
-			return 0
+	switch n.ns_().token {
+	case tokOrd1_ADD:
+		if (lVal != nil) && equalsBy_(lVal, obj_(BigInteger_ZERO), (*BigInteger).equals) {
+			return right.cloneTree_1(true)
+		} else if (rVal != nil) && equalsBy_(rVal, obj_(BigInteger_ZERO), (*BigInteger).equals) {
+			return left.cloneTree_1(true)
 		}
-	}()
+		return 0
+	case tokOrd1_SUB:
+		if (lVal != nil) && equalsBy_(lVal, obj_(BigInteger_ZERO), (*BigInteger).equals) {
+			return IR_neg(right.cloneTree_1(true))
+		} else if (rVal != nil) && equalsBy_(rVal, obj_(BigInteger_ZERO), (*BigInteger).equals) {
+			return left.cloneTree_1(true)
+		}
+		return 0
+	case tokOrd1_MUL:
+		if (lVal != nil) && equalsBy_(lVal, obj_(BigInteger_ONE), (*BigInteger).equals) {
+			return right.cloneTree_1(true)
+		} else if (rVal != nil) && equalsBy_(rVal, obj_(BigInteger_ONE), (*BigInteger).equals) {
+			return left.cloneTree_1(true)
+		}
+		return 0
+	case tokOrd1_DIV:
+		if (rVal != nil) && equalsBy_(rVal, obj_(BigInteger_ONE), (*BigInteger).equals) {
+			return left.cloneTree_1(true)
+		}
+		return 0
+	default:
+		return 0
+	}
 }
 
 func (this *PeepholeFoldConstants) isNumeric(n Node) bool {
@@ -980,18 +971,17 @@ func (this *PeepholeFoldConstants) tryFoldShift(n Node, left Node, right Node) N
 	}
 	var rvalInt int32 = Double_intValue(rightVal)
 	var bits int32 = JSCompDoubles_ecmascriptToInt32(unbox_[float64](leftVal))
-	var result float64 = func() float64 {
-		switch n.ns_().token {
-		case tokOrd1_LSH:
-			return float64((bits << (uint32(rvalInt) & 31)))
-		case tokOrd1_RSH:
-			return float64((bits >> (uint32(rvalInt) & 31)))
-		case tokOrd1_URSH:
-			return float64((4294967295 & int64(int32(uint32(bits)>>(uint32(rvalInt)&31)))))
-		default:
-			panic(new_AssertionError_Object(strobj_(("Unknown shift operator: " + jtostr_(n.getToken())))))
-		}
-	}()
+	var result float64
+	switch n.ns_().token {
+	case tokOrd1_LSH:
+		result = float64((bits << (uint32(rvalInt) & 31)))
+	case tokOrd1_RSH:
+		result = float64((bits >> (uint32(rvalInt) & 31)))
+	case tokOrd1_URSH:
+		result = float64((4294967295 & int64(int32(uint32(bits)>>(uint32(rvalInt)&31)))))
+	default:
+		panic(new_AssertionError_Object(strobj_(("Unknown shift operator: " + jtostr_(n.getToken())))))
+	}
 	var newNumber Node = NodeUtil_numberNode(result, n)
 	this.reportChangeToEnclosingScope(n)
 	n.replaceWith(newNumber)
@@ -1117,21 +1107,17 @@ func PeepholeFoldConstants_tryAbstractEqualityComparison(peepholeOptimization *A
 		}
 		if ((leftValueType == NodeUtil_ValueType_NUMBER) && (rightValueType == NodeUtil_ValueType_STRING)) || (rightValueType == NodeUtil_ValueType_BOOLEAN) {
 			var rv any = peepholeOptimization.getSideEffectFreeNumberValue(right)
-			return func() Tri {
-				if rv == nil {
-					return Tri_UNKNOWN
-				}
-				return PeepholeFoldConstants_tryAbstractEqualityComparison(peepholeOptimization, left, NodeUtil_numberNode(unbox_[float64](rv), right))
-			}()
+			if rv == nil {
+				return Tri_UNKNOWN
+			}
+			return PeepholeFoldConstants_tryAbstractEqualityComparison(peepholeOptimization, left, NodeUtil_numberNode(unbox_[float64](rv), right))
 		}
 		if ((leftValueType == NodeUtil_ValueType_STRING) && (rightValueType == NodeUtil_ValueType_NUMBER)) || (leftValueType == NodeUtil_ValueType_BOOLEAN) {
 			var lv any = peepholeOptimization.getSideEffectFreeNumberValue(left)
-			return func() Tri {
-				if lv == nil {
-					return Tri_UNKNOWN
-				}
-				return PeepholeFoldConstants_tryAbstractEqualityComparison(peepholeOptimization, NodeUtil_numberNode(unbox_[float64](lv), left), right)
-			}()
+			if lv == nil {
+				return Tri_UNKNOWN
+			}
+			return PeepholeFoldConstants_tryAbstractEqualityComparison(peepholeOptimization, NodeUtil_numberNode(unbox_[float64](lv), left), right)
 		}
 		if (leftValueType == NodeUtil_ValueType_BIGINT) && (rightValueType == NodeUtil_ValueType_STRING) {
 			var rvStr string = peepholeOptimization.getSideEffectFreeStringValue(right)
@@ -1141,12 +1127,10 @@ func PeepholeFoldConstants_tryAbstractEqualityComparison(peepholeOptimization *A
 					return Tri_FALSE
 				}
 				var lvBig *BigInteger = peepholeOptimization.getSideEffectFreeBigIntValue(left)
-				return func() Tri {
-					if lvBig != nil {
-						return Tri_forBoolean(equalsBy_(lvBig, obj_(rvBig), (*BigInteger).equals))
-					}
-					return Tri_UNKNOWN
-				}()
+				if lvBig != nil {
+					return Tri_forBoolean(equalsBy_(lvBig, obj_(rvBig), (*BigInteger).equals))
+				}
+				return Tri_UNKNOWN
 			}
 			return Tri_UNKNOWN
 		}
@@ -1158,12 +1142,10 @@ func PeepholeFoldConstants_tryAbstractEqualityComparison(peepholeOptimization *A
 					return Tri_FALSE
 				}
 				var rvBig *BigInteger = peepholeOptimization.getSideEffectFreeBigIntValue(right)
-				return func() Tri {
-					if rvBig != nil {
-						return Tri_forBoolean(equalsBy_(lvBig, obj_(rvBig), (*BigInteger).equals))
-					}
-					return Tri_UNKNOWN
-				}()
+				if rvBig != nil {
+					return Tri_forBoolean(equalsBy_(lvBig, obj_(rvBig), (*BigInteger).equals))
+				}
+				return Tri_UNKNOWN
 			}
 			return Tri_UNKNOWN
 		}
@@ -1224,12 +1206,10 @@ func PeepholeFoldConstants_tryStrictEqualityComparison(peepholeOptimization *Abs
 				if (strings.Contains(optstrGet_(lv), "\v")) || (strings.Contains(optstrGet_(rv), "\v")) {
 					return Tri_UNKNOWN
 				} else {
-					return func() Tri {
-						if lv == rv {
-							return Tri_TRUE
-						}
-						return Tri_FALSE
-					}()
+					if lv == rv {
+						return Tri_TRUE
+					}
+					return Tri_FALSE
 				}
 			} else if (((left.isTypeOf() && right.isTypeOf()) && left.getFirstChild().isName()) && right.getFirstChild().isName()) && (left.getFirstChild().getStringId_() == right.getFirstChild().getStringId_()) {
 				return Tri_TRUE
@@ -1635,12 +1615,12 @@ func (this *PeepholeFoldConstants) tryFoldObjectPropAccess(n Node, left Node, na
 }
 
 func PeepholeFoldConstants_bigintNode(val *BigInteger, srcref Node) Node {
-	var tree Node = func() Node {
-		if val.signum() < 0 {
-			return IR_neg(IR_bigint(val.negate()))
-		}
-		return IR_bigint(val)
-	}()
+	var tree Node
+	if val.signum() < 0 {
+		tree = IR_neg(IR_bigint(val.negate()))
+	} else {
+		tree = IR_bigint(val)
+	}
 	return tree.srcrefTree(srcref)
 }
 

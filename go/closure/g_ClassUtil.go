@@ -58,12 +58,10 @@ func ClassUtil_getFullyQualifiedNameOfMemberFieldDef(fieldNode Node) string {
 		panic(new_IllegalArgumentException_0())
 	}
 	var className string = ClassUtil_getMemberFieldDefClassName(fieldNode)
-	return func() string {
-		if fieldNode.isStaticMember() {
-			return (sstr_(className) + "." + sstr_(fieldNode.getString()))
-		}
-		return (sstr_(className) + ".prototype." + sstr_(fieldNode.getString()))
-	}()
+	if fieldNode.isStaticMember() {
+		return (sstr_(className) + "." + sstr_(fieldNode.getString()))
+	}
+	return (sstr_(className) + ".prototype." + sstr_(fieldNode.getString()))
 }
 
 func ClassUtil_getMemberFieldDefClassName(fieldNode Node) string {
@@ -87,12 +85,10 @@ func ClassUtil_getFullyQualifiedNameOfMethod(function Node) string {
 	}
 	var memberFunctionDef Node = function.getParent()
 	var methodName string = memberFunctionDef.getString()
-	return func() string {
-		if memberFunctionDef.isStaticMember() {
-			return (sstr_(className) + "." + sstr_(methodName))
-		}
-		return (sstr_(className) + ".prototype." + sstr_(methodName))
-	}()
+	if memberFunctionDef.isStaticMember() {
+		return (sstr_(className) + "." + sstr_(methodName))
+	}
+	return (sstr_(className) + ".prototype." + sstr_(methodName))
 }
 
 func ClassUtil_isClassMethod(functionNode Node) bool {

@@ -49,12 +49,10 @@ func (this *Scanner_parser) getFile() *SourceFile_parser {
 }
 
 func (this *Scanner_parser) getOffset() int32 {
-	return func() int32 {
-		if len(*this.currentTokens) == 0 {
-			return this.index_
-		}
-		return this.peekToken().location_.start_.offset
-	}()
+	if len(*this.currentTokens) == 0 {
+		return this.index_
+	}
+	return this.peekToken().location_.start_.offset
 }
 
 func (this *Scanner_parser) setPosition(position SourcePosition_util) {
@@ -64,12 +62,10 @@ func (this *Scanner_parser) setPosition(position SourcePosition_util) {
 }
 
 func (this *Scanner_parser) getPosition() SourcePosition_util {
-	return func() SourcePosition_util {
-		if len(*this.currentTokens) == 0 {
-			return this.getPosition_1(this.index_)
-		}
-		return this.peekToken().location_.start_
-	}()
+	if len(*this.currentTokens) == 0 {
+		return this.getPosition_1(this.index_)
+	}
+	return this.peekToken().location_.start_
 }
 
 func (this *Scanner_parser) getPosition_1(offset int32) SourcePosition_util {
@@ -139,17 +135,15 @@ func (this *Scanner_parser) skipRegularExpressionBody() bool {
 }
 
 func (this *Scanner_parser) skipRegularExpressionChar() bool {
-	return func() bool {
-		switch this.peekChar() {
-		case '\\':
-			return this.skipRegularExpressionBackslashSequence()
-		case '[':
-			return this.skipRegularExpressionClass()
-		default:
-			this.nextChar()
-			return true
-		}
-	}()
+	switch this.peekChar() {
+	case '\\':
+		return this.skipRegularExpressionBackslashSequence()
+	case '[':
+		return this.skipRegularExpressionClass()
+	default:
+		this.nextChar()
+		return true
+	}
 }
 
 func (this *Scanner_parser) skipRegularExpressionBackslashSequence() bool {
@@ -194,16 +188,14 @@ func Scanner_parser_isRegularExpressionFirstChar(ch uint16) bool {
 }
 
 func Scanner_parser_isRegularExpressionChar(ch uint16) bool {
-	return func() bool {
-		switch ch {
-		case '/':
-			return false
-		case '\\', '[':
-			return true
-		default:
-			return !Scanner_parser_isLineTerminator(ch)
-		}
-	}()
+	switch ch {
+	case '/':
+		return false
+	case '\\', '[':
+		return true
+	default:
+		return !Scanner_parser_isLineTerminator(ch)
+	}
 }
 
 func (this *Scanner_parser) peekToken() *Token_parser {
@@ -240,36 +232,30 @@ func (this *Scanner_parser) peekWhitespace() bool {
 }
 
 func Scanner_parser_isWhitespace(ch uint16) bool {
-	return func() bool {
-		switch ch {
-		case '\t', 0x000B, 0x000C, ' ', 0x00A0, 0xFEFF, '\n', '\r', 0x2028, 0x2029, 0x3000:
-			return true
-		default:
-			return false
-		}
-	}()
+	switch ch {
+	case '\t', 0x000B, 0x000C, ' ', 0x00A0, 0xFEFF, '\n', '\r', 0x2028, 0x2029, 0x3000:
+		return true
+	default:
+		return false
+	}
 }
 
 func Scanner_parser_isLineTerminator(ch uint16) bool {
-	return func() bool {
-		switch ch {
-		case '\n', '\r', 0x2028, 0x2029:
-			return true
-		default:
-			return false
-		}
-	}()
+	switch ch {
+	case '\n', '\r', 0x2028, 0x2029:
+		return true
+	default:
+		return false
+	}
 }
 
 func Scanner_parser_isStringLineTerminator(ch uint16) bool {
-	return func() bool {
-		switch ch {
-		case 0x2028, 0x2029:
-			return false
-		default:
-			return Scanner_parser_isLineTerminator(ch)
-		}
-	}()
+	switch ch {
+	case 0x2028, 0x2029:
+		return false
+	default:
+		return Scanner_parser_isLineTerminator(ch)
+	}
 }
 
 func (this *Scanner_parser) skipComments() {
@@ -602,80 +588,78 @@ func (this *Scanner_parser) scanPostDigit(beginToken int32) *Token_parser {
 
 func (this *Scanner_parser) scanPostZero(beginToken int32) *Token_parser {
 	var isBigInt bool
-	return func() *Token_parser {
-		switch this.peekChar() {
-		case 'b', 'B':
-			this.nextChar()
-			if !Scanner_parser_isBinaryDigit(this.peekChar()) {
-				this.reportError("Binary Integer Literal must contain at least one digit")
-			}
-			this.skipBinaryDigits()
-			isBigInt = this.peek('n')
-			if isBigInt {
-				this.nextChar()
-			}
-			return new_LiteralToken(func() TokenType {
-				if isBigInt {
-					return TokenType_BIGINT
-				}
-				return TokenType_NUMBER
-			}(), this.getTokenString(beginToken), this.getTokenRange(beginToken)).up_Token_parser()
-		case 'o', 'O':
-			this.nextChar()
-			if !Scanner_parser_isOctalDigit(this.peekChar()) {
-				this.reportError("Octal Integer Literal must contain at least one digit")
-			}
-			this.skipOctalDigits()
-			if this.peek('8') || this.peek('9') {
-				this.reportError("Invalid octal digit in octal literal.")
-			}
-			isBigInt = this.peek('n')
-			if isBigInt {
-				this.nextChar()
-			}
-			return new_LiteralToken(func() TokenType {
-				if isBigInt {
-					return TokenType_BIGINT
-				}
-				return TokenType_NUMBER
-			}(), this.getTokenString(beginToken), this.getTokenRange(beginToken)).up_Token_parser()
-		case 'x', 'X':
-			this.nextChar()
-			if !this.peekHexDigit() {
-				this.reportError("Hex Integer Literal must contain at least one digit")
-			}
-			this.skipHexDigits()
-			isBigInt = this.peek('n')
-			if isBigInt {
-				this.nextChar()
-			}
-			return new_LiteralToken(func() TokenType {
-				if isBigInt {
-					return TokenType_BIGINT
-				}
-				return TokenType_NUMBER
-			}(), this.getTokenString(beginToken), this.getTokenRange(beginToken)).up_Token_parser()
-		case 'e', 'E':
-			return this.scanExponentOfNumericLiteral(beginToken).up_Token_parser()
-		case '.':
-			return this.scanFractionalNumericLiteral(beginToken).up_Token_parser()
-		case '0', '1', '2', '3', '4', '5', '6', '7', '8', '9':
-			this.skipDecimalDigits()
-			if this.peek('.') {
-				this.nextChar()
-				this.skipDecimalDigits_1(false)
-			}
-			if this.peek('n') {
-				this.reportError("SyntaxError: nonzero BigInt can't have leading zero")
-			}
-			return new_LiteralToken(TokenType_NUMBER, this.getTokenString(beginToken), this.getTokenRange(beginToken)).up_Token_parser()
-		case 'n':
-			this.nextChar()
-			return new_LiteralToken(TokenType_BIGINT, this.getTokenString(beginToken), this.getTokenRange(beginToken)).up_Token_parser()
-		default:
-			return new_LiteralToken(TokenType_NUMBER, this.getTokenString(beginToken), this.getTokenRange(beginToken)).up_Token_parser()
+	switch this.peekChar() {
+	case 'b', 'B':
+		this.nextChar()
+		if !Scanner_parser_isBinaryDigit(this.peekChar()) {
+			this.reportError("Binary Integer Literal must contain at least one digit")
 		}
-	}()
+		this.skipBinaryDigits()
+		isBigInt = this.peek('n')
+		if isBigInt {
+			this.nextChar()
+		}
+		return new_LiteralToken(func() TokenType {
+			if isBigInt {
+				return TokenType_BIGINT
+			}
+			return TokenType_NUMBER
+		}(), this.getTokenString(beginToken), this.getTokenRange(beginToken)).up_Token_parser()
+	case 'o', 'O':
+		this.nextChar()
+		if !Scanner_parser_isOctalDigit(this.peekChar()) {
+			this.reportError("Octal Integer Literal must contain at least one digit")
+		}
+		this.skipOctalDigits()
+		if this.peek('8') || this.peek('9') {
+			this.reportError("Invalid octal digit in octal literal.")
+		}
+		isBigInt = this.peek('n')
+		if isBigInt {
+			this.nextChar()
+		}
+		return new_LiteralToken(func() TokenType {
+			if isBigInt {
+				return TokenType_BIGINT
+			}
+			return TokenType_NUMBER
+		}(), this.getTokenString(beginToken), this.getTokenRange(beginToken)).up_Token_parser()
+	case 'x', 'X':
+		this.nextChar()
+		if !this.peekHexDigit() {
+			this.reportError("Hex Integer Literal must contain at least one digit")
+		}
+		this.skipHexDigits()
+		isBigInt = this.peek('n')
+		if isBigInt {
+			this.nextChar()
+		}
+		return new_LiteralToken(func() TokenType {
+			if isBigInt {
+				return TokenType_BIGINT
+			}
+			return TokenType_NUMBER
+		}(), this.getTokenString(beginToken), this.getTokenRange(beginToken)).up_Token_parser()
+	case 'e', 'E':
+		return this.scanExponentOfNumericLiteral(beginToken).up_Token_parser()
+	case '.':
+		return this.scanFractionalNumericLiteral(beginToken).up_Token_parser()
+	case '0', '1', '2', '3', '4', '5', '6', '7', '8', '9':
+		this.skipDecimalDigits()
+		if this.peek('.') {
+			this.nextChar()
+			this.skipDecimalDigits_1(false)
+		}
+		if this.peek('n') {
+			this.reportError("SyntaxError: nonzero BigInt can't have leading zero")
+		}
+		return new_LiteralToken(TokenType_NUMBER, this.getTokenString(beginToken), this.getTokenRange(beginToken)).up_Token_parser()
+	case 'n':
+		this.nextChar()
+		return new_LiteralToken(TokenType_BIGINT, this.getTokenString(beginToken), this.getTokenRange(beginToken)).up_Token_parser()
+	default:
+		return new_LiteralToken(TokenType_NUMBER, this.getTokenString(beginToken), this.getTokenRange(beginToken)).up_Token_parser()
+	}
 }
 
 func (this *Scanner_parser) createToken(type_ TokenType, beginToken int32) *Token_parser {
@@ -687,12 +671,12 @@ func (this *Scanner_parser) scanIdentifierOrKeyword(beginToken int32, ch uint16)
 	var containsUnicodeEscape bool = (ch == '\\')
 	var bracedUnicodeEscape bool = false
 	var isPrivateIdentifier bool = (ch == '#')
-	var unicodeEscapeLen int32 = func() int32 {
-		if containsUnicodeEscape {
-			return 1
-		}
-		return 0
-	}()
+	var unicodeEscapeLen int32
+	if containsUnicodeEscape {
+		unicodeEscapeLen = 1
+	} else {
+		unicodeEscapeLen = 0
+	}
 	ch = this.peekChar()
 	for ((Identifiers_isIdentifierPart(ch) || (ch == '\\')) || ((ch == '{') && (unicodeEscapeLen == 2))) || ((ch == '}') && bracedUnicodeEscape) {
 		if ch == '\\' {
@@ -836,19 +820,17 @@ func (this *Scanner_parser) nextTemplateLiteralTokenShared(endType TokenType, mi
 		this.reportError_3(startingPosition, "Unterminated template literal")
 	}
 	var value string = this.getTokenString(beginIndex)
-	return func() *TemplateLiteralToken {
-		switch this.peekChar() {
-		case '`':
-			this.nextChar()
-			return new_TemplateLiteralToken(endType, value, optstrOr_(skipTemplateCharactersResult.getErrorMessage(), ""), skipTemplateCharactersResult.getErrorLevel(), skipTemplateCharactersResult.getPosition(), this.getTokenRangeSourcePosition(startingPosition))
-		case '$':
-			this.nextChar()
-			this.nextChar()
-			return new_TemplateLiteralToken(middleType, value, optstrOr_(skipTemplateCharactersResult.getErrorMessage(), ""), skipTemplateCharactersResult.getErrorLevel(), skipTemplateCharactersResult.getPosition(), this.getTokenRangeSourcePosition(startingPosition))
-		default:
-			return new_TemplateLiteralToken(endType, value, optstrOr_(skipTemplateCharactersResult.getErrorMessage(), ""), skipTemplateCharactersResult.getErrorLevel(), skipTemplateCharactersResult.getPosition(), this.getTokenRangeSourcePosition(startingPosition))
-		}
-	}()
+	switch this.peekChar() {
+	case '`':
+		this.nextChar()
+		return new_TemplateLiteralToken(endType, value, optstrOr_(skipTemplateCharactersResult.getErrorMessage(), ""), skipTemplateCharactersResult.getErrorLevel(), skipTemplateCharactersResult.getPosition(), this.getTokenRangeSourcePosition(startingPosition))
+	case '$':
+		this.nextChar()
+		this.nextChar()
+		return new_TemplateLiteralToken(middleType, value, optstrOr_(skipTemplateCharactersResult.getErrorMessage(), ""), skipTemplateCharactersResult.getErrorLevel(), skipTemplateCharactersResult.getPosition(), this.getTokenRangeSourcePosition(startingPosition))
+	default:
+		return new_TemplateLiteralToken(endType, value, optstrOr_(skipTemplateCharactersResult.getErrorMessage(), ""), skipTemplateCharactersResult.getErrorLevel(), skipTemplateCharactersResult.getPosition(), this.getTokenRangeSourcePosition(startingPosition))
+	}
 }
 
 func (this *Scanner_parser) getTokenString(beginIndex int32) string {
@@ -1064,14 +1046,12 @@ func (this *Scanner_parser) skipDecimalDigits_1(hasLeadingDigit bool) {
 }
 
 func Scanner_parser_isDecimalDigit(ch uint16) bool {
-	return func() bool {
-		switch ch {
-		case '0', '1', '2', '3', '4', '5', '6', '7', '8', '9':
-			return true
-		default:
-			return false
-		}
-	}()
+	switch ch {
+	case '0', '1', '2', '3', '4', '5', '6', '7', '8', '9':
+		return true
+	default:
+		return false
+	}
 }
 
 func (this *Scanner_parser) peekHexDigit() bool {
@@ -1117,14 +1097,12 @@ func Scanner_parser_isOctalDigit(ch uint16) bool {
 }
 
 func Scanner_parser_valueOfOctalDigit(ch uint16) int32 {
-	return func() int32 {
-		switch ch {
-		case '0', '1', '2', '3', '4', '5', '6', '7':
-			return (int32(ch) - 48)
-		default:
-			return -1
-		}
-	}()
+	switch ch {
+	case '0', '1', '2', '3', '4', '5', '6', '7':
+		return (int32(ch) - 48)
+	default:
+		return -1
+	}
 }
 
 func (this *Scanner_parser) skipBinaryDigits() {
@@ -1147,16 +1125,14 @@ func Scanner_parser_isBinaryDigit(ch uint16) bool {
 }
 
 func Scanner_parser_valueOfBinaryDigit(ch uint16) int32 {
-	return func() int32 {
-		switch ch {
-		case '0':
-			return 0
-		case '1':
-			return 1
-		default:
-			return -1
-		}
-	}()
+	switch ch {
+	case '0':
+		return 0
+	case '1':
+		return 1
+	default:
+		return -1
+	}
 }
 
 func (this *Scanner_parser) nextChar() uint16 {
@@ -1177,12 +1153,10 @@ func (this *Scanner_parser) peekChar() uint16 {
 }
 
 func (this *Scanner_parser) peekChar_1(offset int32) uint16 {
-	return func() uint16 {
-		if !this.isValidIndex((this.index_ + offset)) {
-			return 0x0000
-		}
-		return this.contentsU16.charAt((this.index_ + offset))
-	}()
+	if !this.isValidIndex((this.index_ + offset)) {
+		return 0x0000
+	}
+	return this.contentsU16.charAt((this.index_ + offset))
 }
 
 func (this *Scanner_parser) reportError(format string, arguments ...any) {

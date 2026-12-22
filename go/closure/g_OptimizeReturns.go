@@ -116,20 +116,18 @@ func (this *OptimizeReturns) isClassMemberDefinition(n Node) bool {
 }
 
 func OptimizeReturns_isCandidateFunction(n Node) bool {
-	return func() bool {
-		switch n.ns_().token {
-		case tokOrd1_FUNCTION:
-			return !NodeUtil_isNamedFunctionExpression(n)
-		case tokOrd1_COMMA, tokOrd1_CAST:
-			return OptimizeReturns_isCandidateFunction(n.getLastChild())
-		case tokOrd1_HOOK:
-			return (OptimizeReturns_isCandidateFunction(n.getSecondChild()) && OptimizeReturns_isCandidateFunction(n.getLastChild()))
-		case tokOrd1_OR, tokOrd1_AND, tokOrd1_COALESCE:
-			return (OptimizeReturns_isCandidateFunction(n.getFirstChild()) && OptimizeReturns_isCandidateFunction(n.getLastChild()))
-		default:
-			return false
-		}
-	}()
+	switch n.ns_().token {
+	case tokOrd1_FUNCTION:
+		return !NodeUtil_isNamedFunctionExpression(n)
+	case tokOrd1_COMMA, tokOrd1_CAST:
+		return OptimizeReturns_isCandidateFunction(n.getLastChild())
+	case tokOrd1_HOOK:
+		return (OptimizeReturns_isCandidateFunction(n.getSecondChild()) && OptimizeReturns_isCandidateFunction(n.getLastChild()))
+	case tokOrd1_OR, tokOrd1_AND, tokOrd1_COALESCE:
+		return (OptimizeReturns_isCandidateFunction(n.getFirstChild()) && OptimizeReturns_isCandidateFunction(n.getLastChild()))
+	default:
+		return false
+	}
 }
 
 func (this *OptimizeReturns) rewriteReturns(fnNode Node) {
@@ -147,26 +145,24 @@ func (this *OptimizeReturns) rewriteReturns(fnNode Node) {
 }
 
 func (this *OptimizeReturns) isRemovableValue(n Node) bool {
-	return func() bool {
-		switch n.ns_().token {
-		case tokOrd1_TEMPLATELIT, tokOrd1_ARRAYLIT:
-			{
-				var child Node = n.getFirstChild()
-				for ; child != 0; child = child.getNext() {
-					if !child.isEmpty() && !this.isRemovableValue(child) {
-						return false
-					}
+	switch n.ns_().token {
+	case tokOrd1_TEMPLATELIT, tokOrd1_ARRAYLIT:
+		{
+			var child Node = n.getFirstChild()
+			for ; child != 0; child = child.getNext() {
+				if !child.isEmpty() && !this.isRemovableValue(child) {
+					return false
 				}
 			}
-			return true
-		case tokOrd1_REGEXP, tokOrd1_STRINGLIT, tokOrd1_NUMBER, tokOrd1_NULL, tokOrd1_TRUE, tokOrd1_FALSE, tokOrd1_TEMPLATELIT_STRING:
-			return true
-		case tokOrd1_TEMPLATELIT_SUB, tokOrd1_CAST, tokOrd1_NOT, tokOrd1_VOID, tokOrd1_NEG:
-			return this.isRemovableValue(n.getFirstChild())
-		default:
-			return false
 		}
-	}()
+		return true
+	case tokOrd1_REGEXP, tokOrd1_STRINGLIT, tokOrd1_NUMBER, tokOrd1_NULL, tokOrd1_TRUE, tokOrd1_FALSE, tokOrd1_TEMPLATELIT_STRING:
+		return true
+	case tokOrd1_TEMPLATELIT_SUB, tokOrd1_CAST, tokOrd1_NOT, tokOrd1_VOID, tokOrd1_NEG:
+		return this.isRemovableValue(n.getFirstChild())
+	default:
+		return false
+	}
 }
 
 type OptimizeReturns_1 struct {

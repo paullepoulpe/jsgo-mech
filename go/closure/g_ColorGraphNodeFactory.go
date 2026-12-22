@@ -53,12 +53,10 @@ func (this *ColorGraphNodeFactory) simplifyColor(type_ *Color) *Color {
 	}
 	if type_.isUnion() {
 		type_ = type_.subtractNullOrVoid()
-		return func() *Color {
-			if type_.isUnion() {
-				return Color_createUnion(this.simplifyColors(type_.getUnionElements()))
-			}
-			return this.simplifyColor(type_)
-		}()
+		if type_.isUnion() {
+			return Color_createUnion(this.simplifyColors(type_.getUnionElements()))
+		}
+		return this.simplifyColor(type_)
 	} else if type_.getBoxId() != nil {
 		return this.registry.get(type_.getBoxId())
 	} else if type_.equals_Color(StandardColors_NULL_OR_VOID) {

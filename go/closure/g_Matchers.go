@@ -506,12 +506,12 @@ func (this *Matchers_14) matches(node Node, metadata *NodeMetadata) bool {
 		return false
 	}
 	providedJsType = providedJsType.restrictByNotNullOrUndefined()
-	var jsDoc *JSDocInfo = func() *JSDocInfo {
-		if NodeUtil_isNameDeclaration(node.getParent()) {
-			return node.getParent().getJSDocInfo()
-		}
-		return node.getJSDocInfo()
-	}()
+	var jsDoc *JSDocInfo
+	if NodeUtil_isNameDeclaration(node.getParent()) {
+		jsDoc = node.getParent().getJSDocInfo()
+	} else {
+		jsDoc = node.getJSDocInfo()
+	}
 	var jsType *JSType = node.getJSType()
 	return ((((jsDoc != nil) && jsDoc.hasType()) && (jsType != nil)) && providedJsType.equals_JSType(jsType.restrictByNotNullOrUndefined()))
 }

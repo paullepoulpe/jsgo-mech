@@ -44,12 +44,10 @@ func (this *OptimizeCalls) eliminateAccessorsFrom(references *OptimizeCalls_Refe
 }
 
 func OptimizeCalls_safeSet(set *TSet[string]) *TSet[string] {
-	return func() *TSet[string] {
-		if set != nil {
-			return immutableSetCopyOfT_(tc_string, set)
-		}
-		return tsetEmptyImm_(tc_string)
-	}()
+	if set != nil {
+		return immutableSetCopyOfT_(tc_string, set)
+	}
+	return tsetEmptyImm_(tc_string)
 }
 
 func OptimizeCalls_mayBeOptimizableName(compiler *AbstractCompiler, name string) bool {

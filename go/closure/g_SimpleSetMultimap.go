@@ -21,19 +21,17 @@ func (this *SimpleSetMultimap[K, V]) finit_SimpleSetMultimap() {
 
 func (this *SimpleSetMultimap[K, V]) init_SimpleSetMultimap(sorted bool, insertionOrdered bool) {
 	this.finit_SimpleSetMultimap()
-	this.map__ = func() MapT[K, SetT[V]] {
-		if sorted {
-			return newTSortedMap_(tchT_[K](), tc_SetT_V_[V]()).asMapT()
-		}
-		return newTMap_(tchT_[K](), tc_SetT_V_[V]()).asMapT()
-	}()
+	if sorted {
+		this.map__ = newTSortedMap_(tchT_[K](), tc_SetT_V_[V]()).asMapT()
+	} else {
+		this.map__ = newTMap_(tchT_[K](), tc_SetT_V_[V]()).asMapT()
+	}
 	this.sorted = sorted
-	this.entryOrder = func() *TSet[*SimpleSetMultimap_Entry[any, any]] {
-		if insertionOrdered {
-			return newTSet_(tch_p_SimpleSetMultimap_Entry)
-		}
-		return nil
-	}()
+	if insertionOrdered {
+		this.entryOrder = newTSet_(tch_p_SimpleSetMultimap_Entry)
+	} else {
+		this.entryOrder = nil
+	}
 }
 
 func new_SimpleSetMultimap[K comparable, V comparable](sorted bool, insertionOrdered bool) *SimpleSetMultimap[K, V] {
@@ -80,12 +78,11 @@ func (this *SimpleSetMultimap[K, V]) put(key K, value V) bool {
 	}
 	var values SetT[V] = Map_getK_[K, SetT[V]](this.map__, key)
 	if values == nil {
-		values = func() SetT[V] {
-			if this.sorted {
-				return newTSortedSet_(tchT_[V]()).asSetT()
-			}
-			return newTSet_(tchT_[V]()).asSetT()
-		}()
+		if this.sorted {
+			values = newTSortedSet_(tchT_[V]()).asSetT()
+		} else {
+			values = newTSet_(tchT_[V]()).asSetT()
+		}
 		values.add_t(value)
 		this.map__.put_t(key, values)
 	} else if !values.add_t(value) {
@@ -117,12 +114,10 @@ func SimpleSetMultimap_putAll_SimpleSetMultimap[K comparable, V comparable, K2 c
 
 func (this *SimpleSetMultimap[K, V]) get(key K) SetT[V] {
 	var values SetT[V] = Map_getK_[K, SetT[V]](this.map__, key)
-	return func() SetT[V] {
-		if values == nil {
-			return tsetEmptyImm_(tchT_[V]()).asSetT()
-		}
-		return values
-	}()
+	if values == nil {
+		return tsetEmptyImm_(tchT_[V]()).asSetT()
+	}
+	return values
 }
 
 func (this *SimpleSetMultimap[K, V]) containsKey(key K) bool {
@@ -308,12 +303,10 @@ func new_SimpleSetMultimap_1[K comparable, V comparable](outer_ *SimpleSetMultim
 }
 
 func (this *SimpleSetMultimap_1[K, V]) iterator() Iterator {
-	return func() Iterator {
-		if this.outer_.entryOrder != nil {
-			return iup_Iterator(new_SimpleSetMultimap_1InsertionOrderedValuesIterator[K, V](this.outer_))
-		}
-		return Iterator_un_(iterableAs_(tcT_[V](), Iterables_unmodifiableIterable(Iterables_concat_Iterable(Iterable(Collection_un_(this.outer_.map__.values_t()))))).iterator_t())
-	}()
+	if this.outer_.entryOrder != nil {
+		return iup_Iterator(new_SimpleSetMultimap_1InsertionOrderedValuesIterator[K, V](this.outer_))
+	}
+	return Iterator_un_(iterableAs_(tcT_[V](), Iterables_unmodifiableIterable(Iterables_concat_Iterable(Iterable(Collection_un_(this.outer_.map__.values_t()))))).iterator_t())
 }
 
 func (this *SimpleSetMultimap_1[K, V]) size() int32 {

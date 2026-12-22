@@ -56,18 +56,16 @@ func (this *StrictModeCheck) checkWith(n Node) {
 }
 
 func StrictModeCheck_isDeclaration(n Node) bool {
-	return func() bool {
-		switch n.getParent().ns_().token {
-		case tokOrd1_LET, tokOrd1_CONST, tokOrd1_VAR, tokOrd1_CATCH:
-			return true
-		case tokOrd1_FUNCTION:
-			return (n == n.getParent().getFirstChild())
-		case tokOrd1_PARAM_LIST:
-			return n.getGrandparent().isFunction()
-		default:
-			return false
-		}
-	}()
+	switch n.getParent().ns_().token {
+	case tokOrd1_LET, tokOrd1_CONST, tokOrd1_VAR, tokOrd1_CATCH:
+		return true
+	case tokOrd1_FUNCTION:
+		return (n == n.getParent().getFirstChild())
+	case tokOrd1_PARAM_LIST:
+		return n.getGrandparent().isFunction()
+	default:
+		return false
+	}
 }
 
 func (this *StrictModeCheck) checkAssignment(n Node) {
@@ -102,23 +100,23 @@ func (this *StrictModeCheck) checkObjectLiteralOrClass(n Node) {
 			}
 			var keyName string = key.getString()
 			if !key.isSetterDef() {
-				var set map[string]struct{} = func() map[string]struct{} {
-					if key.isStaticMember() {
-						return staticGetters
-					}
-					return getters
-				}()
+				var set map[string]struct{}
+				if key.isStaticMember() {
+					set = staticGetters
+				} else {
+					set = getters
+				}
 				if !setAdd_(set, keyName) {
 					this.report(key, StrictModeCheck_DUPLICATE_MEMBER, []string{keyName})
 				}
 			}
 			if !key.isGetterDef() {
-				var set map[string]struct{} = func() map[string]struct{} {
-					if key.isStaticMember() {
-						return staticSetters
-					}
-					return setters
-				}()
+				var set map[string]struct{}
+				if key.isStaticMember() {
+					set = staticSetters
+				} else {
+					set = setters
+				}
 				if !setAdd_(set, keyName) {
 					this.report(key, StrictModeCheck_DUPLICATE_MEMBER, []string{keyName})
 				}

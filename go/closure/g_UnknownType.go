@@ -95,12 +95,10 @@ func (this *UnknownType) getConstructor_impl() *FunctionType {
 }
 
 func (this *UnknownType) getReferenceName_impl() string {
-	return func() string {
-		if this.isChecked {
-			return "??"
-		}
-		return "?"
-	}()
+	if this.isChecked {
+		return "??"
+	}
+	return "?"
 }
 
 func (this *UnknownType) getDisplayName_impl() string {

@@ -31,12 +31,12 @@ func J2clSourceUtils_isJ2clSource(scriptNode Node) bool {
 }
 
 func J2clSourceUtils_isInsideJ2clSource(node Node) bool {
-	var scriptNode Node = func() Node {
-		if node.isScript() {
-			return node
-		}
-		return NodeUtil_getEnclosingScript(node)
-	}()
+	var scriptNode Node
+	if node.isScript() {
+		scriptNode = node
+	} else {
+		scriptNode = NodeUtil_getEnclosingScript(node)
+	}
 	if scriptNode == 0 {
 		return false
 	}

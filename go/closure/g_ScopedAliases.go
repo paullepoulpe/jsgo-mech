@@ -80,18 +80,16 @@ func (this *ScopedAliases) process_2(externs Node, root Node) {
 }
 
 func ScopedAliases_isValidAliasRhs(rhs Node) bool {
-	return func() bool {
-		switch rhs.ns_().token {
-		case tokOrd1_GETPROP:
-			return ScopedAliases_isValidAliasRhs(rhs.getFirstChild())
-		case tokOrd1_NAME:
-			return true
-		case tokOrd1_CALL:
-			return NodeUtil_isCallToQualifiedName(rhs, ScopedAliases_GOOG_MODULE_GET)
-		default:
-			return false
-		}
-	}()
+	switch rhs.ns_().token {
+	case tokOrd1_GETPROP:
+		return ScopedAliases_isValidAliasRhs(rhs.getFirstChild())
+	case tokOrd1_NAME:
+		return true
+	case tokOrd1_CALL:
+		return NodeUtil_isCallToQualifiedName(rhs, ScopedAliases_GOOG_MODULE_GET)
+	default:
+		return false
+	}
 }
 
 func ScopedAliases_isAliasDefinition(nameNode Node) bool {
@@ -103,24 +101,22 @@ func ScopedAliases_isAliasDefinition(nameNode Node) bool {
 }
 
 func ScopedAliases_getAliasedNamespace(rhs Node) string {
-	return func() string {
-		switch rhs.ns_().token {
-		case tokOrd1_GETPROP:
-			return (sstr_(ScopedAliases_getAliasedNamespace(rhs.getFirstChild())) + "." + sstr_(rhs.getString()))
-		case tokOrd1_NAME:
-			return rhs.getString()
-		case tokOrd1_CALL:
-			if !NodeUtil_isCallToQualifiedName(rhs, ScopedAliases_GOOG_MODULE_GET) {
-				panic(new_IllegalStateException_String(tostr_(rhs)))
-			}
-			if !rhs.hasTwoChildren() {
-				panic(new_IllegalStateException_String(tostr_(rhs)))
-			}
-			return rhs.getLastChild().getString()
-		default:
-			panic(new_RuntimeException_String(("Invalid alias RHS:" + tostrH_(rhs))))
+	switch rhs.ns_().token {
+	case tokOrd1_GETPROP:
+		return (sstr_(ScopedAliases_getAliasedNamespace(rhs.getFirstChild())) + "." + sstr_(rhs.getString()))
+	case tokOrd1_NAME:
+		return rhs.getString()
+	case tokOrd1_CALL:
+		if !NodeUtil_isCallToQualifiedName(rhs, ScopedAliases_GOOG_MODULE_GET) {
+			panic(new_IllegalStateException_String(tostr_(rhs)))
 		}
-	}()
+		if !rhs.hasTwoChildren() {
+			panic(new_IllegalStateException_String(tostr_(rhs)))
+		}
+		return rhs.getLastChild().getString()
+	default:
+		panic(new_RuntimeException_String(("Invalid alias RHS:" + tostrH_(rhs))))
+	}
 }
 
 func ScopedAliases_isScopedAliases(name string) bool {
@@ -333,12 +329,12 @@ func (this *ScopedAliases_AliasUsage) referencesOtherAlias(deletedAliasVars map[
 	var aliasDefinition Node = this.aliasVar.getInitialValue()
 	var qname string = ScopedAliases_getAliasedNamespace(aliasDefinition)
 	var dotIndex int32 = int32(strings.IndexByte(qname, '.'))
-	var rootName string = func() string {
-		if dotIndex == -1 {
-			return qname
-		}
-		return qname[:dotIndex]
-	}()
+	var rootName string
+	if dotIndex == -1 {
+		rootName = qname
+	} else {
+		rootName = qname[:dotIndex]
+	}
 	var otherAliasVar *Var = this.aliasVar.getScope_rAbstractScope_rScope().getOwnSlot_String_rAbstractVar_rVar(rootName)
 	return ((otherAliasVar != nil) && !has_(deletedAliasVars, vkey_(otherAliasVar)))
 }
@@ -619,12 +615,12 @@ func (this *ScopedAliases_Traversal) recordAlias(aliasVar *Var) {
 		var name string = aliasVar.getName()
 		var fileName string = initialValue.getSourceFileName()
 		var metadata *ModuleMetadataMap_ModuleMetadata = this.outer_.moduleMetadataMap.getModulesByPath().Get(fileName)
-		var suffix string = func() string {
-			if metadata != nil {
-				return metadata.path().toModuleName()
-			}
-			return "unknownScript"
-		}()
+		var suffix string
+		if metadata != nil {
+			suffix = metadata.path().toModuleName()
+		} else {
+			suffix = "unknownScript"
+		}
 		var newName string = (sstr_(name) + sstr_(ScopedAliases_MISSING_ALIASES_PREFIX) + sstr_(suffix))
 		initialValue.replaceWith(IR_name(newName))
 		this.deletedAliasVars[vkey_(aliasVar)] = struct{}{}
@@ -644,19 +640,17 @@ func (this *ScopedAliases_Traversal) recordAlias(aliasVar *Var) {
 }
 
 func (this *ScopedAliases_Traversal) containsInvalidGoogModuleGet(expression Node) bool {
-	return func() bool {
-		switch expression.ns_().token {
-		case tokOrd1_NAME:
-			return false
-		case tokOrd1_GETPROP:
-			return this.containsInvalidGoogModuleGet(expression.getFirstChild())
-		case tokOrd1_CALL:
-			var namespace string = expression.getSecondChild().getString()
-			return !this.outer_.closureNamespaces.Has(namespace)
-		default:
-			panic(new_IllegalStateException_String(("Unrecognized alias rhs " + tostrH_(expression))))
-		}
-	}()
+	switch expression.ns_().token {
+	case tokOrd1_NAME:
+		return false
+	case tokOrd1_GETPROP:
+		return this.containsInvalidGoogModuleGet(expression.getFirstChild())
+	case tokOrd1_CALL:
+		var namespace string = expression.getSecondChild().getString()
+		return !this.outer_.closureNamespaces.Has(namespace)
+	default:
+		panic(new_IllegalStateException_String(("Unrecognized alias rhs " + tostrH_(expression))))
+	}
 }
 
 func (this *ScopedAliases_Traversal) findNamespaceShadows(t *NodeTraversal) {

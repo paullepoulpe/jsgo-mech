@@ -60,10 +60,8 @@ func (this *Outcome_base[T]) error() *Throwable {
 }
 
 func (this *Outcome_base[T]) errorMessage() string {
-	return func() string {
-		if this.errorField == nil {
-			return nullstr_
-		}
-		return optstrOf_(this.errorField.getMessage())
-	}()
+	if this.errorField == nil {
+		return nullstr_
+	}
+	return optstrOf_(this.errorField.getMessage())
 }

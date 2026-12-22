@@ -94,12 +94,10 @@ func (this *EnumType) testForEquality_impl(that *JSType) Tri {
 	if result != 0 {
 		return result
 	}
-	return func() Tri {
-		if this.equals_JSType(that) {
-			return Tri_TRUE
-		}
-		return Tri_FALSE
-	}()
+	if this.equals_JSType(that) {
+		return Tri_TRUE
+	}
+	return Tri_FALSE
 }
 
 func (this *EnumType) appendTo_impl(sb *TypeStringBuilder) {

@@ -776,12 +776,11 @@ func (this *RegExpTree_Repetition) simplify_impl(flags string) *RegExpTree {
 			if lmin < int64(int32(2147483647)) {
 				body = rbody.body
 				min_ = int32(lmin)
-				max_ = func() int32 {
-					if lmax >= int64(int32(2147483647)) {
-						return int32(2147483647)
-					}
-					return int32(lmax)
-				}()
+				if lmax >= int64(int32(2147483647)) {
+					max_ = int32(2147483647)
+				} else {
+					max_ = int32(lmax)
+				}
 			}
 		}
 	}
@@ -789,12 +788,10 @@ func (this *RegExpTree_Repetition) simplify_impl(flags string) *RegExpTree {
 		return body
 	}
 	var greedy bool = (this.greedy || (min_ == max_))
-	return func() *RegExpTree {
-		if ((body.equals(this.body.self()) && (min_ == this.min)) && (max_ == this.max)) && (greedy == this.greedy) {
-			return this.up_RegExpTree()
-		}
-		return new_RegExpTree_Repetition(body, min_, max_, greedy).simplify(flags)
-	}()
+	if ((body.equals(this.body.self()) && (min_ == this.min)) && (max_ == this.max)) && (greedy == this.greedy) {
+		return this.up_RegExpTree()
+	}
+	return new_RegExpTree_Repetition(body, min_, max_, greedy).simplify(flags)
 }
 
 func (this *RegExpTree_Repetition) isCaseSensitive_impl() bool {
@@ -835,14 +832,12 @@ func (this *RegExpTree_Repetition) appendBodySourceCode(sb *strBuilder_) {
 
 func RegExpTree_Repetition_suffixLen(min_ int32, max_ int32) int32 {
 	if max_ == int32(2147483647) {
-		return func() int32 {
-			switch min_ {
-			case 0, 1:
-				return 1
-			default:
-				return (3 + RegExpTree_Repetition_numDecimalDigits(min_))
-			}
-		}()
+		switch min_ {
+		case 0, 1:
+			return 1
+		default:
+			return (3 + RegExpTree_Repetition_numDecimalDigits(min_))
+		}
 	}
 	if (min_ == 0) && (max_ == 1) {
 		return 1
@@ -883,12 +878,12 @@ func (this *RegExpTree_Repetition) appendSourceCode_impl(sb *strBuilder_) {
 			return min_
 		}()
 		var expandedMin int32 = (min_ - expanded)
-		var expandedMax int32 = func() int32 {
-			if max_ == int32(2147483647) {
-				return max_
-			}
-			return (max_ - expanded)
-		}()
+		var expandedMax int32
+		if max_ == int32(2147483647) {
+			expandedMax = max_
+		} else {
+			expandedMax = (max_ - expanded)
+		}
 		var suffixLen int32 = RegExpTree_Repetition_suffixLen(min_, max_)
 		var expandedSuffixLen int32 = RegExpTree_Repetition_suffixLen(expandedMin, expandedMax)
 		if (((bodyLen * expanded) + expandedSuffixLen) < suffixLen) && !this.body.hasCapturingGroup() {
@@ -1063,12 +1058,10 @@ func (this *RegExpTree_Alternation) simplify_impl(flags string) *RegExpTree {
 			return new_RegExpTree_Repetition(alternatives.get_t(1), 0, 1, false).up_RegExpTree()
 		}
 	}
-	return func() *RegExpTree {
-		if equalsDyn_(lgBox_(alternatives), this.alternatives.asList()) {
-			return this.up_RegExpTree()
-		}
-		return new_RegExpTree_Alternation(List_un_(alternatives)).up_RegExpTree()
-	}()
+	if equalsDyn_(lgBox_(alternatives), this.alternatives.asList()) {
+		return this.up_RegExpTree()
+	}
+	return new_RegExpTree_Alternation(List_un_(alternatives)).up_RegExpTree()
 }
 
 func (this *RegExpTree_Alternation) isCaseSensitive_impl() bool {
@@ -1672,12 +1665,10 @@ func (this *RegExpTree_Charset) decompose() *RegExpTree_DecomposedCharset {
 	}
 	var positive *RegExpTree_DecomposedCharset = this.decompose_2(this.ranges_, false)
 	var negative *RegExpTree_DecomposedCharset = this.decompose_2(negRanges, true)
-	return func() *RegExpTree_DecomposedCharset {
-		if positive.complexity() <= negative.complexity() {
-			return positive
-		}
-		return negative
-	}()
+	if positive.complexity() <= negative.complexity() {
+		return positive
+	}
+	return negative
 }
 
 func (this *RegExpTree_Charset) appendSourceCode_impl(sb *strBuilder_) {
@@ -1910,16 +1901,14 @@ func (this *RegExpTree_Concatenation) simplify_impl(flags string) *RegExpTree {
 	for element := range this.elements_.All() {
 		s.simplify(element.simplify(flags))
 	}
-	return func() *RegExpTree {
-		switch s.simplified.size() {
-		case 0:
-			return RegExpTree_Empty_INSTANCE.up_RegExpTree()
-		case 1:
-			return s.simplified.get(0)
-		default:
-			return new_RegExpTree_Concatenation_List(&s.simplified).up_RegExpTree()
-		}
-	}()
+	switch s.simplified.size() {
+	case 0:
+		return RegExpTree_Empty_INSTANCE.up_RegExpTree()
+	case 1:
+		return s.simplified.get(0)
+	default:
+		return new_RegExpTree_Concatenation_List(&s.simplified).up_RegExpTree()
+	}
 }
 
 func (this *RegExpTree_Concatenation) isCaseSensitive_impl() bool {
@@ -2294,57 +2283,53 @@ func (this *RegExpTree_1Parser) parseEscapeChar() int32 {
 	var escapePos int32 = this.pos
 	this.pos++
 	var ch uint16 = this.cap_patternU16.charAt(escapePos)
-	return func() int32 {
-		switch ch {
-		case 'b':
-			return 8
-		case 'f':
-			return 12
-		case 'n':
-			return 10
-		case 'r':
-			return 13
-		case 't':
-			return 9
-		case 'u':
-			return func() int32 {
-				if (JString_contains_s(this.cap_flags, "u") && (this.pos < this.limit)) && (this.cap_patternU16.charAt(this.pos) == '{') {
-					return this.parseBracedUnicodeEscape()
-				}
-				return this.parseHex(4)
-			}()
-		case 'v':
-			return 11
-		case 'x':
-			return this.parseHex(2)
-		default:
-			if (48 <= int32(ch)) && (int32(ch) <= 55) {
-				var codeUnit uint16 = uint16((int32(ch) - 48))
-				var octLimit int32 = Math_min(this.limit, ((this.pos + func() int32 {
-					if int32(ch) <= 51 {
-						return 2
-					}
-					return 1
-				}()) + func() int32 {
-					if ch == '0' {
-						return 1
-					}
-					return 0
-				}()))
-				for this.pos < octLimit {
-					ch = this.cap_patternU16.charAt(this.pos)
-					if (48 <= int32(ch)) && (int32(ch) <= 55) {
-						codeUnit = uint16(((int32(codeUnit) << 3) + (int32(ch) - 48)))
-						this.pos++
-					} else {
-						break
-					}
-				}
-				return int32(codeUnit)
-			}
-			return int32(ch)
+	switch ch {
+	case 'b':
+		return 8
+	case 'f':
+		return 12
+	case 'n':
+		return 10
+	case 'r':
+		return 13
+	case 't':
+		return 9
+	case 'u':
+		if (JString_contains_s(this.cap_flags, "u") && (this.pos < this.limit)) && (this.cap_patternU16.charAt(this.pos) == '{') {
+			return this.parseBracedUnicodeEscape()
 		}
-	}()
+		return this.parseHex(4)
+	case 'v':
+		return 11
+	case 'x':
+		return this.parseHex(2)
+	default:
+		if (48 <= int32(ch)) && (int32(ch) <= 55) {
+			var codeUnit uint16 = uint16((int32(ch) - 48))
+			var octLimit int32 = Math_min(this.limit, ((this.pos + func() int32 {
+				if int32(ch) <= 51 {
+					return 2
+				}
+				return 1
+			}()) + func() int32 {
+				if ch == '0' {
+					return 1
+				}
+				return 0
+			}()))
+			for this.pos < octLimit {
+				ch = this.cap_patternU16.charAt(this.pos)
+				if (48 <= int32(ch)) && (int32(ch) <= 55) {
+					codeUnit = uint16(((int32(codeUnit) << 3) + (int32(ch) - 48)))
+					this.pos++
+				} else {
+					break
+				}
+			}
+			return int32(codeUnit)
+		}
+		return int32(ch)
+	}
 }
 
 func (this *RegExpTree_1Parser) parseEscape() *RegExpTree {
@@ -2495,14 +2480,12 @@ func (this *RegExpTree_1Parser) parseBracedUnicodeEscape() int32 {
 }
 
 func (this *RegExpTree_1Parser) isRepetitionStart(ch uint16) bool {
-	return func() bool {
-		switch ch {
-		case '?', '*', '+', '{':
-			return true
-		default:
-			return false
-		}
-	}()
+	switch ch {
+	case '?', '*', '+', '{':
+		return true
+	default:
+		return false
+	}
 }
 
 func (this *RegExpTree_1Parser) parseRepetition(body *RegExpTree) *RegExpTree {
@@ -2541,17 +2524,18 @@ func (this *RegExpTree_1Parser) parseRepetition(body *RegExpTree) *RegExpTree {
 			}
 			return optstrOf_(counts)
 		}())
-		var parsedMax any = func() any {
-			if comma >= 0 {
-				return func() any {
-					if (comma + 1) != int32(len(counts)) {
-						return JSCompStrings_parseIntOrNull(optstrOf_(counts[(comma + 1):]))
-					}
-					return any(int32(int32(2147483647)))
-				}()
+		var parsedMax any
+		if comma >= 0 {
+			{
+				if (comma + 1) != int32(len(counts)) {
+					parsedMax = JSCompStrings_parseIntOrNull(optstrOf_(counts[(comma + 1):]))
+				} else {
+					parsedMax = any(int32(int32(2147483647)))
+				}
 			}
-			return parsedMin
-		}()
+		} else {
+			parsedMax = parsedMin
+		}
 		if (parsedMin == nil) || (parsedMax == nil) {
 			max_ = -1
 			min_ = -1
@@ -2655,12 +2639,12 @@ func (this *RegExpTree_Concatenation_1Simplifier) simplifyPairwise(before *RegEx
 		var lmax int64 = (int64(beforeMax) + int64(afterMax))
 		if lmin < int64(int32(2147483647)) {
 			var min_ int32 = int32(lmin)
-			var max_ int32 = func() int32 {
-				if lmax >= int64(int32(2147483647)) {
-					return int32(2147483647)
-				}
-				return int32(lmax)
-			}()
+			var max_ int32
+			if lmax >= int64(int32(2147483647)) {
+				max_ = int32(2147483647)
+			} else {
+				max_ = int32(lmax)
+			}
 			return new_RegExpTree_Repetition(beforeBody, min_, max_, ((beforeGreedy || afterGreedy) || (min_ == max_))).up_RegExpTree()
 		}
 	}

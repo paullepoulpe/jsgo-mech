@@ -43,21 +43,17 @@ func (this Tri) init_Tri(value int32) {
 }
 
 func (this Tri) or(x Tri) Tri {
-	return func() Tri {
-		if Tri_value__[this-1] > Tri_value__[x-1] {
-			return this
-		}
-		return x
-	}()
+	if Tri_value__[this-1] > Tri_value__[x-1] {
+		return this
+	}
+	return x
 }
 
 func (this Tri) and(x Tri) Tri {
-	return func() Tri {
-		if Tri_value__[this-1] < Tri_value__[x-1] {
-			return this
-		}
-		return x
-	}()
+	if Tri_value__[this-1] < Tri_value__[x-1] {
+		return this
+	}
+	return x
 }
 
 func (this Tri) xor(x Tri) Tri {
@@ -69,26 +65,22 @@ func (this Tri) not() Tri {
 }
 
 func (this Tri) toBoolean(x bool) bool {
-	return func() bool {
-		switch this {
-		case Tri_FALSE:
-			return false
-		case Tri_UNKNOWN:
-			return x
-		case Tri_TRUE:
-			return true
-		}
-		panic(new_NullPointerException_0())
-	}()
+	switch this {
+	case Tri_FALSE:
+		return false
+	case Tri_UNKNOWN:
+		return x
+	case Tri_TRUE:
+		return true
+	}
+	panic(new_NullPointerException_0())
 }
 
 func Tri_forBoolean(x bool) Tri {
-	return func() Tri {
-		if x {
-			return Tri_TRUE
-		}
-		return Tri_FALSE
-	}()
+	if x {
+		return Tri_TRUE
+	}
+	return Tri_FALSE
 }
 
 func (this Tri) toString() string {

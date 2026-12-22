@@ -53,12 +53,12 @@ func JSCompDoubles_ecmascriptToInt32(number float64) int32 {
 	if Double_isNaN(number) || Double_isInfinite(number) {
 		return 0
 	}
-	var posInt float64 = func() float64 {
-		if number >= 0 {
-			return Math_floor(number)
-		}
-		return Math_ceil(number)
-	}()
+	var posInt float64
+	if number >= 0 {
+		posInt = Math_floor(number)
+	} else {
+		posInt = Math_ceil(number)
+	}
 	var int32bit int64 = f2i_[int64](float64(float64(fmod_(float64(posInt), float64(JSCompDoubles_POW_2_32)))))
 	return int32(int32bit)
 }

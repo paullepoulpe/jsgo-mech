@@ -83,12 +83,10 @@ func (this *NodeIterators_FunctionlessLocalScope) current() Node {
 }
 
 func (this *NodeIterators_FunctionlessLocalScope) currentParent() Node {
-	return func() Node {
-		if this.ancestors.size() >= 2 {
-			return this.current().getParent()
-		}
-		return 0
-	}()
+	if this.ancestors.size() >= 2 {
+		return this.current().getParent()
+	}
+	return 0
 }
 
 func (this *NodeIterators_FunctionlessLocalScope) currentAncestors() []Node {

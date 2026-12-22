@@ -116,12 +116,12 @@ func (this *Output) write(last bool) {
 	}
 	var text string = this.pending.substring(0, end)
 	this.pending.delete(0, end)
-	var encoding string = func() string {
-		if this.started && (this.charset == Charsets_UTF_16) {
-			return Charsets_UTF_16BE
-		}
-		return this.charset
-	}()
+	var encoding string
+	if this.started && (this.charset == Charsets_UTF_16) {
+		encoding = Charsets_UTF_16BE
+	} else {
+		encoding = this.charset
+	}
 	this.started = true
 	if this.sink != nil {
 		this.sink.write(Charsets_encode(text, encoding))

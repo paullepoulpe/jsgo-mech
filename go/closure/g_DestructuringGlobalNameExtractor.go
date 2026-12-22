@@ -25,12 +25,12 @@ func DestructuringGlobalNameExtractor_reassignDestructringLvalue(stringKey Node,
 	if !originalRvalue.isQualifiedName() {
 		panic(new_IllegalStateException_0())
 	}
-	var lvalueToReassign Node = func() Node {
-		if stringKey.getOnlyChild().isDefaultValue() {
-			return stringKey.getOnlyChild().getFirstChild()
-		}
-		return stringKey.getOnlyChild()
-	}()
+	var lvalueToReassign Node
+	if stringKey.getOnlyChild().isDefaultValue() {
+		lvalueToReassign = stringKey.getOnlyChild().getFirstChild()
+	} else {
+		lvalueToReassign = stringKey.getOnlyChild()
+	}
 	if newNodes != nil {
 		newNodes.Add(GlobalNamespace_AstChange(new_GlobalNamespace_RefBasedAstChange(ref, newName)))
 	}
@@ -71,12 +71,12 @@ func DestructuringGlobalNameExtractor_addAfter(originalLvalue Node, newLvalue No
 	} else {
 		newLvalue.addChildToBack(newRvalue)
 	}
-	var declaration Node = func() Node {
-		if parent.isDestructuringLhs() {
-			return originalLvalue.getGrandparent()
-		}
-		return parent
-	}()
+	var declaration Node
+	if parent.isDestructuringLhs() {
+		declaration = originalLvalue.getGrandparent()
+	} else {
+		declaration = parent
+	}
 	if !NodeUtil_isNameDeclaration(declaration) {
 		panic(new_IllegalStateException_String(tostr_(declaration)))
 	}

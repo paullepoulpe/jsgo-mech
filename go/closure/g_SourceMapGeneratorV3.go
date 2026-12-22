@@ -523,12 +523,10 @@ func (this *SourceMapGeneratorV3_MappingTraversal) getAdjustedLine(p *FilePositi
 func (this *SourceMapGeneratorV3_MappingTraversal) getAdjustedCol(p *FilePosition) int32 {
 	var rawLine int32 = p.getLine()
 	var rawCol int32 = p.getColumn()
-	return func() int32 {
-		if rawLine != 0 {
-			return rawCol
-		}
-		return (rawCol + this.outer_.prefixPosition.getColumn())
-	}()
+	if rawLine != 0 {
+		return rawCol
+	}
+	return (rawCol + this.outer_.prefixPosition.getColumn())
 }
 
 func (this *SourceMapGeneratorV3_MappingTraversal) isOverlapped(m1 *SourceMapGeneratorV3_Mapping, m2 *SourceMapGeneratorV3_Mapping) bool {

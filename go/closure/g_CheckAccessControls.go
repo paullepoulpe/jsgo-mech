@@ -91,12 +91,10 @@ func (this *CheckAccessControls) bestInstanceTypeForMethodOrCtor(n Node) *Object
 		var grandparent Node = parent.getParent()
 		var greatGrandparent Node = grandparent.getParent()
 		if grandparent.isObjectLit() {
-			return func() *ObjectType {
-				if grandparent.getJSType().isFunctionPrototypeType() {
-					return CheckAccessControls_instanceTypeFor(grandparent.getJSType())
-				}
-				return nil
-			}()
+			if grandparent.getJSType().isFunctionPrototypeType() {
+				return CheckAccessControls_instanceTypeFor(grandparent.getJSType())
+			}
+			return nil
 		} else if greatGrandparent.isClass() {
 			return CheckAccessControls_instanceTypeFor(greatGrandparent.getJSType())
 		} else {
@@ -179,12 +177,12 @@ func (this *CheckAccessControls) checkTypeDeprecation(t *NodeTraversal, n Node) 
 	if deprecationInfo == nullstr_ {
 		return
 	}
-	var message *DiagnosticType = func() *DiagnosticType {
-		if optstrGet_(deprecationInfo) == "" {
-			return CheckAccessControls_DEPRECATED_CLASS
-		}
-		return CheckAccessControls_DEPRECATED_CLASS_REASON
-	}()
+	var message *DiagnosticType
+	if optstrGet_(deprecationInfo) == "" {
+		message = CheckAccessControls_DEPRECATED_CLASS
+	} else {
+		message = CheckAccessControls_DEPRECATED_CLASS_REASON
+	}
 	this.compiler_.report(JSError_make_Node_DiagnosticType_StringArr(n, message, []string{instanceType.toString(), optstrGet_(deprecationInfo)}))
 }
 
@@ -196,12 +194,12 @@ func (this *CheckAccessControls) checkNameDeprecation(t *NodeTraversal, n Node) 
 		return
 	}
 	var var_ *Var = t.getScope().getVar_String_rVar(n.getString())
-	var docInfo *JSDocInfo = func() *JSDocInfo {
-		if var_ == nil {
-			return nil
-		}
-		return var_.getJSDocInfo()
-	}()
+	var docInfo *JSDocInfo
+	if var_ == nil {
+		docInfo = nil
+	} else {
+		docInfo = var_.getJSDocInfo()
+	}
 	if (docInfo != nil) && docInfo.isDeprecated() {
 		if docInfo.getDeprecationReason() != nullstr_ {
 			this.compiler_.report(JSError_make_Node_DiagnosticType_StringArr(n, CheckAccessControls_DEPRECATED_NAME_REASON, []string{n.getString(), optstrGet_(docInfo.getDeprecationReason())}))
@@ -280,12 +278,10 @@ func (this *CheckAccessControls) checkPropertyOverrideVisibilityIsSame(overridin
 
 func CheckAccessControls_getOverridingPropertyVisibility(propRef *CheckAccessControls_PropertyReference) JSDocInfo_Visibility {
 	var overridingInfo *JSDocInfo = propRef.getJSDocInfo()
-	return func() JSDocInfo_Visibility {
-		if (overridingInfo == nil) || !overridingInfo.isOverride() {
-			return 0
-		}
-		return overridingInfo.getVisibility()
-	}()
+	if (overridingInfo == nil) || !overridingInfo.isOverride() {
+		return 0
+	}
+	return overridingInfo.getVisibility()
 }
 
 func (this *CheckAccessControls) checkFinalClassOverrides(ctor Node) {
@@ -333,12 +329,12 @@ func (this *CheckAccessControls) checkConstantProperty(propRef *CheckAccessContr
 	}
 	var init_ *CheckAccessControls_ConstantDeclaration = this.getConstPropertyInit(propRef, objectType)
 	if init_ != nil {
-		var diagnostic *DiagnosticType = func() *DiagnosticType {
-			if eqR_(init_.annotation, CheckAccessControls_Constancy_FINAL) {
-				return CheckAccessControls_FINAL_PROPERTY_OVERRIDDEN
-			}
-			return CheckAccessControls_CONST_PROPERTY_REASSIGNED_VALUE
-		}()
+		var diagnostic *DiagnosticType
+		if eqR_(init_.annotation, CheckAccessControls_Constancy_FINAL) {
+			diagnostic = CheckAccessControls_FINAL_PROPERTY_OVERRIDDEN
+		} else {
+			diagnostic = CheckAccessControls_CONST_PROPERTY_REASSIGNED_VALUE
+		}
 		this.compiler_.report(JSError_make_Node_DiagnosticType_StringArr(sourceNode, diagnostic, []string{propertyName, init_.node_.getLocation()}))
 	}
 	this.recordConstPropertyInit(propRef, objectType, constness)
@@ -376,30 +372,24 @@ func (this *CheckAccessControls) recordConstPropertyInit(ref *CheckAccessControl
 
 func CheckAccessControls_getCanonicalInstance(obj *ObjectType) *ObjectType {
 	var ctor *FunctionType = obj.getConstructor()
-	return func() *ObjectType {
-		if ctor == nil {
-			return obj
-		}
-		return ctor.getInstanceType()
-	}()
+	if ctor == nil {
+		return obj
+	}
+	return ctor.getInstanceType()
 }
 
 func CheckAccessControls_dereference(type_ *JSType) *ObjectType {
-	return func() *ObjectType {
-		if type_ == nil {
-			return nil
-		}
-		return type_.dereference()
-	}()
+	if type_ == nil {
+		return nil
+	}
+	return type_.dereference()
 }
 
 func (this *CheckAccessControls) typeOrUnknownJSType(type_ *JSType) *JSType {
-	return func() *JSType {
-		if type_ == nil {
-			return this.typeRegistry.getNativeType(JSTypeNative_UNKNOWN_TYPE)
-		}
-		return type_
-	}()
+	if type_ == nil {
+		return this.typeRegistry.getNativeType(JSTypeNative_UNKNOWN_TYPE)
+	}
+	return type_
 }
 
 func (this *CheckAccessControls) typeOrUnknown(type_ *ObjectType) *ObjectType {
@@ -452,32 +442,32 @@ func (this *CheckAccessControls) checkEs6ConstructorInvocationVisibility(target 
 	var ctorType *FunctionType = target.getJSType().toMaybeFunctionType()
 	var prototypeType *ObjectType = ctorType.getPrototype()
 	var classDefinition Node = ctorType.getSource()
-	var definingSource StaticSourceFile = func() StaticSourceFile {
-		if classDefinition == 0 {
-			return nil
-		}
-		return AccessControlUtils_getDefiningSource(classDefinition, prototypeType, "constructor")
-	}()
+	var definingSource StaticSourceFile
+	if classDefinition == 0 {
+		definingSource = nil
+	} else {
+		definingSource = AccessControlUtils_getDefiningSource(classDefinition, prototypeType, "constructor")
+	}
 	var fauxCtorRef *CheckAccessControls_PropertyReference = CheckAccessControls_PropertyReference_builder().setSourceNode(target).setName("constructor").setReceiverType(prototypeType).setMutation(false).setDeclaration(false).setOverride(false).setReadableTypeName(Supplier[string](func() string {
 		return ctorType.getInstanceType().toString()
 	})).build()
 	var annotatedCtorVisibility JSDocInfo_Visibility = CheckAccessControls_getEffectiveVisibilityForNonOverriddenProperty(fauxCtorRef, prototypeType, this.defaultVisibilityForFiles.Get(definingSource))
-	var effectiveCtorVisibility JSDocInfo_Visibility = func() JSDocInfo_Visibility {
-		if eqR_(annotatedCtorVisibility, JSDocInfo_Visibility_INHERITED) {
-			return JSDocInfo_Visibility_PUBLIC
-		}
-		return annotatedCtorVisibility
-	}()
+	var effectiveCtorVisibility JSDocInfo_Visibility
+	if eqR_(annotatedCtorVisibility, JSDocInfo_Visibility_INHERITED) {
+		effectiveCtorVisibility = JSDocInfo_Visibility_PUBLIC
+	} else {
+		effectiveCtorVisibility = annotatedCtorVisibility
+	}
 	this.checkPropertyAccessVisibility(fauxCtorRef, effectiveCtorVisibility, ctorType.up_JSType(), target.getStaticSourceFile(), definingSource)
 }
 
 func (this *CheckAccessControls) checkPropertyOverrideVisibility(propRef *CheckAccessControls_PropertyReference, visibility JSDocInfo_Visibility, fileOverviewVisibility JSDocInfo_Visibility, objectType *JSType, sameInput bool) {
-	var overridingVisibility JSDocInfo_Visibility = func() JSDocInfo_Visibility {
-		if propRef.override() {
-			return propRef.getJSDocInfo().getVisibility()
-		}
-		return JSDocInfo_Visibility_INHERITED
-	}()
+	var overridingVisibility JSDocInfo_Visibility
+	if propRef.override() {
+		overridingVisibility = propRef.getJSDocInfo().getVisibility()
+	} else {
+		overridingVisibility = JSDocInfo_Visibility_INHERITED
+	}
 	if (visibility == JSDocInfo_Visibility_PRIVATE) && !sameInput {
 		this.compiler_.report(JSError_make_Node_DiagnosticType_StringArr(propRef.sourceNode(), CheckAccessControls_PRIVATE_OVERRIDE, []string{objectType.toString()}))
 	} else if !CheckAccessControls_canOverrideVisibility(visibility, overridingVisibility) && (fileOverviewVisibility == 0) {
@@ -515,12 +505,12 @@ func (this *CheckAccessControls) checkPackagePropertyVisibility(propRef *CheckAc
 }
 
 func (this *CheckAccessControls) checkPrivatePropertyVisibility(propRef *CheckAccessControls_PropertyReference, ownerType *ObjectType) {
-	var readableTypeName string = func() string {
-		if (ownerType == nil) || ownerType.equals_JSType(propRef.receiverType().up_JSType()) {
-			return propRef.getReadableTypeNameOrDefault()
-		}
-		return ownerType.toString()
-	}()
+	var readableTypeName string
+	if (ownerType == nil) || ownerType.equals_JSType(propRef.receiverType().up_JSType()) {
+		readableTypeName = propRef.getReadableTypeNameOrDefault()
+	} else {
+		readableTypeName = ownerType.toString()
+	}
 	this.compiler_.report(JSError_make_Node_DiagnosticType_StringArr(propRef.sourceNode(), CheckAccessControls_BAD_PRIVATE_PROPERTY_ACCESS, []string{propRef.name(), readableTypeName}))
 }
 
@@ -622,12 +612,12 @@ func CheckAccessControls_getPropertyDeprecationInfo(type_ *ObjectType, prop stri
 
 func CheckAccessControls_getSuperClassInstanceIfFinal(subCtor *FunctionType) *ObjectType {
 	var ctor *FunctionType = subCtor.getSuperClassConstructor()
-	var doc *JSDocInfo = func() *JSDocInfo {
-		if ctor == nil {
-			return nil
-		}
-		return ctor.getJSDocInfo()
-	}()
+	var doc *JSDocInfo
+	if ctor == nil {
+		doc = nil
+	} else {
+		doc = ctor.getJSDocInfo()
+	}
 	if (doc != nil) && doc.isFinal() {
 		return ctor.getInstanceType()
 	}
@@ -635,12 +625,10 @@ func CheckAccessControls_getSuperClassInstanceIfFinal(subCtor *FunctionType) *Ob
 }
 
 func CheckAccessControls_castToObject(type_ *JSType) *ObjectType {
-	return func() *ObjectType {
-		if type_ == nil {
-			return nil
-		}
-		return type_.toMaybeObjectType()
-	}()
+	if type_ == nil {
+		return nil
+	}
+	return type_.toMaybeObjectType()
 }
 
 func CheckAccessControls_isFunctionOrClass(n Node) bool {
@@ -750,12 +738,10 @@ func CheckAccessControls_getEffectiveVisibilityForNonOverriddenProperty(propRef 
 	}
 	var type_ *JSType = propRef.getJSType()
 	var createdFromGoogProvide bool = ((type_ != nil) && type_.isLiteralObject())
-	return func() JSDocInfo_Visibility {
-		if ((raw != JSDocInfo_Visibility_INHERITED) || (fileOverviewVisibility == 0)) || createdFromGoogProvide {
-			return raw
-		}
-		return fileOverviewVisibility
-	}()
+	if ((raw != JSDocInfo_Visibility_INHERITED) || (fileOverviewVisibility == 0)) || createdFromGoogProvide {
+		return raw
+	}
+	return fileOverviewVisibility
 }
 
 var CheckAccessControls_DEPRECATED_NAME *DiagnosticType
@@ -940,19 +926,15 @@ func CheckAccessControls_IdentifierBehaviour_select(target Node) CheckAccessCont
 	var isInvocation bool = (NodeUtil_isInvocationTarget(target) || CheckAccessControls_isExtendsTarget(target))
 	var isEs6 bool = ((ctorType.getSource() != 0) && ctorType.getSource().isClass())
 	if !isEs6 {
-		return func() CheckAccessControls_IdentifierBehaviour {
-			if isInvocation {
-				return CheckAccessControls_IdentifierBehaviour_ES5_CLASS_INVOCATION
-			}
-			return CheckAccessControls_IdentifierBehaviour_ES5_CLASS_NAMESPACE
-		}()
+		if isInvocation {
+			return CheckAccessControls_IdentifierBehaviour_ES5_CLASS_INVOCATION
+		}
+		return CheckAccessControls_IdentifierBehaviour_ES5_CLASS_NAMESPACE
 	} else {
-		return func() CheckAccessControls_IdentifierBehaviour {
-			if isInvocation {
-				return CheckAccessControls_IdentifierBehaviour_ES6_CLASS_INVOCATION
-			}
-			return CheckAccessControls_IdentifierBehaviour_ES6_CLASS_NAMESPACE
-		}()
+		if isInvocation {
+			return CheckAccessControls_IdentifierBehaviour_ES6_CLASS_INVOCATION
+		}
+		return CheckAccessControls_IdentifierBehaviour_ES6_CLASS_NAMESPACE
 	}
 }
 
@@ -1059,12 +1041,10 @@ func (this *CheckAccessControls_PropertyReference) isDeletion() bool {
 
 func (this *CheckAccessControls_PropertyReference) getReadableTypeNameOrDefault() string {
 	var preferred string = this.readableTypeName().get()
-	return func() string {
-		if preferred == "" {
-			return this.receiverType().toString()
-		}
-		return preferred
-	}()
+	if preferred == "" {
+		return this.receiverType().toString()
+	}
+	return preferred
 }
 
 func (this *CheckAccessControls_PropertyReference) sourceNode() Node {

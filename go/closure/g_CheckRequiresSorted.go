@@ -316,12 +316,10 @@ func CheckRequiresSorted_ImportPrimitive_fromName(name string) CheckRequiresSort
 }
 
 func CheckRequiresSorted_ImportPrimitive_stronger(p1 CheckRequiresSorted_ImportPrimitive, p2 CheckRequiresSorted_ImportPrimitive) CheckRequiresSorted_ImportPrimitive {
-	return func() CheckRequiresSorted_ImportPrimitive {
-		if p1.ordinal() < p2.ordinal() {
-			return p1
-		}
-		return p2
-	}()
+	if p1.ordinal() < p2.ordinal() {
+		return p1
+	}
+	return p2
 }
 
 func (this CheckRequiresSorted_ImportPrimitive) toString() string {
@@ -412,12 +410,10 @@ func (this *CheckRequiresSorted_DestructuringBinding) isCanonical() bool {
 }
 
 func (this *CheckRequiresSorted_DestructuringBinding) canonicalizeShorthandProperties() *CheckRequiresSorted_DestructuringBinding {
-	return func() *CheckRequiresSorted_DestructuringBinding {
-		if this.isCanonical() {
-			return this
-		}
-		return CheckRequiresSorted_DestructuringBinding_of(this.exportedName(), this.localName(), true)
-	}()
+	if this.isCanonical() {
+		return this
+	}
+	return CheckRequiresSorted_DestructuringBinding_of(this.exportedName(), this.localName(), true)
 }
 
 func (this *CheckRequiresSorted_DestructuringBinding) exportedName() string {

@@ -223,12 +223,10 @@ func (this *JsDocTokenStream) getLineno() int32 {
 }
 
 func (this *JsDocTokenStream) getCharno() int32 {
-	return func() int32 {
-		if this.lineno_ == this.initLineno {
-			return (this.initCharno + this.charno_)
-		}
-		return this.charno_
-	}()
+	if this.lineno_ == this.initLineno {
+		return (this.initCharno + this.charno_)
+	}
+	return this.charno_
 }
 
 func (this *JsDocTokenStream) getString() string {
@@ -275,14 +273,12 @@ func JsDocTokenStream_isAlpha(c int32) bool {
 }
 
 func JsDocTokenStream_isJSDocString(c int32) bool {
-	return func() bool {
-		switch c {
-		case 64, 42, 44, 60, 62, 58, 40, 41, 123, 125, 91, 93, 63, 33, 124, 61, JsDocTokenStream_EOF_CHAR, 10:
-			return false
-		default:
-			return !TokenUtil_isJSSpace(c)
-		}
-	}()
+	switch c {
+	case 64, 42, 44, 60, 62, 58, 40, 41, 123, 125, 91, 93, 63, 33, 124, 61, JsDocTokenStream_EOF_CHAR, 10:
+		return false
+	default:
+		return !TokenUtil_isJSSpace(c)
+	}
 }
 
 func (this *JsDocTokenStream) update() {

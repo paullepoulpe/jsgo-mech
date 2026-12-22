@@ -69,12 +69,10 @@ func (this *LinkedFlowScope) inferSlotType_String_JSType_rLinkedFlowScope(symbol
 		}
 		return this.scopes.minus_Object(scope.scope_)
 	}()
-	return func() *LinkedFlowScope {
-		if newScopes != this.scopes {
-			return new_LinkedFlowScope(this.inputProvider, newScopes, this.syntacticScope, this.functionScope)
-		}
-		return this
-	}()
+	if newScopes != this.scopes {
+		return new_LinkedFlowScope(this.inputProvider, newScopes, this.syntacticScope, this.functionScope)
+	}
+	return this
 }
 
 func (this *LinkedFlowScope) inferQualifiedSlot_Node_String_JSType_JSType_boolean_rLinkedFlowScope(node Node, symbol string, bottomType *JSType, inferredType *JSType, declared bool) *LinkedFlowScope {
@@ -84,20 +82,20 @@ func (this *LinkedFlowScope) inferQualifiedSlot_Node_String_JSType_JSType_boolea
 	var v *TypedVar = this.syntacticScope.getVar_String_rTypedVar(symbol)
 	if (v == nil) && !this.functionScope.isBottom() {
 		var rootVar *TypedVar = this.syntacticScope.getVar_String_rTypedVar(LinkedFlowScope_getRootOfQualifiedName(symbol))
-		var rootScope *TypedScope = func() *TypedScope {
-			if rootVar != nil {
-				return rootVar.getScope_rAbstractScope_rTypedScope()
-			}
-			return this.syntacticScope.getGlobalScope_rTypedScope()
-		}()
+		var rootScope *TypedScope
+		if rootVar != nil {
+			rootScope = rootVar.getScope_rAbstractScope_rTypedScope()
+		} else {
+			rootScope = this.syntacticScope.getGlobalScope_rTypedScope()
+		}
 		v = rootScope.declare(symbol, node, bottomType, this.inputProvider.getInput(NodeUtil_getInputId(node)), !declared)
 	}
-	var declaredType *JSType = func() *JSType {
-		if v != nil {
-			return v.getType()
-		}
-		return nil
-	}()
+	var declaredType *JSType
+	if v != nil {
+		declaredType = v.getType()
+	} else {
+		declaredType = nil
+	}
 	if v != nil {
 		if !v.isTypeInferred() {
 			if (((declaredType == nil) || !inferredType.isSubtypeOf(declaredType)) || declaredType.isSubtypeOf(inferredType)) || inferredType.equals_JSType(declaredType) {
@@ -130,22 +128,18 @@ func (this *LinkedFlowScope) getSlot_String_rStaticTypedSlot(name string) Static
 		}
 		return this.getOverlayScopeForScope(var_.getScope_rAbstractScope_rTypedScope(), false)
 	}()
-	return func() StaticTypedSlot {
-		if scope != nil {
-			return scope.getSlot(name)
-		}
-		return iup_StaticTypedSlot(var_)
-	}()
+	if scope != nil {
+		return scope.getSlot(name)
+	}
+	return iup_StaticTypedSlot(var_)
 }
 
 func LinkedFlowScope_getRootOfQualifiedName(name string) string {
 	var index int32 = int32(strings.IndexByte(name, '.'))
-	return func() string {
-		if index < 0 {
-			return name
-		}
-		return name[:index]
-	}()
+	if index < 0 {
+		return name
+	}
+	return name[:index]
 }
 
 func (this *LinkedFlowScope) getOverlayScopeForName(name string, create bool) *LinkedFlowScope_OverlayScope {
@@ -156,12 +150,11 @@ func (this *LinkedFlowScope) getOverlayScopeForName(name string, create bool) *L
 		}
 		return nil
 	}()
-	scope = func() *TypedScope {
-		if scope != nil {
-			return scope
-		}
-		return this.functionScope
-	}()
+	if scope != nil {
+		scope = scope
+	} else {
+		scope = this.functionScope
+	}
 	return this.getOverlayScopeForScope(scope, create)
 }
 
@@ -179,12 +172,10 @@ func (this *LinkedFlowScope) getOwnSlot_String_rStaticTypedSlot(name string) Sta
 
 func (this *LinkedFlowScope) withSyntacticScope(scope StaticTypedScope) FlowScope {
 	var typedScope *TypedScope = cast_[*TypedScope](scope)
-	return func() FlowScope {
-		if scope != obj_(this.syntacticScope) {
-			return FlowScope(new_LinkedFlowScope(this.inputProvider, this.trimScopes(typedScope), typedScope, this.functionScope))
-		}
-		return FlowScope(this)
-	}()
+	if scope != obj_(this.syntacticScope) {
+		return FlowScope(new_LinkedFlowScope(this.inputProvider, this.trimScopes(typedScope), typedScope, this.functionScope))
+	}
+	return FlowScope(this)
 }
 
 func (this *LinkedFlowScope) getDeclarationScope_rTypedScope() *TypedScope {
@@ -229,39 +220,35 @@ func (this *LinkedFlowScope) hashCode() int32 {
 
 func LinkedFlowScope_join(linkedA *LinkedFlowScope, linkedB *LinkedFlowScope, commonParent *TypedScope) PMap[*TypedScope, *LinkedFlowScope_OverlayScope] {
 	return linkedA.trimScopes(commonParent).reconcile_PMap_Reconciler(linkedB.trimScopes(commonParent), &PMap_Reconciler_fn[*TypedScope, *LinkedFlowScope_OverlayScope]{func(scopeKey *TypedScope, scopeA *LinkedFlowScope_OverlayScope, scopeB *LinkedFlowScope_OverlayScope) *LinkedFlowScope_OverlayScope {
-		var slotsA PMap[string, *LinkedFlowScope_OverlaySlot] = func() PMap[string, *LinkedFlowScope_OverlaySlot] {
-			if scopeA != nil {
-				return scopeA.slots
-			}
-			return LinkedFlowScope_EMPTY_SLOTS
-		}()
-		var slotsB PMap[string, *LinkedFlowScope_OverlaySlot] = func() PMap[string, *LinkedFlowScope_OverlaySlot] {
-			if scopeB != nil {
-				return scopeB.slots
-			}
-			return LinkedFlowScope_EMPTY_SLOTS
-		}()
+		var slotsA PMap[string, *LinkedFlowScope_OverlaySlot]
+		if scopeA != nil {
+			slotsA = scopeA.slots
+		} else {
+			slotsA = LinkedFlowScope_EMPTY_SLOTS
+		}
+		var slotsB PMap[string, *LinkedFlowScope_OverlaySlot]
+		if scopeB != nil {
+			slotsB = scopeB.slots
+		} else {
+			slotsB = LinkedFlowScope_EMPTY_SLOTS
+		}
 		var typedScopeA *TypedScope = func() *TypedScope {
 			if linkedA.flowsFromBottom() {
 				return nil
 			}
-			return func() *TypedScope {
-				if scopeA != nil {
-					return scopeA.scope_
-				}
-				return scopeB.scope_
-			}()
+			if scopeA != nil {
+				return scopeA.scope_
+			}
+			return scopeB.scope_
 		}()
 		var typedScopeB *TypedScope = func() *TypedScope {
 			if linkedB.flowsFromBottom() {
 				return nil
 			}
-			return func() *TypedScope {
-				if scopeB != nil {
-					return scopeB.scope_
-				}
-				return scopeA.scope_
-			}()
+			if scopeB != nil {
+				return scopeB.scope_
+			}
+			return scopeA.scope_
 		}()
 		var bestScope *TypedScope = func() *TypedScope {
 			if typedScopeA != nil {
@@ -269,17 +256,17 @@ func LinkedFlowScope_join(linkedA *LinkedFlowScope, linkedB *LinkedFlowScope, co
 			}
 			return typedScopeB
 		}()
-		bestScope = func() *TypedScope {
-			if bestScope != nil {
-				return bestScope
-			}
-			return func() *TypedScope {
+		if bestScope != nil {
+			bestScope = bestScope
+		} else {
+			{
 				if scopeA != nil {
-					return scopeA.scope_
+					bestScope = scopeA.scope_
+				} else {
+					bestScope = scopeB.scope_
 				}
-				return scopeB.scope_
-			}()
-		}()
+			}
+		}
 		return new_LinkedFlowScope_OverlayScope_TypedScope_PMap(bestScope, slotsA.reconcile_PMap_Reconciler(slotsB, &PMap_Reconciler_fn[string, *LinkedFlowScope_OverlaySlot]{func(slotKey string, slotA *LinkedFlowScope_OverlaySlot, slotB *LinkedFlowScope_OverlaySlot) *LinkedFlowScope_OverlaySlot {
 			var name string = func() string {
 				if slotA != nil {
@@ -294,22 +281,20 @@ func LinkedFlowScope_join(linkedA *LinkedFlowScope, linkedB *LinkedFlowScope, co
 					}
 					return nil
 				}()
-				var fnSlotType *JSType = func() *JSType {
-					if fnSlot != nil {
-						return fnSlot.getType()
-					}
-					return nil
-				}()
+				var fnSlotType *JSType
+				if fnSlot != nil {
+					fnSlotType = fnSlot.getType()
+				} else {
+					fnSlotType = nil
+				}
 				if (fnSlotType == nil) || (fnSlotType == slotA.getType()) {
 					return slotA
 				} else {
 					var joinedType *JSType = slotA.getType().getLeastSupertype(fnSlotType)
-					return func() *LinkedFlowScope_OverlaySlot {
-						if joinedType == slotA.getType() {
-							return slotA
-						}
-						return new_LinkedFlowScope_OverlaySlot(name, joinedType)
-					}()
+					if joinedType == slotA.getType() {
+						return slotA
+					}
+					return new_LinkedFlowScope_OverlaySlot(name, joinedType)
 				}
 			} else if (slotA == nil) || (slotA.getType() == nil) {
 				var fnSlot *TypedVar = func() *TypedVar {
@@ -318,34 +303,30 @@ func LinkedFlowScope_join(linkedA *LinkedFlowScope, linkedB *LinkedFlowScope, co
 					}
 					return nil
 				}()
-				var fnSlotType *JSType = func() *JSType {
-					if fnSlot != nil {
-						return fnSlot.getType()
-					}
-					return nil
-				}()
+				var fnSlotType *JSType
+				if fnSlot != nil {
+					fnSlotType = fnSlot.getType()
+				} else {
+					fnSlotType = nil
+				}
 				if (fnSlotType == nil) || (fnSlotType == slotB.getType()) {
 					return slotB
 				} else {
 					var joinedType *JSType = slotB.getType().getLeastSupertype(fnSlotType)
-					return func() *LinkedFlowScope_OverlaySlot {
-						if joinedType == slotB.getType() {
-							return slotB
-						}
-						return new_LinkedFlowScope_OverlaySlot(name, joinedType)
-					}()
+					if joinedType == slotB.getType() {
+						return slotB
+					}
+					return new_LinkedFlowScope_OverlaySlot(name, joinedType)
 				}
 			}
 			if slotA.getType() == slotB.getType() {
 				return slotA
 			}
 			var joinedType *JSType = slotA.getType().getLeastSupertype(slotB.getType())
-			return func() *LinkedFlowScope_OverlaySlot {
-				if joinedType == slotA.getType() {
-					return slotA
-				}
-				return new_LinkedFlowScope_OverlaySlot(name, joinedType)
-			}()
+			if joinedType == slotA.getType() {
+				return slotA
+			}
+			return new_LinkedFlowScope_OverlaySlot(name, joinedType)
 		}}))
 	}})
 }
@@ -484,12 +465,10 @@ func (this *LinkedFlowScope_OverlayScope) infer(name string, type_ *JSType) *Lin
 
 func (this *LinkedFlowScope_OverlayScope) getSlot(name string) StaticTypedSlot {
 	var slot *LinkedFlowScope_OverlaySlot = this.slots.get(name)
-	return func() StaticTypedSlot {
-		if slot != nil {
-			return LinkedFlowScope_OverlaySlot_as_StaticTypedSlot(slot)
-		}
-		return iup_StaticTypedSlot(this.scope_.getSlot_String_rAbstractVar_rTypedVar(name))
-	}()
+	if slot != nil {
+		return LinkedFlowScope_OverlaySlot_as_StaticTypedSlot(slot)
+	}
+	return iup_StaticTypedSlot(this.scope_.getSlot_String_rAbstractVar_rTypedVar(name))
 }
 
 type LinkedFlowScope_OverlaySlot struct {

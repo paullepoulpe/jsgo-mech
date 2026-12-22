@@ -242,12 +242,11 @@ func (this *JSType) init_JSType_JSTypeRegistry(registry *JSTypeRegistry) {
 func (this *JSType) init_JSType_JSTypeRegistry_TemplateTypeMap(registry *JSTypeRegistry, templateTypeMap *TemplateTypeMap) {
 	this.finit_JSType()
 	this.registry = registry
-	this.templateTypeMap = func() *TemplateTypeMap {
-		if templateTypeMap == nil {
-			return registry.getEmptyTemplateTypeMap()
-		}
-		return templateTypeMap
-	}()
+	if templateTypeMap == nil {
+		this.templateTypeMap = registry.getEmptyTemplateTypeMap()
+	} else {
+		this.templateTypeMap = templateTypeMap
+	}
 	registry.getResolver().addUnresolved(this)
 }
 
@@ -502,12 +501,10 @@ func (this *JSType) assertObjectType() *ObjectType {
 }
 
 func JSType_toMaybeFunctionType(type_ *JSType) *FunctionType {
-	return func() *FunctionType {
-		if type_ == nil {
-			return nil
-		}
-		return type_.toMaybeFunctionType()
-	}()
+	if type_ == nil {
+		return nil
+	}
+	return type_.toMaybeFunctionType()
 }
 
 func (this *JSType) toMaybeKnownSymbolType_impl() *KnownSymbolType {
@@ -520,12 +517,10 @@ func (this *JSType) isEnumElementType() bool {
 
 func (this *JSType) getEnumeratedTypeOfEnumElement() *JSType {
 	var e *EnumElementType = this.toMaybeEnumElementType()
-	return func() *JSType {
-		if e == nil {
-			return nil
-		}
-		return e.getPrimitiveType()
-	}()
+	if e == nil {
+		return nil
+	}
+	return e.getPrimitiveType()
 }
 
 func (this *JSType) toMaybeEnumElementType_impl() *EnumElementType {
@@ -772,24 +767,20 @@ func (this *JSType) isBoxableScalar() bool {
 }
 
 func (this *JSType) toObjectType() *ObjectType {
-	return func() *ObjectType {
-		if p, ok := this.self().(ObjectType_as); ok {
-			objectType := p.as_ObjectType()
-			return objectType
-		}
-		return nil
-	}()
+	if p, ok := this.self().(ObjectType_as); ok {
+		objectType := p.as_ObjectType()
+		return objectType
+	}
+	return nil
 }
 
 func (this *JSType) autobox_impl() *JSType {
 	var restricted *JSType = this.restrictByNotNullOrUndefined()
 	var autobox *JSType = restricted.autoboxesTo()
-	return func() *JSType {
-		if autobox == nil {
-			return restricted
-		}
-		return autobox
-	}()
+	if autobox == nil {
+		return restricted
+	}
+	return autobox
 }
 
 func (this *JSType) dereference() *ObjectType {
@@ -821,12 +812,12 @@ func (this *JSType) testForEqualityHelper(aType *JSType, bType *JSType) Tri {
 		return bType.testForEquality(aType)
 	}
 	if aType.isFunctionType() || bType.isFunctionType() {
-		var otherType *JSType = func() *JSType {
-			if aType.isFunctionType() {
-				return bType
-			}
-			return aType
-		}()
+		var otherType *JSType
+		if aType.isFunctionType() {
+			otherType = bType
+		} else {
+			otherType = aType
+		}
 		if otherType.isSymbol() {
 			return Tri_FALSE
 		}
@@ -841,20 +832,16 @@ func (this *JSType) testForEqualityHelper(aType *JSType, bType *JSType) Tri {
 		return bType.testForEquality(aType)
 	}
 	if aType.isSymbol() {
-		return func() Tri {
-			if bType.canCastTo(this.getNativeType(JSTypeNative_SYMBOL_TYPE)) || bType.canCastTo(this.getNativeType(JSTypeNative_SYMBOL_OBJECT_TYPE)) {
-				return Tri_UNKNOWN
-			}
-			return Tri_FALSE
-		}()
+		if bType.canCastTo(this.getNativeType(JSTypeNative_SYMBOL_TYPE)) || bType.canCastTo(this.getNativeType(JSTypeNative_SYMBOL_OBJECT_TYPE)) {
+			return Tri_UNKNOWN
+		}
+		return Tri_FALSE
 	}
 	if bType.isSymbol() {
-		return func() Tri {
-			if aType.canCastTo(this.getNativeType(JSTypeNative_SYMBOL_TYPE)) || aType.canCastTo(this.getNativeType(JSTypeNative_SYMBOL_OBJECT_TYPE)) {
-				return Tri_UNKNOWN
-			}
-			return Tri_FALSE
-		}()
+		if aType.canCastTo(this.getNativeType(JSTypeNative_SYMBOL_TYPE)) || aType.canCastTo(this.getNativeType(JSTypeNative_SYMBOL_OBJECT_TYPE)) {
+			return Tri_UNKNOWN
+		}
+		return Tri_FALSE
 	}
 	return 0
 }
@@ -898,12 +885,10 @@ func (this *JSType) getLeastSupertype_impl(that *JSType) *JSType {
 
 func JSType_getLeastSupertype(thisType *JSType, thatType *JSType) *JSType {
 	var areEquivalent bool = thisType.equals_JSType(thatType)
-	return func() *JSType {
-		if areEquivalent {
-			return thisType
-		}
-		return thisType.registry.createUnionType([]*JSType{thisType, thatType})
-	}()
+	if areEquivalent {
+		return thisType
+	}
+	return thisType.registry.createUnionType([]*JSType{thisType, thatType})
 }
 
 func (this *JSType) getGreatestSubtype_impl(that *JSType) *JSType {
@@ -983,15 +968,13 @@ func (this *JSType) getTypesUnderEquality_impl(that *JSType) *JSType_TypePair {
 		var p *JSType_TypePair = that.toMaybeUnionType().getTypesUnderEquality(this)
 		return new_JSType_TypePair(p.typeB, p.typeA)
 	}
-	return func() *JSType_TypePair {
-		switch this.testForEquality(that) {
-		case Tri_FALSE:
-			return new_JSType_TypePair(nil, nil)
-		case Tri_TRUE, Tri_UNKNOWN:
-			return new_JSType_TypePair(this, that)
-		}
-		panic(new_NullPointerException_0())
-	}()
+	switch this.testForEquality(that) {
+	case Tri_FALSE:
+		return new_JSType_TypePair(nil, nil)
+	case Tri_TRUE, Tri_UNKNOWN:
+		return new_JSType_TypePair(this, that)
+	}
+	panic(new_NullPointerException_0())
 }
 
 func (this *JSType) getTypesUnderInequality_impl(that *JSType) *JSType_TypePair {
@@ -1027,12 +1010,10 @@ func (this *JSType) isNullTypeOrVoidType() bool {
 }
 
 func (this *JSType) getUnionMembers() IterableT[*JSType] {
-	return func() IterableT[*JSType] {
-		if this.isUnionType() {
-			return this.toMaybeUnionType().getAlternates().asIterable()
-		}
-		return nil
-	}()
+	if this.isUnionType() {
+		return this.toMaybeUnionType().getAlternates().asIterable()
+	}
+	return nil
 }
 
 func (this *JSType) restrictByNotNullOrUndefined_impl() *JSType {
@@ -1216,12 +1197,10 @@ func (this *JSType) isUnsuccessfullyResolved() bool {
 }
 
 func JSType_safeResolve(type_ *JSType, reporter ErrorReporter_rhino) *JSType {
-	return func() *JSType {
-		if type_ == nil {
-			return nil
-		}
-		return type_.resolve(reporter)
-	}()
+	if type_ == nil {
+		return nil
+	}
+	return type_.resolve(reporter)
 }
 
 func (this *JSType) setValidator_impl(validator Predicate_base[*JSType]) bool {
@@ -1634,12 +1613,10 @@ func (this JSType_HasPropertyKind) self() any {
 }
 
 func JSType_HasPropertyKind_of(has bool) JSType_HasPropertyKind {
-	return func() JSType_HasPropertyKind {
-		if has {
-			return JSType_HasPropertyKind_KNOWN_PRESENT
-		}
-		return JSType_HasPropertyKind_ABSENT
-	}()
+	if has {
+		return JSType_HasPropertyKind_KNOWN_PRESENT
+	}
+	return JSType_HasPropertyKind_ABSENT
 }
 
 func JSType_HasPropertyKind_values() []JSType_HasPropertyKind {
@@ -1802,12 +1779,10 @@ func (this JSType_MatchStatus) subtypeValue() bool {
 }
 
 func JSType_MatchStatus_valueOfBoolean(match bool) JSType_MatchStatus {
-	return func() JSType_MatchStatus {
-		if match {
-			return JSType_MatchStatus_MATCH
-		}
-		return JSType_MatchStatus_NOT_MATCH
-	}()
+	if match {
+		return JSType_MatchStatus_MATCH
+	}
+	return JSType_MatchStatus_NOT_MATCH
 }
 
 func JSType_MatchStatus_values() []JSType_MatchStatus {

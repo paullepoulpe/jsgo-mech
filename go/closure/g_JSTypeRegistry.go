@@ -234,12 +234,12 @@ func (this *JSTypeRegistry) getIThenableTemplate() *TemplateType {
 
 func (this *JSTypeRegistry) maybeGetTemplateTypesOfBuiltin(scope StaticScope, fnName string) *TList[*TemplateType] {
 	var type_ *JSType = this.getType(scope, fnName)
-	var objType *ObjectType = func() *ObjectType {
-		if type_ == nil {
-			return nil
-		}
-		return type_.toObjectType()
-	}()
+	var objType *ObjectType
+	if type_ == nil {
+		objType = nil
+	} else {
+		objType = type_.toObjectType()
+	}
 	if (objType != nil) && objType.isNativeObjectType() {
 		return objType.getTypeParameters()
 	}
@@ -569,12 +569,10 @@ func (this *JSTypeRegistry) getRootNodeForScope(scope StaticScope) Node {
 		}
 		return 0
 	}()
-	return func() Node {
-		if ((root == 0) || root.isRoot()) || root.isScript() {
-			return this.nameTableGlobalRoot
-		}
-		return root
-	}()
+	if ((root == 0) || root.isRoot()) || root.isScript() {
+		return this.nameTableGlobalRoot
+	}
+	return root
 }
 
 func (this *JSTypeRegistry) isDeclaredForScope(scope StaticScope, name string) bool {
@@ -600,12 +598,12 @@ func (this *JSTypeRegistry) getTypeInternal(scope StaticScope, name string) *JST
 	if resolvedViaTable != nil {
 		return resolvedViaTable
 	}
-	var bestScope StaticScope = func() StaticScope {
-		if declarationScope != nil {
-			return declarationScope
-		}
-		return scope
-	}()
+	var bestScope StaticScope
+	if declarationScope != nil {
+		bestScope = declarationScope
+	} else {
+		bestScope = scope
+	}
 	return this.resolveViaComponents(bestScope, name)
 }
 
@@ -794,17 +792,15 @@ func (this *JSTypeRegistry) registerPropertyOnType(propertyName string, type_ *J
 
 func (this *JSTypeRegistry) canPropertyBeDefined(type_ *JSType, propertyName string) JSTypeRegistry_PropDefinitionKind {
 	if type_.isStruct() {
-		return func() JSTypeRegistry_PropDefinitionKind {
-			switch type_.getPropertyKind(propertyName) {
-			case JSType_HasPropertyKind_KNOWN_PRESENT:
-				return JSTypeRegistry_PropDefinitionKind_KNOWN
-			case JSType_HasPropertyKind_MAYBE_PRESENT:
-				return JSTypeRegistry_PropDefinitionKind_LOOSE_UNION
-			case JSType_HasPropertyKind_ABSENT:
-				return JSTypeRegistry_PropDefinitionKind_UNKNOWN
-			}
-			panic(new_NullPointerException_0())
-		}()
+		switch type_.getPropertyKind(propertyName) {
+		case JSType_HasPropertyKind_KNOWN_PRESENT:
+			return JSTypeRegistry_PropDefinitionKind_KNOWN
+		case JSType_HasPropertyKind_MAYBE_PRESENT:
+			return JSTypeRegistry_PropDefinitionKind_LOOSE_UNION
+		case JSType_HasPropertyKind_ABSENT:
+			return JSTypeRegistry_PropDefinitionKind_UNKNOWN
+		}
+		panic(new_NullPointerException_0())
 	} else {
 		if !type_.isEmptyType() && !type_.isUnknownType() {
 			switch type_.getPropertyKind(propertyName) {
@@ -1286,139 +1282,137 @@ func (this *JSTypeRegistry) createTypeFromCommentNode(n Node) *JSType {
 }
 
 func (this *JSTypeRegistry) createTypeFromCommentNode_3(n Node, sourceName string, scope StaticTypedScope) *JSType {
-	return func() *JSType {
-		switch n.ns_().token {
-		case tokOrd1_LC:
-			return this.createRecordTypeFromNodes(n.getFirstChild(), sourceName, scope)
-		case tokOrd1_BANG:
-			var child *JSType = this.createTypeFromCommentNode_3(n.getFirstChild(), sourceName, scope)
-			if namedType, ok := child.self().(*NamedType); ok {
-				return namedType.getBangType()
-			}
-			return child.restrictByNotNullOrUndefined()
-		case tokOrd1_QMARK:
-			var firstChild Node = n.getFirstChild()
-			if firstChild == 0 {
-				return this.getNativeType(JSTypeNative_UNKNOWN_TYPE)
-			}
-			return this.createNullableType(this.createTypeFromCommentNode_3(firstChild, sourceName, scope))
-		case tokOrd1_EQUALS:
-			return this.createOptionalType(this.createTypeFromCommentNode_3(n.getFirstChild(), sourceName, scope))
-		case tokOrd1_ITER_REST:
-			return this.createTypeFromCommentNode_3(n.getFirstChild(), sourceName, scope)
-		case tokOrd1_STAR:
-			return this.getNativeType(JSTypeNative_ALL_TYPE)
-		case tokOrd1_PIPE:
-			var builder *ImmutableList_Builder[*JSType] = immutableListBuilder_(tc_p_JSType)
-			{
-				var child Node = n.getFirstChild()
-				for ; child != 0; child = child.getNext() {
-					builder.add(this.createTypeFromCommentNode_3(child, sourceName, scope))
-				}
-			}
-			return this.createUnionTypeList(builder.build())
-		case tokOrd1_EMPTY:
+	switch n.ns_().token {
+	case tokOrd1_LC:
+		return this.createRecordTypeFromNodes(n.getFirstChild(), sourceName, scope)
+	case tokOrd1_BANG:
+		var child *JSType = this.createTypeFromCommentNode_3(n.getFirstChild(), sourceName, scope)
+		if namedType, ok := child.self().(*NamedType); ok {
+			return namedType.getBangType()
+		}
+		return child.restrictByNotNullOrUndefined()
+	case tokOrd1_QMARK:
+		var firstChild Node = n.getFirstChild()
+		if firstChild == 0 {
 			return this.getNativeType(JSTypeNative_UNKNOWN_TYPE)
-		case tokOrd1_VOID:
-			return this.getNativeType(JSTypeNative_VOID_TYPE)
-		case tokOrd1_TYPEOF:
-			var name string = n.getFirstChild().getString()
-			var qname *QualifiedName = QualifiedName_of(name)
-			var root string = qname.getRoot()
-			var declarationScope StaticScope = scope.getTopmostScopeOfEventualDeclaration(root)
-			var rootSlot StaticSlot = StaticSlot(scope.getSlot_String_rStaticTypedSlot(root))
-			var type_ *JSType = scope.lookupQualifiedName(qname)
-			if ((type_ == nil) || type_.isUnknownType()) || (rootSlot.getScope() != declarationScope) {
-				return NamedType_builder(this, ("typeof " + sstr_(name))).setScope(scope).setResolutionKind(NamedType_ResolutionKind_TYPEOF).setErrorReportingLocationFrom(n).build().up_JSType()
+		}
+		return this.createNullableType(this.createTypeFromCommentNode_3(firstChild, sourceName, scope))
+	case tokOrd1_EQUALS:
+		return this.createOptionalType(this.createTypeFromCommentNode_3(n.getFirstChild(), sourceName, scope))
+	case tokOrd1_ITER_REST:
+		return this.createTypeFromCommentNode_3(n.getFirstChild(), sourceName, scope)
+	case tokOrd1_STAR:
+		return this.getNativeType(JSTypeNative_ALL_TYPE)
+	case tokOrd1_PIPE:
+		var builder *ImmutableList_Builder[*JSType] = immutableListBuilder_(tc_p_JSType)
+		{
+			var child Node = n.getFirstChild()
+			for ; child != 0; child = child.getNext() {
+				builder.add(this.createTypeFromCommentNode_3(child, sourceName, scope))
 			}
-			if type_.isLiteralObject() {
-				var scopeType *JSType = type_
-				type_ = NamedType_builder(this, ("typeof " + sstr_(name))).setResolutionKind(NamedType_ResolutionKind_NONE).setReferencedType(scopeType).build().up_JSType()
+		}
+		return this.createUnionTypeList(builder.build())
+	case tokOrd1_EMPTY:
+		return this.getNativeType(JSTypeNative_UNKNOWN_TYPE)
+	case tokOrd1_VOID:
+		return this.getNativeType(JSTypeNative_VOID_TYPE)
+	case tokOrd1_TYPEOF:
+		var name string = n.getFirstChild().getString()
+		var qname *QualifiedName = QualifiedName_of(name)
+		var root string = qname.getRoot()
+		var declarationScope StaticScope = scope.getTopmostScopeOfEventualDeclaration(root)
+		var rootSlot StaticSlot = StaticSlot(scope.getSlot_String_rStaticTypedSlot(root))
+		var type_ *JSType = scope.lookupQualifiedName(qname)
+		if ((type_ == nil) || type_.isUnknownType()) || (rootSlot.getScope() != declarationScope) {
+			return NamedType_builder(this, ("typeof " + sstr_(name))).setScope(scope).setResolutionKind(NamedType_ResolutionKind_TYPEOF).setErrorReportingLocationFrom(n).build().up_JSType()
+		}
+		if type_.isLiteralObject() {
+			var scopeType *JSType = type_
+			type_ = NamedType_builder(this, ("typeof " + sstr_(name))).setResolutionKind(NamedType_ResolutionKind_NONE).setReferencedType(scopeType).build().up_JSType()
+		}
+		return type_
+	case tokOrd1_STRINGLIT:
+		var nominalType *JSType = this.getType_5(scope, n.getString(), sourceName, n.getLineno(), n.getCharno())
+		var templateArgs *TList[*JSType] = this.parseTemplateArgs(nominalType, n, sourceName, scope)
+		if nominalType.isNamedType() && !nominalType.isResolved() {
+			if templateArgs != nil {
+				nominalType = nominalType.toMaybeNamedType().toBuilder().setTemplateTypes(templateArgs).build().up_JSType()
 			}
-			return type_
-		case tokOrd1_STRINGLIT:
-			var nominalType *JSType = this.getType_5(scope, n.getString(), sourceName, n.getLineno(), n.getCharno())
-			var templateArgs *TList[*JSType] = this.parseTemplateArgs(nominalType, n, sourceName, scope)
-			if nominalType.isNamedType() && !nominalType.isResolved() {
-				if templateArgs != nil {
-					nominalType = nominalType.toMaybeNamedType().toBuilder().setTemplateTypes(templateArgs).build().up_JSType()
+			return this.addNullabilityBasedOnParseContext(n, nominalType, StaticScope(scope))
+		}
+		var objectType *ObjectType
+		_ = objectType
+		if !(func() bool {
+			v_ := nominalType.self()
+			p2, ok2 := v_.(ObjectType_as)
+			if !ok2 {
+				return false
+			}
+			objectType = p2.as_ObjectType()
+			return true
+		}()) {
+			return nominalType
+		}
+		if (templateArgs == nil) || !nominalType.isRawTypeOfTemplatizedType() {
+			return this.addNullabilityBasedOnParseContext(n, nominalType, StaticScope(scope))
+		}
+		return this.addNullabilityBasedOnParseContext(n, this.createTemplatizedTypeImmutableList(objectType, templateArgs).up_JSType(), StaticScope(scope))
+	case tokOrd1_FUNCTION:
+		var thisType *JSType = nil
+		var isConstructor bool = false
+		var current Node = n.getFirstChild()
+		if current.isThis() || current.isNew() {
+			var contextNode Node = current.getFirstChild()
+			var candidateThisType *JSType = this.createTypeFromCommentNode_3(contextNode, sourceName, scope)
+			if candidateThisType.isNullType() || candidateThisType.isVoidType() {
+				thisType = candidateThisType
+			} else if current.isThis() {
+				thisType = candidateThisType.restrictByNotNullOrUndefined()
+			} else if current.isNew() {
+				thisType = ObjectType_cast(candidateThisType.restrictByNotNullOrUndefined()).up_JSType()
+				if thisType == nil {
+					this.reporter.warning(Msg_JSDOC_FUNCTION_NEWNOTOBJECT.format(), sourceName, contextNode.getLineno(), contextNode.getCharno())
 				}
-				return this.addNullabilityBasedOnParseContext(n, nominalType, StaticScope(scope))
 			}
-			var objectType *ObjectType
-			_ = objectType
-			if !(func() bool {
-				v_ := nominalType.self()
-				p2, ok2 := v_.(ObjectType_as)
-				if !ok2 {
-					return false
-				}
-				objectType = p2.as_ObjectType()
-				return true
-			}()) {
-				return nominalType
-			}
-			if (templateArgs == nil) || !nominalType.isRawTypeOfTemplatizedType() {
-				return this.addNullabilityBasedOnParseContext(n, nominalType, StaticScope(scope))
-			}
-			return this.addNullabilityBasedOnParseContext(n, this.createTemplatizedTypeImmutableList(objectType, templateArgs).up_JSType(), StaticScope(scope))
-		case tokOrd1_FUNCTION:
-			var thisType *JSType = nil
-			var isConstructor bool = false
-			var current Node = n.getFirstChild()
-			if current.isThis() || current.isNew() {
-				var contextNode Node = current.getFirstChild()
-				var candidateThisType *JSType = this.createTypeFromCommentNode_3(contextNode, sourceName, scope)
-				if candidateThisType.isNullType() || candidateThisType.isVoidType() {
-					thisType = candidateThisType
-				} else if current.isThis() {
-					thisType = candidateThisType.restrictByNotNullOrUndefined()
-				} else if current.isNew() {
-					thisType = ObjectType_cast(candidateThisType.restrictByNotNullOrUndefined()).up_JSType()
-					if thisType == nil {
-						this.reporter.warning(Msg_JSDOC_FUNCTION_NEWNOTOBJECT.format(), sourceName, contextNode.getLineno(), contextNode.getCharno())
-					}
-				}
-				isConstructor = (current.ns_().token == tokOrd1_NEW)
-				current = current.getNext()
-			}
-			var paramBuilder *FunctionParamBuilder = new_FunctionParamBuilder_JSTypeRegistry(this)
-			if current.ns_().token == tokOrd1_PARAM_LIST {
-				{
-					var arg Node = current.getFirstChild()
-					for ; arg != 0; arg = arg.getNext() {
-						if arg.ns_().token == tokOrd1_ITER_REST {
-							if !arg.hasChildren() {
-								paramBuilder.addVarArgs(this.getNativeType(JSTypeNative_UNKNOWN_TYPE))
-							} else {
-								paramBuilder.addVarArgs(this.createTypeFromCommentNode_3(arg.getFirstChild(), sourceName, scope))
+			isConstructor = (current.ns_().token == tokOrd1_NEW)
+			current = current.getNext()
+		}
+		var paramBuilder *FunctionParamBuilder = new_FunctionParamBuilder_JSTypeRegistry(this)
+		if current.ns_().token == tokOrd1_PARAM_LIST {
+			{
+				var arg Node = current.getFirstChild()
+				for ; arg != 0; arg = arg.getNext() {
+					if arg.ns_().token == tokOrd1_ITER_REST {
+						if !arg.hasChildren() {
+							paramBuilder.addVarArgs(this.getNativeType(JSTypeNative_UNKNOWN_TYPE))
+						} else {
+							paramBuilder.addVarArgs(this.createTypeFromCommentNode_3(arg.getFirstChild(), sourceName, scope))
+						}
+					} else {
+						var type_ *JSType = this.createTypeFromCommentNode_3(arg, sourceName, scope)
+						if arg.ns_().token == tokOrd1_EQUALS {
+							var addSuccess bool = paramBuilder.addOptionalParams([]*JSType{type_})
+							if !addSuccess {
+								this.reporter.warning(Msg_JSDOC_FUNCTION_VARARGS.format(), sourceName, arg.getLineno(), arg.getCharno())
 							}
 						} else {
-							var type_ *JSType = this.createTypeFromCommentNode_3(arg, sourceName, scope)
-							if arg.ns_().token == tokOrd1_EQUALS {
-								var addSuccess bool = paramBuilder.addOptionalParams([]*JSType{type_})
-								if !addSuccess {
-									this.reporter.warning(Msg_JSDOC_FUNCTION_VARARGS.format(), sourceName, arg.getLineno(), arg.getCharno())
-								}
-							} else {
-								paramBuilder.addRequiredParams([]*JSType{type_})
-							}
+							paramBuilder.addRequiredParams([]*JSType{type_})
 						}
 					}
 				}
-				current = current.getNext()
 			}
-			var returnType *JSType = this.createTypeFromCommentNode_3(current, sourceName, scope)
-			return FunctionType_builder(this).withParameters_1(paramBuilder.build()).withReturnType(returnType).withTypeOfThis(thisType).withKind(func() FunctionType_Kind {
-				if isConstructor {
-					return FunctionType_Kind_CONSTRUCTOR
-				}
-				return FunctionType_Kind_ORDINARY
-			}()).build_rFunctionType().up_JSType()
-		default:
-			panic(new_IllegalStateException_String(("Unexpected node in type expression: " + tostrH_(n))))
+			current = current.getNext()
 		}
-	}()
+		var returnType *JSType = this.createTypeFromCommentNode_3(current, sourceName, scope)
+		return FunctionType_builder(this).withParameters_1(paramBuilder.build()).withReturnType(returnType).withTypeOfThis(thisType).withKind(func() FunctionType_Kind {
+			if isConstructor {
+				return FunctionType_Kind_CONSTRUCTOR
+			}
+			return FunctionType_Kind_ORDINARY
+		}()).build_rFunctionType().up_JSType()
+	default:
+		panic(new_IllegalStateException_String(("Unexpected node in type expression: " + tostrH_(n))))
+	}
 }
 
 func (this *JSTypeRegistry) addNullabilityBasedOnParseContext(n Node, type_ *JSType, scope StaticScope) *JSType {
@@ -1633,12 +1627,10 @@ func (this *JSTypeRegistry_SyntheticTemplateScope) init_JSTypeRegistry_Synthetic
 		if syntheticTemplateScope, ok := any(delegate).(*JSTypeRegistry_SyntheticTemplateScope); ok {
 			return syntheticTemplateScope.types
 		}
-		return func() PMap[string, *TemplateType] {
-			if v := HamtPMap_empty[string, *TemplateType](); v != nil {
-				return v
-			}
-			return nil
-		}()
+		if v := HamtPMap_empty[string, *TemplateType](); v != nil {
+			return v
+		}
+		return nil
 	}()
 	for key := range elemsT_(templates) {
 		types = types.plus_Object_Object(optstrGet_(key.getReferenceName()), key)

@@ -40,12 +40,12 @@ func Uris_hasScheme(uri string) bool {
 }
 
 func Uris_path(uri string) string {
-	var start int32 = func() int32 {
-		if Uris_hasScheme(uri) {
-			return (Uris_schemeLength(uri) + 1)
-		}
-		return 0
-	}()
+	var start int32
+	if Uris_hasScheme(uri) {
+		start = (Uris_schemeLength(uri) + 1)
+	} else {
+		start = 0
+	}
 	uriU16 := utf16Of_(uri)
 	if uriU16.startsWith_String_int("//", start) {
 		start += 2

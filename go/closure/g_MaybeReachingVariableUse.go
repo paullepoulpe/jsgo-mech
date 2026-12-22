@@ -41,12 +41,10 @@ func (this *MaybeReachingVariableUse) createInitialEstimateLattice_impl() *Maybe
 }
 
 func (this *MaybeReachingVariableUse) createFlowJoiner_impl() DataFlowAnalysis_FlowJoiner[*MaybeReachingVariableUse_ReachingUses] {
-	return func() DataFlowAnalysis_FlowJoiner[*MaybeReachingVariableUse_ReachingUses] {
-		if v := new_MaybeReachingVariableUse_ReachingUsesJoinOp(); v != nil {
-			return v
-		}
-		return nil
-	}()
+	if v := new_MaybeReachingVariableUse_ReachingUsesJoinOp(); v != nil {
+		return v
+	}
+	return nil
 }
 
 func (this *MaybeReachingVariableUse) flowThrough_impl(n Node, input *MaybeReachingVariableUse_ReachingUses) *MaybeReachingVariableUse_ReachingUses {
@@ -206,12 +204,11 @@ type MaybeReachingVariableUse_ReachingUses struct {
 }
 
 func (this *MaybeReachingVariableUse_ReachingUses) finit_MaybeReachingVariableUse_ReachingUses() {
-	this.mayUsePMap = func() PMap[*Var, PMap[Node, Node]] {
-		if v := HamtPMap_empty[*Var, PMap[Node, Node]](); v != nil {
-			return v
-		}
-		return nil
-	}()
+	if v := HamtPMap_empty[*Var, PMap[Node, Node]](); v != nil {
+		this.mayUsePMap = v
+	} else {
+		this.mayUsePMap = nil
+	}
 }
 
 func (this *MaybeReachingVariableUse_ReachingUses) init_MaybeReachingVariableUse_ReachingUses_0() {
@@ -241,12 +238,10 @@ func new_MaybeReachingVariableUse_ReachingUses_ReachingUses(other *MaybeReaching
 
 func (this *MaybeReachingVariableUse_ReachingUses) get(v *Var) IterableT[Node] {
 	var uses PMap[Node, Node] = this.mayUsePMap.get(v)
-	return func() IterableT[Node] {
-		if uses != nil {
-			return uses.keys()
-		}
-		return tlistEmptyImm_(tc_Node).asIterable()
-	}()
+	if uses != nil {
+		return uses.keys()
+	}
+	return tlistEmptyImm_(tc_Node).asIterable()
 }
 
 func (this *MaybeReachingVariableUse_ReachingUses) removeAll(v *Var) {
@@ -256,12 +251,11 @@ func (this *MaybeReachingVariableUse_ReachingUses) removeAll(v *Var) {
 func (this *MaybeReachingVariableUse_ReachingUses) put(v *Var, n Node) {
 	var values PMap[Node, Node] = this.mayUsePMap.get(v)
 	if values == nil {
-		values = func() PMap[Node, Node] {
-			if v := HamtPMap_empty[Node, Node](); v != nil {
-				return v
-			}
-			return nil
-		}()
+		if v := HamtPMap_empty[Node, Node](); v != nil {
+			values = v
+		} else {
+			values = nil
+		}
 	}
 	var newValues PMap[Node, Node] = values.plus_Object_Object(n, n)
 	if newValues != values {

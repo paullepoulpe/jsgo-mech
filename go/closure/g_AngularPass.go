@@ -130,12 +130,12 @@ func (this *AngularPass) addNode(n Node) {
 		var parent Node = n.getParent()
 		if parent.isClassMembers() {
 			var classNode Node = parent.getParent()
-			var midPart string = func() string {
-				if n.isStaticMember() {
-					return "."
-				}
-				return ".prototype."
-			}()
+			var midPart string
+			if n.isStaticMember() {
+				midPart = "."
+			} else {
+				midPart = ".prototype."
+			}
 			name = optstrOf_((sstr_(NodeUtil_getName(classNode)) + sstr_(midPart) + sstr_(n.getString())))
 			if NodeUtil_isEs6ConstructorMemberFunctionDef(n) {
 				name = optstrFilter_(optstrOf_(NodeUtil_getName(classNode)), func(s string) bool {

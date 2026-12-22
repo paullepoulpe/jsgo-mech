@@ -38,12 +38,10 @@ func (this Outcome_type) self() any {
 func (this Outcome_type) as_Outcome_type() Outcome_type { return this }
 
 func Outcome_type_forBoolean(val bool) Outcome_type {
-	return func() Outcome_type {
-		if val {
-			return Outcome_type_TRUE
-		}
-		return Outcome_type_FALSE
-	}()
+	if val {
+		return Outcome_type_TRUE
+	}
+	return Outcome_type_FALSE
 }
 
 func (this Outcome_type) isTruthy() bool {

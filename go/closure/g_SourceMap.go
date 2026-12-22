@@ -86,12 +86,12 @@ func (this *SourceMap) fixupSourceLocation(sourceFile string) string {
 	if this.prefixMappings.isEmpty() {
 		return sourceFile
 	}
-	var fixed string = func() string {
-		if sourceFile != nullstr_ {
-			return mapStr_(this.sourceLocationFixupCache, optstrGet_(sourceFile))
-		}
-		return nullstr_
-	}()
+	var fixed string
+	if sourceFile != nullstr_ {
+		fixed = mapStr_(this.sourceLocationFixupCache, optstrGet_(sourceFile))
+	} else {
+		fixed = nullstr_
+	}
 	if fixed != nullstr_ {
 		return fixed
 	}

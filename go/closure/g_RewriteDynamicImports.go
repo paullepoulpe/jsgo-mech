@@ -89,12 +89,12 @@ func (this *RewriteDynamicImports) visit_impl(t *NodeTraversal, n Node, parent N
 			}
 			return ModuleRenaming_GlobalizedModuleName_create_ModuleMetadata_Optional_TypedScope(module.metadata(), nullstr_, nil).aliasName().join()
 		}()
-		var targetModuleNS *Var = func() *Var {
-			if targetModuleVarName == nullstr_ {
-				return nil
-			}
-			return t.getScope().getVar_String_rVar(optstrGet_(targetModuleVarName))
-		}()
+		var targetModuleNS *Var
+		if targetModuleVarName == nullstr_ {
+			targetModuleNS = nil
+		} else {
+			targetModuleNS = t.getScope().getVar_String_rVar(optstrGet_(targetModuleVarName))
+		}
 		if targetModuleNS != nil {
 			var targetChunk *JSChunk = targetModuleNS.getInput().getChunk()
 			if t.getChunk() == targetChunk {

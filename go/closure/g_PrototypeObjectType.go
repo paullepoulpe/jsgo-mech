@@ -147,12 +147,12 @@ func (this *PrototypeObjectType) hasOverriddenNativeProperty(propertyName string
 		return false
 	}
 	var propertyType *JSType = this.getPropertyType(propertyName)
-	var nativeType *ObjectType = func() *ObjectType {
-		if this.isFunctionType() {
-			return this.registry.getNativeObjectType(JSTypeNative_FUNCTION_PROTOTYPE)
-		}
-		return this.registry.getNativeObjectType(JSTypeNative_OBJECT_PROTOTYPE)
-	}()
+	var nativeType *ObjectType
+	if this.isFunctionType() {
+		nativeType = this.registry.getNativeObjectType(JSTypeNative_FUNCTION_PROTOTYPE)
+	} else {
+		nativeType = this.registry.getNativeObjectType(JSTypeNative_OBJECT_PROTOTYPE)
+	}
 	var nativePropertyType *JSType = nativeType.getPropertyType(propertyName)
 	return !(propertyType == nativePropertyType)
 }
@@ -288,21 +288,17 @@ func (this *PrototypeObjectType) getOwnerFunction_impl() *FunctionType {
 }
 
 func (this *PrototypeObjectType) getCtorImplementedInterfaces_impl() IterableT[*ObjectType] {
-	return func() IterableT[*ObjectType] {
-		if this.isFunctionPrototypeType() {
-			return this.getOwnerFunction().getImplementedInterfaces().asIterable()
-		}
-		return tlistEmptyImm_(tc_p_ObjectType).asIterable()
-	}()
+	if this.isFunctionPrototypeType() {
+		return this.getOwnerFunction().getImplementedInterfaces().asIterable()
+	}
+	return tlistEmptyImm_(tc_p_ObjectType).asIterable()
 }
 
 func (this *PrototypeObjectType) getCtorExtendedInterfaces_impl() IterableT[*ObjectType] {
-	return func() IterableT[*ObjectType] {
-		if this.isFunctionPrototypeType() {
-			return this.getOwnerFunction().getExtendedInterfaces().asIterable()
-		}
-		return tlistEmptyImm_(tc_p_ObjectType).asIterable()
-	}()
+	if this.isFunctionPrototypeType() {
+		return this.getOwnerFunction().getExtendedInterfaces().asIterable()
+	}
+	return tlistEmptyImm_(tc_p_ObjectType).asIterable()
 }
 
 func (this *PrototypeObjectType) resolveInternal_impl(reporter ErrorReporter_rhino) *JSType {
@@ -370,31 +366,25 @@ func PrototypeObjectType_clinit() {
 		if !(thisProp.key().humanReadableName() == otherProp.key().humanReadableName()) {
 			return utf16Compare_(thisProp.key().humanReadableName(), otherProp.key().humanReadableName())
 		}
-		return func() int32 {
-			switch thisProp.key().kind() {
+		switch thisProp.key().kind() {
+		case Property_KeyKind_STRING:
+			switch otherProp.key().kind() {
 			case Property_KeyKind_STRING:
-				return func() int32 {
-					switch otherProp.key().kind() {
-					case Property_KeyKind_STRING:
-						return utf16Compare_(thisProp.key().string(), otherProp.key().string())
-					case Property_KeyKind_SYMBOL:
-						return -1
-					}
-					panic(new_NullPointerException_0())
-				}()
+				return utf16Compare_(thisProp.key().string(), otherProp.key().string())
 			case Property_KeyKind_SYMBOL:
-				return func() int32 {
-					switch otherProp.key().kind() {
-					case Property_KeyKind_STRING:
-						return 1
-					case Property_KeyKind_SYMBOL:
-						return utf16Compare_(thisProp.type_().toString(), otherProp.type_().toString())
-					}
-					panic(new_NullPointerException_0())
-				}()
+				return -1
 			}
 			panic(new_NullPointerException_0())
-		}()
+		case Property_KeyKind_SYMBOL:
+			switch otherProp.key().kind() {
+			case Property_KeyKind_STRING:
+				return 1
+			case Property_KeyKind_SYMBOL:
+				return utf16Compare_(thisProp.type_().toString(), otherProp.type_().toString())
+			}
+			panic(new_NullPointerException_0())
+		}
+		panic(new_NullPointerException_0())
 	})
 
 }

@@ -66,12 +66,11 @@ func (this *TemplateType) init_TemplateType_JSTypeRegistry_String_JSType_Node(re
 		return bound
 	}())
 	this.name_ = name
-	this.bound = func() *JSType {
-		if bound == nil {
-			return registry.getNativeObjectType(JSTypeNative_UNKNOWN_TYPE).up_JSType()
-		}
-		return bound
-	}()
+	if bound == nil {
+		this.bound = registry.getNativeObjectType(JSTypeNative_UNKNOWN_TYPE).up_JSType()
+	} else {
+		this.bound = bound
+	}
 	this.typeTransformation = typeTransformation
 	registry.getResolver().resolveIfClosed(this.up_JSType(), TemplateType_TYPE_CLASS_FIELD)
 }

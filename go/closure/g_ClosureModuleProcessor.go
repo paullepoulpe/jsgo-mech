@@ -147,12 +147,12 @@ func (this *ClosureModuleProcessor_UnresolvedGoogModule) resolveImport(moduleReq
 			this.reportInvalidDestructuringRequire(requested, importRecord)
 			return ResolveExportResult_ERROR
 		}
-		var forSourceInfo Node = func() Node {
-			if importRecord.nameNode() == 0 {
-				return importRecord.importNode()
-			}
-			return importRecord.nameNode()
-		}()
+		var forSourceInfo Node
+		if importRecord.nameNode() == 0 {
+			forSourceInfo = importRecord.importNode()
+		} else {
+			forSourceInfo = importRecord.nameNode()
+		}
 		return result.copy(forSourceInfo, require.createdBy())
 	}
 }
@@ -230,27 +230,25 @@ func new_ClosureModuleProcessor_ModuleProcessingCallback(metadata *ModuleMetadat
 }
 
 func (this *ClosureModuleProcessor_ModuleProcessingCallback) shouldTraverse_impl(t *NodeTraversal, n Node, parent Node) bool {
-	return func() bool {
-		switch n.ns_().token {
-		case tokOrd1_MODULE_BODY, tokOrd1_SCRIPT, tokOrd1_CALL, tokOrd1_BLOCK:
-			return true
-		case tokOrd1_FUNCTION:
-			return (parent.isCall() && (parent == this.metadata_.rootNode()))
-		case tokOrd1_EXPR_RESULT:
-			var expr Node = n.getFirstChild()
-			if expr.isAssign() {
-				this.maybeInitializeExports(expr)
-			} else if expr.isGetProp() {
-				this.maybeInitializeExportsStub(expr)
-			}
-			return false
-		case tokOrd1_CONST, tokOrd1_VAR, tokOrd1_LET:
-			this.maybeInitializeRequire(n)
-			return false
-		default:
-			return false
+	switch n.ns_().token {
+	case tokOrd1_MODULE_BODY, tokOrd1_SCRIPT, tokOrd1_CALL, tokOrd1_BLOCK:
+		return true
+	case tokOrd1_FUNCTION:
+		return (parent.isCall() && (parent == this.metadata_.rootNode()))
+	case tokOrd1_EXPR_RESULT:
+		var expr Node = n.getFirstChild()
+		if expr.isAssign() {
+			this.maybeInitializeExports(expr)
+		} else if expr.isGetProp() {
+			this.maybeInitializeExportsStub(expr)
 		}
-	}()
+		return false
+	case tokOrd1_CONST, tokOrd1_VAR, tokOrd1_LET:
+		this.maybeInitializeRequire(n)
+		return false
+	default:
+		return false
+	}
 }
 
 func (this *ClosureModuleProcessor_ModuleProcessingCallback) maybeInitializeExports(assignment Node) {

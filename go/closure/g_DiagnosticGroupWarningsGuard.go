@@ -29,29 +29,23 @@ func new_DiagnosticGroupWarningsGuard(group *DiagnosticGroup, level CheckLevel) 
 }
 
 func (this *DiagnosticGroupWarningsGuard) level_impl(error_ *JSError) CheckLevel {
-	return func() CheckLevel {
-		if this.group.matches(error_) {
-			return this.levelField
-		}
-		return 0
-	}()
+	if this.group.matches(error_) {
+		return this.levelField
+	}
+	return 0
 }
 
 func (this *DiagnosticGroupWarningsGuard) mustRunChecks_impl(otherGroup *DiagnosticGroup) Tri {
 	if this.levelField.isOn() {
-		return func() Tri {
-			if this.groupMatchesAny(otherGroup.getTypes()) {
-				return Tri_TRUE
-			}
-			return Tri_UNKNOWN
-		}()
+		if this.groupMatchesAny(otherGroup.getTypes()) {
+			return Tri_TRUE
+		}
+		return Tri_UNKNOWN
 	} else {
-		return func() Tri {
-			if this.groupMatchesAll(otherGroup.getTypes()) {
-				return Tri_FALSE
-			}
-			return Tri_UNKNOWN
-		}()
+		if this.groupMatchesAll(otherGroup.getTypes()) {
+			return Tri_FALSE
+		}
+		return Tri_UNKNOWN
 	}
 }
 

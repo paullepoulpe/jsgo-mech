@@ -28,12 +28,12 @@ func JSCompStrings_parseIntOrNull(s string) any {
 		return nil
 	}
 	var negative bool = (byteAt_(optstrGet_(s), 0) == '-')
-	var start int32 = func() int32 {
-		if negative || (byteAt_(optstrGet_(s), 0) == '+') {
-			return 1
-		}
-		return 0
-	}()
+	var start int32
+	if negative || (byteAt_(optstrGet_(s), 0) == '+') {
+		start = 1
+	} else {
+		start = 0
+	}
 	var sU16 utf16_
 	if start == sU16.of(optstrGet_(s)).length() {
 		return nil

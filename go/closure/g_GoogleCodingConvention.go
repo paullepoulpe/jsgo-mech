@@ -43,12 +43,12 @@ func (this *GoogleCodingConvention) isConstant_impl(name string) bool {
 		return false
 	}
 	var pos int32 = nameU16.lastIndexOf(36)
-	var start int32 = func() int32 {
-		if pos >= 0 {
-			return (pos + 1)
-		}
-		return 0
-	}()
+	var start int32
+	if pos >= 0 {
+		start = (pos + 1)
+	} else {
+		start = 0
+	}
 	return GoogleCodingConvention_isConstantKey(name, start, nameU16.length())
 }
 
@@ -101,12 +101,10 @@ func (this *GoogleCodingConvention) getPackageName_impl(source StaticSourceFile)
 		return m.group(1)
 	} else {
 		var lastSlash int32 = int32(strings.LastIndexByte(name, '/'))
-		return func() string {
-			if lastSlash == -1 {
-				return ""
-			}
-			return optstrOf_(name[:lastSlash])
-		}()
+		if lastSlash == -1 {
+			return ""
+		}
+		return optstrOf_(name[:lastSlash])
 	}
 }
 

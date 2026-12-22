@@ -71,12 +71,12 @@ func (this *TranspilationException) warnings() *TList[*JSError] {
 
 func TranspilationException_format(source SourceExcerptProvider, errors *TList[*JSError], warnings *TList[*JSError]) string {
 	var sb *strBuilder_ = (&strBuilder_{}).append("Transpilation failed:\n")
-	var formatter MessageFormatter = func() MessageFormatter {
-		if source != nil {
-			return ErrorFormat_SINGLELINE.toFormatter(source, false)
-		}
-		return ErrorFormat_SOURCELESS.toFormatter(source, false)
-	}()
+	var formatter MessageFormatter
+	if source != nil {
+		formatter = ErrorFormat_SINGLELINE.toFormatter(source, false)
+	} else {
+		formatter = ErrorFormat_SOURCELESS.toFormatter(source, false)
+	}
 	for error_ := range errors.All() {
 		sb.append("\n").append(formatter.formatError(error_))
 	}

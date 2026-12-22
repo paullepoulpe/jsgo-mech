@@ -580,12 +580,12 @@ func CommandLineRunner_findJsFiles_Collection(patterns CollectionT[string]) *Out
 }
 
 func CommandLineRunner_findJsFiles_Collection_boolean(patterns CollectionT[string], sortAlphabetically bool) *Outcome_base[ListT[string]] {
-	var allJsInputs *TMap[string, string] = func() *TMap[string, string] {
-		if sortAlphabetically {
-			return newTSortedMap_(tc_string, tc_string)
-		}
-		return newTMap_(tc_string, tc_string)
-	}()
+	var allJsInputs *TMap[string, string]
+	if sortAlphabetically {
+		allJsInputs = newTSortedMap_(tc_string, tc_string)
+	} else {
+		allJsInputs = newTMap_(tc_string, tc_string)
+	}
 	var excludes map[string]struct{} = map[string]struct{}{}
 	it_1 := jeachOf_(patterns)
 	for it_1.next() {

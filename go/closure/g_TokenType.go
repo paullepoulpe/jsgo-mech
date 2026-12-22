@@ -159,12 +159,10 @@ func (this TokenType) init_TokenType_Optional(value string) {
 }
 
 func (this TokenType) toString() string {
-	return func() string {
-		if TokenType_value__[this-1] == nullstr_ {
-			return Keywords_get(this).toString()
-		}
-		return optstrGet_(TokenType_value__[this-1])
-	}()
+	if TokenType_value__[this-1] == nullstr_ {
+		return Keywords_get(this).toString()
+	}
+	return optstrGet_(TokenType_value__[this-1])
 }
 
 func TokenType_values() []TokenType {

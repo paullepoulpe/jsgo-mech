@@ -232,21 +232,19 @@ L_1:
 			builder.recordNoSideEffects()
 			continue L_1
 		case JsdocTag_JSDOC_MODIFIES_THIS:
-			modifies = func() *TSet[string] {
-				if modifies != nil {
-					return modifies
-				}
-				return newTSortedSet_(tc_string)
-			}()
+			if modifies != nil {
+				modifies = modifies
+			} else {
+				modifies = newTSortedSet_(tc_string)
+			}
 			modifies.Add("this")
 			continue L_1
 		case JsdocTag_JSDOC_MODIFIES_ARGUMENTS:
-			modifies = func() *TSet[string] {
-				if modifies != nil {
-					return modifies
-				}
-				return newTSortedSet_(tc_string)
-			}()
+			if modifies != nil {
+				modifies = modifies
+			} else {
+				modifies = newTSortedSet_(tc_string)
+			}
 			modifies.Add("arguments")
 			continue L_1
 		case JsdocTag_JSDOC_THROWS:
@@ -259,12 +257,11 @@ L_1:
 			builder.recordInterface()
 			continue L_1
 		case JsdocTag_JSDOC_SUPPRESS_PARTIAL_ALIAS:
-			suppressions = func() *TSet[string] {
-				if suppressions != nil {
-					return suppressions
-				}
-				return newTSortedSet_(tc_string)
-			}()
+			if suppressions != nil {
+				suppressions = suppressions
+			} else {
+				suppressions = newTSortedSet_(tc_string)
+			}
 			suppressions.Add("partialAlias")
 			continue L_1
 		case JsdocTag_JSDOC_ID_GENERATOR_CONSISTENT:
@@ -286,21 +283,19 @@ L_1:
 			builder.recordAbstract()
 			continue L_1
 		case JsdocTag_JSDOC_SUPPRESS_MESSAGE_CONVENTION:
-			suppressions = func() *TSet[string] {
-				if suppressions != nil {
-					return suppressions
-				}
-				return newTSortedSet_(tc_string)
-			}()
+			if suppressions != nil {
+				suppressions = suppressions
+			} else {
+				suppressions = newTSortedSet_(tc_string)
+			}
 			suppressions.Add("messageConventions")
 			continue L_1
 		case JsdocTag_JSDOC_SUPPRESS_UNTRANSPILABLE_FEATURES:
-			suppressions = func() *TSet[string] {
-				if suppressions != nil {
-					return suppressions
-				}
-				return newTSortedSet_(tc_string)
-			}()
+			if suppressions != nil {
+				suppressions = suppressions
+			} else {
+				suppressions = newTSortedSet_(tc_string)
+			}
 			suppressions.Add("untranspilableFeatures")
 			continue L_1
 		case JsdocTag_JSDOC_FILEOVERVIEW:

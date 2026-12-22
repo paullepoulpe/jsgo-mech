@@ -18,12 +18,11 @@ func (this *AstFactory) init_AstFactory_LifeCycleStage_JSTypeRegistry_ColorRegis
 	this.registry = registry
 	this.runtimeJsLibManager = runtimeJsLibManager
 	this.colorRegistry = colorRegistry
-	this.unknownType = func() *JSType {
-		if typeMode == AstFactory_TypeMode_JSTYPE {
-			return this.getNativeType(JSTypeNative_UNKNOWN_TYPE)
-		}
-		return nil
-	}()
+	if typeMode == AstFactory_TypeMode_JSTYPE {
+		this.unknownType = this.getNativeType(JSTypeNative_UNKNOWN_TYPE)
+	} else {
+		this.unknownType = nil
+	}
 	this.typeMode = typeMode
 }
 
@@ -160,12 +159,12 @@ func (this *AstFactory) createNumber(value float64) Node {
 }
 
 func (this *AstFactory) createBoolean(value bool) Node {
-	var result Node = func() Node {
-		if value {
-			return IR_trueNode()
-		}
-		return IR_falseNode()
-	}()
+	var result Node
+	if value {
+		result = IR_trueNode()
+	} else {
+		result = IR_falseNode()
+	}
 	this.setJSTypeOrColor(AstFactory_type_JSTypeNative_Color(JSTypeNative_BOOLEAN_TYPE, StandardColors_BOOLEAN), result)
 	return result
 }
@@ -254,17 +253,15 @@ func (this *AstFactory) getTypeOfThisForEs6Class(functionNode Node) AstFactory_T
 	if !functionNode.isClass() {
 		panic(new_IllegalArgumentException_String(tostr_(functionNode)))
 	}
-	return func() AstFactory_Type {
-		switch this.typeMode {
-		case AstFactory_TypeMode_JSTYPE:
-			return AstFactory_typeJSType_JSType(this.getTypeOfThisForFunctionNode(functionNode))
-		case AstFactory_TypeMode_COLOR:
-			return AstFactory_typeColor(this.getInstanceOfColor(functionNode.getColor()))
-		case AstFactory_TypeMode_NONE:
-			return AstFactory_noTypeInformation()
-		}
-		panic(new_NullPointerException_0())
-	}()
+	switch this.typeMode {
+	case AstFactory_TypeMode_JSTYPE:
+		return AstFactory_typeJSType_JSType(this.getTypeOfThisForFunctionNode(functionNode))
+	case AstFactory_TypeMode_COLOR:
+		return AstFactory_typeColor(this.getInstanceOfColor(functionNode.getColor()))
+	case AstFactory_TypeMode_NONE:
+		return AstFactory_noTypeInformation()
+	}
+	panic(new_NullPointerException_0())
 }
 
 func (this *AstFactory) getFunctionType(functionNode Node) *FunctionType {
@@ -287,18 +284,16 @@ func (this *AstFactory) createThisAliasReferenceForEs6Class(aliasName string, fu
 }
 
 func (this *AstFactory) createSingleNameDeclaration(tokenType Token_rhino, name string, value Node) Node {
-	return func() Node {
-		switch tokenType {
-		case Token_rhino_LET:
-			return this.createSingleLetNameDeclaration_2(name, value)
-		case Token_rhino_VAR:
-			return this.createSingleVarNameDeclaration_2(name, value)
-		case Token_rhino_CONST:
-			return this.createSingleConstNameDeclaration(name, value)
-		default:
-			panic(new_UnsupportedOperationException_String(("Unexpeted token type: " + jtostr_(tokenType))))
-		}
-	}()
+	switch tokenType {
+	case Token_rhino_LET:
+		return this.createSingleLetNameDeclaration_2(name, value)
+	case Token_rhino_VAR:
+		return this.createSingleVarNameDeclaration_2(name, value)
+	case Token_rhino_CONST:
+		return this.createSingleConstNameDeclaration(name, value)
+	default:
+		panic(new_UnsupportedOperationException_String(("Unexpeted token type: " + jtostr_(tokenType))))
+	}
 }
 
 func (this *AstFactory) createSingleLetNameDeclaration(variableName string) Node {
@@ -494,12 +489,12 @@ func (this *AstFactory) createQName(scope StaticScope, field RuntimeJsLibManager
 	if !strings.HasPrefix(baseName, "$jscomp") {
 		panic(new_IllegalStateException_String(Strings_lenientFormat("Unexpected Field name %s", baseName)))
 	}
-	var baseNameNode Node = func() Node {
-		if baseName == "$jscomp" {
-			return this.createJscomp()
-		}
-		return this.createName(baseName, AstFactory_typeJSType_JSType_Color(this.unknownType, StandardColors_UNKNOWN))
-	}()
+	var baseNameNode Node
+	if baseName == "$jscomp" {
+		baseNameNode = this.createJscomp()
+	} else {
+		baseNameNode = this.createName(baseName, AstFactory_typeJSType_JSType_Color(this.unknownType, StandardColors_UNKNOWN))
+	}
 	if this.lifeCycleStage.isNormalized() {
 		baseNameNode.putBooleanProp(Node_IS_CONSTANT_NAME, true)
 	}
@@ -517,12 +512,12 @@ func (this *AstFactory) createQNameWithUnknownTypeJsLibField(field RuntimeJsLibM
 	if !strings.HasPrefix(baseName, "$jscomp") {
 		panic(new_IllegalStateException_String(Strings_lenientFormat("Unexpected Field name %s", baseName)))
 	}
-	var baseNameNode Node = func() Node {
-		if baseName == "$jscomp" {
-			return this.createJscomp()
-		}
-		return this.createName(baseName, AstFactory_typeJSType_JSType_Color(this.unknownType, StandardColors_UNKNOWN))
-	}()
+	var baseNameNode Node
+	if baseName == "$jscomp" {
+		baseNameNode = this.createJscomp()
+	} else {
+		baseNameNode = this.createName(baseName, AstFactory_typeJSType_JSType_Color(this.unknownType, StandardColors_UNKNOWN))
+	}
 	if this.lifeCycleStage.isNormalized() {
 		baseNameNode.putBooleanProp(Node_IS_CONSTANT_NAME, true)
 	}
@@ -854,12 +849,10 @@ func (this *AstFactory) createNewNode(target Node, args []Node) Node {
 
 func (this *AstFactory) getInstanceOfColor(color *Color) *Color {
 	var possibleInstanceColors *TSet[*Color] = color.getInstanceColors()
-	return func() *Color {
-		if possibleInstanceColors.IsEmpty() {
-			return StandardColors_UNKNOWN
-		}
-		return Color_createUnion(possibleInstanceColors)
-	}()
+	if possibleInstanceColors.IsEmpty() {
+		return StandardColors_UNKNOWN
+	}
+	return Color_createUnion(possibleInstanceColors)
 }
 
 func (this *AstFactory) createConstructorCall(classType AstFactory_Type, callee Node, args []Node) Node {
@@ -960,12 +953,12 @@ func (this *AstFactory) createParamList(parameterNames []string) Node {
 }
 
 func (this *AstFactory) createZeroArgFunction(name string, body Node, returnType *JSType) Node {
-	var functionType *FunctionType = func() *FunctionType {
-		if this.isAddingTypes() {
-			return this.registry.createFunctionType(returnType, []*JSType{}).toMaybeFunctionType()
-		}
-		return nil
-	}()
+	var functionType *FunctionType
+	if this.isAddingTypes() {
+		functionType = this.registry.createFunctionType(returnType, []*JSType{}).toMaybeFunctionType()
+	} else {
+		functionType = nil
+	}
 	return this.createFunction(name, IR_paramList([]Node{}), body, AstFactory_typeJSType_JSType_Color(functionType.up_JSType(), StandardColors_TOP_OBJECT))
 }
 
@@ -1200,12 +1193,11 @@ func (this *AstFactory) getJsTypeForProperty(receiver Node, propertyName string)
 		getpropType = receiverJSType.findPropertyType(propertyName)
 		if getpropType == nil {
 			var receiverObjectType *ObjectType = ObjectType_cast(receiverJSType.autobox())
-			getpropType = func() *JSType {
-				if receiverObjectType == nil {
-					return this.unknownType
-				}
-				return receiverObjectType.getPropertyType(propertyName)
-			}()
+			if receiverObjectType == nil {
+				getpropType = this.unknownType
+			} else {
+				getpropType = receiverObjectType.getPropertyType(propertyName)
+			}
 		}
 	}
 	if getpropType == nil {
@@ -1362,22 +1354,18 @@ func new_AstFactory_TypeOnNode(n Node) *AstFactory_TypeOnNode {
 
 func (this *AstFactory_TypeOnNode) getJSType(registry *JSTypeRegistry) *JSType {
 	var jstype *JSType = this.n.getJSType()
-	return func() *JSType {
-		if jstype != nil {
-			return jstype
-		}
-		return registry.getNativeType(JSTypeNative_UNKNOWN_TYPE)
-	}()
+	if jstype != nil {
+		return jstype
+	}
+	return registry.getNativeType(JSTypeNative_UNKNOWN_TYPE)
 }
 
 func (this *AstFactory_TypeOnNode) getColor(registry *ColorRegistry) *Color {
 	var color *Color = this.n.getColor()
-	return func() *Color {
-		if color != nil {
-			return color
-		}
-		return StandardColors_UNKNOWN
-	}()
+	if color != nil {
+		return color
+	}
+	return StandardColors_UNKNOWN
 }
 
 type AstFactory_JSTypeOrColor struct {
@@ -1401,22 +1389,18 @@ func new_AstFactory_JSTypeOrColor(jstype *JSType, jstypeNative JSTypeNative, col
 }
 
 func (this *AstFactory_JSTypeOrColor) getJSType(registry *JSTypeRegistry) *JSType {
-	return func() *JSType {
-		if this.jstype != nil {
-			return this.jstype
-		}
-		return registry.getNativeType(this.jstypeNative)
-	}()
+	if this.jstype != nil {
+		return this.jstype
+	}
+	return registry.getNativeType(this.jstypeNative)
 }
 
 func (this *AstFactory_JSTypeOrColor) getColor(registry *ColorRegistry) *Color {
-	return func() *Color {
-		if this.color_ != nil {
-			return this.color_
-		}
-		if this.colorId == nil {
-			panic(new_NullPointerException_0())
-		}
-		return registry.get(this.colorId)
-	}()
+	if this.color_ != nil {
+		return this.color_
+	}
+	if this.colorId == nil {
+		panic(new_NullPointerException_0())
+	}
+	return registry.get(this.colorId)
 }

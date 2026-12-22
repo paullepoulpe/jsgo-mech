@@ -261,12 +261,12 @@ func (this *JsFileLineParser) parseJsStringMap(input string) *Outcome_base[MapT[
 		if checked.isErr() {
 			return Outcome_base_err[MapT[string, string]](checked.error())
 		}
-		var key string = func() string {
-			if this.valueMatcher.group(1) != nullstr_ {
-				return this.valueMatcher.group(1)
-			}
-			return this.valueMatcher.group(2)
-		}()
+		var key string
+		if this.valueMatcher.group(1) != nullstr_ {
+			key = this.valueMatcher.group(1)
+		} else {
+			key = this.valueMatcher.group(2)
+		}
 		checked = JsFileLineParser_check((this.valueMatcher.end() != inputU16.length()), "Missing value in JS object literal")
 		if checked.isErr() {
 			return Outcome_base_err[MapT[string, string]](checked.error())
@@ -282,12 +282,12 @@ func (this *JsFileLineParser) parseJsStringMap(input string) *Outcome_base[MapT[
 		if checked.isErr() {
 			return Outcome_base_err[MapT[string, string]](checked.error())
 		}
-		var val string = func() string {
-			if this.valueMatcher.group(1) != nullstr_ {
-				return this.valueMatcher.group(1)
-			}
-			return this.valueMatcher.group(2)
-		}()
+		var val string
+		if this.valueMatcher.group(1) != nullstr_ {
+			val = this.valueMatcher.group(1)
+		} else {
+			val = this.valueMatcher.group(2)
+		}
 		results.Put(key, val)
 		if this.valueMatcher.end() != inputU16.length() {
 			checked = JsFileLineParser_check((inputU16.charAt(this.valueMatcher.end()) == ','), "Missing comma in JS object literal")

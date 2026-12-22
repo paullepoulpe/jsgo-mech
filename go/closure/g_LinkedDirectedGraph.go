@@ -69,12 +69,10 @@ func new_LinkedDirectedGraph[N comparable, E comparable](useNodeAnnotations bool
 }
 
 func (this *LinkedDirectedGraph[N, E]) newSubGraph_impl() SubGraph[N, E] {
-	return func() SubGraph[N, E] {
-		if v := new_Graph_SimpleSubGraph[N, E](this.up_Graph()); v != nil {
-			return v
-		}
-		return nil
-	}()
+	if v := new_Graph_SimpleSubGraph[N, E](this.up_Graph()); v != nil {
+		return v
+	}
+	return nil
 }
 
 func LinkedDirectedGraph_createWithoutAnnotations[N comparable, E comparable]() *LinkedDirectedGraph[N, E] {
@@ -88,12 +86,12 @@ func LinkedDirectedGraph_create[N comparable, E comparable]() *LinkedDirectedGra
 func (this *LinkedDirectedGraph[N, E]) connect_impl(srcValue N, edgeValue E, destValue N) {
 	var src *LinkedDirectedGraph_LinkedDiGraphNode[N, E] = this.nodeOrFail_(srcValue)
 	var dest *LinkedDirectedGraph_LinkedDiGraphNode[N, E] = this.nodeOrFail_(destValue)
-	var edge *LinkedDirectedGraph_LinkedDiGraphEdge[N, E] = func() *LinkedDirectedGraph_LinkedDiGraphEdge[N, E] {
-		if this.useEdgeAnnotations {
-			return new_LinkedDirectedGraph_AnnotatedLinkedDiGraphEdge[N, E](src, edgeValue, dest).up_LinkedDirectedGraph_LinkedDiGraphEdge()
-		}
-		return new_LinkedDirectedGraph_LinkedDiGraphEdge[N, E](src, edgeValue, dest)
-	}()
+	var edge *LinkedDirectedGraph_LinkedDiGraphEdge[N, E]
+	if this.useEdgeAnnotations {
+		edge = new_LinkedDirectedGraph_AnnotatedLinkedDiGraphEdge[N, E](src, edgeValue, dest).up_LinkedDirectedGraph_LinkedDiGraphEdge()
+	} else {
+		edge = new_LinkedDirectedGraph_LinkedDiGraphEdge[N, E](src, edgeValue, dest)
+	}
 	src.getOutEdges_rListOf_LinkedDiGraphEdge().add_t(edge)
 	dest.getInEdges_rListOf_LinkedDiGraphEdge().add_t(edge)
 }
@@ -101,12 +99,12 @@ func (this *LinkedDirectedGraph[N, E]) connect_impl(srcValue N, edgeValue E, des
 func (this *LinkedDirectedGraph[N, E]) connectDiGraphNode(src DiGraph_DiGraphNode[N, E], edgeValue E, dest DiGraph_DiGraphNode[N, E]) {
 	var lSrc *LinkedDirectedGraph_LinkedDiGraphNode[N, E] = to_LinkedDirectedGraph_LinkedDiGraphNode[N, E](src)
 	var lDest *LinkedDirectedGraph_LinkedDiGraphNode[N, E] = to_LinkedDirectedGraph_LinkedDiGraphNode[N, E](dest)
-	var edge *LinkedDirectedGraph_LinkedDiGraphEdge[N, E] = func() *LinkedDirectedGraph_LinkedDiGraphEdge[N, E] {
-		if this.useEdgeAnnotations {
-			return new_LinkedDirectedGraph_AnnotatedLinkedDiGraphEdge[N, E](lSrc, edgeValue, lDest).up_LinkedDirectedGraph_LinkedDiGraphEdge()
-		}
-		return new_LinkedDirectedGraph_LinkedDiGraphEdge[N, E](lSrc, edgeValue, lDest)
-	}()
+	var edge *LinkedDirectedGraph_LinkedDiGraphEdge[N, E]
+	if this.useEdgeAnnotations {
+		edge = new_LinkedDirectedGraph_AnnotatedLinkedDiGraphEdge[N, E](lSrc, edgeValue, lDest).up_LinkedDirectedGraph_LinkedDiGraphEdge()
+	} else {
+		edge = new_LinkedDirectedGraph_LinkedDiGraphEdge[N, E](lSrc, edgeValue, lDest)
+	}
 	lSrc.getOutEdges_rListOf_LinkedDiGraphEdge().add_t(edge)
 	lDest.getInEdges_rListOf_LinkedDiGraphEdge().add_t(edge)
 }
@@ -154,12 +152,10 @@ func (this *LinkedDirectedGraph[N, E]) getOutEdges_Object_rListOf_LinkedDiGraphE
 
 func (this *LinkedDirectedGraph[N, E]) createNode_Object_rDiGraphNode_rLinkedDiGraphNode(nodeValue N) *LinkedDirectedGraph_LinkedDiGraphNode[N, E] {
 	return this.nodes_.ComputeIfAbsent(nodeValue, Function[N, *LinkedDirectedGraph_LinkedDiGraphNode[N, E]](func(k N) *LinkedDirectedGraph_LinkedDiGraphNode[N, E] {
-		return func() *LinkedDirectedGraph_LinkedDiGraphNode[N, E] {
-			if this.useNodeAnnotations {
-				return new_LinkedDirectedGraph_AnnotatedLinkedDiGraphNode[N, E](k).up_LinkedDirectedGraph_LinkedDiGraphNode()
-			}
-			return new_LinkedDirectedGraph_LinkedDiGraphNode[N, E](k)
-		}()
+		if this.useNodeAnnotations {
+			return new_LinkedDirectedGraph_AnnotatedLinkedDiGraphNode[N, E](k).up_LinkedDirectedGraph_LinkedDiGraphNode()
+		}
+		return new_LinkedDirectedGraph_LinkedDiGraphNode[N, E](k)
 	}))
 }
 

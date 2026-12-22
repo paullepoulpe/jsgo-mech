@@ -101,20 +101,20 @@ func (this *CheckSuspiciousCode) checkNegatedLeftOperandOfInOperator(t *NodeTrav
 
 func (this *CheckSuspiciousCode) checkLeftOperandOfLogicalOperator(t *NodeTraversal, n Node) {
 	if n.isOr() || n.isAnd() {
-		var operator string = func() string {
-			if n.isOr() {
-				return "||"
-			}
-			return "&&"
-		}()
+		var operator string
+		if n.isOr() {
+			operator = "||"
+		} else {
+			operator = "&&"
+		}
 		var v Tri = this.getBooleanValueWithTypes(n.getFirstChild())
 		if v != Tri_UNKNOWN {
-			var result string = func() string {
-				if v == Tri_TRUE {
-					return "truthy"
-				}
-				return "falsy"
-			}()
+			var result string
+			if v == Tri_TRUE {
+				result = "truthy"
+			} else {
+				result = "falsy"
+			}
 			t.report(n, CheckSuspiciousCode_SUSPICIOUS_LEFT_OPERAND_OF_LOGICAL_OPERATOR, []string{operator, result})
 		}
 	}
@@ -142,12 +142,10 @@ func (this *CheckSuspiciousCode) getBooleanValueWithTypes(n Node) Tri {
 	case tokOrd1_HOOK:
 		var trueValue Tri = this.getBooleanValueWithTypes(n.getSecondChild())
 		var falseValue Tri = this.getBooleanValueWithTypes(n.getLastChild())
-		return func() Tri {
-			if eqR_(trueValue, falseValue) {
-				return trueValue
-			}
-			return Tri_UNKNOWN
-		}()
+		if eqR_(trueValue, falseValue) {
+			return trueValue
+		}
+		return Tri_UNKNOWN
 	case tokOrd1_FUNCTION, tokOrd1_CLASS, tokOrd1_NEW, tokOrd1_ARRAYLIT, tokOrd1_OBJECTLIT:
 		return Tri_TRUE
 	case tokOrd1_VOID:

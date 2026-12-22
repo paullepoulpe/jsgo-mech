@@ -355,12 +355,12 @@ func (this *Es6RewriteBlockScopedDeclaration_LoopClosureTransformer) createWrapp
 	for functionOrObjectLit := range elemsT_(this.nodesRequiringLoopObjectsClosureMap.keySet()) {
 		if functionOrObjectLit.isObjectLit() {
 			var enclosingFunction Node = NodeUtil_getEnclosingFunction(functionOrObjectLit)
-			var scopeBody Node = func() Node {
-				if enclosingFunction != 0 {
-					return enclosingFunction.getLastChild()
-				}
-				return NodeUtil_getEnclosingScript(functionOrObjectLit)
-			}()
+			var scopeBody Node
+			if enclosingFunction != 0 {
+				scopeBody = enclosingFunction.getLastChild()
+			} else {
+				scopeBody = NodeUtil_getEnclosingScript(functionOrObjectLit)
+			}
 			var isConstructor bool = ((enclosingFunction != 0) && NodeUtil_isEs6Constructor(enclosingFunction))
 			var script Node = NodeUtil_getEnclosingScript(functionOrObjectLit)
 			var input *CompilerInput = this.outer_.compiler_.getInput(script.getInputId())
@@ -504,12 +504,12 @@ func (this *Es6RewriteBlockScopedDeclaration_LoopClosureTransformer) assignLoopV
 func (this *Es6RewriteBlockScopedDeclaration_LoopClosureTransformer) renameVarsToProperties(loopObject *Es6RewriteBlockScopedDeclaration_LoopClosureTransformer_LoopObject, objectLitNextIteration Node, scopeRoot Node) {
 	for var_ := range loopObject.vars.All() {
 		var newPropertyName string = this.getLoopObjPropName(var_)
-		var newPropertyValue Node = func() Node {
-			if var_.getScopeRoot() == scopeRoot {
-				return this.createLoopVarReferenceReplacement(loopObject, var_.getNameNode(), newPropertyName)
-			}
-			return this.outer_.astFactory_.createUndefinedValue()
-		}()
+		var newPropertyValue Node
+		if var_.getScopeRoot() == scopeRoot {
+			newPropertyValue = this.createLoopVarReferenceReplacement(loopObject, var_.getNameNode(), newPropertyName)
+		} else {
+			newPropertyValue = this.outer_.astFactory_.createUndefinedValue()
+		}
 		objectLitNextIteration.addChildToBack(this.outer_.astFactory_.createStringKey(newPropertyName, newPropertyValue))
 	}
 }

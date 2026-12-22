@@ -48,18 +48,18 @@ func (this *J2clConstantHoisterPass) maybeHoistClassField(assignments Collection
 	}
 	var first Node = Iterables_getT_[Node](assignments, 0)
 	var second Node = Iterables_getT_[Node](assignments, 1)
-	var topLevelDeclaration Node = func() Node {
-		if J2clConstantHoisterPass_isClassFieldDeclaration(first) {
-			return first
-		}
-		return second
-	}()
-	var clinitAssignment Node = func() Node {
-		if J2clConstantHoisterPass_isClinitFieldAssignment(first) {
-			return first
-		}
-		return second
-	}()
+	var topLevelDeclaration Node
+	if J2clConstantHoisterPass_isClassFieldDeclaration(first) {
+		topLevelDeclaration = first
+	} else {
+		topLevelDeclaration = second
+	}
+	var clinitAssignment Node
+	if J2clConstantHoisterPass_isClinitFieldAssignment(first) {
+		clinitAssignment = first
+	} else {
+		clinitAssignment = second
+	}
 	if !J2clConstantHoisterPass_isClassFieldDeclaration(topLevelDeclaration) || !J2clConstantHoisterPass_isClinitFieldAssignment(clinitAssignment) {
 		return
 	}

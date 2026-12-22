@@ -26,19 +26,17 @@ func (this *ClosureReverseAbstractInterpreter) init_ClosureReverseAbstractInterp
 	this.finit_ClosureReverseAbstractInterpreter()
 	this.restricters = immutableMapOf1_[string, Function_base[*ClosureReverseAbstractInterpreter_TypeRestriction, *JSType]](tc_string, tc_Function_base_p_ClosureReverseAbstractInterpreter_TypeRestriction__p_JSType_, "isObject", Function_base[*ClosureReverseAbstractInterpreter_TypeRestriction, *JSType](func(p *ClosureReverseAbstractInterpreter_TypeRestriction) *JSType {
 		if p.type__ == nil {
-			return func() *JSType {
-				if p.outcome {
-					return this.getNativeType(JSTypeNative_OBJECT_TYPE)
-				}
-				return nil
-			}()
-		}
-		var visitor Visitor[*JSType] = func() Visitor[*JSType] {
 			if p.outcome {
-				return this.restrictToObjectVisitor
+				return this.getNativeType(JSTypeNative_OBJECT_TYPE)
 			}
-			return this.restrictToNotObjectVisitor
-		}()
+			return nil
+		}
+		var visitor Visitor[*JSType]
+		if p.outcome {
+			visitor = this.restrictToObjectVisitor
+		} else {
+			visitor = this.restrictToNotObjectVisitor
+		}
 		return JSType_visit(p.type__, visitor)
 	}))
 }

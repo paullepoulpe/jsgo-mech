@@ -73,12 +73,12 @@ func FilePaths_names(plain string) []string {
 	if plain == "/" {
 		return names
 	}
-	var start int32 = func() int32 {
-		if strings.HasPrefix(plain, "/") {
-			return 1
-		}
-		return 0
-	}()
+	var start int32
+	if strings.HasPrefix(plain, "/") {
+		start = 1
+	} else {
+		start = 0
+	}
 	for {
 		var slash int32 = indexByteFrom_(plain, '/', start)
 		if slash < 0 {
@@ -134,12 +134,10 @@ func FilePaths_resolve(path string, other string) string {
 	if target == "" {
 		return base
 	}
-	return func() string {
-		if base == "/" {
-			return ("/" + sstr_(target))
-		}
-		return (sstr_(base) + "/" + sstr_(target))
-	}()
+	if base == "/" {
+		return ("/" + sstr_(target))
+	}
+	return (sstr_(base) + "/" + sstr_(target))
 }
 
 func FilePaths_relativize(path string, other string) string {
@@ -165,12 +163,12 @@ func FilePaths_relativize(path string, other string) string {
 		}
 	}
 	var from []string = FilePaths_names(base)
-	var to []string = func() []string {
-		if target == "" {
-			return []string{}
-		}
-		return FilePaths_names(target)
-	}()
+	var to []string
+	if target == "" {
+		to = []string{}
+	} else {
+		to = FilePaths_names(target)
+	}
 	var common int32 = 0
 	for ((common < int32(len(from))) && (common < int32(len(to)))) && (sliceAt_(from, common) == sliceAt_(to, common)) {
 		common++

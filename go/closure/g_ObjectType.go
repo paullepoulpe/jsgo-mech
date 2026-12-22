@@ -59,12 +59,10 @@ func (this *ObjectType) getPropertyMap_impl() *PropertyMap {
 
 func (this *ObjectType) getSlot_impl(name Property_Key) *Property {
 	var property *Property_OwnedProperty = this.getPropertyMap().findClosest(name)
-	return func() *Property {
-		if property == nil {
-			return nil
-		}
-		return property.getValue()
-	}()
+	if property == nil {
+		return nil
+	}
+	return property.getValue()
 }
 
 func (this *ObjectType) getSlotString(name string) *Property {
@@ -134,12 +132,10 @@ func (this *ObjectType) getNormalizedReferenceName() string {
 		if start != -1 {
 			var end int32 = nameU16.of(optstrGet_(name)).lastIndexOf(41)
 			var prefix string = nameU16.of(optstrGet_(name)).substring(0, start)
-			return func() string {
-				if (end + (1 % nameU16.of(optstrGet_(name)).length())) == 0 {
-					return optstrOf_(prefix)
-				}
-				return optstrOf_((sstr_(prefix) + sstr_(nameU16.of(optstrGet_(name)).substring_int((end + 1)))))
-			}()
+			if (end + (1 % nameU16.of(optstrGet_(name)).length())) == 0 {
+				return optstrOf_(prefix)
+			}
+			return optstrOf_((sstr_(prefix) + sstr_(nameU16.of(optstrGet_(name)).substring_int((end + 1)))))
 		}
 	}
 	return name
@@ -155,12 +151,10 @@ func ObjectType_createDelegateSuffix(suffix string) string {
 
 func (this *ObjectType) getRawType() *ObjectType {
 	var t *TemplatizedType = this.toMaybeTemplatizedType()
-	return func() *ObjectType {
-		if t == nil {
-			return this
-		}
-		return t.getReferencedType()
-	}()
+	if t == nil {
+		return this
+	}
+	return t.getReferencedType()
 }
 
 func (this *ObjectType) testForEquality_impl(that *JSType) Tri {
@@ -180,22 +174,18 @@ func (this *ObjectType) getSuperClassConstructor_impl() *FunctionType {
 		return nil
 	}
 	iproto = iproto.getImplicitPrototype()
-	return func() *FunctionType {
-		if iproto == nil {
-			return nil
-		}
-		return iproto.getConstructor()
-	}()
+	if iproto == nil {
+		return nil
+	}
+	return iproto.getConstructor()
 }
 
 func (this *ObjectType) getClosestDefiningType(propertyName string) *ObjectType {
 	var property *Property_OwnedProperty = this.getPropertyMap().findClosest(Property_Key(new_Property_StringKey(propertyName)))
-	return func() *ObjectType {
-		if property == nil {
-			return nil
-		}
-		return property.getOwner()
-	}()
+	if property == nil {
+		return nil
+	}
+	return property.getOwner()
 }
 
 func (this *ObjectType) findClosestDefinitionString(propertyName string) *Property_OwnedProperty {
@@ -262,12 +252,10 @@ func (this *ObjectType) getPropertyNode(propertyName string) Node {
 
 func (this *ObjectType) getPropertyNodeKey(propertyName Property_Key) Node {
 	var p *Property = this.getSlot(propertyName)
-	return func() Node {
-		if p == nil {
-			return 0
-		}
-		return p.getNode()
-	}()
+	if p == nil {
+		return 0
+	}
+	return p.getNode()
 }
 
 func (this *ObjectType) getPropertyDefSite(propertyName string) Node {
@@ -284,12 +272,10 @@ func (this *ObjectType) getPropertyJSDocInfo(propertyName string) *JSDocInfo {
 
 func (this *ObjectType) getPropertyJSDocInfoKey(propertyName Property_Key) *JSDocInfo {
 	var p *Property = this.getSlot(propertyName)
-	return func() *JSDocInfo {
-		if p == nil {
-			return nil
-		}
-		return p.getJSDocInfo()
-	}()
+	if p == nil {
+		return nil
+	}
+	return p.getJSDocInfo()
 }
 
 func (this *ObjectType) getOwnPropertyJSDocInfo(propertyName string) *JSDocInfo {
@@ -298,12 +284,10 @@ func (this *ObjectType) getOwnPropertyJSDocInfo(propertyName string) *JSDocInfo 
 
 func (this *ObjectType) getOwnPropertyJSDocInfoKey(propertyName Property_Key) *JSDocInfo {
 	var p *Property = this.getOwnSlot(propertyName)
-	return func() *JSDocInfo {
-		if p == nil {
-			return nil
-		}
-		return p.getJSDocInfo()
-	}()
+	if p == nil {
+		return nil
+	}
+	return p.getJSDocInfo()
 }
 
 func (this *ObjectType) getOwnPropertyDefSite(propertyName string) Node {
@@ -312,12 +296,10 @@ func (this *ObjectType) getOwnPropertyDefSite(propertyName string) Node {
 
 func (this *ObjectType) getOwnPropertyDefSiteKey(propertyName Property_Key) Node {
 	var p *Property = this.getOwnSlot(propertyName)
-	return func() Node {
-		if p == nil {
-			return 0
-		}
-		return p.getNode()
-	}()
+	if p == nil {
+		return 0
+	}
+	return p.getNode()
 }
 
 func (this *ObjectType) setPropertyJSDocInfo(propertyName string, info *JSDocInfo) {
@@ -337,12 +319,10 @@ func (this *ObjectType) setPropertyNode_impl(propertyName Property_Key, defSite 
 }
 
 func (this *ObjectType) findPropertyTypeWithoutConsideringTemplateTypes_impl(propertyName Property_Key) *JSType {
-	return func() *JSType {
-		if this.hasPropertyKey(propertyName) {
-			return this.getPropertyTypeKey(propertyName)
-		}
-		return nil
-	}()
+	if this.hasPropertyKey(propertyName) {
+		return this.getPropertyTypeKey(propertyName)
+	}
+	return nil
 }
 
 func (this *ObjectType) getPropertyType(propertyName string) *JSType {
@@ -375,12 +355,10 @@ func (this *ObjectType) getOwnPropertyKindString(propertyName string) JSType_Has
 }
 
 func (this *ObjectType) getOwnPropertyKind(propertyName Property_Key) JSType_HasPropertyKind {
-	return func() JSType_HasPropertyKind {
-		if this.getOwnSlot(propertyName) != nil {
-			return JSType_HasPropertyKind_KNOWN_PRESENT
-		}
-		return JSType_HasPropertyKind_ABSENT
-	}()
+	if this.getOwnSlot(propertyName) != nil {
+		return JSType_HasPropertyKind_KNOWN_PRESENT
+	}
+	return JSType_HasPropertyKind_ABSENT
 }
 
 func (this *ObjectType) hasOwnProperty(propertyName string) bool {
@@ -418,12 +396,10 @@ func (this *ObjectType) isPropertyTypeInferred(propertyName string) bool {
 
 func (this *ObjectType) isPropertyTypeInferredKey(propertyName Property_Key) bool {
 	var slot StaticTypedSlot = Property_as_StaticTypedSlot(this.getSlot(propertyName))
-	return func() bool {
-		if slot == nil {
-			return false
-		}
-		return slot.isTypeInferred()
-	}()
+	if slot == nil {
+		return false
+	}
+	return slot.isTypeInferred()
 }
 
 func (this *ObjectType) isPropertyTypeDeclared(propertyName string) bool {
@@ -432,12 +408,10 @@ func (this *ObjectType) isPropertyTypeDeclared(propertyName string) bool {
 
 func (this *ObjectType) isPropertyTypeDeclaredKey(propertyName Property_Key) bool {
 	var slot StaticTypedSlot = Property_as_StaticTypedSlot(this.getSlot(propertyName))
-	return func() bool {
-		if slot == nil {
-			return false
-		}
-		return !slot.isTypeInferred()
-	}()
+	if slot == nil {
+		return false
+	}
+	return !slot.isTypeInferred()
 }
 
 func (this *ObjectType) isStructuralType_impl() bool {
@@ -455,12 +429,10 @@ func (this *ObjectType) hasOwnDeclaredPropertyKey(name Property_Key) bool {
 
 func (this *ObjectType) isPropertyInExterns(propertyName string) bool {
 	var p *Property = this.getSlotString(propertyName)
-	return func() bool {
-		if p == nil {
-			return false
-		}
-		return p.isFromExterns()
-	}()
+	if p == nil {
+		return false
+	}
+	return p.isFromExterns()
 }
 
 func (this *ObjectType) getPropertiesCount() int32 {
@@ -544,12 +516,10 @@ func (this *ObjectType) isNativeObjectType_impl() bool {
 }
 
 func ObjectType_cast(type_ *JSType) *ObjectType {
-	return func() *ObjectType {
-		if type_ == nil {
-			return nil
-		}
-		return type_.toObjectType()
-	}()
+	if type_ == nil {
+		return nil
+	}
+	return type_.toObjectType()
 }
 
 func (this *ObjectType) isFunctionPrototypeType_impl() bool {
@@ -706,12 +676,10 @@ func new_ObjectType_1(outer_ *ObjectType, cap_self *ObjectType) *ObjectType_1 {
 
 func (this *ObjectType_1) computeNext() any {
 	this.nextField = this.nextField.getImplicitPrototype()
-	return func() any {
-		if this.nextField != nil {
-			return this.nextField.self()
-		}
-		return this.endOfData()
-	}()
+	if this.nextField != nil {
+		return this.nextField.self()
+	}
+	return this.endOfData()
 }
 
 // getJSDocInfo: an object that is exactly a ObjectType calls its getJSDocInfo_impl directly (post-flip); others dispatch.

@@ -58,12 +58,10 @@ func (this *ChainableReverseAbstractInterpreter) firstPreciserScopeKnowingCondit
 }
 
 func (this *ChainableReverseAbstractInterpreter) nextPreciserScopeKnowingConditionOutcome(condition Node, blindScope FlowScope, outcome Outcome_rhino) FlowScope {
-	return func() FlowScope {
-		if this.nextLink != nil {
-			return this.nextLink.getPreciserScopeKnowingConditionOutcome(condition, blindScope, outcome)
-		}
-		return blindScope
-	}()
+	if this.nextLink != nil {
+		return this.nextLink.getPreciserScopeKnowingConditionOutcome(condition, blindScope, outcome)
+	}
+	return blindScope
 }
 
 func (this *ChainableReverseAbstractInterpreter) getTypeIfRefinable(node Node, scope FlowScope) *JSType {
@@ -101,41 +99,36 @@ func (this *ChainableReverseAbstractInterpreter) getTypeIfRefinable(node Node, s
 }
 
 func (this *ChainableReverseAbstractInterpreter) declareNameInScope(scope FlowScope, node Node, type_ *JSType) FlowScope {
-	return func() FlowScope {
-		switch node.ns_().token {
-		case tokOrd1_NAME:
-			return scope.inferSlotType_String_JSType(node.getString(), type_)
-		case tokOrd1_GETPROP:
-			var qualifiedName string = node.getQualifiedName()
-			if qualifiedName == "" {
-				panic(new_IllegalStateException_0())
-			}
-			var origType *JSType = node.getJSType()
-			origType = func() *JSType {
-				if origType == nil {
-					return this.getNativeType(JSTypeNative_UNKNOWN_TYPE)
-				}
-				return origType
-			}()
-			return scope.inferQualifiedSlot_Node_String_JSType_JSType_boolean(node, qualifiedName, origType, type_, false)
-		case tokOrd1_THIS:
-			return scope
-		default:
-			panic(new_IllegalArgumentException_String(("Node cannot be refined. \n" + sstr_(node.toStringTree()))))
+	switch node.ns_().token {
+	case tokOrd1_NAME:
+		return scope.inferSlotType_String_JSType(node.getString(), type_)
+	case tokOrd1_GETPROP:
+		var qualifiedName string = node.getQualifiedName()
+		if qualifiedName == "" {
+			panic(new_IllegalStateException_0())
 		}
-	}()
+		var origType *JSType = node.getJSType()
+		if origType == nil {
+			origType = this.getNativeType(JSTypeNative_UNKNOWN_TYPE)
+		} else {
+			origType = origType
+		}
+		return scope.inferQualifiedSlot_Node_String_JSType_JSType_boolean(node, qualifiedName, origType, type_, false)
+	case tokOrd1_THIS:
+		return scope
+	default:
+		panic(new_IllegalArgumentException_String(("Node cannot be refined. \n" + sstr_(node.toStringTree()))))
+	}
 }
 
 func (this *ChainableReverseAbstractInterpreter) getRestrictedByTypeOfResult(type_ *JSType, value string, resultEqualsValue bool) *JSType {
 	if type_ == nil {
 		if resultEqualsValue {
 			var result *JSType = this.getNativeTypeForTypeOf(value)
-			return func() *JSType {
-				if result == nil {
-					return this.getNativeType(JSTypeNative_CHECKED_UNKNOWN_TYPE)
-				}
-				return result
-			}()
+			if result == nil {
+				return this.getNativeType(JSTypeNative_CHECKED_UNKNOWN_TYPE)
+			}
+			return result
 		} else {
 			return nil
 		}
@@ -148,26 +141,24 @@ func (this *ChainableReverseAbstractInterpreter) getNativeType(typeId JSTypeNati
 }
 
 func (this *ChainableReverseAbstractInterpreter) getNativeTypeForTypeOf(value string) *JSType {
-	return func() *JSType {
-		switch value {
-		case "number":
-			return this.getNativeType(JSTypeNative_NUMBER_TYPE)
-		case "boolean":
-			return this.getNativeType(JSTypeNative_BOOLEAN_TYPE)
-		case "string":
-			return this.getNativeType(JSTypeNative_STRING_TYPE)
-		case "symbol":
-			return this.getNativeType(JSTypeNative_SYMBOL_TYPE)
-		case "undefined":
-			return this.getNativeType(JSTypeNative_VOID_TYPE)
-		case "object":
-			return this.typeRegistry.createUnionType([]*JSType{this.getNativeType(JSTypeNative_OBJECT_TYPE), this.getNativeType(JSTypeNative_NULL_TYPE)})
-		case "function":
-			return this.getNativeType(JSTypeNative_FUNCTION_TYPE)
-		default:
-			return nil
-		}
-	}()
+	switch value {
+	case "number":
+		return this.getNativeType(JSTypeNative_NUMBER_TYPE)
+	case "boolean":
+		return this.getNativeType(JSTypeNative_BOOLEAN_TYPE)
+	case "string":
+		return this.getNativeType(JSTypeNative_STRING_TYPE)
+	case "symbol":
+		return this.getNativeType(JSTypeNative_SYMBOL_TYPE)
+	case "undefined":
+		return this.getNativeType(JSTypeNative_VOID_TYPE)
+	case "object":
+		return this.typeRegistry.createUnionType([]*JSType{this.getNativeType(JSTypeNative_OBJECT_TYPE), this.getNativeType(JSTypeNative_NULL_TYPE)})
+	case "function":
+		return this.getNativeType(JSTypeNative_FUNCTION_TYPE)
+	default:
+		return nil
+	}
 }
 
 func (this *ChainableReverseAbstractInterpreter) getPreciserScopeKnowingConditionOutcome(p0 Node, p1 FlowScope, p2 Outcome_rhino) FlowScope {
@@ -506,57 +497,45 @@ func (this *ChainableReverseAbstractInterpreter_RestrictByOneTypeOfResultVisitor
 }
 
 func (this *ChainableReverseAbstractInterpreter_RestrictByOneTypeOfResultVisitor) caseNoObjectType_impl() *JSType {
-	return func() *JSType {
-		if ((this.value_ == "object") || (this.value_ == "function")) == this.resultEqualsValue {
-			return this.outer_.getNativeType(JSTypeNative_NO_OBJECT_TYPE)
-		}
-		return nil
-	}()
+	if ((this.value_ == "object") || (this.value_ == "function")) == this.resultEqualsValue {
+		return this.outer_.getNativeType(JSTypeNative_NO_OBJECT_TYPE)
+	}
+	return nil
 }
 
 func (this *ChainableReverseAbstractInterpreter_RestrictByOneTypeOfResultVisitor) caseBooleanType_impl() *JSType {
-	return func() *JSType {
-		if this.matchesExpectation("boolean") {
-			return this.outer_.getNativeType(JSTypeNative_BOOLEAN_TYPE)
-		}
-		return nil
-	}()
+	if this.matchesExpectation("boolean") {
+		return this.outer_.getNativeType(JSTypeNative_BOOLEAN_TYPE)
+	}
+	return nil
 }
 
 func (this *ChainableReverseAbstractInterpreter_RestrictByOneTypeOfResultVisitor) caseFunctionType_impl(type_ *FunctionType) *JSType {
-	return func() *JSType {
-		if this.matchesExpectation("function") {
-			return type_.up_JSType()
-		}
-		return nil
-	}()
+	if this.matchesExpectation("function") {
+		return type_.up_JSType()
+	}
+	return nil
 }
 
 func (this *ChainableReverseAbstractInterpreter_RestrictByOneTypeOfResultVisitor) caseNullType_impl() *JSType {
-	return func() *JSType {
-		if this.matchesExpectation("object") {
-			return this.outer_.getNativeType(JSTypeNative_NULL_TYPE)
-		}
-		return nil
-	}()
+	if this.matchesExpectation("object") {
+		return this.outer_.getNativeType(JSTypeNative_NULL_TYPE)
+	}
+	return nil
 }
 
 func (this *ChainableReverseAbstractInterpreter_RestrictByOneTypeOfResultVisitor) caseNumberType_impl() *JSType {
-	return func() *JSType {
-		if this.matchesExpectation("number") {
-			return this.outer_.getNativeType(JSTypeNative_NUMBER_TYPE)
-		}
-		return nil
-	}()
+	if this.matchesExpectation("number") {
+		return this.outer_.getNativeType(JSTypeNative_NUMBER_TYPE)
+	}
+	return nil
 }
 
 func (this *ChainableReverseAbstractInterpreter_RestrictByOneTypeOfResultVisitor) caseBigIntType_impl() *JSType {
-	return func() *JSType {
-		if this.matchesExpectation("bigint") {
-			return this.outer_.getNativeType(JSTypeNative_BIGINT_TYPE)
-		}
-		return nil
-	}()
+	if this.matchesExpectation("bigint") {
+		return this.outer_.getNativeType(JSTypeNative_BIGINT_TYPE)
+	}
+	return nil
 }
 
 func (this *ChainableReverseAbstractInterpreter_RestrictByOneTypeOfResultVisitor) caseObjectType_impl(type_ *ObjectType) *JSType {
@@ -565,47 +544,37 @@ func (this *ChainableReverseAbstractInterpreter_RestrictByOneTypeOfResultVisitor
 		if this.resultEqualsValue {
 			return ctorType.getGreatestSubtype(type_.up_JSType())
 		} else {
-			return func() *JSType {
-				if type_.isSubtypeOf(ctorType) {
-					return nil
-				}
-				return type_.up_JSType()
-			}()
-		}
-	}
-	return func() *JSType {
-		if this.matchesExpectation("object") {
+			if type_.isSubtypeOf(ctorType) {
+				return nil
+			}
 			return type_.up_JSType()
 		}
-		return nil
-	}()
+	}
+	if this.matchesExpectation("object") {
+		return type_.up_JSType()
+	}
+	return nil
 }
 
 func (this *ChainableReverseAbstractInterpreter_RestrictByOneTypeOfResultVisitor) caseStringType_impl() *JSType {
-	return func() *JSType {
-		if this.matchesExpectation("string") {
-			return this.outer_.getNativeType(JSTypeNative_STRING_TYPE)
-		}
-		return nil
-	}()
+	if this.matchesExpectation("string") {
+		return this.outer_.getNativeType(JSTypeNative_STRING_TYPE)
+	}
+	return nil
 }
 
 func (this *ChainableReverseAbstractInterpreter_RestrictByOneTypeOfResultVisitor) caseSymbolType_impl(type_ *SymbolType) *JSType {
-	return func() *JSType {
-		if this.matchesExpectation("symbol") {
-			return type_.up_JSType()
-		}
-		return nil
-	}()
+	if this.matchesExpectation("symbol") {
+		return type_.up_JSType()
+	}
+	return nil
 }
 
 func (this *ChainableReverseAbstractInterpreter_RestrictByOneTypeOfResultVisitor) caseVoidType_impl() *JSType {
-	return func() *JSType {
-		if this.matchesExpectation("undefined") {
-			return this.outer_.getNativeType(JSTypeNative_VOID_TYPE)
-		}
-		return nil
-	}()
+	if this.matchesExpectation("undefined") {
+		return this.outer_.getNativeType(JSTypeNative_VOID_TYPE)
+	}
+	return nil
 }
 
 type ChainableReverseAbstractInterpreter_1 struct {
@@ -641,22 +610,18 @@ func new_ChainableReverseAbstractInterpreter_1(outer_ *ChainableReverseAbstractI
 }
 
 func (this *ChainableReverseAbstractInterpreter_1) caseTopType_impl(topType *JSType) *JSType {
-	return func() *JSType {
-		if topType.isAllType() {
-			return this.outer_.getNativeType(JSTypeNative_ARRAY_TYPE)
-		}
-		return topType
-	}()
+	if topType.isAllType() {
+		return this.outer_.getNativeType(JSTypeNative_ARRAY_TYPE)
+	}
+	return topType
 }
 
 func (this *ChainableReverseAbstractInterpreter_1) caseObjectType_impl(type_ *ObjectType) *JSType {
 	var arrayType *JSType = this.outer_.getNativeType(JSTypeNative_ARRAY_TYPE)
-	return func() *JSType {
-		if arrayType.isSubtypeOf(type_.up_JSType()) {
-			return arrayType
-		}
-		return nil
-	}()
+	if arrayType.isSubtypeOf(type_.up_JSType()) {
+		return arrayType
+	}
+	return nil
 }
 
 type ChainableReverseAbstractInterpreter_2 struct {
@@ -692,12 +657,10 @@ func new_ChainableReverseAbstractInterpreter_2(outer_ *ChainableReverseAbstractI
 }
 
 func (this *ChainableReverseAbstractInterpreter_2) caseObjectType_impl(type_ *ObjectType) *JSType {
-	return func() *JSType {
-		if type_.isSubtypeOf(this.outer_.getNativeType(JSTypeNative_ARRAY_TYPE)) {
-			return nil
-		}
-		return type_.up_JSType()
-	}()
+	if type_.isSubtypeOf(this.outer_.getNativeType(JSTypeNative_ARRAY_TYPE)) {
+		return nil
+	}
+	return type_.up_JSType()
 }
 
 // caseNoObjectType: an object that is exactly a ChainableReverseAbstractInterpreter_RestrictByTrueTypeOfResultVisitor calls its caseNoObjectType_impl directly (post-flip); others dispatch.

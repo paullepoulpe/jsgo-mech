@@ -25,54 +25,52 @@ func new_PeepholeRemoveDeadCode() *PeepholeRemoveDeadCode {
 }
 
 func (this *PeepholeRemoveDeadCode) optimizeSubtree_impl(subtree Node) Node {
-	return func() Node {
-		switch subtree.ns_().token {
-		case tokOrd1_ASSIGN:
-			return this.tryFoldAssignment(subtree)
-		case tokOrd1_COMMA:
-			return this.tryFoldComma(subtree)
-		case tokOrd1_SCRIPT, tokOrd1_BLOCK:
-			return this.tryOptimizeBlock(subtree)
-		case tokOrd1_EXPR_RESULT:
-			return this.tryFoldExpr(subtree)
-		case tokOrd1_HOOK:
-			return this.tryFoldHook(subtree)
-		case tokOrd1_SWITCH:
-			return this.tryOptimizeSwitch(subtree)
-		case tokOrd1_IF:
-			return this.tryFoldIf(subtree)
-		case tokOrd1_WHILE:
-			return subtree
-		case tokOrd1_FOR:
-			var condition Node = NodeUtil_getConditionExpression(subtree)
-			if condition != 0 {
-				this.tryFoldForCondition(condition)
-			}
-			return this.tryFoldFor(subtree)
-		case tokOrd1_DO:
-			var foldedDo Node = this.tryFoldDoAway(subtree)
-			if foldedDo.isDo() {
-				return this.tryFoldEmptyDo(foldedDo)
-			}
-			return foldedDo
-		case tokOrd1_TRY:
-			return this.tryFoldTry(subtree)
-		case tokOrd1_LABEL:
-			return this.tryFoldLabel(subtree)
-		case tokOrd1_ARRAY_PATTERN:
-			return this.tryOptimizeArrayPattern(subtree)
-		case tokOrd1_OBJECT_PATTERN:
-			return this.tryOptimizeObjectPattern(subtree)
-		case tokOrd1_VAR, tokOrd1_CONST, tokOrd1_LET:
-			return this.tryOptimizeNameDeclaration(subtree)
-		case tokOrd1_DEFAULT_VALUE:
-			return this.tryRemoveDefaultValue(subtree)
-		case tokOrd1_OPTCHAIN_GETPROP, tokOrd1_OPTCHAIN_CALL, tokOrd1_OPTCHAIN_GETELEM:
-			return this.tryRemoveOptionalChaining(subtree)
-		default:
-			return subtree
+	switch subtree.ns_().token {
+	case tokOrd1_ASSIGN:
+		return this.tryFoldAssignment(subtree)
+	case tokOrd1_COMMA:
+		return this.tryFoldComma(subtree)
+	case tokOrd1_SCRIPT, tokOrd1_BLOCK:
+		return this.tryOptimizeBlock(subtree)
+	case tokOrd1_EXPR_RESULT:
+		return this.tryFoldExpr(subtree)
+	case tokOrd1_HOOK:
+		return this.tryFoldHook(subtree)
+	case tokOrd1_SWITCH:
+		return this.tryOptimizeSwitch(subtree)
+	case tokOrd1_IF:
+		return this.tryFoldIf(subtree)
+	case tokOrd1_WHILE:
+		return subtree
+	case tokOrd1_FOR:
+		var condition Node = NodeUtil_getConditionExpression(subtree)
+		if condition != 0 {
+			this.tryFoldForCondition(condition)
 		}
-	}()
+		return this.tryFoldFor(subtree)
+	case tokOrd1_DO:
+		var foldedDo Node = this.tryFoldDoAway(subtree)
+		if foldedDo.isDo() {
+			return this.tryFoldEmptyDo(foldedDo)
+		}
+		return foldedDo
+	case tokOrd1_TRY:
+		return this.tryFoldTry(subtree)
+	case tokOrd1_LABEL:
+		return this.tryFoldLabel(subtree)
+	case tokOrd1_ARRAY_PATTERN:
+		return this.tryOptimizeArrayPattern(subtree)
+	case tokOrd1_OBJECT_PATTERN:
+		return this.tryOptimizeObjectPattern(subtree)
+	case tokOrd1_VAR, tokOrd1_CONST, tokOrd1_LET:
+		return this.tryOptimizeNameDeclaration(subtree)
+	case tokOrd1_DEFAULT_VALUE:
+		return this.tryRemoveDefaultValue(subtree)
+	case tokOrd1_OPTCHAIN_GETPROP, tokOrd1_OPTCHAIN_CALL, tokOrd1_OPTCHAIN_GETELEM:
+		return this.tryRemoveOptionalChaining(subtree)
+	default:
+		return subtree
+	}
 }
 
 func (this *PeepholeRemoveDeadCode) tryRemoveDefaultValue(defaultValue Node) Node {
@@ -363,16 +361,14 @@ func PeepholeRemoveDeadCode_asDetachedExpression(expr Node) Node {
 }
 
 func PeepholeRemoveDeadCode_hasFixedPointParent(expr Node) bool {
-	return func() bool {
-		switch expr.getParent().ns_().token {
-		case tokOrd1_AND, tokOrd1_COMMA, tokOrd1_HOOK, tokOrd1_OR, tokOrd1_COALESCE:
-			return true
-		case tokOrd1_ARRAYLIT, tokOrd1_OBJECTLIT:
-			return expr.isSpread()
-		default:
-			return NodeUtil_isStatement(expr.getParent())
-		}
-	}()
+	switch expr.getParent().ns_().token {
+	case tokOrd1_AND, tokOrd1_COMMA, tokOrd1_HOOK, tokOrd1_OR, tokOrd1_COALESCE:
+		return true
+	case tokOrd1_ARRAYLIT, tokOrd1_OBJECTLIT:
+		return expr.isSpread()
+	default:
+		return NodeUtil_isStatement(expr.getParent())
+	}
 }
 
 func (this *PeepholeRemoveDeadCode) removeIfUnnamedBreak(maybeBreak Node) {
@@ -507,12 +503,12 @@ func (this *PeepholeRemoveDeadCode) tryOptimizeDefaultCase(n Node) Node {
 		var c Node = switchBody.getFirstChild()
 		for ; c != 0; c = c.getNext() {
 			if c.isDefaultCase() {
-				var caseToRemove Node = func() Node {
-					if lastNonRemovable != 0 {
-						return lastNonRemovable.getNext()
-					}
-					return switchBody.getFirstChild()
-				}()
+				var caseToRemove Node
+				if lastNonRemovable != 0 {
+					caseToRemove = lastNonRemovable.getNext()
+				} else {
+					caseToRemove = switchBody.getFirstChild()
+				}
 				{
 					var next Node
 					for ; caseToRemove != c; caseToRemove = next {
@@ -618,18 +614,16 @@ func (this *PeepholeRemoveDeadCode) areAllCaseTagsLiterals(switchBody Node) bool
 }
 
 func PeepholeRemoveDeadCode_isExit(n Node) bool {
-	return func() bool {
-		switch n.ns_().token {
-		case tokOrd1_BREAK, tokOrd1_CONTINUE, tokOrd1_RETURN, tokOrd1_THROW:
-			return true
-		case tokOrd1_SWITCH:
-			return PeepholeRemoveDeadCode_isSwitchExit(n)
-		case tokOrd1_TRY:
-			return PeepholeRemoveDeadCode_isTryExit(n)
-		default:
-			return false
-		}
-	}()
+	switch n.ns_().token {
+	case tokOrd1_BREAK, tokOrd1_CONTINUE, tokOrd1_RETURN, tokOrd1_THROW:
+		return true
+	case tokOrd1_SWITCH:
+		return PeepholeRemoveDeadCode_isSwitchExit(n)
+	case tokOrd1_TRY:
+		return PeepholeRemoveDeadCode_isTryExit(n)
+	default:
+		return false
+	}
 }
 
 func PeepholeRemoveDeadCode_isUnconditionalBlockExit(n Node) bool {
@@ -964,12 +958,12 @@ func (this *PeepholeRemoveDeadCode) tryFoldIf(n Node) Node {
 		}
 		var newCond Node = NodeUtil_booleanNode(newConditionValue)
 		cond.replaceWith(newCond)
-		var branchToKeep Node = func() Node {
-			if newConditionValue {
-				return thenBody
-			}
-			return elseBody
-		}()
+		var branchToKeep Node
+		if newConditionValue {
+			branchToKeep = thenBody
+		} else {
+			branchToKeep = elseBody
+		}
 		branchToKeep.addChildToFront(IR_exprResult(cond).srcref(cond))
 		this.reportChangeToEnclosingScope(branchToKeep)
 		cond = newCond
@@ -995,18 +989,18 @@ func (this *PeepholeRemoveDeadCode) tryFoldIf(n Node) Node {
 	} else {
 		var trueBranch Node = n.getSecondChild()
 		var falseBranch Node = trueBranch.getNext()
-		var branchToKeep Node = func() Node {
-			if condTrue {
-				return trueBranch
-			}
-			return falseBranch
-		}()
-		var branchToRemove Node = func() Node {
-			if condTrue {
-				return falseBranch
-			}
-			return trueBranch
-		}()
+		var branchToKeep Node
+		if condTrue {
+			branchToKeep = trueBranch
+		} else {
+			branchToKeep = falseBranch
+		}
+		var branchToRemove Node
+		if condTrue {
+			branchToRemove = falseBranch
+		} else {
+			branchToRemove = trueBranch
+		}
 		NodeUtil_redeclareVarsInsideBranch(branchToRemove)
 		branchToKeep.detach()
 		n.replaceWith(branchToKeep)

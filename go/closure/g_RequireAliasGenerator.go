@@ -29,12 +29,10 @@ func RequireAliasGenerator_createSkiplistedAliases() *TSet[string] {
 }
 
 func RequireAliasGenerator_over(namespace string) IterableT[string] {
-	return func() IterableT[string] {
-		if v := new_RequireAliasGenerator(namespace); v != nil {
-			return v
-		}
-		return nil
-	}()
+	if v := new_RequireAliasGenerator(namespace); v != nil {
+		return v
+	}
+	return nil
 }
 
 func (this *RequireAliasGenerator) iterator_t() IteratorT[string] {

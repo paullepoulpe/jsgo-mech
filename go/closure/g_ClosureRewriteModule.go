@@ -563,12 +563,12 @@ func (this *ClosureRewriteModule) updateGoogRequireDynamicCallInAwait(call Node)
 
 func (this *ClosureRewriteModule) namespaceIdToXid(namespaceId string) string {
 	var hashFunction Xid_HashFunction = this.compiler_.getOptions().getChunkIdHashFunction()
-	var xid *Xid = func() *Xid {
-		if hashFunction == nil {
-			return new_Xid_0()
-		}
-		return new_Xid_HashFunction(hashFunction)
-	}()
+	var xid *Xid
+	if hashFunction == nil {
+		xid = new_Xid_0()
+	} else {
+		xid = new_Xid_HashFunction(hashFunction)
+	}
 	return xid.get(namespaceId)
 }
 
@@ -630,12 +630,12 @@ func (this *ClosureRewriteModule) updateExportsPropertyAssignment(getpropNode No
 	}
 	var exportedNamespace string = this.currentScript.getExportedNamespace()
 	this.safeSetMaybeQualifiedString(exportsNameNode, optstrGet_(exportedNamespace), false)
-	var jsdocNode Node = func() Node {
-		if parent.isAssign() {
-			return parent
-		}
-		return getpropNode
-	}()
+	var jsdocNode Node
+	if parent.isAssign() {
+		jsdocNode = parent
+	} else {
+		jsdocNode = getpropNode
+	}
 	ClosureRewriteModule_markConstAndCopyJsDoc(jsdocNode, jsdocNode)
 	if !this.currentScript.hasCreatedExportObject {
 		this.exportTheEmptyBinaryNamespaceAt(NodeUtil_getEnclosingStatement(parent), ClosureRewriteModule_AddAt_BEFORE, t)
@@ -976,12 +976,12 @@ func ClosureRewriteModule_safeSetStringIfDeclaration(nameParent Node, nameNode N
 		NodeUtil_removeName(nameParent)
 		return true
 	case tokOrd1_VAR, tokOrd1_LET, tokOrd1_CONST:
-		var rhs Node = func() Node {
-			if nameNode.hasChildren() {
-				return nameNode.getLastChild().detach()
-			}
-			return 0
-		}()
+		var rhs Node
+		if nameNode.hasChildren() {
+			rhs = nameNode.getLastChild().detach()
+		} else {
+			rhs = 0
+		}
 		if jsdoc == nil {
 			jsdoc = nameNode.getJSDocInfo()
 		}
@@ -1075,12 +1075,12 @@ func ClosureRewriteModule_isTypedefTarget(n Node) bool {
 func (this *ClosureRewriteModule) maybeAddAliasToSymbolTable(n Node, module string) {
 	if this.preprocessorSymbolTable != nil {
 		n.putBooleanProp(Node_MODULE_ALIAS, true)
-		var nodeName string = func() string {
-			if n.isStringLit() {
-				return optstrOf_(n.getString())
-			}
-			return this.preprocessorSymbolTable.getQualifiedName(n)
-		}()
+		var nodeName string
+		if n.isStringLit() {
+			nodeName = optstrOf_(n.getString())
+		} else {
+			nodeName = this.preprocessorSymbolTable.getQualifiedName(n)
+		}
 		var name string = ("alias_" + sstr_(optstrOr_(module, "null")) + "_" + sstr_(optstrOr_(nodeName, "null")))
 		this.preprocessorSymbolTable.addReference_2(n, name)
 	}
@@ -1399,12 +1399,10 @@ func (this *ClosureRewriteModule_ExportDefinition) hasInlinableName(exportedName
 }
 
 func (this *ClosureRewriteModule_ExportDefinition) getLocalName() string {
-	return func() string {
-		if this.nameDecl != nil {
-			return optstrOf_(this.nameDecl.getName())
-		}
-		return nullstr_
-	}()
+	if this.nameDecl != nil {
+		return optstrOf_(this.nameDecl.getName())
+	}
+	return nullstr_
 }
 
 var ClosureRewriteModule_ExportDefinition_INLINABLE_NAME_PARENTS *TSet[Token_rhino]
@@ -1530,22 +1528,20 @@ func new_ClosureRewriteModule_ScriptPreprocessor(outer_ *ClosureRewriteModule) *
 }
 
 func (this *ClosureRewriteModule_ScriptPreprocessor) shouldTraverse_impl(t *NodeTraversal, n Node, parent Node) bool {
-	return func() bool {
-		switch n.ns_().token {
-		case tokOrd1_ROOT, tokOrd1_MODULE_BODY:
-			return true
-		case tokOrd1_SCRIPT:
-			if NodeUtil_isGoogModuleFile(n) {
-				ClosureRewriteModule_checkAndSetStrictModeDirective(t, n)
-			}
-			return true
-		case tokOrd1_NAME:
-			this.outer_.preprocessExportDeclaration(t, n)
-			return true
-		default:
-			return !parent.isScript()
+	switch n.ns_().token {
+	case tokOrd1_ROOT, tokOrd1_MODULE_BODY:
+		return true
+	case tokOrd1_SCRIPT:
+		if NodeUtil_isGoogModuleFile(n) {
+			ClosureRewriteModule_checkAndSetStrictModeDirective(t, n)
 		}
-	}()
+		return true
+	case tokOrd1_NAME:
+		this.outer_.preprocessExportDeclaration(t, n)
+		return true
+	default:
+		return !parent.isScript()
+	}
 }
 
 type ClosureRewriteModule_ScriptRecorder struct {
@@ -1727,12 +1723,12 @@ func (this *ClosureRewriteModule_ReplaceJsDocRefs) visit(typeRefNode Node) {
 	}
 	var typeName string = typeRefNode.getString()
 	var dot int32 = int32(strings.IndexByte(typeName, '.'))
-	var rootOfType string = func() string {
-		if dot == -1 {
-			return typeName
-		}
-		return typeName[:dot]
-	}()
+	var rootOfType string
+	if dot == -1 {
+		rootOfType = typeName
+	} else {
+		rootOfType = typeName[:dot]
+	}
 	var rootVar *Var = this.scope_.getVar_String_rVar(rootOfType)
 	if ((rootVar != nil) && !rootVar.getScope_rAbstractScope_rScope().getClosestHoistScope_rScope().isGlobal()) && !rootVar.getScope_rAbstractScope_rScope().isModuleScope() {
 		return
@@ -1745,23 +1741,23 @@ func (this *ClosureRewriteModule_ReplaceJsDocRefs) visit(typeRefNode Node) {
 			this.outer_.maybeAddAliasToSymbolTable(moduleOnlyNode, this.outer_.currentScript.namespaceId)
 		}
 		var aliasedNamespace string = this.outer_.currentScript.namesToInlineByAlias[rootOfType].newName
-		var remainder string = func() string {
-			if dot == -1 {
-				return ""
-			}
-			return typeName[dot:]
-		}()
+		var remainder string
+		if dot == -1 {
+			remainder = ""
+		} else {
+			remainder = typeName[dot:]
+		}
 		this.outer_.safeSetString(typeRefNode, (sstr_(aliasedNamespace) + sstr_(remainder)))
 	} else if this.outer_.currentScript.isModule_ && has_(this.outer_.currentScript.topLevelNames, rootOfType) {
 		this.outer_.safeSetString(typeRefNode, (sstr_(this.outer_.currentScript.contentsPrefix) + sstr_(typeName)))
 	} else if this.outer_.currentScript.isModule_ && (rootOfType == "exports") {
 		var namespace string = this.outer_.currentScript.getBinaryNamespace()
-		var remainder string = func() string {
-			if dot == -1 {
-				return ""
-			}
-			return typeName[dot:]
-		}()
+		var remainder string
+		if dot == -1 {
+			remainder = ""
+		} else {
+			remainder = typeName[dot:]
+		}
 		this.outer_.safeSetString(typeRefNode, (sstr_(optstrOr_(namespace, "null")) + sstr_(remainder)))
 	} else {
 		this.rewriteIfClosureNamespaceRef(typeName, typeRefNode)
@@ -1825,22 +1821,18 @@ func (this ClosureRewriteModule_GlobalRewriteState) isLegacyModule(namespaceId s
 
 func (this ClosureRewriteModule_GlobalRewriteState) getBinaryNamespace(namespaceId string) string {
 	var script *ClosureRewriteModule_ScriptDescription = this.scriptDescriptionsByGoogModuleNamespace[namespaceId]
-	return func() string {
-		if script == nil {
-			return nullstr_
-		}
-		return script.getBinaryNamespace()
-	}()
+	if script == nil {
+		return nullstr_
+	}
+	return script.getBinaryNamespace()
 }
 
 func (this ClosureRewriteModule_GlobalRewriteState) getGoogModuleNamespaceType(namespaceId string) *JSType {
 	var googModule *ClosureRewriteModule_ScriptDescription = this.scriptDescriptionsByGoogModuleNamespace[namespaceId]
-	return func() *JSType {
-		if googModule == nil {
-			return nil
-		}
-		return googModule.rootNode_.getJSType()
-	}()
+	if googModule == nil {
+		return nil
+	}
+	return googModule.rootNode_.getJSType()
 }
 
 func (this ClosureRewriteModule_GlobalRewriteState) getExportedNamespaceOrScript(namespaceId string) string {
@@ -1848,12 +1840,10 @@ func (this ClosureRewriteModule_GlobalRewriteState) getExportedNamespaceOrScript
 		return optstrOf_(namespaceId)
 	}
 	var script *ClosureRewriteModule_ScriptDescription = this.scriptDescriptionsByGoogModuleNamespace[namespaceId]
-	return func() string {
-		if script == nil {
-			return nullstr_
-		}
-		return script.getExportedNamespace()
-	}()
+	if script == nil {
+		return nullstr_
+	}
+	return script.getExportedNamespace()
 }
 
 type ClosureRewriteModule_UnwrapGoogLoadModule struct {
@@ -1881,34 +1871,32 @@ func new_ClosureRewriteModule_UnwrapGoogLoadModule(outer_ *ClosureRewriteModule)
 }
 
 func (this *ClosureRewriteModule_UnwrapGoogLoadModule) shouldTraverse_impl(t *NodeTraversal, n Node, parent Node) bool {
-	return func() bool {
-		switch n.ns_().token {
-		case tokOrd1_ROOT, tokOrd1_SCRIPT:
-			return true
-		case tokOrd1_EXPR_RESULT:
-			var call Node = n.getFirstChild()
-			if NodeUtil_isCallToNode(call, ClosureRewriteModule_GOOG_LOADMODULE) && call.getLastChild().isFunction() {
-				parent.putBooleanProp(Node_GOOG_MODULE, true)
-				var functionNode Node = call.getLastChild()
-				this.outer_.compiler_.reportFunctionDeleted(functionNode)
-				var moduleBody Node = functionNode.getLastChild().detach()
-				moduleBody.setToken(Token_rhino_MODULE_BODY)
-				var exportsParameter Node = NodeUtil_getFunctionParameters(functionNode).getOnlyChild()
-				moduleBody.setJSType(exportsParameter.getJSType())
-				n.replaceWith(moduleBody)
-				var returnNode Node = moduleBody.getLastChild()
-				if !returnNode.isReturn() {
-					this.outer_.compiler_.report(JSError_make_Node_DiagnosticType_StringArr(moduleBody, ClosureRewriteModule_LOAD_MODULE_FN_MISSING_RETURN, []string{}))
-				} else {
-					returnNode.detach()
-				}
-				t.reportCodeChange()
+	switch n.ns_().token {
+	case tokOrd1_ROOT, tokOrd1_SCRIPT:
+		return true
+	case tokOrd1_EXPR_RESULT:
+		var call Node = n.getFirstChild()
+		if NodeUtil_isCallToNode(call, ClosureRewriteModule_GOOG_LOADMODULE) && call.getLastChild().isFunction() {
+			parent.putBooleanProp(Node_GOOG_MODULE, true)
+			var functionNode Node = call.getLastChild()
+			this.outer_.compiler_.reportFunctionDeleted(functionNode)
+			var moduleBody Node = functionNode.getLastChild().detach()
+			moduleBody.setToken(Token_rhino_MODULE_BODY)
+			var exportsParameter Node = NodeUtil_getFunctionParameters(functionNode).getOnlyChild()
+			moduleBody.setJSType(exportsParameter.getJSType())
+			n.replaceWith(moduleBody)
+			var returnNode Node = moduleBody.getLastChild()
+			if !returnNode.isReturn() {
+				this.outer_.compiler_.report(JSError_make_Node_DiagnosticType_StringArr(moduleBody, ClosureRewriteModule_LOAD_MODULE_FN_MISSING_RETURN, []string{}))
+			} else {
+				returnNode.detach()
 			}
-			return false
-		default:
-			return false
+			t.reportCodeChange()
 		}
-	}()
+		return false
+	default:
+		return false
+	}
 }
 
 // shouldTraverse: an object that is exactly a ClosureRewriteModule_ScriptPreprocessor calls its shouldTraverse_impl directly (post-flip); others dispatch.

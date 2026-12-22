@@ -195,12 +195,10 @@ func (this *VarCheck) reportBlockScopedMultipleDeclaration(current Node, name st
 }
 
 func VarCheck_locationOf(n Node) string {
-	return func() string {
-		if n == 0 {
-			return "<unknown>"
-		}
-		return n.getLocation()
-	}()
+	if n == 0 {
+		return "<unknown>"
+	}
+	return n.getLocation()
 }
 
 func VarCheck_getSynthesizedExternsRoot(compiler *AbstractCompiler) Node {
@@ -333,12 +331,12 @@ func (this *VarCheck_RedeclarationCheckHandler) onRedeclaration(s *Scope, name s
 	var parent Node = NodeUtil_getDeclaringParent(n)
 	var origVar *Var = s.getVar_String_rVar(name)
 	var origNode Node = origVar.getNode()
-	var origParent Node = func() Node {
-		if origNode == 0 {
-			return 0
-		}
-		return NodeUtil_getDeclaringParent(origNode)
-	}()
+	var origParent Node
+	if origNode == 0 {
+		origParent = 0
+	} else {
+		origParent = NodeUtil_getDeclaringParent(origNode)
+	}
 	switch parent.ns_().token {
 	case tokOrd1_CLASS, tokOrd1_CONST, tokOrd1_LET:
 		this.outer_.reportBlockScopedMultipleDeclaration(n, name, origNode)

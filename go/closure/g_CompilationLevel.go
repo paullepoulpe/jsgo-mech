@@ -42,22 +42,20 @@ func CompilationLevel_fromString(value string) CompilationLevel {
 	if value == nullstr_ {
 		return 0
 	}
-	return func() CompilationLevel {
-		switch optstrGet_(value) {
-		case "BUNDLE":
-			return CompilationLevel_BUNDLE
-		case "WHITESPACE_ONLY", "WHITESPACE":
-			return CompilationLevel_WHITESPACE_ONLY
-		case "TRANSPILE_ONLY":
-			return CompilationLevel_TRANSPILE_ONLY
-		case "SIMPLE_OPTIMIZATIONS", "SIMPLE":
-			return CompilationLevel_SIMPLE_OPTIMIZATIONS
-		case "ADVANCED_OPTIMIZATIONS", "ADVANCED":
-			return CompilationLevel_ADVANCED_OPTIMIZATIONS
-		default:
-			return 0
-		}
-	}()
+	switch optstrGet_(value) {
+	case "BUNDLE":
+		return CompilationLevel_BUNDLE
+	case "WHITESPACE_ONLY", "WHITESPACE":
+		return CompilationLevel_WHITESPACE_ONLY
+	case "TRANSPILE_ONLY":
+		return CompilationLevel_TRANSPILE_ONLY
+	case "SIMPLE_OPTIMIZATIONS", "SIMPLE":
+		return CompilationLevel_SIMPLE_OPTIMIZATIONS
+	case "ADVANCED_OPTIMIZATIONS", "ADVANCED":
+		return CompilationLevel_ADVANCED_OPTIMIZATIONS
+	default:
+		return 0
+	}
 }
 
 func (this CompilationLevel) setOptionsForCompilationLevel(options *CompilerOptions) {

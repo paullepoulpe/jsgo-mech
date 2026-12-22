@@ -55,12 +55,12 @@ func (this *RewriteObjectSpread) visitObjectWithSpread(obj Node) {
 	if !obj.isObjectLit() {
 		panic(new_IllegalArgumentException_0())
 	}
-	var result Node = func() Node {
-		if this.useJscompAssign {
-			return this.astFactory_.createJscompAssignCall(this.namespace_, AstFactory_type_Node(obj), []Node{this.astFactory_.createObjectLit([]Node{})})
-		}
-		return this.astFactory_.createObjectDotAssignCall(this.namespace_, AstFactory_type_Node(obj), []Node{this.astFactory_.createObjectLit([]Node{})})
-	}()
+	var result Node
+	if this.useJscompAssign {
+		result = this.astFactory_.createJscompAssignCall(this.namespace_, AstFactory_type_Node(obj), []Node{this.astFactory_.createObjectLit([]Node{})})
+	} else {
+		result = this.astFactory_.createObjectDotAssignCall(this.namespace_, AstFactory_type_Node(obj), []Node{this.astFactory_.createObjectLit([]Node{})})
+	}
 	var trailingObjectLiteral Node = 0
 	{
 		var child Node = obj.getFirstChild()

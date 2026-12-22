@@ -151,12 +151,10 @@ func (this *GraphColoring_GreedyGraphColoring[N, E]) color_impl() int32 {
 	var worklist *TList[GraphNode[N, E]] = tlistFrom_(tc_GraphNode_N__E_[N, E](), Collection_un_(this.graph.getNodes()))
 	List_sortT_[GraphNode[N, E]](worklist.asListT(), Comparator_comparing_Function_Comparator[GraphNode[N, E], N](Function[GraphNode[N, E], N]((GraphNode[N, E]).getValue), Comparator[N](func(leftProperty N, rightProperty N) int32 {
 		var result int32 = (this.graph.getWeight(rightProperty) - this.graph.getWeight(leftProperty))
-		return func() int32 {
-			if (result == 0) && (this.tieBreaker != nil) {
-				return this.tieBreaker.compare(leftProperty, rightProperty)
-			}
-			return result
-		}()
+		if (result == 0) && (this.tieBreaker != nil) {
+			return this.tieBreaker.compare(leftProperty, rightProperty)
+		}
+		return result
 	})))
 	var count int32 = 0
 	for do_2 := true; do_2; do_2 = !worklist.isEmpty() {

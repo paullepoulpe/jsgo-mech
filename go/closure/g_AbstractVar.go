@@ -79,12 +79,10 @@ func (this *AbstractVar) getInput() *CompilerInput {
 }
 
 func (this *AbstractVar) getParentNode() Node {
-	return func() Node {
-		if this.getNode() == 0 {
-			return 0
-		}
-		return this.getNode().getParent()
-	}()
+	if this.getNode() == 0 {
+		return 0
+	}
+	return this.getNode().getParent()
 }
 
 func (this *AbstractVar) isBleedingFunction() bool {
@@ -114,12 +112,10 @@ func (this *AbstractVar) isDefine() bool {
 }
 
 func (this *AbstractVar) getInitialValue() Node {
-	return func() Node {
-		if this.getNode() == 0 {
-			return 0
-		}
-		return NodeUtil_getRValueOfLValue(this.getNode())
-	}()
+	if this.getNode() == 0 {
+		return 0
+	}
+	return NodeUtil_getRValueOfLValue(this.getNode())
 }
 
 func (this *AbstractVar) getNameNode() Node {
@@ -127,12 +123,10 @@ func (this *AbstractVar) getNameNode() Node {
 }
 
 func (this *AbstractVar) getJSDocInfo() *JSDocInfo {
-	return func() *JSDocInfo {
-		if this.getNode() == 0 {
-			return nil
-		}
-		return NodeUtil_getBestJSDocInfo(this.getNode())
-	}()
+	if this.getNode() == 0 {
+		return nil
+	}
+	return NodeUtil_getBestJSDocInfo(this.getNode())
 }
 
 func (this *AbstractVar) isVar() bool {

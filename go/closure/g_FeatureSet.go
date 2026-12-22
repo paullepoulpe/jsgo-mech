@@ -109,12 +109,10 @@ func FeatureSet_emptyEnumSet() SetT[FeatureSet_Feature] {
 }
 
 func FeatureSet_enumSetOf(set *TSet[FeatureSet_Feature]) SetT[FeatureSet_Feature] {
-	return func() SetT[FeatureSet_Feature] {
-		if set.IsEmpty() {
-			return FeatureSet_emptyEnumSet()
-		}
-		return tenumSetCopyOf_(tc_p_FeatureSet_Feature, Collection(set.asSet())).asSetT()
-	}()
+	if set.IsEmpty() {
+		return FeatureSet_emptyEnumSet()
+	}
+	return tenumSetCopyOf_(tc_p_FeatureSet_Feature, Collection(set.asSet())).asSetT()
 }
 
 func FeatureSet_add(features *TSet[FeatureSet_Feature], feature FeatureSet_Feature) SetT[FeatureSet_Feature] {
@@ -181,40 +179,38 @@ func (this *FeatureSet) toString() string {
 }
 
 func FeatureSet_valueOf(name string) *FeatureSet {
-	return func() *FeatureSet {
-		switch name {
-		case "es3":
-			return FeatureSet_ES3
-		case "es5":
-			return FeatureSet_ES5
-		case "es_2015", "es6":
-			return FeatureSet_ES2015
-		case "es_2016", "es7":
-			return FeatureSet_ES2016
-		case "es_2017", "es8":
-			return FeatureSet_ES2017
-		case "es_2018", "es9":
-			return FeatureSet_ES2018
-		case "es_2019":
-			return FeatureSet_ES2019
-		case "es_2020":
-			return FeatureSet_ES2020
-		case "es_2021":
-			return FeatureSet_ES2021
-		case "es_2022":
-			return FeatureSet_ES2022
-		case "es_next":
-			return FeatureSet_ES_NEXT
-		case "es_unstable":
-			return FeatureSet_ES_UNSTABLE
-		case "es_unsupported":
-			return FeatureSet_ES_UNSUPPORTED
-		case "all":
-			return FeatureSet_ALL
-		default:
-			panic(new_IllegalArgumentException_String(("No such FeatureSet: " + sstr_(name))))
-		}
-	}()
+	switch name {
+	case "es3":
+		return FeatureSet_ES3
+	case "es5":
+		return FeatureSet_ES5
+	case "es_2015", "es6":
+		return FeatureSet_ES2015
+	case "es_2016", "es7":
+		return FeatureSet_ES2016
+	case "es_2017", "es8":
+		return FeatureSet_ES2017
+	case "es_2018", "es9":
+		return FeatureSet_ES2018
+	case "es_2019":
+		return FeatureSet_ES2019
+	case "es_2020":
+		return FeatureSet_ES2020
+	case "es_2021":
+		return FeatureSet_ES2021
+	case "es_2022":
+		return FeatureSet_ES2022
+	case "es_next":
+		return FeatureSet_ES_NEXT
+	case "es_unstable":
+		return FeatureSet_ES_UNSTABLE
+	case "es_unsupported":
+		return FeatureSet_ES_UNSUPPORTED
+	case "all":
+		return FeatureSet_ALL
+	default:
+		panic(new_IllegalArgumentException_String(("No such FeatureSet: " + sstr_(name))))
+	}
 }
 
 func FeatureSet_browserFeatureSetValueOf(name string) *FeatureSet {

@@ -28,12 +28,10 @@ func (this *StrictWarningsGuard) level_impl(error_ *JSError) CheckLevel {
 	if error_.type_() == StrictWarningsGuard_UNRAISABLE_WARNING {
 		return 0
 	}
-	return func() CheckLevel {
-		if error_.defaultLevel().isOn() {
-			return CheckLevel_ERROR
-		}
-		return 0
-	}()
+	if error_.defaultLevel().isOn() {
+		return CheckLevel_ERROR
+	}
+	return 0
 }
 
 func (this *StrictWarningsGuard) getPriority_impl() int32 {

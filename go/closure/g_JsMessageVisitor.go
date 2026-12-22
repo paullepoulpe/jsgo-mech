@@ -97,12 +97,12 @@ func (this *JsMessageVisitor) checkMessageInitialization(traversal *NodeTraversa
 	default:
 		return
 	}
-	var messageKeyFromLhs string = func() string {
-		if originalMessageKey != "" {
-			return originalMessageKey
-		}
-		return possiblyObfuscatedMessageKey
-	}()
+	var messageKeyFromLhs string
+	if originalMessageKey != "" {
+		messageKeyFromLhs = originalMessageKey
+	} else {
+		messageKeyFromLhs = possiblyObfuscatedMessageKey
+	}
 	var msgNodeIsACall bool = ((msgNode != 0) && msgNode.isCall())
 	if !this.isMessageName(messageKeyFromLhs) {
 		return
@@ -198,12 +198,11 @@ func (this *JsMessageVisitor) buildJsMessage(input JsMessageVisitor_InputForBuil
 				meaningForIdGeneration = optstrOf_(JsMessageVisitor_removeScopedAliasesPrefix(messageKeyFromLhs))
 			}
 		}
-		messageId = func() string {
-			if this.idGenerator_ == nil {
-				return meaningForIdGeneration
-			}
-			return optstrOf_(this.idGenerator_.generateId(meaningForIdGeneration, messageParts))
-		}()
+		if this.idGenerator_ == nil {
+			messageId = meaningForIdGeneration
+		} else {
+			messageId = optstrOf_(this.idGenerator_.generateId(meaningForIdGeneration, messageParts))
+		}
 	}
 	return new_JsMessage_Builder().appendParts(messageParts).setPlaceholderNameToExampleMap(input.getPlaceholderExampleMap()).setPlaceholderNameToOriginalCodeMap(input.getPlaceholderOriginalCodeMap()).setIsAnonymous(isAnonymous).setIsExternalMsg(isExternal).setKey(messageKeyFinal).setSourceName(input.getSourceName()).setDesc(input.getDescription()).setMeaning(input.getMeaning()).setAlternateId(input.getAlternateMessageId()).setId(messageId).build()
 }
@@ -278,12 +277,12 @@ func JsMessageVisitor_isLegalMessageVarAlias(msgNode Node) bool {
 	if !msgNode.isName() {
 		return false
 	}
-	var originalName string = func() string {
-		if msgNode.getOriginalName() != "" {
-			return msgNode.getOriginalName()
-		}
-		return msgNode.getString()
-	}()
+	var originalName string
+	if msgNode.getOriginalName() != "" {
+		originalName = msgNode.getOriginalName()
+	} else {
+		originalName = msgNode.getString()
+	}
 	if strings.HasPrefix(originalName, JsMessageVisitor_MSG_PREFIX) {
 		return true
 	}
@@ -300,12 +299,10 @@ func (this *JsMessageVisitor) getTrackedUnnamedMessage(t *NodeTraversal, msgName
 
 func (this *JsMessageVisitor) getTrackedNormalMessage(msgName string) *JsMessage {
 	var location *JsMessageVisitor_MessageLocation = this.messageNames[msgName]
-	return func() *JsMessage {
-		if location == nil {
-			return nil
-		}
-		return location.message_
-	}()
+	if location == nil {
+		return nil
+	}
+	return location.message_
 }
 
 func (this *JsMessageVisitor) checkIfMessageDuplicated(msgName string, msgNode Node) {
@@ -367,12 +364,12 @@ func (this *JsMessageVisitor) extractJsMessageDefinition(msgNode Node, jsDocInfo
 		}
 		return valuesObjLit.getNext()
 	}()
-	var unexpectedArgument Node = func() Node {
-		if optionsBagArgument == 0 {
-			return 0
-		}
-		return optionsBagArgument.getNext()
-	}()
+	var unexpectedArgument Node
+	if optionsBagArgument == 0 {
+		unexpectedArgument = 0
+	} else {
+		unexpectedArgument = optionsBagArgument.getNext()
+	}
 	if unexpectedArgument != 0 {
 		return Outcome_base_err[JsMessageDefinition](new_JsMessageVisitor_MalformedException("too many arguments", unexpectedArgument).up_Throwable())
 	}
@@ -942,12 +939,10 @@ func new_JsMessageVisitor_ObjectLiteralMapImpl(stringToStringKeyMap *TMap[string
 
 func (this *JsMessageVisitor_ObjectLiteralMapImpl) getValueNode(key string) Node {
 	var stringKeyNode Node = this.stringToStringKeyMap.Get(key)
-	return func() Node {
-		if stringKeyNode == 0 {
-			return 0
-		}
-		return stringKeyNode.getOnlyChild()
-	}()
+	if stringKeyNode == 0 {
+		return 0
+	}
+	return stringKeyNode.getOnlyChild()
 }
 
 func (this *JsMessageVisitor_ObjectLiteralMapImpl) getBooleanValueOrFalse(key string) *Outcome_base[any] {

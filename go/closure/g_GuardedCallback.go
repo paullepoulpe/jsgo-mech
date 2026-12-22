@@ -165,12 +165,10 @@ func (this *GuardedCallback_Context) link(newConditional Node, newSafe bool) *Gu
 }
 
 func (this *GuardedCallback_Context) propagate(newSafe bool) *GuardedCallback_Context {
-	return func() *GuardedCallback_Context {
-		if newSafe == this.safe {
-			return this
-		}
-		return new_GuardedCallback_Context(this.conditional, newSafe, this.linked)
-	}()
+	if newSafe == this.safe {
+		return this
+	}
+	return new_GuardedCallback_Context(this.conditional, newSafe, this.linked)
 }
 
 func (this *GuardedCallback_Context) descend(compiler *AbstractCompiler, parent Node, child Node) *GuardedCallback_Context {
@@ -179,40 +177,30 @@ func (this *GuardedCallback_Context) descend(compiler *AbstractCompiler, parent 
 	case tokOrd1_CAST:
 		return this
 	case tokOrd1_COMMA:
-		return func() *GuardedCallback_Context {
-			if child == parent.getLastChild() {
-				return this
-			}
-			return this.propagate(true)
-		}()
+		if child == parent.getLastChild() {
+			return this
+		}
+		return this.propagate(true)
 	case tokOrd1_AND:
-		return func() *GuardedCallback_Context {
-			if first {
-				return this.link(parent, true)
-			}
-			return this
-		}()
+		if first {
+			return this.link(parent, true)
+		}
+		return this
 	case tokOrd1_OR, tokOrd1_COALESCE:
-		return func() *GuardedCallback_Context {
-			if first {
-				return this.link(parent, false)
-			}
-			return this
-		}()
+		if first {
+			return this.link(parent, false)
+		}
+		return this
 	case tokOrd1_HOOK:
-		return func() *GuardedCallback_Context {
-			if first {
-				return this.link(parent, true)
-			}
-			return this
-		}()
+		if first {
+			return this.link(parent, true)
+		}
+		return this
 	case tokOrd1_IF:
-		return func() *GuardedCallback_Context {
-			if first {
-				return this.link(parent, true)
-			}
-			return GuardedCallback_Context_EMPTY
-		}()
+		if first {
+			return this.link(parent, true)
+		}
+		return GuardedCallback_Context_EMPTY
 	case tokOrd1_INSTANCEOF, tokOrd1_ASSIGN:
 		return this.propagate(first)
 	case tokOrd1_TYPEOF, tokOrd1_NOT, tokOrd1_EQ, tokOrd1_NE, tokOrd1_SHEQ, tokOrd1_SHNE:
@@ -228,12 +216,10 @@ func (this *GuardedCallback_Context) descend(compiler *AbstractCompiler, parent 
 			return this.propagate(false)
 		}
 	default:
-		return func() *GuardedCallback_Context {
-			if NodeUtil_isStatement(parent) {
-				return GuardedCallback_Context_EMPTY
-			}
-			return this.propagate(false)
-		}()
+		if NodeUtil_isStatement(parent) {
+			return GuardedCallback_Context_EMPTY
+		}
+		return this.propagate(false)
 	}
 }
 

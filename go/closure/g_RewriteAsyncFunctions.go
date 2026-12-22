@@ -384,12 +384,10 @@ func (this *RewriteAsyncFunctions_ParameterListContext) getContextForNode_impl(t
 
 func (this *RewriteAsyncFunctions_ParameterListContext) getAsyncContextForParameterList() *RewriteAsyncFunctions_FunctionContext {
 	var asyncContext *RewriteAsyncFunctions_FunctionContext = this.functionContext.asyncThisAndArgumentsContext
-	return func() *RewriteAsyncFunctions_FunctionContext {
-		if asyncContext == this.functionContext {
-			return nil
-		}
-		return asyncContext
-	}()
+	if asyncContext == this.functionContext {
+		return nil
+	}
+	return asyncContext
 }
 
 func (this *RewriteAsyncFunctions_ParameterListContext) visit_impl(t *NodeTraversal, n Node) {
@@ -455,12 +453,11 @@ func (this *RewriteAsyncFunctions_FunctionContext) init_RewriteAsyncFunctions_Fu
 	}
 	if contextRootNode.isAsyncFunction() {
 		if contextRootNode.isArrowFunction() {
-			this.asyncThisAndArgumentsContext = func() *RewriteAsyncFunctions_FunctionContext {
-				if outerAsyncContext == nil {
-					return this
-				}
-				return outerAsyncContext
-			}()
+			if outerAsyncContext == nil {
+				this.asyncThisAndArgumentsContext = this
+			} else {
+				this.asyncThisAndArgumentsContext = outerAsyncContext
+			}
 		} else {
 			this.asyncThisAndArgumentsContext = this
 		}

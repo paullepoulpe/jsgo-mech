@@ -195,32 +195,33 @@ func (this *ProcessClosureProvidesAndRequires) handleCandidateProvideDefinition(
 	if !t.inGlobalHoistScope() {
 		return
 	}
-	var name string = func() string {
-		switch n.getParent().ns_().token {
-		case tokOrd1_LET, tokOrd1_CONST:
-			return func() string {
-				if t.inGlobalScope() {
-					return optstrOf_(n.getString())
-				}
-				return nullstr_
-			}()
-		case tokOrd1_VAR:
-			return optstrOf_(n.getString())
-		case tokOrd1_EXPR_RESULT:
-			return func() string {
-				if n.isAssign() {
-					return optstrFilter_(optstrOf_(n.getFirstChild().getQualifiedName()), func(s string) bool {
-						return s != ""
-					})
-				}
-				return nullstr_
-			}()
-		case tokOrd1_CLASS, tokOrd1_FUNCTION:
-			return nullstr_
-		default:
-			return nullstr_
+	var name string
+	switch n.getParent().ns_().token {
+	case tokOrd1_LET, tokOrd1_CONST:
+		{
+			if t.inGlobalScope() {
+				name = optstrOf_(n.getString())
+			} else {
+				name = nullstr_
+			}
 		}
-	}()
+	case tokOrd1_VAR:
+		name = optstrOf_(n.getString())
+	case tokOrd1_EXPR_RESULT:
+		{
+			if n.isAssign() {
+				name = optstrFilter_(optstrOf_(n.getFirstChild().getQualifiedName()), func(s string) bool {
+					return s != ""
+				})
+			} else {
+				name = nullstr_
+			}
+		}
+	case tokOrd1_CLASS, tokOrd1_FUNCTION:
+		name = nullstr_
+	default:
+		name = nullstr_
+	}
 	if name == nullstr_ {
 		return
 	}
@@ -234,12 +235,12 @@ func (this *ProcessClosureProvidesAndRequires) processForwardDeclare(n Node, par
 	var convention CodingConvention = this.compiler_.getCodingConvention()
 	var typeDeclarations *TList[string] = convention.identifyTypeDeclarationCall(n)
 	if (!this.preserveGoogProvidesAndRequires && (typeDeclarations != nil)) && (typeDeclarations.size() == 1) {
-		var toRemove Node = func() Node {
-			if parent.isExprResult() {
-				return parent
-			}
-			return parent.getParent()
-		}()
+		var toRemove Node
+		if parent.isExprResult() {
+			toRemove = parent
+		} else {
+			toRemove = parent.getParent()
+		}
 		this.forwardDeclaresToRemove.Add(toRemove)
 	}
 }
@@ -652,20 +653,18 @@ func (this *ProcessClosureProvidesAndRequires_ProvidedName) setSourceInfo(newNod
 }
 
 func (this *ProcessClosureProvidesAndRequires_ProvidedName) getProvideStringNode() Node {
-	return func() Node {
-		if this.firstNode.hasChildren() && NodeUtil_isExprCall(this.firstNode) {
-			return this.firstNode.getFirstChild().getLastChild()
-		}
-		return 0
-	}()
+	if this.firstNode.hasChildren() && NodeUtil_isExprCall(this.firstNode) {
+		return this.firstNode.getFirstChild().getLastChild()
+	}
+	return 0
 }
 
 func (this *ProcessClosureProvidesAndRequires_ProvidedName) toString() string {
-	var explicitOrImplicit string = func() string {
-		if this.isExplicitlyProvided() {
-			return "explicit"
-		}
-		return "implicit"
-	}()
+	var explicitOrImplicit string
+	if this.isExplicitlyProvided() {
+		explicitOrImplicit = "explicit"
+	} else {
+		explicitOrImplicit = "implicit"
+	}
 	return ("ProvidedName: " + sstr_(this.namespace_) + ", " + sstr_(explicitOrImplicit))
 }

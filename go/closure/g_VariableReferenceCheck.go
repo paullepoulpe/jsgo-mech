@@ -59,12 +59,11 @@ func (this *VariableReferenceCheck) checkRedeclaration(v *Var, reference *Refere
 		} else if reference.getNode().getParent().isCatch() {
 			return false
 		} else {
-			diagnosticType = func() *DiagnosticType {
-				if v.getScope_rAbstractScope_rScope().isGlobal() {
-					return VarCheck_VAR_MULTIPLY_DECLARED_ERROR
-				}
-				return VariableReferenceCheck_REDECLARED_VARIABLE
-			}()
+			if v.getScope_rAbstractScope_rScope().isGlobal() {
+				diagnosticType = VarCheck_VAR_MULTIPLY_DECLARED_ERROR
+			} else {
+				diagnosticType = VariableReferenceCheck_REDECLARED_VARIABLE
+			}
 			if (isVarNodeSameAsReferenceNode && (hoistedFn != nil)) && (v.getName() == hoistedFn.getNode().getString()) {
 				warningNode = hoistedFn.getNode()
 			}
@@ -94,12 +93,10 @@ func (this *VariableReferenceCheck) isRedeclaration(newDeclaration *BasicBlock) 
 }
 
 func VariableReferenceCheck_locationOf(n Node) string {
-	return func() string {
-		if n == 0 {
-			return "<unknown>"
-		}
-		return n.getLocation()
-	}()
+	if n == 0 {
+		return "<unknown>"
+	}
+	return n.getLocation()
 }
 
 func (this *VariableReferenceCheck) checkEarlyReference(v *Var, reference *Reference, referenceNode Node) bool {
@@ -124,12 +121,10 @@ func (this *VariableReferenceCheck) checkEarlyReference(v *Var, reference *Refer
 			if v.isGoogModuleExports() {
 				return VariableReferenceCheck_EARLY_EXPORTS_REFERENCE
 			}
-			return func() *DiagnosticType {
-				if ((v.isLet() || v.isConst()) || v.isClass()) || v.isParam() {
-					return VariableReferenceCheck_EARLY_REFERENCE_ERROR
-				}
-				return VariableReferenceCheck_EARLY_REFERENCE
-			}()
+			if ((v.isLet() || v.isConst()) || v.isClass()) || v.isParam() {
+				return VariableReferenceCheck_EARLY_REFERENCE_ERROR
+			}
+			return VariableReferenceCheck_EARLY_REFERENCE
 		}(), []string{v.getName()}))
 		return true
 	}

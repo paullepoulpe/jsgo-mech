@@ -43,16 +43,14 @@ func AbstractMessageFormatter_termSupportsColor(term string) bool {
 }
 
 func (this *AbstractMessageFormatter) getLevelName(level CheckLevel) string {
-	return func() string {
-		switch level {
-		case CheckLevel_ERROR:
-			return this.maybeColorize("ERROR", AbstractMessageFormatter_Color_ERROR)
-		case CheckLevel_WARNING:
-			return this.maybeColorize("WARNING", AbstractMessageFormatter_Color_WARNING)
-		default:
-			return tostrR_(level)
-		}
-	}()
+	switch level {
+	case CheckLevel_ERROR:
+		return this.maybeColorize("ERROR", AbstractMessageFormatter_Color_ERROR)
+	case CheckLevel_WARNING:
+		return this.maybeColorize("WARNING", AbstractMessageFormatter_Color_WARNING)
+	default:
+		return tostrR_(level)
+	}
 }
 
 func (this *AbstractMessageFormatter) maybeEmbolden(text string) string {

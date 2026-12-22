@@ -53,12 +53,12 @@ func Glob_expandBraces(glob string) []string {
 	var start int32 = (open + 1)
 	for start <= close_ {
 		var comma int32 = Glob_findUnescaped(glob, ',', start)
-		var end int32 = func() int32 {
-			if (comma < 0) || (comma > close_) {
-				return close_
-			}
-			return comma
-		}()
+		var end int32
+		if (comma < 0) || (comma > close_) {
+			end = close_
+		} else {
+			end = comma
+		}
 		for _, tail := range tails {
 			result = append(result, (sstr_(head) + sstr_(globU16.substring(start, end)) + sstr_(tail)))
 		}
@@ -106,12 +106,12 @@ func Glob_matchesWithoutBraces(glob string, path string) bool {
 			}
 		} else {
 			var end int32 = (i + 1)
-			var classClose int32 = func() int32 {
-				if c == '[' {
-					return globU16.indexOf_int_int(93, (i + 2))
-				}
-				return -1
-			}()
+			var classClose int32
+			if c == '[' {
+				classClose = globU16.indexOf_int_int(93, (i + 2))
+			} else {
+				classClose = -1
+			}
 			if classClose >= 0 {
 				end = (classClose + 1)
 			} else if (c == '\\') && ((i + 1) < globU16.length()) {
@@ -139,12 +139,12 @@ func Glob_matchesWithoutBraces(glob string, path string) bool {
 func Glob_classHas(body string, c uint16) bool {
 	var negated bool = strings.HasPrefix(body, "!")
 	var found bool = false
-	var i int32 = func() int32 {
-		if negated {
-			return 1
-		}
-		return 0
-	}()
+	var i int32
+	if negated {
+		i = 1
+	} else {
+		i = 0
+	}
 	bodyU16 := utf16Of_(body)
 	for i < bodyU16.length() {
 		var low uint16 = bodyU16.charAt(i)

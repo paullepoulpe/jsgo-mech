@@ -117,20 +117,19 @@ func (this *Es6RewriteDestructuring) pullDestructuringOutOfParams(paramList Node
 				if isNoop {
 					newParam = nameOrPattern.cloneTree()
 				} else {
-					newParam = func() Node {
-						if nameOrPattern.isName() {
-							return nameOrPattern
-						}
-						return this.createTempVarNameNode(this.getTempVariableName(), AstFactory_type_Node(nameOrPattern))
-					}()
+					if nameOrPattern.isName() {
+						newParam = nameOrPattern
+					} else {
+						newParam = this.createTempVarNameNode(this.getTempVariableName(), AstFactory_type_Node(nameOrPattern))
+					}
 					var lhs Node = nameOrPattern.cloneTree()
 					var rhs Node = this.defaultValueHook(newParam.cloneTree(), defaultValue)
-					var newStatement Node = func() Node {
-						if nameOrPattern.isName() {
-							return IR_exprResult(this.astFactory_.createAssign(lhs, rhs))
-						}
-						return IR_var_Node_Node(lhs, rhs)
-					}()
+					var newStatement Node
+					if nameOrPattern.isName() {
+						newStatement = IR_exprResult(this.astFactory_.createAssign(lhs, rhs))
+					} else {
+						newStatement = IR_var_Node_Node(lhs, rhs)
+					}
 					newStatement.srcrefTreeIfMissing(param)
 					if insertSpot == 0 {
 						insertSpot = NodeUtil_getInsertionPointAfterAllInnerFunctionDeclarations(body)
@@ -298,12 +297,12 @@ func (this *Es6RewriteDestructuring) replaceObjectPattern(t *NodeTraversal, obje
 			var newRHS Node
 			if child.isStringKey() {
 				var tempVarNameNode Node = this.createTempVarNameNode(tempVarName, tempVarType)
-				var getprop Node = func() Node {
-					if child.isQuotedStringKey() {
-						return this.astFactory_.createGetElem(tempVarNameNode, this.astFactory_.createString(child.getString()))
-					}
-					return this.astFactory_.createGetProp(tempVarNameNode, child.getString(), tempVarType)
-				}()
+				var getprop Node
+				if child.isQuotedStringKey() {
+					getprop = this.astFactory_.createGetElem(tempVarNameNode, this.astFactory_.createString(child.getString()))
+				} else {
+					getprop = this.astFactory_.createGetProp(tempVarNameNode, child.getString(), tempVarType)
+				}
 				var value Node = child.removeFirstChild()
 				if !value.isDefaultValue() {
 					newLHS = value
@@ -355,12 +354,12 @@ func (this *Es6RewriteDestructuring) replaceObjectPattern(t *NodeTraversal, obje
 				if next != 0 {
 					panic(new_IllegalStateException_String("object rest may not be followed by any properties"))
 				}
-				var assignCall Node = func() Node {
-					if this.useJscompAssign {
-						return this.astFactory_.createJscompAssignCall(this.namespace_, AstFactory_typeColor(StandardColors_TOP_OBJECT), []Node{this.astFactory_.createObjectLit([]Node{}), this.createTempVarNameNode(tempVarName, tempVarType)})
-					}
-					return this.astFactory_.createObjectDotAssignCall(this.namespace_, AstFactory_typeColor(StandardColors_TOP_OBJECT), []Node{this.astFactory_.createObjectLit([]Node{}), this.createTempVarNameNode(tempVarName, tempVarType)})
-				}()
+				var assignCall Node
+				if this.useJscompAssign {
+					assignCall = this.astFactory_.createJscompAssignCall(this.namespace_, AstFactory_typeColor(StandardColors_TOP_OBJECT), []Node{this.astFactory_.createObjectLit([]Node{}), this.createTempVarNameNode(tempVarName, tempVarType)})
+				} else {
+					assignCall = this.astFactory_.createObjectDotAssignCall(this.namespace_, AstFactory_typeColor(StandardColors_TOP_OBJECT), []Node{this.astFactory_.createObjectLit([]Node{}), this.createTempVarNameNode(tempVarName, tempVarType)})
+				}
 				var restTempDecl Node = IR_var_Node_Node(this.createTempVarNameNode(optstrGet_(restTempVarName), tempVarType), assignCall)
 				restTempDecl.srcrefTreeIfMissing(objectPattern)
 				restTempDecl.insertBefore(nodeToDetach)
@@ -416,21 +415,21 @@ func (this *Es6RewriteDestructuring) objectPatternRestRHS(objectPattern Node, re
 }
 
 func (this *Es6RewriteDestructuring) deletionNodeForRestProperty(restTempVarNameNode Node, property Node) Node {
-	var get Node = func() Node {
-		switch property.ns_().token {
-		case tokOrd1_STRING_KEY:
-			return func() Node {
-				if property.isQuotedStringKey() {
-					return this.astFactory_.createGetElem(restTempVarNameNode, this.astFactory_.createString(property.getString()))
-				}
-				return this.astFactory_.createGetPropWithUnknownType(restTempVarNameNode, property.getString())
-			}()
-		case tokOrd1_NAME:
-			return this.astFactory_.createGetElem(restTempVarNameNode, property)
-		default:
-			panic(new_IllegalStateException_String(("Unexpected property to delete node: " + sstr_(property.toStringTree()))))
+	var get Node
+	switch property.ns_().token {
+	case tokOrd1_STRING_KEY:
+		{
+			if property.isQuotedStringKey() {
+				get = this.astFactory_.createGetElem(restTempVarNameNode, this.astFactory_.createString(property.getString()))
+			} else {
+				get = this.astFactory_.createGetPropWithUnknownType(restTempVarNameNode, property.getString())
+			}
 		}
-	}()
+	case tokOrd1_NAME:
+		get = this.astFactory_.createGetElem(restTempVarNameNode, property)
+	default:
+		panic(new_IllegalStateException_String(("Unexpected property to delete node: " + sstr_(property.toStringTree()))))
+	}
 	return this.astFactory_.createDelProp(get)
 }
 

@@ -234,17 +234,13 @@ func (this *UnionType) getPropertyKind_2_impl(pname Property_Key, autobox bool) 
 			break
 		}
 	}
-	return func() JSType_HasPropertyKind {
-		if found {
-			return func() JSType_HasPropertyKind {
-				if always {
-					return JSType_HasPropertyKind_KNOWN_PRESENT
-				}
-				return JSType_HasPropertyKind_MAYBE_PRESENT
-			}()
+	if found {
+		if always {
+			return JSType_HasPropertyKind_KNOWN_PRESENT
 		}
-		return JSType_HasPropertyKind_ABSENT
-	}()
+		return JSType_HasPropertyKind_MAYBE_PRESENT
+	}
+	return JSType_HasPropertyKind_ABSENT
 }
 
 func (this *UnionType) recursionUnsafeHashCode_impl() int32 {

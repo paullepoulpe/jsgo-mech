@@ -76,12 +76,12 @@ func (this *Es6RenameTypeReferences) renameReference(t *NodeTraversal, n Node, o
 			if !((currentRootNode.isModuleBody() || currentRootNode.isScript()) || NodeUtil_isFunctionBlock(currentRootNode)) {
 				panic(new_IllegalStateException_String(Strings_lenientFormat("Not a MODULE_BODY or SCRIPT or goog.loadModule root: %s", currentRootNode.box_())))
 			}
-			var newFullName string = func() string {
-				if rest == nullstr_ {
-					return optstrGet_(newName)
-				}
-				return (sstr_(optstrGet_(newName)) + sstr_(optstrGet_(rest)))
-			}()
+			var newFullName string
+			if rest == nullstr_ {
+				newFullName = optstrGet_(newName)
+			} else {
+				newFullName = (sstr_(optstrGet_(newName)) + sstr_(optstrGet_(rest)))
+			}
 			n.setString(newFullName)
 			return
 		} else if current.hasOwnSlot(oldName) {

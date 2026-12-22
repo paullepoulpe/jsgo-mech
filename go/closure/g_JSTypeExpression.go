@@ -14,12 +14,11 @@ func (this *JSTypeExpression) zero_JSTypeExpression() {
 }
 
 func (this *JSTypeExpression) init_JSTypeExpression(root Node, sourceName string) {
-	this.root = func() Node {
-		if root.getParent() != 0 {
-			return root.cloneTree()
-		}
-		return root
-	}()
+	if root.getParent() != 0 {
+		this.root = root.cloneTree()
+	} else {
+		this.root = root
+	}
 	this.sourceName_ = sourceName
 }
 
@@ -64,12 +63,10 @@ func JSTypeExpression_replaceNames(n Node, names map[string]struct{}) Node {
 
 func JSTypeExpression_baseName(name string) string {
 	var dotIndex int32 = int32(strings.IndexByte(name, '.'))
-	return func() string {
-		if dotIndex == -1 {
-			return name
-		}
-		return name[:dotIndex]
-	}()
+	if dotIndex == -1 {
+		return name
+	}
+	return name[:dotIndex]
 }
 
 func (this *JSTypeExpression) getAllTypeNodes() []Node {

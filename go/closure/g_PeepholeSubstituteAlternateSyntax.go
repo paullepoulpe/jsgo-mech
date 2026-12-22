@@ -27,50 +27,44 @@ func new_PeepholeSubstituteAlternateSyntax(late bool) *PeepholeSubstituteAlterna
 }
 
 func (this *PeepholeSubstituteAlternateSyntax) optimizeSubtree_impl(node Node) Node {
-	return func() Node {
-		switch node.ns_().token {
-		case tokOrd1_ASSIGN_SUB:
-			return this.reduceSubstractionAssignment(node)
-		case tokOrd1_TRUE, tokOrd1_FALSE:
-			return this.reduceTrueFalse(node)
-		case tokOrd1_NEW:
-			var result Node = this.tryFoldStandardConstructors(node)
-			if !result.isCall() {
-				return result
-			}
-			return this.tryReduceCall(result)
-		case tokOrd1_CALL:
-			return this.tryReduceCall(node)
-		case tokOrd1_RETURN:
-			return this.tryReduceReturn(node)
-		case tokOrd1_EXPR_RESULT:
-			return func() Node {
-				if node.getFirstChild().isComma() {
-					return this.trySplitComma(node)
-				}
-				return node
-			}()
-		case tokOrd1_NAME:
-			return this.tryReplaceUndefined(node)
-		case tokOrd1_ARRAYLIT:
-			return this.tryMinimizeArrayLiteral(node)
-		case tokOrd1_GETPROP:
-			return this.tryMinimizeWindowRefs(node)
-		case tokOrd1_TEMPLATELIT:
-			return this.tryTurnTemplateStringsToStrings(node)
-		case tokOrd1_AND, tokOrd1_OR, tokOrd1_BITOR, tokOrd1_BITXOR, tokOrd1_BITAND, tokOrd1_COALESCE:
-			return this.tryRotateAssociativeOperator(node)
-		case tokOrd1_MUL:
-			return func() Node {
-				if this.mayHaveSideEffects(node) {
-					return node
-				}
-				return this.tryRotateCommutativeOperator(node)
-			}()
-		default:
+	switch node.ns_().token {
+	case tokOrd1_ASSIGN_SUB:
+		return this.reduceSubstractionAssignment(node)
+	case tokOrd1_TRUE, tokOrd1_FALSE:
+		return this.reduceTrueFalse(node)
+	case tokOrd1_NEW:
+		var result Node = this.tryFoldStandardConstructors(node)
+		if !result.isCall() {
+			return result
+		}
+		return this.tryReduceCall(result)
+	case tokOrd1_CALL:
+		return this.tryReduceCall(node)
+	case tokOrd1_RETURN:
+		return this.tryReduceReturn(node)
+	case tokOrd1_EXPR_RESULT:
+		if node.getFirstChild().isComma() {
+			return this.trySplitComma(node)
+		}
+		return node
+	case tokOrd1_NAME:
+		return this.tryReplaceUndefined(node)
+	case tokOrd1_ARRAYLIT:
+		return this.tryMinimizeArrayLiteral(node)
+	case tokOrd1_GETPROP:
+		return this.tryMinimizeWindowRefs(node)
+	case tokOrd1_TEMPLATELIT:
+		return this.tryTurnTemplateStringsToStrings(node)
+	case tokOrd1_AND, tokOrd1_OR, tokOrd1_BITOR, tokOrd1_BITXOR, tokOrd1_BITAND, tokOrd1_COALESCE:
+		return this.tryRotateAssociativeOperator(node)
+	case tokOrd1_MUL:
+		if this.mayHaveSideEffects(node) {
 			return node
 		}
-	}()
+		return this.tryRotateCommutativeOperator(node)
+	default:
+		return node
+	}
 }
 
 func (this *PeepholeSubstituteAlternateSyntax) tryMinimizeWindowRefs(node Node) Node {
@@ -388,12 +382,12 @@ func (this *PeepholeSubstituteAlternateSyntax) reduceSubstractionAssignment(n No
 	}
 	if right.isNumber() && (right.getDouble() == 1) {
 		var left Node = n.removeFirstChild()
-		var newNode Node = func() Node {
-			if isNegative {
-				return IR_inc(left, false)
-			}
-			return IR_dec(left, false)
-		}()
+		var newNode Node
+		if isNegative {
+			newNode = IR_inc(left, false)
+		} else {
+			newNode = IR_dec(left, false)
+		}
 		n.replaceWith(newNode)
 		this.reportChangeToEnclosingScope(newNode)
 		return newNode

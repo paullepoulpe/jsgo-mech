@@ -297,22 +297,19 @@ func (this *TypedCodeGenerator) findMethodOwner(n Node) *ObjectType {
 		var target Node = parent.getFirstChild()
 		if NodeUtil_isPrototypeProperty(target) {
 			var type_ *JSType = this.registry.getGlobalType(target.getFirstFirstChild().getQualifiedName())
-			ctor = func() *FunctionType {
-				if type_ != nil {
-					return type_.self().(ObjectType_as).as_ObjectType().getConstructor()
-				}
-				return nil
-			}()
+			if type_ != nil {
+				ctor = type_.self().(ObjectType_as).as_ObjectType().getConstructor()
+			} else {
+				ctor = nil
+			}
 		}
 	} else if parent.isClass() {
 		ctor = parent.getJSType().toMaybeFunctionType()
 	}
-	return func() *ObjectType {
-		if ctor != nil {
-			return ctor.getInstanceType()
-		}
-		return nil
-	}()
+	if ctor != nil {
+		return ctor.getInstanceType()
+	}
+	return nil
 }
 
 func TypedCodeGenerator_appendAnnotation(sb *strBuilder_, name string, type_ string) {
@@ -340,12 +337,10 @@ func (this *TypedCodeGenerator) restrictByUndefined(type_ *JSType) *JSType {
 		var nullType *JSType = this.registry.getNativeType(JSTypeNative_NULL_TYPE)
 		return this.registry.createUnionTypeList(immutableListOf_[*JSType](tc_p_JSType, restricted, nullType))
 	}
-	return func() *JSType {
-		if restricted.isEmptyType() {
-			return type_
-		}
-		return restricted
-	}()
+	if restricted.isEmptyType() {
+		return type_
+	}
+	return restricted
 }
 
 // add_2: an object that is exactly a TypedCodeGenerator calls its add_2_impl directly (post-flip); others dispatch.

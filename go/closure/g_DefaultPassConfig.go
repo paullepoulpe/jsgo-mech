@@ -348,12 +348,12 @@ func (this *DefaultPassConfig) finit_DefaultPassConfig() {
 		return DefaultPassConfig_combineChecks(compiler, immutableListOf_[NodeTraversal_Callback](tc_NodeTraversal_Callback, NodeTraversal_Callback(new_CheckProvidesSorted(CheckProvidesSorted_Mode_COLLECT_AND_REPORT)), NodeTraversal_Callback(new_CheckRequiresSorted(CheckRequiresSorted_Mode_COLLECT_AND_REPORT))))
 	})).build()
 	this.checkStrictMode = PassFactory_builder().setName("checkStrictMode").setInternalFactory(Function[*AbstractCompiler, CompilerPass](func(compiler *AbstractCompiler) CompilerPass {
-		var defaultLevel CheckLevel = func() CheckLevel {
-			if this.options_.expectStrictModeInput() {
-				return CheckLevel_ERROR
-			}
-			return CheckLevel_OFF
-		}()
+		var defaultLevel CheckLevel
+		if this.options_.expectStrictModeInput() {
+			defaultLevel = CheckLevel_ERROR
+		} else {
+			defaultLevel = CheckLevel_OFF
+		}
 		return CompilerPass(new_StrictModeCheck(compiler, defaultLevel))
 	})).build()
 	this.processTweaks = PassFactory_builder().setName("processTweaks").setInternalFactory(Function[*AbstractCompiler, CompilerPass](func(compiler *AbstractCompiler) CompilerPass {
@@ -456,18 +456,17 @@ func (this *DefaultPassConfig) finit_DefaultPassConfig() {
 	})).build()
 	this.collapseVariableDeclarations = PassFactory_builder().setName(PassNames_COLLAPSE_VARIABLE_DECLARATIONS).setInternalFactory(Function[*AbstractCompiler, CompilerPass](func(p0 *AbstractCompiler) CompilerPass { return CompilerPass(new_CollapseVariableDeclarations(p0)) })).build()
 	this.extractPrototypeMemberDeclarations = PassFactory_builder().setName(PassNames_EXTRACT_PROTOTYPE_MEMBER_DECLARATIONS).setInternalFactory(Function[*AbstractCompiler, CompilerPass](func(compiler *AbstractCompiler) CompilerPass {
-		var pattern ExtractPrototypeMemberDeclarations_Pattern = func() ExtractPrototypeMemberDeclarations_Pattern {
-			switch this.options_.getExtractPrototypeMemberDeclarationsMode() {
-			case CompilerOptions_ExtractPrototypeMemberDeclarationsMode_USE_GLOBAL_TEMP:
-				return ExtractPrototypeMemberDeclarations_Pattern_USE_GLOBAL_TEMP
-			case CompilerOptions_ExtractPrototypeMemberDeclarationsMode_USE_CHUNK_TEMP:
-				return ExtractPrototypeMemberDeclarations_Pattern_USE_CHUNK_TEMP
-			case CompilerOptions_ExtractPrototypeMemberDeclarationsMode_USE_IIFE:
-				return ExtractPrototypeMemberDeclarations_Pattern_USE_IIFE
-			default:
-				panic(new_IllegalStateException_String("unexpected"))
-			}
-		}()
+		var pattern ExtractPrototypeMemberDeclarations_Pattern
+		switch this.options_.getExtractPrototypeMemberDeclarationsMode() {
+		case CompilerOptions_ExtractPrototypeMemberDeclarationsMode_USE_GLOBAL_TEMP:
+			pattern = ExtractPrototypeMemberDeclarations_Pattern_USE_GLOBAL_TEMP
+		case CompilerOptions_ExtractPrototypeMemberDeclarationsMode_USE_CHUNK_TEMP:
+			pattern = ExtractPrototypeMemberDeclarations_Pattern_USE_CHUNK_TEMP
+		case CompilerOptions_ExtractPrototypeMemberDeclarationsMode_USE_IIFE:
+			pattern = ExtractPrototypeMemberDeclarations_Pattern_USE_IIFE
+		default:
+			panic(new_IllegalStateException_String("unexpected"))
+		}
 		return CompilerPass(new_ExtractPrototypeMemberDeclarations(compiler, pattern))
 	})).setPreconditionCheck(Function[*CompilerOptions, *PassFactory_PreconditionResult](DefaultPassConfig_requirePropertiesAreStaticallyAnalyzable)).build()
 	this.rewriteFunctionExpressions = PassFactory_builder().setName(PassNames_REWRITE_FUNCTION_EXPRESSIONS).setInternalFactory(Function[*AbstractCompiler, CompilerPass](func(p0 *AbstractCompiler) CompilerPass { return CompilerPass(new_FunctionRewriter(p0)) })).build()

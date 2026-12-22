@@ -143,12 +143,10 @@ func ReportDecoder_mergeProfiles(profiles []*ReportProfile) *ReportProfile {
 					}() + pointStats.getTimesExecuted()))
 				})
 				presences.computeT_(pointStats.getPoint(), func(p *InstrumentationPoint, existing InstrumentationPointStats_Presence) InstrumentationPointStats_Presence {
-					return func() InstrumentationPointStats_Presence {
-						if ((pointStats.getPointPresence() == InstrumentationPointStats_Presence_PRESENT) || (existing == InstrumentationPointStats_Presence_PRESENCE_UNKNOWN)) || (existing == 0) {
-							return pointStats.getPointPresence()
-						}
-						return existing
-					}()
+					if ((pointStats.getPointPresence() == InstrumentationPointStats_Presence_PRESENT) || (existing == InstrumentationPointStats_Presence_PRESENCE_UNKNOWN)) || (existing == 0) {
+						return pointStats.getPointPresence()
+					}
+					return existing
 				})
 			}
 		}

@@ -88,19 +88,15 @@ func (this *GlobalNamespace) getRootNode_2(name string, s *Scope) Node {
 	var v *Var = s.getVar_String_rVar(name)
 	if v == nil {
 		var providedName *GlobalNamespace_Name = this.nameMap.Get(name)
-		return func() Node {
-			if (providedName != nil) && providedName.getBooleanProperty(GlobalNamespace_NameProp_IS_PROVIDED) {
-				return this.globalRoot
-			}
-			return 0
-		}()
-	}
-	return func() Node {
-		if v.isLocal() {
-			return v.getScopeRoot()
+		if (providedName != nil) && providedName.getBooleanProperty(GlobalNamespace_NameProp_IS_PROVIDED) {
+			return this.globalRoot
 		}
-		return this.globalRoot
-	}()
+		return 0
+	}
+	if v.isLocal() {
+		return v.getScopeRoot()
+	}
+	return this.globalRoot
 }
 
 func (this *GlobalNamespace) getParentScope() StaticScope {
@@ -186,12 +182,10 @@ func (this *GlobalNamespace) process() {
 
 func GlobalNamespace_getTopVarName(name string) string {
 	var firstDotIndex int32 = int32(strings.IndexByte(name, '.'))
-	return func() string {
-		if firstDotIndex == -1 {
-			return name
-		}
-		return name[:firstDotIndex]
-	}()
+	if firstDotIndex == -1 {
+		return name
+	}
+	return name[:firstDotIndex]
 }
 
 func (this *GlobalNamespace) getNameFromModule(moduleMetadata *ModuleMetadataMap_ModuleMetadata, name string) *GlobalNamespace_Name {
@@ -563,12 +557,11 @@ func (this *GlobalNamespace_BuildGlobalNamespace) collect(scope *Scope, chunk *J
 		case tokOrd1_VAR, tokOrd1_LET, tokOrd1_CONST:
 			isSet = true
 			var rvalue Node = n.getFirstChild()
-			type_ = func() GlobalNamespace_NameProp {
-				if rvalue == 0 {
-					return GlobalNamespace_NameProp_OTHER_OBJECT
-				}
-				return this.getValueType(rvalue)
-			}()
+			if rvalue == 0 {
+				type_ = GlobalNamespace_NameProp_OTHER_OBJECT
+			} else {
+				type_ = this.getValueType(rvalue)
+			}
 		case tokOrd1_ASSIGN:
 			if parent.getFirstChild() == n {
 				isSet = true
@@ -636,12 +629,12 @@ func (this *GlobalNamespace_BuildGlobalNamespace) collect(scope *Scope, chunk *J
 	if !this.isTopLevelScopeRoot(root) {
 		return
 	}
-	var nameMetadata *ModuleMetadataMap_ModuleMetadata = func() *ModuleMetadataMap_ModuleMetadata {
-		if root == this.outer_.globalRoot {
-			return nil
-		}
-		return this.curMetadata
-	}()
+	var nameMetadata *ModuleMetadataMap_ModuleMetadata
+	if root == this.outer_.globalRoot {
+		nameMetadata = nil
+	} else {
+		nameMetadata = this.curMetadata
+	}
 	if isSet {
 		var hoistScope *Scope = scope.getClosestHoistScope_rScope()
 		if hoistScope.isGlobal() || ((root != this.outer_.globalRoot) && (hoistScope.getRootNode() == this.curModuleRoot)) {
@@ -683,12 +676,12 @@ func (this *GlobalNamespace_BuildGlobalNamespace) createNamesFromProvide(namespa
 	var dot int32 = 0
 	for dot >= 0 {
 		dot = indexByteFrom_(namespace, '.', (dot + 1))
-		var subNamespace string = func() string {
-			if dot < 0 {
-				return namespace
-			}
-			return namespace[:dot]
-		}()
+		var subNamespace string
+		if dot < 0 {
+			subNamespace = namespace
+		} else {
+			subNamespace = namespace[:dot]
+		}
 		if subNamespace == "" {
 			panic(new_IllegalStateException_0())
 		}
@@ -832,12 +825,11 @@ func (this *GlobalNamespace_BuildGlobalNamespace) determineRefTypeForGet(n Node,
 			type_ = GlobalNamespace_Ref_Type_ALIASING_GET
 		}
 	case Token_rhino_NEW:
-		type_ = func() GlobalNamespace_Ref_Type {
-			if n == parent.getFirstChild() {
-				return GlobalNamespace_Ref_Type_DIRECT_GET
-			}
-			return GlobalNamespace_Ref_Type_ALIASING_GET
-		}()
+		if n == parent.getFirstChild() {
+			type_ = GlobalNamespace_Ref_Type_DIRECT_GET
+		} else {
+			type_ = GlobalNamespace_Ref_Type_ALIASING_GET
+		}
 	case Token_rhino_CAST, Token_rhino_OR, Token_rhino_AND, Token_rhino_COALESCE:
 		type_ = this.determineRefTypeForGet(parent, referenceNode, name)
 	case Token_rhino_NAME:
@@ -954,12 +946,12 @@ func (this *GlobalNamespace_BuildGlobalNamespace) isNestedAssign(parent Node) bo
 }
 
 func (this *GlobalNamespace_BuildGlobalNamespace) getOrCreateName(name string, metadata *ModuleMetadataMap_ModuleMetadata) *GlobalNamespace_Name {
-	var node *GlobalNamespace_Name = func() *GlobalNamespace_Name {
-		if metadata == nil {
-			return this.outer_.nameMap.Get(name)
-		}
-		return this.outer_.nameMapByModule.get(metadata, name)
-	}()
+	var node *GlobalNamespace_Name
+	if metadata == nil {
+		node = this.outer_.nameMap.Get(name)
+	} else {
+		node = this.outer_.nameMapByModule.get(metadata, name)
+	}
 	if node == nil {
 		var i int32 = int32(strings.LastIndexByte(name, '.'))
 		if i >= 0 {
@@ -1168,12 +1160,10 @@ func (this *GlobalNamespace_Name) getName() string {
 }
 
 func (this *GlobalNamespace_Name) getFullName() string {
-	return func() string {
-		if this.parent == nil {
-			return this.baseName
-		}
-		return (sstr_(this.parent.getFullName()) + "." + sstr_(this.baseName))
-	}()
+	if this.parent == nil {
+		return this.baseName
+	}
+	return (sstr_(this.parent.getFullName()) + "." + sstr_(this.baseName))
 }
 
 func (this *GlobalNamespace_Name) usesHasOwnProperty() bool {
@@ -1342,12 +1332,12 @@ func (this *GlobalNamespace_Name) updateStateForAddedRef(ref *GlobalNamespace_Re
 		}
 	case GlobalNamespace_Ref_Type_GET_AND_SET_FROM_LOCAL, GlobalNamespace_Ref_Type_SET_FROM_LOCAL:
 		this.localSets++
-		var info *JSDocInfo = func() *JSDocInfo {
-			if ref.getNode() == 0 {
-				return nil
-			}
-			return NodeUtil_getBestJSDocInfo(ref.getNode())
-		}()
+		var info *JSDocInfo
+		if ref.getNode() == 0 {
+			info = nil
+		} else {
+			info = NodeUtil_getBestJSDocInfo(ref.getNode())
+		}
 		if (info != nil) && info.isNoCollapse() {
 			this.localSetsWithNoCollapse++
 		}
@@ -1444,12 +1434,11 @@ func (this *GlobalNamespace_Name) removeRefAndUpdateState(ref *GlobalNamespace_R
 		this.globalSets--
 	case GlobalNamespace_Ref_Type_SET_FROM_LOCAL, GlobalNamespace_Ref_Type_GET_AND_SET_FROM_LOCAL:
 		this.localSets--
-		info = func() *JSDocInfo {
-			if ref.getNode() == 0 {
-				return nil
-			}
-			return NodeUtil_getBestJSDocInfo(ref.getNode())
-		}()
+		if ref.getNode() == 0 {
+			info = nil
+		} else {
+			info = NodeUtil_getBestJSDocInfo(ref.getNode())
+		}
 		if (info != nil) && info.isNoCollapse() {
 			this.localSetsWithNoCollapse--
 		}
@@ -1510,12 +1499,10 @@ func (this *GlobalNamespace_Name) getRefForNode(node Node) *GlobalNamespace_Ref 
 		return nil
 	}
 	if ref, ok := this.refsForNode.(*GlobalNamespace_Ref); ok {
-		return func() *GlobalNamespace_Ref {
-			if ref.getNode() == node {
-				return ref
-			}
-			return nil
-		}()
+		if ref.getNode() == node {
+			return ref
+		}
+		return nil
 	}
 	return Map_getK_[Node, *GlobalNamespace_Ref](this.castRefsForNodeMap(), node)
 }
@@ -1567,12 +1554,12 @@ func (this *GlobalNamespace_Name) calculateInlinability() GlobalNamespace_Inlina
 	if !inlinability.shouldInlineUsages() {
 		return GlobalNamespace_Inlinability_DO_NOT_INLINE
 	}
-	var initialChunk *JSChunk = func() *JSChunk {
-		if this.getInitialization() != nil {
-			return this.getInitialization().getChunk()
-		}
-		return this.getDeclaration_rRef().getChunk()
-	}()
+	var initialChunk *JSChunk
+	if this.getInitialization() != nil {
+		initialChunk = this.getInitialization().getChunk()
+	} else {
+		initialChunk = this.getDeclaration_rRef().getChunk()
+	}
 	it_1 := jeachOf_(this.getRefs())
 L_2:
 	for it_1.next() {
@@ -1660,12 +1647,12 @@ func (this *GlobalNamespace_Name) canCollapseOrInline() GlobalNamespace_Inlinabi
 		}
 	}
 	var isUnchangedThroughFullName bool = ((((this.globalSets > 0) || (this.localSets > 0)) && (this.localSetsWithNoCollapse == 0)) && (this.deleteProps == 0))
-	var parentInlinability GlobalNamespace_Inlinability = func() GlobalNamespace_Inlinability {
-		if this.parent == nil {
-			return GlobalNamespace_Inlinability_INLINE_COMPLETELY
-		}
-		return this.parent.canCollapseOrInlineChildNames()
-	}()
+	var parentInlinability GlobalNamespace_Inlinability
+	if this.parent == nil {
+		parentInlinability = GlobalNamespace_Inlinability_INLINE_COMPLETELY
+	} else {
+		parentInlinability = this.parent.canCollapseOrInlineChildNames()
+	}
 	switch parentInlinability {
 	case GlobalNamespace_Inlinability_INLINE_COMPLETELY:
 		if isUnchangedThroughFullName {
@@ -1724,12 +1711,12 @@ func (this *GlobalNamespace_Name) referencesSuperOrInnerClassName() bool {
 	if (member == 0) || !(member.isStaticMember() && member.getParent().isClassMembers()) {
 		return false
 	}
-	var body Node = func() Node {
-		if member.isMemberFieldDef() {
-			return member.getFirstChild()
-		}
-		return NodeUtil_getFunctionBody(member.getFirstChild())
-	}()
+	var body Node
+	if member.isMemberFieldDef() {
+		body = member.getFirstChild()
+	} else {
+		body = NodeUtil_getFunctionBody(member.getFirstChild())
+	}
 	if (body != 0) && NodeUtil_referencesSuper(body) {
 		return true
 	}
@@ -1935,12 +1922,10 @@ func (this *GlobalNamespace_Name) toString() string {
 }
 
 func (this *GlobalNamespace_Name) getJSDocInfo() *JSDocInfo {
-	return func() *JSDocInfo {
-		if this.firstDeclarationJSDocInfo != nil {
-			return this.firstDeclarationJSDocInfo
-		}
-		return this.firstQnameDeclarationWithoutAssignmentJsDocInfo
-	}()
+	if this.firstDeclarationJSDocInfo != nil {
+		return this.firstDeclarationJSDocInfo
+	}
+	return this.firstQnameDeclarationWithoutAssignmentJsDocInfo
 }
 
 func (this *GlobalNamespace_Name) getDocInfoForDeclaration(ref *GlobalNamespace_Ref) *JSDocInfo {
@@ -1953,12 +1938,10 @@ func (this *GlobalNamespace_Name) getDocInfoForDeclaration(ref *GlobalNamespace_
 		case tokOrd1_FUNCTION, tokOrd1_ASSIGN, tokOrd1_CLASS:
 			return refParent.getJSDocInfo()
 		case tokOrd1_VAR, tokOrd1_LET, tokOrd1_CONST:
-			return func() *JSDocInfo {
-				if ref.node_ == refParent.getFirstChild() {
-					return refParent.getJSDocInfo()
-				}
-				return ref.node_.getJSDocInfo()
-			}()
+			if ref.node_ == refParent.getFirstChild() {
+				return refParent.getJSDocInfo()
+			}
+			return ref.node_.getJSDocInfo()
 		case tokOrd1_OBJECTLIT, tokOrd1_CLASS_MEMBERS:
 			return ref.node_.getJSDocInfo()
 		default:
@@ -2004,12 +1987,10 @@ func (this *GlobalNamespace_Ref) getNode() Node {
 }
 
 func (this *GlobalNamespace_Ref) getSourceFile() StaticSourceFile {
-	return func() StaticSourceFile {
-		if this.node_ != 0 {
-			return this.node_.getStaticSourceFile()
-		}
-		return nil
-	}()
+	if this.node_ != 0 {
+		return this.node_.getStaticSourceFile()
+	}
+	return nil
 }
 
 func (this *GlobalNamespace_Ref) getSymbol() StaticSlot {
@@ -2025,47 +2006,39 @@ func (this *GlobalNamespace_Ref) isSubclassingGet() bool {
 }
 
 func (this *GlobalNamespace_Ref) isTwin() bool {
-	return func() bool {
-		switch this.type__ {
-		case GlobalNamespace_Ref_Type_GET_AND_SET_FROM_GLOBAL, GlobalNamespace_Ref_Type_GET_AND_SET_FROM_LOCAL:
-			return true
-		default:
-			return false
-		}
-	}()
+	switch this.type__ {
+	case GlobalNamespace_Ref_Type_GET_AND_SET_FROM_GLOBAL, GlobalNamespace_Ref_Type_GET_AND_SET_FROM_LOCAL:
+		return true
+	default:
+		return false
+	}
 }
 
 func (this *GlobalNamespace_Ref) isGet() bool {
-	return func() bool {
-		switch this.type__ {
-		case GlobalNamespace_Ref_Type_DIRECT_GET, GlobalNamespace_Ref_Type_ALIASING_GET, GlobalNamespace_Ref_Type_SUBCLASSING_GET, GlobalNamespace_Ref_Type_CALL_GET, GlobalNamespace_Ref_Type_GET_AND_SET_FROM_GLOBAL, GlobalNamespace_Ref_Type_GET_AND_SET_FROM_LOCAL, GlobalNamespace_Ref_Type_PROTOTYPE_GET:
-			return true
-		default:
-			return false
-		}
-	}()
+	switch this.type__ {
+	case GlobalNamespace_Ref_Type_DIRECT_GET, GlobalNamespace_Ref_Type_ALIASING_GET, GlobalNamespace_Ref_Type_SUBCLASSING_GET, GlobalNamespace_Ref_Type_CALL_GET, GlobalNamespace_Ref_Type_GET_AND_SET_FROM_GLOBAL, GlobalNamespace_Ref_Type_GET_AND_SET_FROM_LOCAL, GlobalNamespace_Ref_Type_PROTOTYPE_GET:
+		return true
+	default:
+		return false
+	}
 }
 
 func (this *GlobalNamespace_Ref) isAliasingGet() bool {
-	return func() bool {
-		switch this.type__ {
-		case GlobalNamespace_Ref_Type_ALIASING_GET, GlobalNamespace_Ref_Type_GET_AND_SET_FROM_GLOBAL, GlobalNamespace_Ref_Type_GET_AND_SET_FROM_LOCAL:
-			return true
-		default:
-			return false
-		}
-	}()
+	switch this.type__ {
+	case GlobalNamespace_Ref_Type_ALIASING_GET, GlobalNamespace_Ref_Type_GET_AND_SET_FROM_GLOBAL, GlobalNamespace_Ref_Type_GET_AND_SET_FROM_LOCAL:
+		return true
+	default:
+		return false
+	}
 }
 
 func (this *GlobalNamespace_Ref) isSet() bool {
-	return func() bool {
-		switch this.type__ {
-		case GlobalNamespace_Ref_Type_SET_FROM_GLOBAL, GlobalNamespace_Ref_Type_SET_FROM_LOCAL, GlobalNamespace_Ref_Type_GET_AND_SET_FROM_GLOBAL, GlobalNamespace_Ref_Type_GET_AND_SET_FROM_LOCAL:
-			return true
-		default:
-			return false
-		}
-	}()
+	switch this.type__ {
+	case GlobalNamespace_Ref_Type_SET_FROM_GLOBAL, GlobalNamespace_Ref_Type_SET_FROM_LOCAL, GlobalNamespace_Ref_Type_GET_AND_SET_FROM_GLOBAL, GlobalNamespace_Ref_Type_GET_AND_SET_FROM_LOCAL:
+		return true
+	default:
+		return false
+	}
 }
 
 func (this *GlobalNamespace_Ref) isSetFromGlobal() bool {

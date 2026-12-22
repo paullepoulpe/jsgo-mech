@@ -76,12 +76,10 @@ func (this *RandomNameGenerator) clone(reservedNames *TSet[string], prefix strin
 }
 
 func RandomNameGenerator_asSet(chars []uint16) *TSet[any] {
-	return func() *TSet[any] {
-		if chars == nil {
-			return tsetEmptyImm_(tc_Character)
-		}
-		return immutableSetCopyOf_(tc_Character, Collection(Chars_asList(chars)))
-	}()
+	if chars == nil {
+		return tsetEmptyImm_(tc_Character)
+	}
+	return immutableSetCopyOf_(tc_Character, Collection(Chars_asList(chars)))
 }
 
 func (this *RandomNameGenerator) checkPrefix(prefix string) {
@@ -117,12 +115,12 @@ func (this *RandomNameGenerator) getNameLength(position int32, nameIdx int32) in
 	nameIdx++
 	for do_2 := true; do_2; do_2 = (nameIdx > 0) {
 		nameIdx--
-		var alphabetSize int32 = func() int32 {
-			if position == 0 {
-				return this.firstChars.Len()
-			}
-			return this.nonFirstChars.Len()
-		}()
+		var alphabetSize int32
+		if position == 0 {
+			alphabetSize = this.firstChars.Len()
+		} else {
+			alphabetSize = this.nonFirstChars.Len()
+		}
 		nameIdx /= alphabetSize
 		position++
 		length++

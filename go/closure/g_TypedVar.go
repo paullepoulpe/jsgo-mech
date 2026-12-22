@@ -118,12 +118,10 @@ func (this *TypedVar) getSymbol_rAbstractVar_rTypedVar() *TypedVar {
 }
 
 func (this *TypedVar) getDeclaration_rAbstractVar_rTypedVar() *TypedVar {
-	return func() *TypedVar {
-		if this.getNode() == 0 {
-			return nil
-		}
-		return this
-	}()
+	if this.getNode() == 0 {
+		return nil
+	}
+	return this
 }
 
 func (this *TypedVar) getScope_rAbstractScope_rTypedScope() *TypedScope {

@@ -74,12 +74,12 @@ func TypedAstDeserializer_deserialize(compiler *AbstractCompiler, syntheticExter
 }
 
 func (this *TypedAstDeserializer) toDeserializedAst() *TypedAstDeserializer_DeserializedAst {
-	var registry GOptional[*ColorRegistry] = func() GOptional[*ColorRegistry] {
-		if eqR_(this.mode_, TypedAstDeserializer_Mode_RUNTIME_LIBRARY_ONLY) || !this.colorPoolBuilder.isPresent() {
-			return GOptional_absent[*ColorRegistry]()
-		}
-		return GOptional_of[*ColorRegistry](this.colorPoolBuilder.get().build().getRegistry())
-	}()
+	var registry GOptional[*ColorRegistry]
+	if eqR_(this.mode_, TypedAstDeserializer_Mode_RUNTIME_LIBRARY_ONLY) || !this.colorPoolBuilder.isPresent() {
+		registry = GOptional_absent[*ColorRegistry]()
+	} else {
+		registry = GOptional_of[*ColorRegistry](this.colorPoolBuilder.get().build().getRegistry())
+	}
 	return TypedAstDeserializer_DeserializedAst_create(this.typedAstFilesystem, registry, this.externProperties.build(), this.runtimeLibraries_.build())
 }
 

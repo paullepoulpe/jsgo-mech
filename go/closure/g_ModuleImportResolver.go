@@ -55,12 +55,10 @@ func (this *ModuleImportResolver) getScopedNameForClosureNamespace(moduleId stri
 		}
 	case ModuleMetadataMap_ModuleType_GOOG_MODULE, ModuleMetadataMap_ModuleType_LEGACY_GOOG_MODULE:
 		var scopeRoot Node = this.getGoogModuleScopeRoot(module)
-		return func() *ScopedName {
-			if scopeRoot != 0 {
-				return ScopedName_of("exports", scopeRoot)
-			}
-			return nil
-		}()
+		if scopeRoot != 0 {
+			return ScopedName_of("exports", scopeRoot)
+		}
+		return nil
 	case ModuleMetadataMap_ModuleType_ES6_MODULE:
 		var moduleBody Node = module.metadata().rootNode().getFirstChild()
 		return ScopedName_of(Export_NAMESPACE, moduleBody)
@@ -142,12 +140,12 @@ func (this *ModuleImportResolver) updateEsModuleNamespaceType(namespace *ObjectT
 		var binding *Binding = boundName.getValue()
 		var bindingSourceNode Node = binding.sourceNode()
 		var export *ScopedName = this.getScopedNameFromEsBinding(binding)
-		var originalScope *TypedScope = func() *TypedScope {
-			if export.getScopeRoot() == scope.getRootNode() {
-				return scope
-			}
-			return this.nodeToScopeMapper.apply(export.getScopeRoot())
-		}()
+		var originalScope *TypedScope
+		if export.getScopeRoot() == scope.getRootNode() {
+			originalScope = scope
+		} else {
+			originalScope = this.nodeToScopeMapper.apply(export.getScopeRoot())
+		}
 		if originalScope == nil {
 			namespace.defineInferredProperty(exportKey, this.registry.getNativeType(JSTypeNative_UNKNOWN_TYPE), bindingSourceNode)
 			this.updateAstForExport(bindingSourceNode, this.registry.getNativeType(JSTypeNative_UNKNOWN_TYPE), nil)
@@ -188,35 +186,33 @@ func (this *ModuleImportResolver) getScopedNameFromEsBinding(binding *Binding) *
 		}
 		return binding.originatingExport().moduleMetadata()
 	}()
-	return func() *ScopedName {
-		switch originalMetadata.moduleType() {
-		case ModuleMetadataMap_ModuleType_ES6_MODULE:
-			var scriptNode Node = originalMetadata.rootNode()
-			if scriptNode != 0 && !scriptNode.isScript() {
-				panic(new_IllegalStateException_String(tostr_(scriptNode)))
-			}
-			return ScopedName_of(name, func() Node {
-				if scriptNode != 0 {
-					return scriptNode.getOnlyChild()
-				}
-				return 0
-			}())
-		case ModuleMetadataMap_ModuleType_GOOG_MODULE, ModuleMetadataMap_ModuleType_GOOG_PROVIDE, ModuleMetadataMap_ModuleType_LEGACY_GOOG_MODULE:
-			var closureModuleObject *ScopedName = this.getScopedNameForClosureNamespace(binding.closureNamespace())
-			if closureModuleObject == nil {
-				return ScopedName_of(binding.closureNamespace(), 0)
-			}
-			if binding.isModuleNamespace() {
-				return closureModuleObject
-			}
-			return ScopedName_of((sstr_(closureModuleObject.getName()) + "." + sstr_(optstrOr_(binding.originatingExport().exportName(), "null"))), closureModuleObject.getScopeRoot())
-		case ModuleMetadataMap_ModuleType_SCRIPT:
-			return ScopedName_of(optstrOr_(name, ""), 0)
-		case ModuleMetadataMap_ModuleType_COMMON_JS:
-			panic(new_IllegalStateException_String("Typechecking CommonJS modules is not supported"))
+	switch originalMetadata.moduleType() {
+	case ModuleMetadataMap_ModuleType_ES6_MODULE:
+		var scriptNode Node = originalMetadata.rootNode()
+		if scriptNode != 0 && !scriptNode.isScript() {
+			panic(new_IllegalStateException_String(tostr_(scriptNode)))
 		}
-		panic(new_NullPointerException_0())
-	}()
+		return ScopedName_of(name, func() Node {
+			if scriptNode != 0 {
+				return scriptNode.getOnlyChild()
+			}
+			return 0
+		}())
+	case ModuleMetadataMap_ModuleType_GOOG_MODULE, ModuleMetadataMap_ModuleType_GOOG_PROVIDE, ModuleMetadataMap_ModuleType_LEGACY_GOOG_MODULE:
+		var closureModuleObject *ScopedName = this.getScopedNameForClosureNamespace(binding.closureNamespace())
+		if closureModuleObject == nil {
+			return ScopedName_of(binding.closureNamespace(), 0)
+		}
+		if binding.isModuleNamespace() {
+			return closureModuleObject
+		}
+		return ScopedName_of((sstr_(closureModuleObject.getName()) + "." + sstr_(optstrOr_(binding.originatingExport().exportName(), "null"))), closureModuleObject.getScopeRoot())
+	case ModuleMetadataMap_ModuleType_SCRIPT:
+		return ScopedName_of(optstrOr_(name, ""), 0)
+	case ModuleMetadataMap_ModuleType_COMMON_JS:
+		panic(new_IllegalStateException_String("Typechecking CommonJS modules is not supported"))
+	}
+	panic(new_NullPointerException_0())
 }
 
 func ModuleImportResolver_getModuleFromScopeRoot(moduleMap *ModuleMap, inputProvider CompilerInputProvider, moduleBody Node) *Module {

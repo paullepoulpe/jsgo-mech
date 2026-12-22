@@ -56,12 +56,10 @@ func (this *DiagnosticToSuppressionMapper) createSuppressionMap() MapT[string, s
 func (this *DiagnosticToSuppressionMapper) preferMoreTargetedGroup(next string, current string) string {
 	var nextGroup *DiagnosticGroup = this.diagnosticGroups.Get(next)
 	var currentGroup *DiagnosticGroup = this.diagnosticGroups.Get(current)
-	return func() string {
-		if nextGroup.getTypes().Len() < currentGroup.getTypes().Len() {
-			return next
-		}
-		return current
-	}()
+	if nextGroup.getTypes().Len() < currentGroup.getTypes().Len() {
+		return next
+	}
+	return current
 }
 
 func DiagnosticToSuppressionMapper_printAsJson(diagnosticToSuppression MapT[string, string]) {

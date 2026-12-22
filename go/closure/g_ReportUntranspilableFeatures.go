@@ -136,12 +136,12 @@ func (this *ReportUntranspilableFeatures) checkForRegExpSFlag(regexpNode Node) {
 	if !regexpNode.isRegExp() {
 		panic(new_IllegalArgumentException_0())
 	}
-	var flags string = func() string {
-		if regexpNode.hasTwoChildren() {
-			return regexpNode.getLastChild().getString()
-		}
-		return ""
-	}()
+	var flags string
+	if regexpNode.hasTwoChildren() {
+		flags = regexpNode.getLastChild().getString()
+	} else {
+		flags = ""
+	}
 	if JString_contains_s(flags, "s") {
 		this.reportUntranspilable(FeatureSet_Feature_REGEXP_FLAG_S, regexpNode)
 	}
@@ -187,12 +187,12 @@ func (this *ReportUntranspilableFeatures) checkForRegExpDFlag(regexpNode Node) {
 	if !regexpNode.isRegExp() {
 		panic(new_IllegalArgumentException_0())
 	}
-	var flags string = func() string {
-		if regexpNode.hasTwoChildren() {
-			return regexpNode.getLastChild().getString()
-		}
-		return ""
-	}()
+	var flags string
+	if regexpNode.hasTwoChildren() {
+		flags = regexpNode.getLastChild().getString()
+	} else {
+		flags = ""
+	}
 	if JString_contains_s(flags, "d") {
 		this.reportUntranspilable(FeatureSet_Feature_REGEXP_FLAG_D, regexpNode)
 	}

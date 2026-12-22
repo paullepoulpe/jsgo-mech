@@ -15,10 +15,8 @@ func StaticScope_getTopmostScopeOfEventualDeclaration_default(this StaticScope, 
 	if slot != nil {
 		return slot.getScope()
 	}
-	return func() StaticScope {
-		if this.getParentScope() != nil {
-			return this.getParentScope().getTopmostScopeOfEventualDeclaration(name)
-		}
-		return nil
-	}()
+	if this.getParentScope() != nil {
+		return this.getParentScope().getTopmostScopeOfEventualDeclaration(name)
+	}
+	return nil
 }

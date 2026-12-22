@@ -352,12 +352,12 @@ func (this *Es6RewriteGenerators_SingleGeneratorFunctionTranspiler) transpileLab
 		*labelNames = append(*labelNames, n.removeFirstChild())
 		n = n.removeFirstChild()
 	}
-	var continueCase *Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_Case = func() *Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_Case {
-		if NodeUtil_isLoopStructure(n) {
-			return this.context.createCase()
-		}
-		return nil
-	}()
+	var continueCase *Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_Case
+	if NodeUtil_isLoopStructure(n) {
+		continueCase = this.context.createCase()
+	} else {
+		continueCase = nil
+	}
 	var breakCase *Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_Case = this.context.createCase()
 	this.context.pushLabels(labelNames, breakCase, continueCase)
 	this.transpileStatement_3(n, breakCase, continueCase)
@@ -443,12 +443,10 @@ func (this *Es6RewriteGenerators_SingleGeneratorFunctionTranspiler) exposeYieldA
 	NodeTraversal_traverse(this.outer_.compiler_, block, NodeTraversal_Callback(new_Es6RewriteGenerators_YieldNodeMarker()))
 	var decomposed Node = block.getLastChild().detach()
 	this.transpileStatement(block)
-	return func() Node {
-		if isExpression {
-			return decomposed.removeFirstChild()
-		}
-		return decomposed
-	}()
+	if isExpression {
+		return decomposed.removeFirstChild()
+	}
+	return decomposed
 }
 
 func (this *Es6RewriteGenerators_SingleGeneratorFunctionTranspiler) maybeDecomposeExpression(n Node) Node {
@@ -462,12 +460,12 @@ func (this *Es6RewriteGenerators_SingleGeneratorFunctionTranspiler) prepareNodeF
 	if n == 0 {
 		return 0
 	}
-	var wrapper Node = func() Node {
-		if IR_mayBeStatement(n) {
-			return this.outer_.astFactory_.createBlock([]Node{n})
-		}
-		return this.outer_.astFactory_.exprResult(n)
-	}()
+	var wrapper Node
+	if IR_mayBeStatement(n) {
+		wrapper = this.outer_.astFactory_.createBlock([]Node{n})
+	} else {
+		wrapper = this.outer_.astFactory_.exprResult(n)
+	}
 	NodeTraversal_traverse(this.outer_.compiler_, wrapper, NodeTraversal_Callback(new_Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_UnmarkedNodeTranspiler(this.context)))
 	if !wrapper.hasOneChild() {
 		panic(new_IllegalStateException_0())
@@ -639,18 +637,18 @@ func (this *Es6RewriteGenerators_SingleGeneratorFunctionTranspiler) transpileTry
 	var tryBlock Node = n.removeFirstChild()
 	var catchBlock Node = n.removeFirstChild()
 	var finallyBlock Node = n.removeFirstChild()
-	var catchCase *Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_Case = func() *Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_Case {
-		if catchBlock.hasChildren() {
-			return this.context.createCase()
-		}
-		return nil
-	}()
-	var finallyCase *Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_Case = func() *Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_Case {
-		if finallyBlock == 0 {
-			return nil
-		}
-		return this.context.createCase()
-	}()
+	var catchCase *Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_Case
+	if catchBlock.hasChildren() {
+		catchCase = this.context.createCase()
+	} else {
+		catchCase = nil
+	}
+	var finallyCase *Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_Case
+	if finallyBlock == 0 {
+		finallyCase = nil
+	} else {
+		finallyCase = this.context.createCase()
+	}
 	var endCase *Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_Case = this.context.maybeCreateCase(breakCase)
 	this.context.enterTryBlock(catchCase, finallyCase, tryBlock)
 	this.transpileStatement(tryBlock)
@@ -749,16 +747,14 @@ func (this *Es6RewriteGenerators_SingleGeneratorFunctionTranspiler) isEndOfBlock
 	if !block.hasChildren() {
 		return false
 	}
-	return func() bool {
-		switch block.getLastChild().ns_().token {
-		case tokOrd1_BLOCK:
-			return this.isEndOfBlockUnreachable(block.getLastChild())
-		case tokOrd1_RETURN, tokOrd1_THROW, tokOrd1_CONTINUE, tokOrd1_BREAK:
-			return true
-		default:
-			return false
-		}
-	}()
+	switch block.getLastChild().ns_().token {
+	case tokOrd1_BLOCK:
+		return this.isEndOfBlockUnreachable(block.getLastChild())
+	case tokOrd1_RETURN, tokOrd1_THROW, tokOrd1_CONTINUE, tokOrd1_BREAK:
+		return true
+	default:
+		return false
+	}
 }
 
 type Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_YieldFinder struct {
@@ -1142,12 +1138,10 @@ func (this *Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_Transpilation
 }
 
 func (this *Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext) getNextFinallyCase() *Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_Case {
-	return func() *Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_Case {
-		if len(*this.finallyCases) == 0 {
-			return nil
-		}
-		return sliceTop_(tc_p_Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_Case, *this.finallyCases)
-	}()
+	if len(*this.finallyCases) == 0 {
+		return nil
+	}
+	return sliceTop_(tc_p_Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_Case, *this.finallyCases)
 }
 
 func (this *Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext) removeCatchFinallyCases(catchCase *Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_Case, finallyCase *Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_Case) {
@@ -1468,12 +1462,12 @@ func (this *Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_Transpilation
 	}
 	var cases *Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_LabelCases = this.outer_.namedLabels[n.getFirstChild().getString()]
 	if cases != nil {
-		var caseSection *Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_Case = func() *Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_Case {
-			if n.isBreak() {
-				return cases.breakCase
-			}
-			return cases.continueCase
-		}()
+		var caseSection *Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_TranspilationContext_Case
+		if n.isBreak() {
+			caseSection = cases.breakCase
+		} else {
+			caseSection = cases.continueCase
+		}
 		this.outer_.outer_.context.replaceBreakContinueWithJump(n, caseSection, this.breakSuppressors)
 	}
 }
@@ -1555,12 +1549,11 @@ func (this *Es6RewriteGenerators_SingleGeneratorFunctionTranspiler_Transpilation
 	}
 	var commaExpression Node = 0
 	for _, assignment := range assignments {
-		commaExpression = func() Node {
-			if commaExpression == 0 {
-				return assignment
-			}
-			return this.outer_.outer_.outer_.astFactory_.createComma(commaExpression, assignment).srcref(assignment)
-		}()
+		if commaExpression == 0 {
+			commaExpression = assignment
+		} else {
+			commaExpression = this.outer_.outer_.outer_.astFactory_.createComma(commaExpression, assignment).srcref(assignment)
+		}
 	}
 	return commaExpression
 }

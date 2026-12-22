@@ -37,83 +37,81 @@ func PropTranslator_setProps() {
 }
 
 func PropTranslator_serializeProp(prop *Node_Prop) NodeProperty {
-	return func() NodeProperty {
-		switch prop {
-		case Node_Prop_ARROW_FN:
-			return NodeProperty_ARROW_FN
-		case Node_Prop_ASYNC_FN:
-			return NodeProperty_ASYNC_FN
-		case Node_Prop_GENERATOR_FN:
-			return NodeProperty_GENERATOR_FN
-		case Node_Prop_YIELD_ALL:
-			return NodeProperty_YIELD_ALL
-		case Node_Prop_IS_PARENTHESIZED:
-			return NodeProperty_IS_PARENTHESIZED
-		case Node_Prop_SYNTHETIC:
-			return NodeProperty_SYNTHETIC
-		case Node_Prop_ADDED_BLOCK:
-			return NodeProperty_ADDED_BLOCK
-		case Node_Prop_STATIC_MEMBER:
-			return NodeProperty_STATIC_MEMBER
-		case Node_Prop_IS_GENERATOR_MARKER:
-			return NodeProperty_IS_GENERATOR_MARKER
-		case Node_Prop_IS_GENERATOR_SAFE:
-			return NodeProperty_IS_GENERATOR_SAFE
-		case Node_Prop_COLOR_FROM_CAST:
-			return NodeProperty_COLOR_FROM_CAST
-		case Node_Prop_NON_INDEXABLE:
-			return NodeProperty_NON_INDEXABLE
-		case Node_Prop_DELETED:
-			return NodeProperty_DELETED
-		case Node_Prop_IS_UNUSED_PARAMETER:
-			return NodeProperty_IS_UNUSED_PARAMETER
-		case Node_Prop_IS_SHORTHAND_PROPERTY:
-			return NodeProperty_IS_SHORTHAND_PROPERTY
-		case Node_Prop_START_OF_OPT_CHAIN:
-			return NodeProperty_START_OF_OPT_CHAIN
-		case Node_Prop_TRAILING_COMMA:
-			return NodeProperty_TRAILING_COMMA
-		case Node_Prop_IS_CONSTANT_NAME:
-			return NodeProperty_IS_CONSTANT_NAME
-		case Node_Prop_IS_NAMESPACE:
-			return NodeProperty_IS_NAMESPACE
-		case Node_Prop_DIRECT_EVAL:
-			return NodeProperty_DIRECT_EVAL
-		case Node_Prop_FREE_CALL:
-			return NodeProperty_FREE_CALL
-		case Node_Prop_REFLECTED_OBJECT:
-			return NodeProperty_REFLECTED_OBJECT
-		case Node_Prop_EXPORT_DEFAULT:
-			return NodeProperty_EXPORT_DEFAULT
-		case Node_Prop_EXPORT_ALL_FROM:
-			return NodeProperty_EXPORT_ALL_FROM
-		case Node_Prop_COMPUTED_PROP_METHOD:
-			return NodeProperty_COMPUTED_PROP_METHOD
-		case Node_Prop_COMPUTED_PROP_GETTER:
-			return NodeProperty_COMPUTED_PROP_GETTER
-		case Node_Prop_COMPUTED_PROP_SETTER:
-			return NodeProperty_COMPUTED_PROP_SETTER
-		case Node_Prop_COMPUTED_PROP_VARIABLE:
-			return NodeProperty_COMPUTED_PROP_VARIABLE
-		case Node_Prop_GOOG_MODULE:
-			return NodeProperty_GOOG_MODULE
-		case Node_Prop_MODULE_ALIAS:
-			return NodeProperty_MODULE_ALIAS
-		case Node_Prop_MODULE_EXPORT:
-			return NodeProperty_MODULE_EXPORT
-		case Node_Prop_ES6_MODULE:
-			return NodeProperty_ES6_MODULE
-		case Node_Prop_CONSTANT_VAR_FLAGS:
-			return NodeProperty_CONSTANT_VAR_FLAGS
-		case Node_Prop_SYNTHESIZED_UNFULFILLED_NAME_DECLARATION:
-			return NodeProperty_SYNTHESIZED_UNFULFILLED_NAME_DECLARATION
-		case Node_Prop_PRIVATE_IDENTIFIER:
-			return NodeProperty_PRIVATE_IDENTIFIER
-		case Node_Prop_CLOSURE_UNAWARE_SHADOW, Node_Prop_IS_IN_CLOSURE_UNAWARE_SUBTREE, Node_Prop_SIDE_EFFECT_FLAGS, Node_Prop_DECLARED_TYPE_EXPR, Node_Prop_FEATURE_SET, Node_Prop_TYPE_BEFORE_CAST, Node_Prop_NON_JSDOC_COMMENT, Node_Prop_TRAILING_NON_JSDOC_COMMENT, Node_Prop_JSDOC_INFO, Node_Prop_INCRDECR, Node_Prop_QUOTED, Node_Prop_USE_STRICT, Node_Prop_SOURCE_FILE, Node_Prop_INPUT_ID, Node_Prop_CHANGE_TIME, Node_Prop_OPT_ES6_TYPED, Node_Prop_GENERIC_TYPE, Node_Prop_IMPLEMENTS, Node_Prop_CONSTRUCT_SIGNATURE, Node_Prop_ACCESS_MODIFIER, Node_Prop_IS_TYPESCRIPT_ABSTRACT, Node_Prop_TYPEDEF_TYPE:
-			return 0
-		}
-		panic("unreachable")
-	}()
+	switch prop {
+	case Node_Prop_ARROW_FN:
+		return NodeProperty_ARROW_FN
+	case Node_Prop_ASYNC_FN:
+		return NodeProperty_ASYNC_FN
+	case Node_Prop_GENERATOR_FN:
+		return NodeProperty_GENERATOR_FN
+	case Node_Prop_YIELD_ALL:
+		return NodeProperty_YIELD_ALL
+	case Node_Prop_IS_PARENTHESIZED:
+		return NodeProperty_IS_PARENTHESIZED
+	case Node_Prop_SYNTHETIC:
+		return NodeProperty_SYNTHETIC
+	case Node_Prop_ADDED_BLOCK:
+		return NodeProperty_ADDED_BLOCK
+	case Node_Prop_STATIC_MEMBER:
+		return NodeProperty_STATIC_MEMBER
+	case Node_Prop_IS_GENERATOR_MARKER:
+		return NodeProperty_IS_GENERATOR_MARKER
+	case Node_Prop_IS_GENERATOR_SAFE:
+		return NodeProperty_IS_GENERATOR_SAFE
+	case Node_Prop_COLOR_FROM_CAST:
+		return NodeProperty_COLOR_FROM_CAST
+	case Node_Prop_NON_INDEXABLE:
+		return NodeProperty_NON_INDEXABLE
+	case Node_Prop_DELETED:
+		return NodeProperty_DELETED
+	case Node_Prop_IS_UNUSED_PARAMETER:
+		return NodeProperty_IS_UNUSED_PARAMETER
+	case Node_Prop_IS_SHORTHAND_PROPERTY:
+		return NodeProperty_IS_SHORTHAND_PROPERTY
+	case Node_Prop_START_OF_OPT_CHAIN:
+		return NodeProperty_START_OF_OPT_CHAIN
+	case Node_Prop_TRAILING_COMMA:
+		return NodeProperty_TRAILING_COMMA
+	case Node_Prop_IS_CONSTANT_NAME:
+		return NodeProperty_IS_CONSTANT_NAME
+	case Node_Prop_IS_NAMESPACE:
+		return NodeProperty_IS_NAMESPACE
+	case Node_Prop_DIRECT_EVAL:
+		return NodeProperty_DIRECT_EVAL
+	case Node_Prop_FREE_CALL:
+		return NodeProperty_FREE_CALL
+	case Node_Prop_REFLECTED_OBJECT:
+		return NodeProperty_REFLECTED_OBJECT
+	case Node_Prop_EXPORT_DEFAULT:
+		return NodeProperty_EXPORT_DEFAULT
+	case Node_Prop_EXPORT_ALL_FROM:
+		return NodeProperty_EXPORT_ALL_FROM
+	case Node_Prop_COMPUTED_PROP_METHOD:
+		return NodeProperty_COMPUTED_PROP_METHOD
+	case Node_Prop_COMPUTED_PROP_GETTER:
+		return NodeProperty_COMPUTED_PROP_GETTER
+	case Node_Prop_COMPUTED_PROP_SETTER:
+		return NodeProperty_COMPUTED_PROP_SETTER
+	case Node_Prop_COMPUTED_PROP_VARIABLE:
+		return NodeProperty_COMPUTED_PROP_VARIABLE
+	case Node_Prop_GOOG_MODULE:
+		return NodeProperty_GOOG_MODULE
+	case Node_Prop_MODULE_ALIAS:
+		return NodeProperty_MODULE_ALIAS
+	case Node_Prop_MODULE_EXPORT:
+		return NodeProperty_MODULE_EXPORT
+	case Node_Prop_ES6_MODULE:
+		return NodeProperty_ES6_MODULE
+	case Node_Prop_CONSTANT_VAR_FLAGS:
+		return NodeProperty_CONSTANT_VAR_FLAGS
+	case Node_Prop_SYNTHESIZED_UNFULFILLED_NAME_DECLARATION:
+		return NodeProperty_SYNTHESIZED_UNFULFILLED_NAME_DECLARATION
+	case Node_Prop_PRIVATE_IDENTIFIER:
+		return NodeProperty_PRIVATE_IDENTIFIER
+	case Node_Prop_CLOSURE_UNAWARE_SHADOW, Node_Prop_IS_IN_CLOSURE_UNAWARE_SUBTREE, Node_Prop_SIDE_EFFECT_FLAGS, Node_Prop_DECLARED_TYPE_EXPR, Node_Prop_FEATURE_SET, Node_Prop_TYPE_BEFORE_CAST, Node_Prop_NON_JSDOC_COMMENT, Node_Prop_TRAILING_NON_JSDOC_COMMENT, Node_Prop_JSDOC_INFO, Node_Prop_INCRDECR, Node_Prop_QUOTED, Node_Prop_USE_STRICT, Node_Prop_SOURCE_FILE, Node_Prop_INPUT_ID, Node_Prop_CHANGE_TIME, Node_Prop_OPT_ES6_TYPED, Node_Prop_GENERIC_TYPE, Node_Prop_IMPLEMENTS, Node_Prop_CONSTRUCT_SIGNATURE, Node_Prop_ACCESS_MODIFIER, Node_Prop_IS_TYPESCRIPT_ABSTRACT, Node_Prop_TYPEDEF_TYPE:
+		return 0
+	}
+	panic("unreachable")
 }
 
 func PropTranslator_checkUnexpectedNullProtoProps() {

@@ -138,18 +138,17 @@ func (this *ReplaceMessages) createNodeForGenderedMsgString(message *JsMessage, 
 
 func (this *ReplaceMessages) createConditionForGrammaticalGender(type_ AstFactory_Type, grammaticalGender JsMessage_GrammaticalGenderCase, nodeToReplace Node) Node {
 	if this.collapsePropertiesHasRun {
-		var referenceName string = func() string {
-			switch grammaticalGender {
-			case JsMessage_GrammaticalGenderCase_MASCULINE:
-				return "goog$msgKind$MASCULINE"
-			case JsMessage_GrammaticalGenderCase_FEMININE:
-				return "goog$msgKind$FEMININE"
-			case JsMessage_GrammaticalGenderCase_NEUTER:
-				return "goog$msgKind$NEUTER"
-			default:
-				return "goog$msgKind$OTHER"
-			}
-		}()
+		var referenceName string
+		switch grammaticalGender {
+		case JsMessage_GrammaticalGenderCase_MASCULINE:
+			referenceName = "goog$msgKind$MASCULINE"
+		case JsMessage_GrammaticalGenderCase_FEMININE:
+			referenceName = "goog$msgKind$FEMININE"
+		case JsMessage_GrammaticalGenderCase_NEUTER:
+			referenceName = "goog$msgKind$NEUTER"
+		default:
+			referenceName = "goog$msgKind$OTHER"
+		}
 		var result Node = this.astFactory_.createName(referenceName, AstFactory_type_Node(nodeToReplace))
 		result.putBooleanProp(Node_IS_CONSTANT_NAME, true)
 		return result
@@ -166,12 +165,10 @@ func (this *ReplaceMessages) createHookExpressionForGenderedMsg(type_ AstFactory
 	var placeholderHook Node = hookHead
 	var placeholderNodeProvider func(string) Node = func(placeholderName string) Node {
 		var placeholderId string = mapStr_(placeholderMapIds, placeholderName)
-		return func() Node {
-			if placeholderId != nullstr_ {
-				return this.astFactory_.createName(optstrGet_(placeholderId), AstFactory_type_Node(nodeToReplace))
-			}
-			return 0
-		}()
+		if placeholderId != nullstr_ {
+			return this.astFactory_.createName(optstrGet_(placeholderId), AstFactory_type_Node(nodeToReplace))
+		}
+		return 0
 	}
 	for _, grammaticalGender := range msg.getGenderedMessageVariants() {
 		if eqR_(grammaticalGender, JsMessage_GrammaticalGenderCase_OTHER) {
@@ -277,12 +274,12 @@ func ReplaceMessages_mergeStringParts(parts *TList[JsMessage_Part]) *[]JsMessage
 		if part.isPlaceholder() {
 			*result = append(*result, part)
 		} else {
-			var lastPart JsMessage_Part = func() JsMessage_Part {
-				if len(*result) == 0 {
-					return nil
-				}
-				return Iterables_getLastT_[JsMessage_Part](slicePtrViewT_(tc_JsMessage_Part, result))
-			}()
+			var lastPart JsMessage_Part
+			if len(*result) == 0 {
+				lastPart = nil
+			} else {
+				lastPart = Iterables_getLastT_[JsMessage_Part](slicePtrViewT_(tc_JsMessage_Part, result))
+			}
 			if (lastPart == nil) || lastPart.isPlaceholder() {
 				*result = append(*result, part)
 			} else {
@@ -705,12 +702,12 @@ func new_ReplaceMessages_FullReplacementPass(outer_ *ReplaceMessages) *ReplaceMe
 func (this *ReplaceMessages_FullReplacementPass) processMessageFallback_impl(callNode Node, message1 *JsMessage, message2 *JsMessage) {
 	var isFirstMessageTranslated bool = (this.outer_.lookupMessage(callNode, this.outer_.bundle, message1) != nil)
 	var isSecondMessageTranslated bool = (this.outer_.lookupMessage(callNode, this.outer_.bundle, message2) != nil)
-	var replacementNode Node = func() Node {
-		if isSecondMessageTranslated && !isFirstMessageTranslated {
-			return callNode.getChildAtIndex(2)
-		}
-		return callNode.getSecondChild()
-	}()
+	var replacementNode Node
+	if isSecondMessageTranslated && !isFirstMessageTranslated {
+		replacementNode = callNode.getChildAtIndex(2)
+	} else {
+		replacementNode = callNode.getSecondChild()
+	}
 	callNode.replaceWith(replacementNode.detach())
 	var changeScope Node = ChangeTracker_getEnclosingChangeScopeRoot(replacementNode)
 	if changeScope != 0 {
@@ -906,12 +903,12 @@ func ReplaceMessages_ProtectedJsMessage_fromAstNode(node Node, idGenerator JsMes
 	if externalMessageId != nullstr_ {
 		jsMessageBuilder.setIsExternalMsg(true).setId(externalMessageId)
 	} else {
-		var meaningForIdGeneration string = func() string {
-			if meaning != nullstr_ {
-				return optstrGet_(meaning)
-			}
-			return JsMessageVisitor_removeScopedAliasesPrefix(optstrGet_(msgKey))
-		}()
+		var meaningForIdGeneration string
+		if meaning != nullstr_ {
+			meaningForIdGeneration = optstrGet_(meaning)
+		} else {
+			meaningForIdGeneration = JsMessageVisitor_removeScopedAliasesPrefix(optstrGet_(msgKey))
+		}
 		if idGenerator != nil {
 			jsMessageBuilder.setId(optstrOf_(idGenerator.generateId(optstrOf_(meaningForIdGeneration), jsMessageBuilder.getParts())))
 		} else {

@@ -59,12 +59,10 @@ func (this *RescopeGlobalSymbolsRenameHelper) hasUnwrappedLocalNameInDefiningChu
 }
 
 func (this *RescopeGlobalSymbolsRenameHelper) getLocalNameInDefiningChunk(name string, isGlobalDeclaration bool) string {
-	return func() string {
-		if isGlobalDeclaration {
-			return this.unwrappedLocalNamesInDefiningChunk.GetOr(name, name)
-		}
-		return name
-	}()
+	if isGlobalDeclaration {
+		return this.unwrappedLocalNamesInDefiningChunk.GetOr(name, name)
+	}
+	return name
 }
 
 func (this *RescopeGlobalSymbolsRenameHelper) maybeDisambiguateLocalVar(n Node, var_ *Var) {

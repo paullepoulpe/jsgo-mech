@@ -214,16 +214,14 @@ func (this *EqualityChecker) areFunctionEqual(left *FunctionType, right *Functio
 	if !(left.getKind() == right.getKind()) {
 		return false
 	}
-	return func() bool {
-		switch left.getKind() {
-		case FunctionType_Kind_CONSTRUCTOR, FunctionType_Kind_INTERFACE:
-			return false
-		case FunctionType_Kind_ORDINARY:
-			return ((this.areEqualCaching(left.getTypeOfThis(), right.getTypeOfThis()) && this.areEqualCaching(left.getInternalArrowType().up_JSType(), right.getInternalArrowType().up_JSType())) && (left.getClosurePrimitive() == right.getClosurePrimitive()))
-		default:
-			panic(new_AssertionError_0())
-		}
-	}()
+	switch left.getKind() {
+	case FunctionType_Kind_CONSTRUCTOR, FunctionType_Kind_INTERFACE:
+		return false
+	case FunctionType_Kind_ORDINARY:
+		return ((this.areEqualCaching(left.getTypeOfThis(), right.getTypeOfThis()) && this.areEqualCaching(left.getInternalArrowType().up_JSType(), right.getInternalArrowType().up_JSType())) && (left.getClosurePrimitive() == right.getClosurePrimitive()))
+	default:
+		panic(new_AssertionError_0())
+	}
 }
 
 func (this *EqualityChecker) areArrowEqual(left *ArrowType, right *ArrowType) bool {
@@ -288,18 +286,18 @@ outer_:
 			if !(leftKey == rightKey) {
 				continue inner_
 			}
-			var leftValue *JSType = func() *JSType {
-				if i < leftValues.size() {
-					return leftValues.get(i)
-				}
-				return left.defaultValueType(leftKey)
-			}()
-			var rightValue *JSType = func() *JSType {
-				if j < rightValues.size() {
-					return rightValues.get(j)
-				}
-				return right.defaultValueType(rightKey)
-			}()
+			var leftValue *JSType
+			if i < leftValues.size() {
+				leftValue = leftValues.get(i)
+			} else {
+				leftValue = left.defaultValueType(leftKey)
+			}
+			var rightValue *JSType
+			if j < rightValues.size() {
+				rightValue = rightValues.get(j)
+			} else {
+				rightValue = right.defaultValueType(rightKey)
+			}
 			if this.areEqualCaching(leftValue, rightValue) {
 				continue outer_
 			}
@@ -313,12 +311,12 @@ func EqualityChecker_unwrapNominalTypeProxies(objType *ObjectType) *ObjectType {
 	if !objType.isResolved() || (!objType.isNamedType() && !objType.isTemplatizedType()) {
 		return objType
 	}
-	var internal *ObjectType = func() *ObjectType {
-		if objType.isNamedType() {
-			return objType.toMaybeNamedType().getReferencedObjTypeInternal()
-		}
-		return objType.toMaybeTemplatizedType().getReferencedObjTypeInternal()
-	}()
+	var internal *ObjectType
+	if objType.isNamedType() {
+		internal = objType.toMaybeNamedType().getReferencedObjTypeInternal()
+	} else {
+		internal = objType.toMaybeTemplatizedType().getReferencedObjTypeInternal()
+	}
 	return EqualityChecker_unwrapNominalTypeProxies(internal)
 }
 

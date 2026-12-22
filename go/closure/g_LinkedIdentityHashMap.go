@@ -30,12 +30,10 @@ func place_new_LinkedIdentityHashMap[K comparable, V comparable](this *LinkedIde
 
 func (this *LinkedIdentityHashMap[K, V]) get(key K) V {
 	var entry *LinkedIdentityHashMap_Entry[K, V] = this.innerMap.Get(key)
-	return func() V {
-		if entry == nil {
-			return jnull_[V]()
-		}
-		return entry.value_
-	}()
+	if entry == nil {
+		return jnull_[V]()
+	}
+	return entry.value_
 }
 
 func (this *LinkedIdentityHashMap[K, V]) put(key K, value V) V {

@@ -52,14 +52,12 @@ func (this *Es6ConvertSuper) visitSuper(node Node, parent Node) {
 		exprRoot = exprRoot.getParent()
 	}
 	var enclosingMemberDef Node = NodeUtil_getEnclosingNode(exprRoot, Predicate_base[Node](func(n Node) bool {
-		return func() bool {
-			switch n.ns_().token {
-			case tokOrd1_MEMBER_FUNCTION_DEF, tokOrd1_GETTER_DEF, tokOrd1_SETTER_DEF, tokOrd1_COMPUTED_PROP:
-				return true
-			default:
-				return false
-			}
-		}()
+		switch n.ns_().token {
+		case tokOrd1_MEMBER_FUNCTION_DEF, tokOrd1_GETTER_DEF, tokOrd1_SETTER_DEF, tokOrd1_COMPUTED_PROP:
+			return true
+		default:
+			return false
+		}
 	}))
 	if (enclosingMemberDef == 0) || enclosingMemberDef.getParent().isObjectLit() {
 		this.compiler_.report(JSError_make_Node_DiagnosticType_StringArr(node, TranspilationUtil_CANNOT_CONVERT, []string{"super is not supported in object literal methods."}))

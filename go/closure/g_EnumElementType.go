@@ -53,12 +53,10 @@ func (this *EnumElementType) getPropertyKind_2_impl(propertyName Property_Key, a
 }
 
 func (this *EnumElementType) getPropertyMap_impl() *PropertyMap {
-	return func() *PropertyMap {
-		if this.primitiveObjectType == nil {
-			return PropertyMap_immutableEmptyMap()
-		}
-		return this.primitiveObjectType.getPropertyMap()
-	}()
+	if this.primitiveObjectType == nil {
+		return PropertyMap_immutableEmptyMap()
+	}
+	return this.primitiveObjectType.getPropertyMap()
 }
 
 func (this *EnumElementType) toMaybeEnumElementType_impl() *EnumElementType {
@@ -137,12 +135,10 @@ func (this *EnumElementType) findPropertyTypeWithoutConsideringTemplateTypes_imp
 }
 
 func (this *EnumElementType) getConstructor_impl() *FunctionType {
-	return func() *FunctionType {
-		if this.primitiveObjectType == nil {
-			return nil
-		}
-		return this.primitiveObjectType.getConstructor()
-	}()
+	if this.primitiveObjectType == nil {
+		return nil
+	}
+	return this.primitiveObjectType.getConstructor()
 }
 
 func (this *EnumElementType) autoboxesTo_impl() *JSType {

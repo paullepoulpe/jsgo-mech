@@ -88,12 +88,12 @@ func (this *PolymerBehaviorExtractor) resolveBehaviorName(name string, moduleMet
 	if name == nullstr_ {
 		return PolymerBehaviorExtractor_FAILED_RESOLVE_RESULT
 	}
-	var memoized *PolymerBehaviorExtractor_ResolveBehaviorNameResult = func() *PolymerBehaviorExtractor_ResolveBehaviorNameResult {
-		if moduleMetadata != nil {
-			return this.resolveMemoized.get(optstrGet_(name), moduleMetadata)
-		}
-		return this.globalResolveMemoized[optstrGet_(name)]
-	}()
+	var memoized *PolymerBehaviorExtractor_ResolveBehaviorNameResult
+	if moduleMetadata != nil {
+		memoized = this.resolveMemoized.get(optstrGet_(name), moduleMetadata)
+	} else {
+		memoized = this.globalResolveMemoized[optstrGet_(name)]
+	}
 	if memoized == nil {
 		memoized = this.resolveBehaviorNameInternal(optstrGet_(name), moduleMetadata)
 		if memoized == nil {
@@ -123,12 +123,12 @@ func (this *PolymerBehaviorExtractor) resolveBehaviorNameInternal(name string, m
 		}
 		return nil
 	}()
-	var globalName *GlobalNamespace_Name = func() *GlobalNamespace_Name {
-		if moduleLevelName == nil {
-			return this.globalNames.getSlot_String_rName(name)
-		}
-		return moduleLevelName
-	}()
+	var globalName *GlobalNamespace_Name
+	if moduleLevelName == nil {
+		globalName = this.globalNames.getSlot_String_rName(name)
+	} else {
+		globalName = moduleLevelName
+	}
 	if globalName == nil {
 		return PolymerBehaviorExtractor_FAILED_RESOLVE_RESULT
 	}
@@ -181,19 +181,17 @@ func (this *PolymerBehaviorExtractor) resolveReferenceToLegacyGoogModule(name st
 			dot = nameU16.lastIndexOf_int_int(46, (dot - 1))
 			continue
 		}
-		var rest string = func() string {
-			if dot == nameU16.length() {
-				return ""
-			}
-			return nameU16.substring_int(dot)
-		}()
+		var rest string
+		if dot == nameU16.length() {
+			rest = ""
+		} else {
+			rest = nameU16.substring_int(dot)
+		}
 		var result *PolymerBehaviorExtractor_ResolveBehaviorNameResult = this.resolveBehaviorName(optstrOf_((sstr_(PolymerBehaviorExtractor_GOOG_MODULE_EXPORTS) + sstr_(rest))), metadata)
-		return func() *PolymerBehaviorExtractor_ResolveBehaviorNameResult {
-			if eqR_(result, PolymerBehaviorExtractor_FAILED_RESOLVE_RESULT) {
-				return nil
-			}
-			return result
-		}()
+		if eqR_(result, PolymerBehaviorExtractor_FAILED_RESOLVE_RESULT) {
+			return nil
+		}
+		return result
 	}
 	return nil
 }
@@ -222,32 +220,32 @@ func (this *PolymerBehaviorExtractor) getNameIfModuleImport(name string, metadat
 	if (metadata == nil) || (!metadata.isEs6Module() && !metadata.isGoogModule()) {
 		return nil
 	}
-	var module *Module = func() *Module {
-		if metadata.isGoogModule() {
-			return this.moduleMap.getClosureModule(metadata.googNamespaces().asList().get_t(0))
-		}
-		return this.moduleMap.getModule(metadata.path())
-	}()
+	var module *Module
+	if metadata.isGoogModule() {
+		module = this.moduleMap.getClosureModule(metadata.googNamespaces().asList().get_t(0))
+	} else {
+		module = this.moduleMap.getModule(metadata.path())
+	}
 	if module == nil {
 		panic(new_NullPointerException_String(objstr_(canon_(metadata))))
 	}
 	var dot int32 = int32(strings.IndexByte(name, '.'))
-	var root string = func() string {
-		if dot == -1 {
-			return name
-		}
-		return name[:dot]
-	}()
+	var root string
+	if dot == -1 {
+		root = name
+	} else {
+		root = name[:dot]
+	}
 	var b *Binding = module.boundNames().Get(root)
 	if (b == nil) || !b.isSomeImport() {
 		return nil
 	}
-	var rest string = func() string {
-		if dot == -1 {
-			return ""
-		}
-		return name[dot:]
-	}()
+	var rest string
+	if dot == -1 {
+		rest = ""
+	} else {
+		rest = name[dot:]
+	}
 	if b.isModuleNamespace() {
 		return this.resolveModuleNamespaceBinding(b, rest)
 	}
@@ -280,12 +278,12 @@ func (this *PolymerBehaviorExtractor) resolveModuleNamespaceBinding(b *Binding, 
 	}
 	rest = String_substring_int(rest, 1)
 	var dot int32 = int32(strings.IndexByte(rest, '.'))
-	var exportedName string = func() string {
-		if dot == -1 {
-			return rest
-		}
-		return rest[:dot]
-	}()
+	var exportedName string
+	if dot == -1 {
+		exportedName = rest
+	} else {
+		exportedName = rest[:dot]
+	}
 	var originalModule *Module = this.moduleMap.getModule(b.metadata().path())
 	var exportBinding *Binding = originalModule.namespace().Get(exportedName)
 	if (exportBinding == nil) || !exportBinding.isCreatedByEsExport() {
@@ -320,12 +318,10 @@ func PolymerBehaviorExtractor_getBehaviorFunctionsToCopy(behaviorObjLit Node) *T
 func PolymerBehaviorExtractor_getQualifiedNameThroughCast(node Node) string {
 	if node.isName() {
 		var name string = node.getString()
-		return func() string {
-			if name == "" {
-				return nullstr_
-			}
-			return optstrOf_(name)
-		}()
+		if name == "" {
+			return nullstr_
+		}
+		return optstrOf_(name)
 	} else if node.isGetProp() {
 		var left string = PolymerBehaviorExtractor_getQualifiedNameThroughCast(node.getFirstChild())
 		if left == nullstr_ {

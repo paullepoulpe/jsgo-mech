@@ -33,29 +33,27 @@ func new_CheckEs6ModuleFileStructure(compiler *AbstractCompiler) *CheckEs6Module
 }
 
 func (this *CheckEs6ModuleFileStructure) shouldTraverse_impl(t *NodeTraversal, n Node, parent Node) bool {
-	return func() bool {
-		switch n.ns_().token {
-		case tokOrd1_ROOT:
-			return true
-		case tokOrd1_SCRIPT:
-			return n.getBooleanProp(Node_ES6_MODULE)
-		case tokOrd1_MODULE_BODY:
-			this.orderedStatements.Clear()
-			return true
-		case tokOrd1_IMPORT:
-			this.visitImport(t, n)
-			return false
-		case tokOrd1_EXPR_RESULT:
-			return this.visitExprResult(t, n, parent)
-		case tokOrd1_VAR, tokOrd1_LET, tokOrd1_CONST:
-			return this.visitDeclaration(t, n, parent)
-		default:
-			if (parent != 0) && parent.isModuleBody() {
-				this.checkOrder(t, n, CheckEs6ModuleFileStructure_OrderedStatement_OTHER)
-			}
-			return false
+	switch n.ns_().token {
+	case tokOrd1_ROOT:
+		return true
+	case tokOrd1_SCRIPT:
+		return n.getBooleanProp(Node_ES6_MODULE)
+	case tokOrd1_MODULE_BODY:
+		this.orderedStatements.Clear()
+		return true
+	case tokOrd1_IMPORT:
+		this.visitImport(t, n)
+		return false
+	case tokOrd1_EXPR_RESULT:
+		return this.visitExprResult(t, n, parent)
+	case tokOrd1_VAR, tokOrd1_LET, tokOrd1_CONST:
+		return this.visitDeclaration(t, n, parent)
+	default:
+		if (parent != 0) && parent.isModuleBody() {
+			this.checkOrder(t, n, CheckEs6ModuleFileStructure_OrderedStatement_OTHER)
 		}
-	}()
+		return false
+	}
 }
 
 func (this *CheckEs6ModuleFileStructure) checkOrder(t *NodeTraversal, n Node, statement CheckEs6ModuleFileStructure_OrderedStatement) {

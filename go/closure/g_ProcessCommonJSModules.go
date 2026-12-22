@@ -131,12 +131,12 @@ func (this *ProcessCommonJSModules) getCommonJsImportPath(requireCall Node) stri
 
 func ProcessCommonJSModules_getCommonJsImportPath(requireCall Node, resolutionMode ModuleLoader_ResolutionMode) string {
 	if resolutionMode == ModuleLoader_ResolutionMode_WEBPACK {
-		var pathArgument Node = func() Node {
-			if requireCall.getChildCount() >= 3 {
-				return requireCall.getChildAtIndex(2)
-			}
-			return requireCall.getSecondChild()
-		}()
+		var pathArgument Node
+		if requireCall.getChildCount() >= 3 {
+			pathArgument = requireCall.getChildAtIndex(2)
+		} else {
+			pathArgument = requireCall.getSecondChild()
+		}
 		if pathArgument.isNumber() {
 			return strconv.Itoa(int(f2i_[int32](float64(pathArgument.getDouble()))))
 		} else {
@@ -1310,12 +1310,12 @@ func (this *ProcessCommonJSModules_RewriteModule) updateNameReference(t *NodeTra
 			nameRef.setString(newName)
 			nameRef.setOriginalName(optstrOr_(originalName, ""))
 		} else {
-			var name Node = func() Node {
-				if newNameIsQualified {
-					return NodeUtil_newQName_AbstractCompiler_String_Node_String(this.outer_.compiler_, newName, nameRef, optstrGet_(originalName))
-				}
-				return NodeUtil_newName_AbstractCompiler_String_Node_Optional(this.outer_.compiler_, newName, nameRef, originalName)
-			}()
+			var name Node
+			if newNameIsQualified {
+				name = NodeUtil_newQName_AbstractCompiler_String_Node_String(this.outer_.compiler_, newName, nameRef, optstrGet_(originalName))
+			} else {
+				name = NodeUtil_newName_AbstractCompiler_String_Node_Optional(this.outer_.compiler_, newName, nameRef, originalName)
+			}
 			if newNameIsModuleExport {
 				name.putBooleanProp(Node_MODULE_EXPORT, true)
 			}
@@ -1491,12 +1491,12 @@ func (this *ProcessCommonJSModules_RewriteModule) fixTypeNode(t *NodeTraversal, 
 					endIndex = int32(len(name))
 				}
 				var baseName string = name[:endIndex]
-				var suffix string = func() string {
-					if endIndex < int32(len(name)) {
-						return name[endIndex:]
-					}
-					return ""
-				}()
+				var suffix string
+				if endIndex < int32(len(name)) {
+					suffix = name[endIndex:]
+				} else {
+					suffix = ""
+				}
 				var typeDeclaration *Var = t.getScope().getVar_String_rVar(baseName)
 				if ((typeDeclaration != nil) && (typeDeclaration.getNode() != 0)) && (objequalsBy_(typeDeclaration.getNode().getInputId(), obj_(typeNode.getInputId()), (*InputId).equals)) {
 					var importedModuleName string = this.getModuleImportName(t, typeDeclaration.getNode())

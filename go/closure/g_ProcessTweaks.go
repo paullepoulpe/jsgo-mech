@@ -191,18 +191,16 @@ func (this ProcessTweaks_TweakFunction) getExpectedTypeName() string {
 }
 
 func (this ProcessTweaks_TweakFunction) createDefaultValueNode() Node {
-	return func() Node {
-		switch this {
-		case ProcessTweaks_TweakFunction_REGISTER_BOOLEAN:
-			return IR_falseNode()
-		case ProcessTweaks_TweakFunction_REGISTER_NUMBER:
-			return IR_number(0)
-		case ProcessTweaks_TweakFunction_REGISTER_STRING:
-			return IR_string("")
-		default:
-			panic(new_IllegalStateException_0())
-		}
-	}()
+	switch this {
+	case ProcessTweaks_TweakFunction_REGISTER_BOOLEAN:
+		return IR_falseNode()
+	case ProcessTweaks_TweakFunction_REGISTER_NUMBER:
+		return IR_number(0)
+	case ProcessTweaks_TweakFunction_REGISTER_STRING:
+		return IR_string("")
+	default:
+		panic(new_IllegalStateException_0())
+	}
 }
 
 func ProcessTweaks_TweakFunction_values() []ProcessTweaks_TweakFunction {

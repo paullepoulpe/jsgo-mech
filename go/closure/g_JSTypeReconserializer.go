@@ -330,15 +330,13 @@ func JSTypeReconserializer_isClosureAssert(primitive ClosurePrimitive) bool {
 	if primitive == 0 {
 		return false
 	}
-	return func() bool {
-		switch primitive {
-		case ClosurePrimitive_ASSERTS_TRUTHY, ClosurePrimitive_ASSERTS_MATCHES_RETURN:
-			return true
-		case ClosurePrimitive_ASSERTS_FAIL:
-			return false
-		}
-		panic(new_NullPointerException_0())
-	}()
+	switch primitive {
+	case ClosurePrimitive_ASSERTS_TRUTHY, ClosurePrimitive_ASSERTS_MATCHES_RETURN:
+		return true
+	case ClosurePrimitive_ASSERTS_FAIL:
+		return false
+	}
+	panic(new_NullPointerException_0())
 }
 
 var JSTypeReconserializer_JSTYPE_NATIVE_TO_AXIOMATIC_COLOR_MAP *TMap[JSTypeNative, *Color]

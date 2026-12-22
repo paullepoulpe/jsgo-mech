@@ -142,12 +142,12 @@ func (this *DeadAssignmentsElimination) tryRemoveAssignment_5(t *NodeTraversal, 
 		if parent.isConst() {
 			return
 		}
-		var lhs Node = func() Node {
-			if isDeclarationNode {
-				return n
-			}
-			return n.getFirstChild()
-		}()
+		var lhs Node
+		if isDeclarationNode {
+			lhs = n
+		} else {
+			lhs = n.getFirstChild()
+		}
 		var rhs Node = NodeUtil_getRValueOfLValue(lhs)
 		if rhs != 0 {
 			this.tryRemoveAssignment_5(t, rhs, exprRoot, state, allVarsInFn)
@@ -311,12 +311,10 @@ func (this *DeadAssignmentsElimination) isVariableReadBeforeKill(n Node, variabl
 			for ; c != 0; c = c.getNext() {
 				var state DeadAssignmentsElimination_VariableLiveness = this.isVariableReadBeforeKill(c, variable)
 				if state != DeadAssignmentsElimination_VariableLiveness_MAYBE_LIVE {
-					return func() DeadAssignmentsElimination_VariableLiveness {
-						if state == DeadAssignmentsElimination_VariableLiveness_READ {
-							return DeadAssignmentsElimination_VariableLiveness_READ
-						}
-						return DeadAssignmentsElimination_VariableLiveness_MAYBE_LIVE
-					}()
+					if state == DeadAssignmentsElimination_VariableLiveness_READ {
+						return DeadAssignmentsElimination_VariableLiveness_READ
+					}
+					return DeadAssignmentsElimination_VariableLiveness_MAYBE_LIVE
 				}
 			}
 		}

@@ -277,12 +277,12 @@ func ConvertToTypedInterface_RemoveNonDeclarations_splitNameDeclarationsAndRemov
 	}
 	var sharedJsdoc *JSDocInfo = n.getJSDocInfo()
 	var isExport bool = n.getParent().isExport()
-	var statement Node = func() Node {
-		if isExport {
-			return n.getParent()
-		}
-		return n
-	}()
+	var statement Node
+	if isExport {
+		statement = n.getParent()
+	} else {
+		statement = n
+	}
 	for n.hasChildren() {
 		var lhsToSplit Node = n.getLastChild()
 		var nameJsdoc *JSDocInfo = lhsToSplit.getJSDocInfo()
@@ -292,12 +292,12 @@ func ConvertToTypedInterface_RemoveNonDeclarations_splitNameDeclarationsAndRemov
 			n.setJSDocInfo(mergedJsdoc)
 			return
 		}
-		var rhs Node = func() Node {
-			if lhsToSplit.hasChildren() {
-				return lhsToSplit.removeFirstChild()
-			}
-			return 0
-		}()
+		var rhs Node
+		if lhsToSplit.hasChildren() {
+			rhs = lhsToSplit.removeFirstChild()
+		} else {
+			rhs = 0
+		}
 		var newDeclaration Node = NodeUtil_newDeclaration(lhsToSplit.detach(), rhs, n.getToken()).srcref(n)
 		newDeclaration.setJSDocInfo(mergedJsdoc)
 		if isExport {

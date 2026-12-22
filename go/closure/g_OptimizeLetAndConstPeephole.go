@@ -27,16 +27,14 @@ func new_OptimizeLetAndConstPeephole(assumeOutputIsWrapped bool) *OptimizeLetAnd
 }
 
 func (this *OptimizeLetAndConstPeephole) optimizeSubtree_impl(subtree Node) Node {
-	return func() Node {
-		switch subtree.ns_().token {
-		case tokOrd1_LET:
-			return this.processLet(subtree)
-		case tokOrd1_CONST:
-			return this.processConst(subtree)
-		default:
-			return subtree
-		}
-	}()
+	switch subtree.ns_().token {
+	case tokOrd1_LET:
+		return this.processLet(subtree)
+	case tokOrd1_CONST:
+		return this.processConst(subtree)
+	default:
+		return subtree
+	}
 }
 
 func (this *OptimizeLetAndConstPeephole) processLet(n Node) Node {

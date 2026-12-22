@@ -193,12 +193,10 @@ func (this *TemplateTypeMap) hasTemplateType(key *TemplateType) bool {
 
 func (this *TemplateTypeMap) getUnresolvedOriginalTemplateType(key *TemplateType) *JSType {
 	var index int32 = this.getTemplateTypeIndex(key)
-	return func() *JSType {
-		if index == -1 {
-			return this.registry.getNativeType(JSTypeNative_UNKNOWN_TYPE)
-		}
-		return this.templateValues.get(index)
-	}()
+	if index == -1 {
+		return this.registry.getNativeType(JSTypeNative_UNKNOWN_TYPE)
+	}
+	return this.templateValues.get(index)
 }
 
 func (this *TemplateTypeMap) getLastTemplateTypeKeyByName(keyName string) *TemplateType {
@@ -224,12 +222,10 @@ func (this *TemplateTypeMap) getTemplateTypeIndex(key *TemplateType) int32 {
 
 func (this *TemplateTypeMap) getResolvedTemplateType(key *TemplateType) *JSType {
 	var index int32 = this.getTemplateTypeIndex(key)
-	return func() *JSType {
-		if index == -1 {
-			return this.defaultValueType(key)
-		}
-		return this.resolvedTemplateValues[index]
-	}()
+	if index == -1 {
+		return this.defaultValueType(key)
+	}
+	return this.resolvedTemplateValues[index]
 }
 
 func (this *TemplateTypeMap) hasAnyTemplateTypesInternal() bool {
@@ -280,12 +276,10 @@ func (this *TemplateTypeMap) padToSameLength(keys *TList[*TemplateType], builder
 }
 
 func (this *TemplateTypeMap) defaultValueType(type_ *TemplateType) *JSType {
-	return func() *JSType {
-		if type_.getBound().isUnknownType() {
-			return this.registry.getNativeType(JSTypeNative_UNKNOWN_TYPE)
-		}
-		return type_.up_JSType()
-	}()
+	if type_.getBound().isUnknownType() {
+		return this.registry.getNativeType(JSTypeNative_UNKNOWN_TYPE)
+	}
+	return type_.up_JSType()
 }
 
 func (this *TemplateTypeMap) getIndicesOfSubmapsForTesting() *TList[any] {

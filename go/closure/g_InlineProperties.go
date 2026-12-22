@@ -46,12 +46,10 @@ func (this *InlineProperties) process_2(externs Node, root Node) {
 }
 
 func InlineProperties_removeNullAndUndefinedIfUnion(original *Color) *Color {
-	return func() *Color {
-		if original.isUnion() {
-			return original.subtractNullOrVoid()
-		}
-		return original
-	}()
+	if original.isUnion() {
+		return original.subtractNullOrVoid()
+	}
+	return original
 }
 
 var InlineProperties_INVALIDATED *InlineProperties_PropertyInfo
@@ -154,12 +152,11 @@ func (this *InlineProperties_GatherCandidates) maybeRecordCandidateClassFieldDef
 		c = this.outer_.getColor(classNode)
 	} else {
 		var possibleInstances *TSet[*Color] = this.outer_.getColor(classNode).getInstanceColors()
-		c = func() *Color {
-			if possibleInstances.IsEmpty() {
-				return StandardColors_UNKNOWN
-			}
-			return Color_createUnion(possibleInstances)
-		}()
+		if possibleInstances.IsEmpty() {
+			c = StandardColors_UNKNOWN
+		} else {
+			c = Color_createUnion(possibleInstances)
+		}
 	}
 	return this.maybeStoreCandidateValue(c, propName, value)
 }

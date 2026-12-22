@@ -184,12 +184,12 @@ func PeepholeCollectPropertyAssignments_collectArrayProperty(arrayLiteral Node, 
 
 func PeepholeCollectPropertyAssignments_arrayLiteralHasSpread(arrayLiteral Node) bool {
 	var script Node = NodeUtil_getEnclosingScript(arrayLiteral)
-	var scriptFeatures *FeatureSet = func() *FeatureSet {
-		if script != 0 {
-			return NodeUtil_getFeatureSetOfScript(script)
-		}
-		return nil
-	}()
+	var scriptFeatures *FeatureSet
+	if script != 0 {
+		scriptFeatures = NodeUtil_getFeatureSetOfScript(script)
+	} else {
+		scriptFeatures = nil
+	}
 	if (scriptFeatures != nil) && !scriptFeatures.has(FeatureSet_Feature_SPREAD_EXPRESSIONS) {
 		return false
 	}

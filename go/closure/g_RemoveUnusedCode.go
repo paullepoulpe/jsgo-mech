@@ -393,18 +393,16 @@ func (this *RemoveUnusedCode) traverseCall(callNode Node, scope *Scope) {
 }
 
 func RemoveUnusedCode_isJscompPolyfill(n Node) bool {
-	return func() bool {
-		switch n.ns_().token {
-		case tokOrd1_NAME:
-			var name string = n.getString()
-			return ((((name == "$jscomp$polyfill") || (name == "$jscomp$patch")) || (name == "$jscomp$polyfillTypedArrayMethod")) && n.getNext().isStringLit())
-		case tokOrd1_GETPROP:
-			var propertyName string = n.getString()
-			return ((((((propertyName == "polyfill") || (propertyName == "patch")) || (propertyName == "polyfillTypedArrayMethod")) && n.getFirstChild().isName()) && (n.getFirstChild().getStringIs_(sidx_246a73636f6d70))) && n.getNext().isStringLit())
-		default:
-			return false
-		}
-	}()
+	switch n.ns_().token {
+	case tokOrd1_NAME:
+		var name string = n.getString()
+		return ((((name == "$jscomp$polyfill") || (name == "$jscomp$patch")) || (name == "$jscomp$polyfillTypedArrayMethod")) && n.getNext().isStringLit())
+	case tokOrd1_GETPROP:
+		var propertyName string = n.getString()
+		return ((((((propertyName == "polyfill") || (propertyName == "patch")) || (propertyName == "polyfillTypedArrayMethod")) && n.getFirstChild().isName()) && (n.getFirstChild().getStringIs_(sidx_246a73636f6d70))) && n.getNext().isStringLit())
+	default:
+		return false
+	}
 }
 
 func (this *RemoveUnusedCode) traverseObjectDefinePropertiesCall(callNode Node, scope *Scope) {
@@ -412,12 +410,12 @@ func (this *RemoveUnusedCode) traverseObjectDefinePropertiesCall(callNode Node, 
 	var targetObject Node = callNode.getSecondChild()
 	var propertyDefinitions Node = targetObject.getNext()
 	if (targetObject.isName() || this.isNameDotPrototype(targetObject)) && !NodeUtil_isExpressionResultUsed(callNode) {
-		var nameNode Node = func() Node {
-			if targetObject.isName() {
-				return targetObject
-			}
-			return targetObject.getFirstChild()
-		}()
+		var nameNode Node
+		if targetObject.isName() {
+			nameNode = targetObject
+		} else {
+			nameNode = targetObject.getFirstChild()
+		}
 		var varInfo RemoveUnusedCode_VarInfo = this.traverseNameNode(nameNode, scope)
 		var builder *RemoveUnusedCode_RemovableBuilder = new_RemoveUnusedCode_RemovableBuilder(this)
 		builder.addContinuation(new_RemoveUnusedCode_Continuation(this, callee, scope))
@@ -646,17 +644,18 @@ func (this *RemoveUnusedCode) traverseAssign(assignNode Node, scope *Scope) {
 	} else if lhs.isGetElem() {
 		var getElemObj Node = lhs.getFirstChild()
 		var getElemKey Node = lhs.getLastChild()
-		var varNameNode Node = func() Node {
-			if getElemObj.isName() {
-				return getElemObj
-			}
-			return func() Node {
+		var varNameNode Node
+		if getElemObj.isName() {
+			varNameNode = getElemObj
+		} else {
+			{
 				if this.isNameDotPrototype(getElemObj) {
-					return getElemObj.getFirstChild()
+					varNameNode = getElemObj.getFirstChild()
+				} else {
+					varNameNode = 0
 				}
-				return 0
-			}()
-		}()
+			}
+		}
 		if varNameNode != 0 {
 			var varInfo RemoveUnusedCode_VarInfo = this.traverseNameNode(varNameNode, scope)
 			var builder *RemoveUnusedCode_RemovableBuilder = new_RemoveUnusedCode_RemovableBuilder(this)
@@ -1103,20 +1102,18 @@ func (this *RemoveUnusedCode) traverseVar(var_ *Var) RemoveUnusedCode_VarInfo {
 }
 
 func RemoveUnusedCode_nameOfParam(param Node) Node {
-	return func() Node {
-		switch param.ns_().token {
-		case tokOrd1_NAME:
-			return param
-		case tokOrd1_DEFAULT_VALUE:
-			return RemoveUnusedCode_nameOfParam(param.getFirstChild())
-		case tokOrd1_ITER_REST:
-			return RemoveUnusedCode_nameOfParam(param.getOnlyChild())
-		case tokOrd1_ARRAY_PATTERN, tokOrd1_OBJECT_PATTERN:
-			return 0
-		default:
-			panic(new_IllegalStateException_String(("Unexpected child of PARAM_LIST: " + sstr_(param.toStringTree()))))
-		}
-	}()
+	switch param.ns_().token {
+	case tokOrd1_NAME:
+		return param
+	case tokOrd1_DEFAULT_VALUE:
+		return RemoveUnusedCode_nameOfParam(param.getFirstChild())
+	case tokOrd1_ITER_REST:
+		return RemoveUnusedCode_nameOfParam(param.getOnlyChild())
+	case tokOrd1_ARRAY_PATTERN, tokOrd1_OBJECT_PATTERN:
+		return 0
+	default:
+		panic(new_IllegalStateException_String(("Unexpected child of PARAM_LIST: " + sstr_(param.toStringTree()))))
+	}
 }
 
 func (this *RemoveUnusedCode) getVarInfo(var_ *Var) RemoveUnusedCode_VarInfo {
@@ -1229,12 +1226,12 @@ func RemoveUnusedCode_maybeUnwrapQnameOrDefaultValueNode(targetNode Node, valueN
 }
 
 func (this *RemoveUnusedCode) mayHaveSideEffects(node Node) bool {
-	var jsDocInfo *JSDocInfo = func() *JSDocInfo {
-		if node.isCall() {
-			return node.getJSDocInfo()
-		}
-		return nil
-	}()
+	var jsDocInfo *JSDocInfo
+	if node.isCall() {
+		jsDocInfo = node.getJSDocInfo()
+	} else {
+		jsDocInfo = nil
+	}
 	if (jsDocInfo != nil) && jsDocInfo.isPureOrBreakMyCode() {
 		return false
 	}
@@ -1413,20 +1410,22 @@ func (this *RemoveUnusedCode_RemovalLogRecord) zero_RemoveUnusedCode_RemovalLogR
 
 func (this *RemoveUnusedCode_RemovalLogRecord) init_RemoveUnusedCode_RemovalLogRecord_String_Supplier_Supplier(kind string, nameSupplier Supplier[string], functionNameSupplier Supplier[string]) {
 	this.kind_ = kind
-	this.nameSupplier = func() Supplier[string] {
+	{
 		f_ := nameSupplier
 		if f_ == nil {
 			panic(new_NullPointerException_0())
+		} else {
+			this.nameSupplier = f_
 		}
-		return f_
-	}()
-	this.functionNameSupplier = func() Supplier[string] {
+	}
+	{
 		f_ := functionNameSupplier
 		if f_ == nil {
 			panic(new_NullPointerException_0())
+		} else {
+			this.functionNameSupplier = f_
 		}
-		return f_
-	}()
+	}
 }
 
 func new_RemoveUnusedCode_RemovalLogRecord_String_Supplier_Supplier(kind string, nameSupplier Supplier[string], functionNameSupplier Supplier[string]) *RemoveUnusedCode_RemovalLogRecord {
@@ -2462,12 +2461,10 @@ func (this *RemoveUnusedCode_NameDeclarationStatement) getLocalAssignedValue_imp
 		return 0
 	}
 	var valueNode Node = RemoveUnusedCode_maybeUnwrapQnameOrDefaultValueNode(nameNode, initialValueNode)
-	return func() Node {
-		if NodeUtil_evaluatesToLocalValue(valueNode) {
-			return valueNode
-		}
-		return 0
-	}()
+	if NodeUtil_evaluatesToLocalValue(valueNode) {
+		return valueNode
+	}
+	return 0
 }
 
 func (this *RemoveUnusedCode_NameDeclarationStatement) toString() string {
@@ -3204,12 +3201,10 @@ func (this *RemoveUnusedCode_VanillaForNameDeclaration) getLocalAssignedValue_im
 		return 0
 	}
 	var valueNode Node = RemoveUnusedCode_maybeUnwrapQnameOrDefaultValueNode(this.nameNode_, initialValueNode)
-	return func() Node {
-		if NodeUtil_evaluatesToLocalValue(valueNode) {
-			return valueNode
-		}
-		return 0
-	}()
+	if NodeUtil_evaluatesToLocalValue(valueNode) {
+		return valueNode
+	}
+	return 0
 }
 
 // removeInternal: an object that is exactly a RemoveUnusedCode_UnusedReadReference calls its removeInternal_impl directly (post-flip); others dispatch.

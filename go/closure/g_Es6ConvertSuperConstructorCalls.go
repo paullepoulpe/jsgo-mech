@@ -347,12 +347,12 @@ func (this *Es6ConvertSuperConstructorCalls) createJSCompConstructorCall(superCl
 	for superCall.hasChildren() {
 		*superCallArgList = append(*superCallArgList, superCall.removeFirstChild())
 	}
-	var superArgs Node = func() Node {
-		if Es6ConvertSuperConstructorCalls_isSingleSpreadOfArguments(superCallArgList) {
-			return Iterables_getOnlyElementT_[Node](slicePtrViewT_(tc_Node, superCallArgList)).getOnlyChild().detach()
-		}
-		return this.astFactory_.createArraylitIterable(slicePtrViewT_(tc_Node, superCallArgList)).srcref(superCall)
-	}()
+	var superArgs Node
+	if Es6ConvertSuperConstructorCalls_isSingleSpreadOfArguments(superCallArgList) {
+		superArgs = Iterables_getOnlyElementT_[Node](slicePtrViewT_(tc_Node, superCallArgList)).getOnlyChild().detach()
+	} else {
+		superArgs = this.astFactory_.createArraylitIterable(slicePtrViewT_(tc_Node, superCallArgList)).srcref(superCall)
+	}
 	var thisDotConstructor Node = this.astFactory_.createGetProp(this.astFactory_.createThis(thisType), "constructor", AstFactory_type_Node(superClassQNameNode)).srcrefTree(superCall)
 	return this.astFactory_.createCall(jscompDotConstruct, AstFactory_type_Node(superCall), []Node{superClassQName, superArgs, thisDotConstructor}).srcref(superCall)
 }
@@ -388,25 +388,21 @@ func (this *Es6ConvertSuperConstructorCalls) isNativeObjectClass(t *NodeTraversa
 }
 
 func (this *Es6ConvertSuperConstructorCalls) isNativeErrorClass(t *NodeTraversal, superClassName string) bool {
-	return func() bool {
-		switch superClassName {
-		case "AggregateError", "Error", "EvalError", "RangeError", "ReferenceError", "SyntaxError", "TypeError", "URIError":
-			return !this.isDefinedInSources(t, superClassName)
-		default:
-			return false
-		}
-	}()
+	switch superClassName {
+	case "AggregateError", "Error", "EvalError", "RangeError", "ReferenceError", "SyntaxError", "TypeError", "URIError":
+		return !this.isDefinedInSources(t, superClassName)
+	default:
+		return false
+	}
 }
 
 func (this *Es6ConvertSuperConstructorCalls) isKnownNativeClass(t *NodeTraversal, className string) bool {
-	return func() bool {
-		switch className {
-		case "Array", "ArrayBuffer", "Boolean", "DataView", "Date", "Float32Array", "Function", "Generator", "GeneratorFunction", "Int16Array", "Int32Array", "Int8Array", "InternalError", "Iterator", "Map", "Number", "Object", "Promise", "Proxy", "RegExp", "Set", "String", "Symbol", "TypedArray", "Uint16Array", "Uint32Array", "Uint8Array", "Uint8ClampedArray", "WeakMap", "WeakSet":
-			return !this.isDefinedInSources(t, className)
-		default:
-			return false
-		}
-	}()
+	switch className {
+	case "Array", "ArrayBuffer", "Boolean", "DataView", "Date", "Float32Array", "Function", "Generator", "GeneratorFunction", "Int16Array", "Int32Array", "Int8Array", "InternalError", "Iterator", "Map", "Number", "Object", "Promise", "Proxy", "RegExp", "Set", "String", "Symbol", "TypedArray", "Uint16Array", "Uint32Array", "Uint8Array", "Uint8ClampedArray", "WeakMap", "WeakSet":
+		return !this.isDefinedInSources(t, className)
+	default:
+		return false
+	}
 }
 
 func (this *Es6ConvertSuperConstructorCalls) isDefinedInSources(t *NodeTraversal, varName string) bool {
@@ -424,12 +420,10 @@ func (this *Es6ConvertSuperConstructorCalls) getTypeOfThisForConstructor(constru
 		panic(new_IllegalArgumentException_String(tostr_(constructor)))
 	}
 	var constructorType *Color = constructor.getColor()
-	return func() AstFactory_Type {
-		if (constructorType != nil) && !constructorType.getInstanceColors().IsEmpty() {
-			return AstFactory_typeColor(Color_createUnion(constructorType.getInstanceColors()))
-		}
-		return AstFactory_typeColor(StandardColors_UNKNOWN)
-	}()
+	if (constructorType != nil) && !constructorType.getInstanceColors().IsEmpty() {
+		return AstFactory_typeColor(Color_createUnion(constructorType.getInstanceColors()))
+	}
+	return AstFactory_typeColor(StandardColors_UNKNOWN)
 }
 
 func (this *Es6ConvertSuperConstructorCalls) getSuperClassQNameNode(constructor Node) Node {

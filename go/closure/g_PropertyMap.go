@@ -62,12 +62,10 @@ func (this *PropertyMap) getPrimaryParent() *PropertyMap {
 		return nil
 	}
 	var iProto *ObjectType = this.parentSource.getImplicitPrototype()
-	return func() *PropertyMap {
-		if iProto == nil {
-			return nil
-		}
-		return iProto.getPropertyMap()
-	}()
+	if iProto == nil {
+		return nil
+	}
+	return iProto.getPropertyMap()
 }
 
 func (this *PropertyMap) getSecondaryParentObjects() IterableT[*ObjectType] {
@@ -118,20 +116,16 @@ func (this *PropertyMap) getOwnPropertyString(propertyName string) *Property {
 }
 
 func (this *PropertyMap) getOwnProperty(propertyName Property_Key) *Property {
-	return func() *Property {
-		switch propertyName.kind() {
-		case Property_KeyKind_STRING:
-			return this.getOwnPropertyString(propertyName.string())
-		case Property_KeyKind_SYMBOL:
-			return func() *Property {
-				if this.knownSymbols != nil {
-					return this.knownSymbols.Get(propertyName.symbol())
-				}
-				return nil
-			}()
+	switch propertyName.kind() {
+	case Property_KeyKind_STRING:
+		return this.getOwnPropertyString(propertyName.string())
+	case Property_KeyKind_SYMBOL:
+		if this.knownSymbols != nil {
+			return this.knownSymbols.Get(propertyName.symbol())
 		}
-		panic(new_NullPointerException_0())
-	}()
+		return nil
+	}
+	panic(new_NullPointerException_0())
 }
 
 func (this *PropertyMap) getPropertiesCount() int32 {
@@ -147,12 +141,10 @@ func (this *PropertyMap) getOwnPropertyNames() SetT[string] {
 }
 
 func (this *PropertyMap) getOwnKnownSymbols() SetT[*KnownSymbolType] {
-	return func() SetT[*KnownSymbolType] {
-		if this.knownSymbols != nil {
-			return this.knownSymbols.keySetT()
-		}
-		return tsetEmptyImm_(tch_p_KnownSymbolType).asSetT()
-	}()
+	if this.knownSymbols != nil {
+		return this.knownSymbols.keySetT()
+	}
+	return tsetEmptyImm_(tch_p_KnownSymbolType).asSetT()
 }
 
 func (this *PropertyMap) getAllKeys() *PropertyMap_AllKeys {
@@ -207,12 +199,12 @@ func (this *PropertyMap) putPropertyString(name string, newProp *Property) {
 }
 
 func (this *PropertyMap) putPropertyKnownSymbolType(symbol *KnownSymbolType, newProp *Property) {
-	var oldProp *Property = func() *Property {
-		if this.knownSymbols != nil {
-			return this.knownSymbols.Get(symbol)
-		}
-		return nil
-	}()
+	var oldProp *Property
+	if this.knownSymbols != nil {
+		oldProp = this.knownSymbols.Get(symbol)
+	} else {
+		oldProp = nil
+	}
 	if oldProp == nil {
 		this.incrementCachedKeySetCounter()
 	}
@@ -236,12 +228,10 @@ func (this *PropertyMap) values() IterableT[*Property] {
 }
 
 func (this *PropertyMap) hashCode() int32 {
-	return func() int32 {
-		if this.knownSymbols == nil {
-			return objhashDyn_(lgBox_(this.properties.keySetT()))
-		}
-		return hashOf_(objhashDyn_(lgBox_(this.properties.keySetT())), objhashDyn_(lgBox_(this.knownSymbols.keySetT())))
-	}()
+	if this.knownSymbols == nil {
+		return objhashDyn_(lgBox_(this.properties.keySetT()))
+	}
+	return hashOf_(objhashDyn_(lgBox_(this.properties.keySetT())), objhashDyn_(lgBox_(this.knownSymbols.keySetT())))
 }
 
 func (this *PropertyMap) incrementCachedKeySetCounter() {

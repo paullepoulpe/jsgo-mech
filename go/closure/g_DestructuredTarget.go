@@ -29,12 +29,10 @@ func new_DestructuredTarget(pattern Node, node Node, defaultValue Node, objectPa
 }
 
 func (this *DestructuredTarget) getComputedProperty() Node {
-	return func() Node {
-		if this.hasComputedProperty() {
-			return this.objectPatternKey
-		}
-		return 0
-	}()
+	if this.hasComputedProperty() {
+		return this.objectPatternKey
+	}
+	return 0
 }
 
 func (this *DestructuredTarget) hasComputedProperty() bool {
@@ -46,12 +44,10 @@ func (this *DestructuredTarget) hasStringKey() bool {
 }
 
 func (this *DestructuredTarget) getStringKey() Node {
-	return func() Node {
-		if this.hasStringKey() {
-			return this.objectPatternKey
-		}
-		return 0
-	}()
+	if this.hasStringKey() {
+		return this.objectPatternKey
+	}
+	return 0
 }
 
 func (this *DestructuredTarget) getDefaultValue() Node {
@@ -163,27 +159,21 @@ func (this *DestructuredTarget) inferObjectPatternKeyType() *JSType {
 	if (patternType == nil) || patternType.isUnknownType() {
 		return this.registry.getNativeType(JSTypeNative_UNKNOWN_TYPE)
 	}
-	return func() *JSType {
-		switch this.objectPatternKey.getToken() {
-		case Token_rhino_STRING_KEY:
-			var propertyType *JSType = patternType.findPropertyType(this.objectPatternKey.getString())
-			return func() *JSType {
-				if propertyType != nil {
-					return propertyType
-				}
-				return this.registry.getNativeType(JSTypeNative_UNKNOWN_TYPE)
-			}()
-		case Token_rhino_COMPUTED_PROP:
-			return func() *JSType {
-				if patternType != nil {
-					return patternType.getTemplateTypeMap().getResolvedTemplateType(this.registry.getObjectElementKey())
-				}
-				return this.registry.getNativeType(JSTypeNative_UNKNOWN_TYPE)
-			}()
-		default:
-			panic(new_IllegalStateException_String(("Unexpected key " + tostrH_(this.objectPatternKey))))
+	switch this.objectPatternKey.getToken() {
+	case Token_rhino_STRING_KEY:
+		var propertyType *JSType = patternType.findPropertyType(this.objectPatternKey.getString())
+		if propertyType != nil {
+			return propertyType
 		}
-	}()
+		return this.registry.getNativeType(JSTypeNative_UNKNOWN_TYPE)
+	case Token_rhino_COMPUTED_PROP:
+		if patternType != nil {
+			return patternType.getTemplateTypeMap().getResolvedTemplateType(this.registry.getObjectElementKey())
+		}
+		return this.registry.getNativeType(JSTypeNative_UNKNOWN_TYPE)
+	default:
+		panic(new_IllegalStateException_String(("Unexpected key " + tostrH_(this.objectPatternKey))))
+	}
 }
 
 func (this *DestructuredTarget) inferArrayPatternTargetType() *JSType {

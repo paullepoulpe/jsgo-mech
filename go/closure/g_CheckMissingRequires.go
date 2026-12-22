@@ -50,24 +50,22 @@ func (this *CheckMissingRequires) shouldTraverse_4_impl(t *NodeTraversal, n Node
 }
 
 func (this *CheckMissingRequires) isInGlobalControlFlowScope(n Node) bool {
-	return func() bool {
-		switch n.ns_().token {
-		case tokOrd1_SCRIPT, tokOrd1_ROOT:
-			return true
-		case tokOrd1_MODULE_BODY, tokOrd1_BLOCK:
+	switch n.ns_().token {
+	case tokOrd1_SCRIPT, tokOrd1_ROOT:
+		return true
+	case tokOrd1_MODULE_BODY, tokOrd1_BLOCK:
+		return false
+	case tokOrd1_FUNCTION:
+		if this.controlFlowScopeDepth > 0 {
 			return false
-		case tokOrd1_FUNCTION:
-			if this.controlFlowScopeDepth > 0 {
-				return false
-			}
-			if CheckMissingRequires_isGoogScopeBody(NodeUtil_getFunctionBody(n)) {
-				return true
-			}
-			return CheckMissingRequires_isIIFE(n)
-		default:
-			panic(new_AssertionError_Object(strobj_(("Unexpected control flow root: " + tostrH_(n)))))
 		}
-	}()
+		if CheckMissingRequires_isGoogScopeBody(NodeUtil_getFunctionBody(n)) {
+			return true
+		}
+		return CheckMissingRequires_isIIFE(n)
+	default:
+		panic(new_AssertionError_Object(strobj_(("Unexpected control flow root: " + tostrH_(n)))))
+	}
 }
 
 func CheckMissingRequires_isIIFE(n Node) bool {
@@ -200,12 +198,12 @@ func (this *CheckMissingRequires) visitMaybeDeclaration(t *NodeTraversal, n Node
 		if !currentFile.googNamespaces().contains(reference) {
 			var alternateFile *ModuleMetadataMap_ModuleMetadata = this.moduleByNamespace.Get(reference)
 			if (alternateFile != nil) && (alternateFile != requiredFile) {
-				var toReport *DiagnosticType = func() *DiagnosticType {
-					if require.isStrongRequire() {
-						return CheckMissingRequires_INCORRECT_NAMESPACE_ALIAS_REQUIRE
-					}
-					return CheckMissingRequires_INCORRECT_NAMESPACE_ALIAS_REQUIRE_TYPE
-				}()
+				var toReport *DiagnosticType
+				if require.isStrongRequire() {
+					toReport = CheckMissingRequires_INCORRECT_NAMESPACE_ALIAS_REQUIRE
+				} else {
+					toReport = CheckMissingRequires_INCORRECT_NAMESPACE_ALIAS_REQUIRE_TYPE
+				}
 				t.report(n, toReport, []string{reference})
 			}
 		}
@@ -266,12 +264,12 @@ func (this *CheckMissingRequires) checkMissingRequireThroughShortNameInGoogScope
 			var subName *QualifiedName = aliasedName
 			for ; subName != nil; subName = subName.getOwner() {
 				var joined string = subName.join()
-				var imported *ModuleMetadataMap_ModuleMetadata = func() *ModuleMetadataMap_ModuleMetadata {
-					if joined != nullstr_ {
-						return this.moduleByNamespace.Get(optstrGet_(joined))
-					}
-					return nil
-				}()
+				var imported *ModuleMetadataMap_ModuleMetadata
+				if joined != nullstr_ {
+					imported = this.moduleByNamespace.Get(optstrGet_(joined))
+				} else {
+					imported = nil
+				}
 				if imported != nil {
 					originalImport = imported
 					break
@@ -324,31 +322,29 @@ func (this *CheckMissingRequires) checkNormalizedShortNameImport(t *NodeTraversa
 			if this.isAllowedNamespace(currentFile, optstrGet_(namespace)) {
 				return
 			}
-			var requiredFile *ModuleMetadataMap_ModuleMetadata = func() *ModuleMetadataMap_ModuleMetadata {
-				if namespace != nullstr_ {
-					return this.moduleByNamespace.Get(optstrGet_(namespace))
-				}
-				return nil
-			}()
+			var requiredFile *ModuleMetadataMap_ModuleMetadata
+			if namespace != nullstr_ {
+				requiredFile = this.moduleByNamespace.Get(optstrGet_(namespace))
+			} else {
+				requiredFile = nil
+			}
 			if requiredFile == nil {
 				continue
 			}
 			if (!CheckMissingRequires_hasAcceptableRequire(currentFile, subName, requiredFile, referenceStrength) || (originalImport == nil)) || (originalImport != requiredFile) {
 				var toReport *DiagnosticType
 				if currentFile.isModule() {
-					toReport = func() *DiagnosticType {
-						if CheckMissingRequires_Strength_isStrong__[referenceStrength-1] {
-							return CheckMissingRequires_INDIRECT_NAMESPACE_REF_REQUIRE
-						}
-						return CheckMissingRequires_INDIRECT_NAMESPACE_REF_REQUIRE_TYPE
-					}()
+					if CheckMissingRequires_Strength_isStrong__[referenceStrength-1] {
+						toReport = CheckMissingRequires_INDIRECT_NAMESPACE_REF_REQUIRE
+					} else {
+						toReport = CheckMissingRequires_INDIRECT_NAMESPACE_REF_REQUIRE_TYPE
+					}
 				} else {
-					toReport = func() *DiagnosticType {
-						if CheckMissingRequires_Strength_isStrong__[referenceStrength-1] {
-							return CheckMissingRequires_MISSING_REQUIRE_IN_GOOG_SCOPE
-						}
-						return CheckMissingRequires_MISSING_REQUIRE_TYPE_IN_GOOG_SCOPE
-					}()
+					if CheckMissingRequires_Strength_isStrong__[referenceStrength-1] {
+						toReport = CheckMissingRequires_MISSING_REQUIRE_IN_GOOG_SCOPE
+					} else {
+						toReport = CheckMissingRequires_MISSING_REQUIRE_TYPE_IN_GOOG_SCOPE
+					}
 				}
 				var errorNode Node = n
 				var diff int32 = (normalizedQualifiedName.getComponentCount() - subName.getComponentCount())
@@ -382,31 +378,29 @@ func (this *CheckMissingRequires) checkMissingRequireThroughFullyQualifiedName(t
 			if this.isAllowedNamespace(currentFile, optstrGet_(namespace)) {
 				return
 			}
-			var requiredFile *ModuleMetadataMap_ModuleMetadata = func() *ModuleMetadataMap_ModuleMetadata {
-				if namespace != nullstr_ {
-					return this.moduleByNamespace.Get(optstrGet_(namespace))
-				}
-				return nil
-			}()
+			var requiredFile *ModuleMetadataMap_ModuleMetadata
+			if namespace != nullstr_ {
+				requiredFile = this.moduleByNamespace.Get(optstrGet_(namespace))
+			} else {
+				requiredFile = nil
+			}
 			if requiredFile == nil {
 				continue
 			}
 			var fileName string = requiredFile.rootNode().getSourceFileName()
 			var toReport *DiagnosticType
 			if currentFile.isModule() {
-				toReport = func() *DiagnosticType {
-					if CheckMissingRequires_Strength_isStrong__[referenceStrength-1] {
-						return CheckMissingRequires_MISSING_REQUIRE
-					}
-					return CheckMissingRequires_MISSING_REQUIRE_TYPE
-				}()
+				if CheckMissingRequires_Strength_isStrong__[referenceStrength-1] {
+					toReport = CheckMissingRequires_MISSING_REQUIRE
+				} else {
+					toReport = CheckMissingRequires_MISSING_REQUIRE_TYPE
+				}
 			} else if !CheckMissingRequires_hasAcceptableRequire(currentFile, subName, requiredFile, referenceStrength) {
-				toReport = func() *DiagnosticType {
-					if CheckMissingRequires_Strength_isStrong__[referenceStrength-1] {
-						return CheckMissingRequires_MISSING_REQUIRE_IN_PROVIDES_FILE
-					}
-					return CheckMissingRequires_MISSING_REQUIRE_TYPE_IN_PROVIDES_FILE
-				}()
+				if CheckMissingRequires_Strength_isStrong__[referenceStrength-1] {
+					toReport = CheckMissingRequires_MISSING_REQUIRE_IN_PROVIDES_FILE
+				} else {
+					toReport = CheckMissingRequires_MISSING_REQUIRE_TYPE_IN_PROVIDES_FILE
+				}
 			} else if !CheckMissingRequires_Strength_isTypeOnly_[referenceStrength-1] && requiredFile.isNonLegacyGoogModule() {
 				toReport = CheckMissingRequires_NON_LEGACY_GOOG_MODULE_REFERENCE
 			} else {

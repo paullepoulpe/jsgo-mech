@@ -547,18 +547,16 @@ func ControlFlowAnalysis_computeFollowNode_Node_Node_ControlFlowAnalysis(fromNod
 }
 
 func ControlFlowAnalysis_computeFallThrough(n Node) Node {
-	return func() Node {
-		switch n.ns_().token {
-		case tokOrd1_DO, tokOrd1_FOR:
-			return ControlFlowAnalysis_computeFallThrough(n.getFirstChild())
-		case tokOrd1_FOR_IN, tokOrd1_FOR_OF, tokOrd1_FOR_AWAIT_OF:
-			return n.getSecondChild()
-		case tokOrd1_LABEL:
-			return ControlFlowAnalysis_computeFallThrough(n.getLastChild())
-		default:
-			return n
-		}
-	}()
+	switch n.ns_().token {
+	case tokOrd1_DO, tokOrd1_FOR:
+		return ControlFlowAnalysis_computeFallThrough(n.getFirstChild())
+	case tokOrd1_FOR_IN, tokOrd1_FOR_OF, tokOrd1_FOR_AWAIT_OF:
+		return n.getSecondChild()
+	case tokOrd1_LABEL:
+		return ControlFlowAnalysis_computeFallThrough(n.getLastChild())
+	default:
+		return n
+	}
 }
 
 func (this *ControlFlowAnalysis) createEdge(fromNode Node, branch ControlFlowGraph_Branch, toNode Node) {
@@ -670,16 +668,14 @@ func ControlFlowAnalysis_mayThrowException(n Node) bool {
 }
 
 func ControlFlowAnalysis_isBreakStructure(n Node, labeled bool) bool {
-	return func() bool {
-		switch n.ns_().token {
-		case tokOrd1_FOR, tokOrd1_FOR_IN, tokOrd1_FOR_OF, tokOrd1_FOR_AWAIT_OF, tokOrd1_DO, tokOrd1_WHILE, tokOrd1_SWITCH:
-			return true
-		case tokOrd1_BLOCK, tokOrd1_IF, tokOrd1_TRY, tokOrd1_BREAK:
-			return labeled
-		default:
-			return false
-		}
-	}()
+	switch n.ns_().token {
+	case tokOrd1_FOR, tokOrd1_FOR_IN, tokOrd1_FOR_OF, tokOrd1_FOR_AWAIT_OF, tokOrd1_DO, tokOrd1_WHILE, tokOrd1_SWITCH:
+		return true
+	case tokOrd1_BLOCK, tokOrd1_IF, tokOrd1_TRY, tokOrd1_BREAK:
+		return labeled
+	default:
+		return false
+	}
 }
 
 func ControlFlowAnalysis_getExceptionHandler(n Node) Node {
@@ -809,10 +805,8 @@ func new_ControlFlowAnalysis_AstControlFlowGraph(entry Node, edgeAnnotations boo
 }
 
 func (this *ControlFlowAnalysis_AstControlFlowGraph) getOptionalNodeComparator_impl(isForward bool) Comparator[DiGraph_DiGraphNode[Node, ControlFlowGraph_Branch]] {
-	return func() Comparator[DiGraph_DiGraphNode[Node, ControlFlowGraph_Branch]] {
-		if isForward {
-			return Comparator_comparingInt[DiGraph_DiGraphNode[Node, ControlFlowGraph_Branch]](ToIntFunction[DiGraph_DiGraphNode[Node, ControlFlowGraph_Branch]]((DiGraph_DiGraphNode[Node, ControlFlowGraph_Branch]).getPriority))
-		}
-		return Comparator_comparingInt[DiGraph_DiGraphNode[Node, ControlFlowGraph_Branch]](ToIntFunction[DiGraph_DiGraphNode[Node, ControlFlowGraph_Branch]]((DiGraph_DiGraphNode[Node, ControlFlowGraph_Branch]).getPriority)).reversed()
-	}()
+	if isForward {
+		return Comparator_comparingInt[DiGraph_DiGraphNode[Node, ControlFlowGraph_Branch]](ToIntFunction[DiGraph_DiGraphNode[Node, ControlFlowGraph_Branch]]((DiGraph_DiGraphNode[Node, ControlFlowGraph_Branch]).getPriority))
+	}
+	return Comparator_comparingInt[DiGraph_DiGraphNode[Node, ControlFlowGraph_Branch]](ToIntFunction[DiGraph_DiGraphNode[Node, ControlFlowGraph_Branch]]((DiGraph_DiGraphNode[Node, ControlFlowGraph_Branch]).getPriority)).reversed()
 }

@@ -76,12 +76,12 @@ func ColorPool_createUnionColorId(proto *TypeProto, allObjectIds []*ColorId) *Co
 	var unionMemberList ListT[any] = listAs_(tc_Integer, proto.getUnion().getUnionMemberList())
 	for i := int32(0); i < unionMemberList.size(); i++ {
 		var memberPointer any = unionMemberList.get(i)
-		var memberId *ColorId = func() *ColorId {
-			if TypePointers_isAxiomatic(unbox_[int32](memberPointer)) {
-				return TypePointers_OFFSET_TO_AXIOMATIC_COLOR.get(unbox_[int32](memberPointer)).getId()
-			}
-			return allObjectIds[TypePointers_trimOffset(unbox_[int32](memberPointer))]
-		}()
+		var memberId *ColorId
+		if TypePointers_isAxiomatic(unbox_[int32](memberPointer)) {
+			memberId = TypePointers_OFFSET_TO_AXIOMATIC_COLOR.get(unbox_[int32](memberPointer)).getId()
+		} else {
+			memberId = allObjectIds[TypePointers_trimOffset(unbox_[int32](memberPointer))]
+		}
 		MalformedTypedAstException_checkWellFormed_boolean_String_Object((memberId != nil), "Union member not found", obj_(proto))
 		members.Add(memberId)
 	}
@@ -277,16 +277,15 @@ func (this *ColorPool_Builder) lookupOrReconcileColor(id *ColorId) (ret_1 *Color
 	if sample == nil {
 		panic(new_NullPointerException_String(objstr_(canon_(id))))
 	}
-	var result *Color = func() *Color {
-		switch sample.getKindCase() {
-		case TypeProto_KindCase_OBJECT:
-			return this.reconcileObjectProtos(id, viewToProto)
-		case TypeProto_KindCase_UNION:
-			return this.reconcileUnionProtos(id, viewToProto)
-		default:
-			panic(new_AssertionError_Object(obj_(sample)))
-		}
-	}()
+	var result *Color
+	switch sample.getKindCase() {
+	case TypeProto_KindCase_OBJECT:
+		result = this.reconcileObjectProtos(id, viewToProto)
+	case TypeProto_KindCase_UNION:
+		result = this.reconcileUnionProtos(id, viewToProto)
+	default:
+		panic(new_AssertionError_Object(obj_(sample)))
+	}
 	if result == nil {
 		panic(new_IllegalStateException_String(objstr_(id)))
 	}

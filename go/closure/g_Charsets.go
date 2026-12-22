@@ -156,12 +156,12 @@ func Charsets_encode(text string, charset string) []int8 {
 func Charsets_encodeUtf16(text string, canonical string) []int8 {
 	var little bool = (canonical == Charsets_UTF_16LE)
 	var mark bool = ((canonical == Charsets_UTF_16) && text != "")
-	var start int32 = func() int32 {
-		if mark {
-			return 2
-		}
-		return 0
-	}()
+	var start int32
+	if mark {
+		start = 2
+	} else {
+		start = 0
+	}
 	textU16 := utf16Of_(text)
 	var bytes []int8 = make([]int8, (start + (2 * textU16.length())))
 	if mark {
@@ -199,12 +199,12 @@ func Charsets_singleByte(c uint16, canonical string) int32 {
 		if (int32(c) >= 160) && (int32(c) < 256) {
 			return int32(c)
 		}
-		var high int32 = func() int32 {
-			if c == Charsets_REPLACEMENT {
-				return -1
-			}
-			return Charsets_WINDOWS_1252_HIGHU16.indexOf(int32(c))
-		}()
+		var high int32
+		if c == Charsets_REPLACEMENT {
+			high = -1
+		} else {
+			high = Charsets_WINDOWS_1252_HIGHU16.indexOf(int32(c))
+		}
 		if high >= 0 {
 			return (128 + high)
 		}

@@ -96,12 +96,12 @@ func (this *Es6NormalizeClasses) shouldTraverse(t *NodeTraversal, n Node, parent
 		var scriptFeatures *FeatureSet = NodeUtil_getFeatureSetOfScript(n)
 		return (((((scriptFeatures == nil) || scriptFeatures.contains(FeatureSet_Feature_CLASSES)) || scriptFeatures.contains(FeatureSet_Feature_CLASS_STATIC_BLOCK)) || scriptFeatures.contains(FeatureSet_Feature_PUBLIC_CLASS_FIELDS)) || scriptFeatures.contains(FeatureSet_Feature_PRIVATE_ELEMENTS))
 	case tokOrd1_CLASS:
-		var bindingIdentifier Optional[Node] = func() Optional[Node] {
-			if n.getFirstChild().isName() {
-				return Optional_of[Node](n.getFirstChild())
-			}
-			return Optional_empty[Node]()
-		}()
+		var bindingIdentifier Optional[Node]
+		if n.getFirstChild().isName() {
+			bindingIdentifier = Optional_of[Node](n.getFirstChild())
+		} else {
+			bindingIdentifier = Optional_empty[Node]()
+		}
 		var normalized *Es6NormalizeClasses_NormalizedNames = this.generateNormalizedClassNames(t, n)
 		var record *Es6NormalizeClasses_ClassRecord = new_Es6NormalizeClasses_ClassRecord(normalized, bindingIdentifier, n)
 		var classMembers Node = n.getLastChild()
@@ -429,12 +429,12 @@ func (this *Es6NormalizeClasses) rewritePrivateIn(t *NodeTraversal, inNode Node)
 	var right Node = inNode.getLastChild().detach()
 	var record *Es6NormalizeClasses_ClassRecord = resolved.classRecord()
 	var isStatic bool = resolved.privateMember().isStatic
-	var mapVarName string = func() string {
-		if isStatic {
-			return record.getStaticPrivateMapVarName(this.compiler_, t)
-		}
-		return record.getPrivateMapVarName(this.compiler_, t)
-	}()
+	var mapVarName string
+	if isStatic {
+		mapVarName = record.getStaticPrivateMapVarName(this.compiler_, t)
+	} else {
+		mapVarName = record.getPrivateMapVarName(this.compiler_, t)
+	}
 	var mapNameNode Node = this.astFactory_.createNameWithUnknownType(optstrGet_(mapVarName))
 	var hasCallee Node = this.astFactory_.createGetPropWithUnknownType(mapNameNode, "has")
 	var hasCall Node = this.astFactory_.createCallWithUnknownType(hasCallee, []Node{right})
@@ -461,23 +461,23 @@ func (this *Es6NormalizeClasses) rewritePrivateGetProp(t *NodeTraversal, getProp
 
 func (this *Es6NormalizeClasses) rewritePrivateMemberAccess(t *NodeTraversal, getPropNode Node, record *Es6NormalizeClasses_ClassRecord, pm *Es6NormalizeClasses_ClassRecord_PrivateMember, parent Node) {
 	var isStatic bool = pm.isStatic
-	var mapVarName string = func() string {
-		if isStatic {
-			return record.getStaticPrivateMapVarName(this.compiler_, t)
-		}
-		return record.getPrivateMapVarName(this.compiler_, t)
-	}()
+	var mapVarName string
+	if isStatic {
+		mapVarName = record.getStaticPrivateMapVarName(this.compiler_, t)
+	} else {
+		mapVarName = record.getPrivateMapVarName(this.compiler_, t)
+	}
 	var memberPropName string = pm.propertyName()
 	var receiver Node = getPropNode.getFirstChild().detach()
 	var mapNameNode Node = this.astFactory_.createNameWithUnknownType(optstrGet_(mapVarName))
 	var getCallee Node = this.astFactory_.createGetPropWithUnknownType(mapNameNode, "get")
 	var isOptChain bool = getPropNode.isOptChainGetProp()
-	var endOfSegment Node = func() Node {
-		if isOptChain {
-			return NodeUtil_getEndOfOptChainSegment(getPropNode)
-		}
-		return 0
-	}()
+	var endOfSegment Node
+	if isOptChain {
+		endOfSegment = NodeUtil_getEndOfOptChainSegment(getPropNode)
+	} else {
+		endOfSegment = 0
+	}
 	var isDirectCall bool = ((parent.isCall() || parent.isOptChainCall()) && (parent.getFirstChild() == getPropNode))
 	if isDirectCall {
 		var isOptionalCall bool = (parent.isOptChainCall() && parent.isOptionalChainStart())
@@ -568,12 +568,12 @@ func (this *Es6NormalizeClasses) wrapOptionalChainStartIfNecessary(receiver Node
 	if !isOptChain {
 		return accessExpr
 	}
-	var segmentRoot Node = func() Node {
-		if (endOfSegment != 0) && (endOfSegment.getParent() != 0) {
-			return endOfSegment
-		}
-		return accessExpr
-	}()
+	var segmentRoot Node
+	if (endOfSegment != 0) && (endOfSegment.getParent() != 0) {
+		segmentRoot = endOfSegment
+	} else {
+		segmentRoot = accessExpr
+	}
 	if !(segmentRoot == accessExpr) {
 		NodeUtil_convertToNonOptionalChainSegmentDownTo(segmentRoot, accessExpr)
 	}
@@ -669,21 +669,21 @@ func (this *Es6NormalizeClasses) rewriteSuperReferencesInPrivateMember(memberNod
 					}
 				} else if ((grandParent != 0) && grandParent.isAssign()) && (grandParent.getFirstChild() == parent) {
 					var rhs Node = grandParent.getSecondChild().detach()
-					var propKey Node = func() Node {
-						if parent.isGetProp() {
-							return this.astFactory_.createCall(this.astFactory_.createName(NodeUtil_JSC_PROPERTY_NAME_FN, AstFactory_typeColor(StandardColors_UNKNOWN)), AstFactory_typeColor(StandardColors_STRING), []Node{this.astFactory_.createString(parent.getString()), record.createNewSuperclassReferenceNode().srcrefTree(n)})
-						}
-						return parent.getSecondChild().detach()
-					}()
+					var propKey Node
+					if parent.isGetProp() {
+						propKey = this.astFactory_.createCall(this.astFactory_.createName(NodeUtil_JSC_PROPERTY_NAME_FN, AstFactory_typeColor(StandardColors_UNKNOWN)), AstFactory_typeColor(StandardColors_STRING), []Node{this.astFactory_.createString(parent.getString()), record.createNewSuperclassReferenceNode().srcrefTree(n)})
+					} else {
+						propKey = parent.getSecondChild().detach()
+					}
 					var reflectSet Node = this.astFactory_.createCall(this.astFactory_.createGetPropWithUnknownType(this.astFactory_.createName("Reflect", AstFactory_typeColor(StandardColors_UNKNOWN)), "set"), AstFactory_typeColor(StandardColors_UNKNOWN), []Node{target, propKey, rhs, this.astFactory_.createThis(AstFactory_typeColor(StandardColors_UNKNOWN)).srcref(n)})
 					grandParent.replaceWith(reflectSet.srcrefTreeIfMissing(grandParent))
 				} else {
-					var propKey Node = func() Node {
-						if parent.isGetProp() {
-							return this.astFactory_.createCall(this.astFactory_.createName(NodeUtil_JSC_PROPERTY_NAME_FN, AstFactory_typeColor(StandardColors_UNKNOWN)), AstFactory_typeColor(StandardColors_STRING), []Node{this.astFactory_.createString(parent.getString()), record.createNewSuperclassReferenceNode().srcrefTree(n)})
-						}
-						return parent.getSecondChild().detach()
-					}()
+					var propKey Node
+					if parent.isGetProp() {
+						propKey = this.astFactory_.createCall(this.astFactory_.createName(NodeUtil_JSC_PROPERTY_NAME_FN, AstFactory_typeColor(StandardColors_UNKNOWN)), AstFactory_typeColor(StandardColors_STRING), []Node{this.astFactory_.createString(parent.getString()), record.createNewSuperclassReferenceNode().srcrefTree(n)})
+					} else {
+						propKey = parent.getSecondChild().detach()
+					}
 					var reflectGet Node = this.astFactory_.createCall(this.astFactory_.createGetPropWithUnknownType(this.astFactory_.createName("Reflect", AstFactory_typeColor(StandardColors_UNKNOWN)), "get"), AstFactory_typeColor(StandardColors_UNKNOWN), []Node{target, propKey, this.astFactory_.createThis(AstFactory_typeColor(StandardColors_UNKNOWN)).srcref(n)})
 					parent.replaceWith(reflectGet.srcrefTreeIfMissing(parent))
 				}
@@ -767,12 +767,12 @@ func (this *Es6NormalizeClasses) rewriteInstanceMembers(t *NodeTraversal, record
 				var privName string = record.getPrivateVarName(this.compiler_, t)
 				var propName string = getStringU16.of(instanceMember.getString()).substring_int(1)
 				var lhs Node = this.astFactory_.createGetPropWithUnknownType(this.astFactory_.createConstantName(optstrGet_(privName), AstFactory_typeColor(StandardColors_UNKNOWN)), propName)
-				var fieldValue Node = func() Node {
-					if instanceMember.hasChildren() {
-						return instanceMember.removeFirstChild()
-					}
-					return this.astFactory_.createUndefinedValue()
-				}()
+				var fieldValue Node
+				if instanceMember.hasChildren() {
+					fieldValue = instanceMember.removeFirstChild()
+				} else {
+					fieldValue = this.astFactory_.createUndefinedValue()
+				}
 				var assign Node = this.astFactory_.createAssignStatement(lhs, fieldValue)
 				assign.srcrefTreeIfMissing(instanceMember)
 				assign.insertBefore(insertionPoint)
@@ -780,12 +780,12 @@ func (this *Es6NormalizeClasses) rewriteInstanceMembers(t *NodeTraversal, record
 			}
 		} else {
 			var thisNode Node = this.astFactory_.createThisForEs6ClassMember(instanceMember)
-			var transpiledNode Node = func() Node {
-				if instanceMember.isMemberFieldDef() {
-					return this.convNonCompFieldToGetProp(thisNode, instanceMember, false)
-				}
-				return this.convCompFieldToGetElem(thisNode, instanceMember, false)
-			}()
+			var transpiledNode Node
+			if instanceMember.isMemberFieldDef() {
+				transpiledNode = this.convNonCompFieldToGetProp(thisNode, instanceMember, false)
+			} else {
+				transpiledNode = this.convCompFieldToGetElem(thisNode, instanceMember, false)
+			}
 			if transpiledNode != 0 {
 				transpiledNode.insertBefore(insertionPoint)
 			}
@@ -840,12 +840,12 @@ func (this *Es6NormalizeClasses) moveConstructorParamDefaultsAfterFields(t *Node
 					tempParam.setJSDocInfo(jsDoc)
 				}
 			} else if param.isDestructuringPattern() || (param.isRest() && param.getOnlyChild().isDestructuringPattern()) {
-				var pattern Node = func() Node {
-					if param.isRest() {
-						return param.getOnlyChild()
-					}
-					return param
-				}()
+				var pattern Node
+				if param.isRest() {
+					pattern = param.getOnlyChild()
+				} else {
+					pattern = param
+				}
 				var jsDoc *JSDocInfo = pattern.getJSDocInfo()
 				pattern.setJSDocInfo(nil)
 				var tempParam Node = this.astFactory_.createName(this.generateUniqueTmpVarName(t), AstFactory_type_Node(pattern))
@@ -1044,12 +1044,12 @@ func (this *Es6NormalizeClasses) rewriteStaticMembers(t *NodeTraversal, record *
 				var privName string = record.getStaticPrivateVarName(this.compiler_, t)
 				var propName string = getStringU16.of(staticMember.getString()).substring_int(1)
 				var lhs Node = this.astFactory_.createGetPropWithUnknownType(this.astFactory_.createConstantName(optstrGet_(privName), AstFactory_typeColor(StandardColors_UNKNOWN)), propName)
-				var fieldValue Node = func() Node {
-					if staticMember.hasChildren() {
-						return staticMember.removeFirstChild()
-					}
-					return this.astFactory_.createUndefinedValue()
-				}()
+				var fieldValue Node
+				if staticMember.hasChildren() {
+					fieldValue = staticMember.removeFirstChild()
+				} else {
+					fieldValue = this.astFactory_.createUndefinedValue()
+				}
 				var assign Node = this.astFactory_.createAssignStatement(lhs, fieldValue)
 				assign.srcrefTreeIfMissing(staticMember)
 				staticInitTempParent.addChildToBack(assign)
@@ -1057,25 +1057,25 @@ func (this *Es6NormalizeClasses) rewriteStaticMembers(t *NodeTraversal, record *
 			}
 		} else {
 			var nameToUse Node = record.createNewNameReferenceNode().srcrefTree(staticMember)
-			var transpiledNode Node = func() Node {
-				switch staticMember.ns_().token {
-				case tokOrd1_BLOCK:
-					var block Node = staticMember.detach()
-					t.reportCodeChange()
-					return func() Node {
-						if block.hasChildren() {
-							return block
-						}
-						return 0
-					}()
-				case tokOrd1_MEMBER_FIELD_DEF:
-					return this.convNonCompFieldToGetProp(nameToUse, staticMember, true)
-				case tokOrd1_COMPUTED_FIELD_DEF:
-					return this.convCompFieldToGetElem(nameToUse, staticMember, true)
-				default:
-					panic(new_IllegalStateException_String(tostrH_(staticMember)))
+			var transpiledNode Node
+			switch staticMember.ns_().token {
+			case tokOrd1_BLOCK:
+				var block Node = staticMember.detach()
+				t.reportCodeChange()
+				{
+					if block.hasChildren() {
+						transpiledNode = block
+					} else {
+						transpiledNode = 0
+					}
 				}
-			}()
+			case tokOrd1_MEMBER_FIELD_DEF:
+				transpiledNode = this.convNonCompFieldToGetProp(nameToUse, staticMember, true)
+			case tokOrd1_COMPUTED_FIELD_DEF:
+				transpiledNode = this.convCompFieldToGetElem(nameToUse, staticMember, true)
+			default:
+				panic(new_IllegalStateException_String(tostrH_(staticMember)))
+			}
 			if transpiledNode != 0 {
 				staticInitTempParent.addChildToBack(transpiledNode)
 			}
@@ -1231,27 +1231,25 @@ func Es6NormalizeClasses_isSuperCall(n Node) bool {
 }
 
 func Es6NormalizeClasses_isInStaticInitializationContext(rootNode Node) bool {
-	return func() bool {
-		switch rootNode.ns_().token {
-		case tokOrd1_MEMBER_FUNCTION_DEF, tokOrd1_COMPUTED_PROP, tokOrd1_GETTER_DEF, tokOrd1_SETTER_DEF:
-			if !rootNode.isStaticMember() {
-				panic(new_IllegalStateException_0())
-			}
-			return false
-		case tokOrd1_MEMBER_FIELD_DEF, tokOrd1_COMPUTED_FIELD_DEF:
-			if !rootNode.isStaticMember() {
-				panic(new_IllegalStateException_0())
-			}
-			return true
-		case tokOrd1_BLOCK:
-			if !rootNode.getParent().isClassMembers() {
-				panic(new_IllegalStateException_0())
-			}
-			return true
-		default:
-			panic(new_IllegalArgumentException_String(("invalid root " + tostrH_(rootNode))))
+	switch rootNode.ns_().token {
+	case tokOrd1_MEMBER_FUNCTION_DEF, tokOrd1_COMPUTED_PROP, tokOrd1_GETTER_DEF, tokOrd1_SETTER_DEF:
+		if !rootNode.isStaticMember() {
+			panic(new_IllegalStateException_0())
 		}
-	}()
+		return false
+	case tokOrd1_MEMBER_FIELD_DEF, tokOrd1_COMPUTED_FIELD_DEF:
+		if !rootNode.isStaticMember() {
+			panic(new_IllegalStateException_0())
+		}
+		return true
+	case tokOrd1_BLOCK:
+		if !rootNode.getParent().isClassMembers() {
+			panic(new_IllegalStateException_0())
+		}
+		return true
+	default:
+		panic(new_IllegalArgumentException_String(("invalid root " + tostrH_(rootNode))))
+	}
 }
 
 func (this *Es6NormalizeClasses) generateNormalizedClassNames(t *NodeTraversal, classNode Node) *Es6NormalizeClasses_NormalizedNames {
@@ -1262,12 +1260,11 @@ func (this *Es6NormalizeClasses) generateNormalizedClassNames(t *NodeTraversal, 
 		var name string = this.generateUniqueClassExtendsVarName(t)
 		superClass = Optional_of[Node](this.astFactory_.createName(name, AstFactory_type_Node(extendsClause)))
 	} else {
-		superClass = func() Optional[Node] {
-			if extendsClause.isEmpty() {
-				return Optional_empty[Node]()
-			}
-			return Optional_of[Node](extendsClause)
-		}()
+		if extendsClause.isEmpty() {
+			superClass = Optional_empty[Node]()
+		} else {
+			superClass = Optional_of[Node](extendsClause)
+		}
 	}
 	var shouldExtractClass bool = (this.shouldExtractClass(classNode) || (shouldExtractExtends && !this.canExtractExtendsSimply(classNode)))
 	var classNameNodeTemplate Node
@@ -1654,12 +1651,10 @@ func new_Es6NormalizeClasses_ClassRecord_PrivateMember(name string, kind Es6Norm
 
 func (this *Es6NormalizeClasses_ClassRecord_PrivateMember) propertyName() string {
 	name_U16 := utf16Of_(this.name_)
-	return func() string {
-		if strings.HasPrefix(this.name_, "#") {
-			return name_U16.substring_int(1)
-		}
-		return this.name_
-	}()
+	if strings.HasPrefix(this.name_, "#") {
+		return name_U16.substring_int(1)
+	}
+	return this.name_
 }
 
 func (this *Es6NormalizeClasses_ClassRecord_PrivateMember) getPrimaryDeclarationNode() Node {

@@ -203,40 +203,32 @@ func Tracer_enableTypeMaps() {
 }
 
 func Tracer_getTypeToCountMap() MapT[string, any] {
-	return func() MapT[string, any] {
-		if Tracer_typeToCountMap != nil {
-			return Tracer_typeToCountMap.getMap()
-		}
-		return nil
-	}()
+	if Tracer_typeToCountMap != nil {
+		return Tracer_typeToCountMap.getMap()
+	}
+	return nil
 }
 
 func Tracer_getTypeToSilentMap() MapT[string, any] {
-	return func() MapT[string, any] {
-		if Tracer_typeToSilentMap != nil {
-			return Tracer_typeToSilentMap.getMap()
-		}
-		return nil
-	}()
+	if Tracer_typeToSilentMap != nil {
+		return Tracer_typeToSilentMap.getMap()
+	}
+	return nil
 }
 
 func Tracer_getTypeToTimeMap() MapT[string, any] {
-	return func() MapT[string, any] {
-		if Tracer_typeToTimeMap != nil {
-			return Tracer_typeToTimeMap.getMap()
-		}
-		return nil
-	}()
+	if Tracer_typeToTimeMap != nil {
+		return Tracer_typeToTimeMap.getMap()
+	}
+	return nil
 }
 
 func Tracer_getStatsForType(type_ string) *Tracer_Stat {
 	var stat *Tracer_Stat = Tracer_getThreadTrace().stats.Get(type_)
-	return func() *Tracer_Stat {
-		if stat != nil {
-			return stat
-		}
-		return Tracer_ZERO_STAT
-	}()
+	if stat != nil {
+		return stat
+	}
+	return Tracer_ZERO_STAT
 }
 
 func Tracer_formatTime(time int64) string {
@@ -329,12 +321,10 @@ func (this *Tracer_Stat) getTotalTime() int32 {
 }
 
 func (this *Tracer_Stat) getExtraInfo(index int32) int32 {
-	return func() int32 {
-		if index >= int32(len(this.extraInfo)) {
-			return 0
-		}
-		return this.extraInfo[index]
-	}()
+	if index >= int32(len(this.extraInfo)) {
+		return 0
+	}
+	return this.extraInfo[index]
 }
 
 type Tracer_Event struct {
@@ -354,12 +344,10 @@ func new_Tracer_Event(start bool, t *Tracer) *Tracer_Event {
 }
 
 func (this *Tracer_Event) eventTime() int64 {
-	return func() int64 {
-		if this.isStart {
-			return this.tracer.startTimeMs
-		}
-		return this.tracer.stopTimeMs
-	}()
+	if this.isStart {
+		return this.tracer.startTimeMs
+	}
+	return this.tracer.stopTimeMs
 }
 
 func (this *Tracer_Event) toString(prevEventTime int64, indent string, digitsColWidth int32) string {
@@ -528,12 +516,12 @@ func (this *Tracer_ThreadTrace) toString() string {
 	var numDigits int32 = this.getMaxDigits()
 	var sb strBuilder_
 	var etime int64 = -1
-	var indent *TDeque[string] = func() *TDeque[string] {
-		if this.prettyPrint {
-			return newTDeque_(tc_string)
-		}
-		return nil
-	}()
+	var indent *TDeque[string]
+	if this.prettyPrint {
+		indent = newTDeque_(tc_string)
+	} else {
+		indent = nil
+	}
 	for e := range sliceAll_(this.events) {
 		if (this.prettyPrint && !e.isStart) && !indent.isEmpty() {
 			indent.pop()

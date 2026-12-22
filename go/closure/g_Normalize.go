@@ -117,12 +117,12 @@ func (this *Normalize_PropagateConstantPropertyOverVars) visit(t *NodeTraversal,
 		return
 	}
 	var var_ *Var = t.getScope().getVar_String_rVar(n.getString())
-	var info *JSDocInfo = func() *JSDocInfo {
-		if var_ != nil {
-			return var_.getJSDocInfo()
-		}
-		return nil
-	}()
+	var info *JSDocInfo
+	if var_ != nil {
+		info = var_.getJSDocInfo()
+	} else {
+		info = nil
+	}
 	var shouldBeConstant bool = ((((var_ != nil) && (var_.isConst() || Normalize_isFunctionExpressionNameNode(var_.getNode()))) || ((info != nil) && info.isConstant())) || NodeUtil_isConstantByConvention(this.compiler_.getCodingConvention(), n))
 	var isMarkedConstant bool = n.getBooleanProp(Node_IS_CONSTANT_NAME)
 	if shouldBeConstant && !isMarkedConstant {
@@ -393,12 +393,12 @@ func (this *Normalize_NormalizeStatements) extractForInitializer(n Node, before 
 				}
 				return before
 			}()
-			var insertBeforeParent Node = func() Node {
-				if before == 0 {
-					return n
-				}
-				return beforeParent
-			}()
+			var insertBeforeParent Node
+			if before == 0 {
+				insertBeforeParent = n
+			} else {
+				insertBeforeParent = beforeParent
+			}
 			switch c.ns_().token {
 			case tokOrd1_LABEL:
 				this.extractForInitializer(c, insertBefore, insertBeforeParent)

@@ -44,12 +44,12 @@ func (this *BranchCoverageInstrumentationCallback) visit_impl(traversal *NodeTra
 			}
 			return nil
 		}() != nil {
-			var toAddTo Node = func() Node {
-				if node.hasChildren() && node.getFirstChild().isModuleBody() {
-					return node.getFirstChild()
-				}
-				return node
-			}()
+			var toAddTo Node
+			if node.hasChildren() && node.getFirstChild().isModuleBody() {
+				toAddTo = node.getFirstChild()
+			} else {
+				toAddTo = node
+			}
 			toAddTo.addChildrenToFront(this.newHeaderNode(traversal, toAddTo).removeChildren())
 			this.compiler_.reportChangeToEnclosingScope(node)
 			this.instrumentBranchCoverage(traversal, func() *FileInstrumentationData {
@@ -176,12 +176,12 @@ func (this *BranchCoverageInstrumentationCallback) addDefaultBlock(node Node) No
 
 func (this *BranchCoverageInstrumentationCallback) newHeaderNode(traversal *NodeTraversal, srcref Node) Node {
 	var fileName string = traversal.getSourceName()
-	var data *FileInstrumentationData = func() *FileInstrumentationData {
-		if fileName != nullstr_ {
-			return this.instrumentationData[optstrGet_(fileName)]
-		}
-		return nil
-	}()
+	var data *FileInstrumentationData
+	if fileName != nullstr_ {
+		data = this.instrumentationData[optstrGet_(fileName)]
+	} else {
+		data = nil
+	}
 	if data == nil {
 		panic(new_NullPointerException_0())
 	}

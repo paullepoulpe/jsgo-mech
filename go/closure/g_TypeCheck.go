@@ -266,12 +266,11 @@ func (this *TypeCheck) visit(t *NodeTraversal, n Node, parent Node) {
 			}
 		} else {
 			if !leftTypeRestricted.canTestForShallowEqualityWith(rightTypeRestricted) {
-				result = func() Tri {
-					if n.isSHEQ() {
-						return Tri_FALSE
-					}
-					return Tri_TRUE
-				}()
+				if n.isSHEQ() {
+					result = Tri_FALSE
+				} else {
+					result = Tri_TRUE
+				}
 			}
 		}
 		if result != Tri_UNKNOWN {
@@ -522,12 +521,10 @@ func (this *TypeCheck) checkGetterOrSetterType(child Node, classType *FunctionTy
 }
 
 func (this *TypeCheck) determineGetterType(methodType *FunctionType) *JSType {
-	return func() *JSType {
-		if !methodType.isReturnTypeInferred() {
-			return methodType.getReturnType()
-		}
-		return this.typeRegistry.getNativeType(JSTypeNative_UNKNOWN_TYPE)
-	}()
+	if !methodType.isReturnTypeInferred() {
+		return methodType.getReturnType()
+	}
+	return this.typeRegistry.getNativeType(JSTypeNative_UNKNOWN_TYPE)
 }
 
 func (this *TypeCheck) visitAssign(t *NodeTraversal, assign Node) {
@@ -939,12 +936,12 @@ func (this *TypeCheck) visitInterfacePropertyAssignment(object Node, lvalue Node
 
 func (this *TypeCheck) reportInvalidInterfaceMemberDeclaration(interfaceNode Node) {
 	var abstractMethodName string = this.compiler_.getCodingConvention().getAbstractMethodName()
-	var abstractMethodMessage string = func() string {
-		if abstractMethodName != "" {
-			return (", or " + sstr_(abstractMethodName))
-		}
-		return ""
-	}()
+	var abstractMethodMessage string
+	if abstractMethodName != "" {
+		abstractMethodMessage = (", or " + sstr_(abstractMethodName))
+	} else {
+		abstractMethodMessage = ""
+	}
 	this.compiler_.report(JSError_make_Node_DiagnosticType_StringArr(interfaceNode, TypeCheck_INVALID_INTERFACE_MEMBER_DECLARATION, []string{abstractMethodMessage}))
 }
 
@@ -1198,12 +1195,12 @@ func (this *TypeCheck) visitVar(t *NodeTraversal, n Node) {
 	if (n.getParent().isForOf() || n.getParent().isForIn()) || n.getParent().isForAwaitOf() {
 		return
 	}
-	var varInfo *JSDocInfo = func() *JSDocInfo {
-		if n.hasOneChild() {
-			return n.getJSDocInfo()
-		}
-		return nil
-	}()
+	var varInfo *JSDocInfo
+	if n.hasOneChild() {
+		varInfo = n.getJSDocInfo()
+	} else {
+		varInfo = nil
+	}
 	{
 		var child Node = n.getFirstChild()
 		for ; child != 0; child = child.getNext() {
@@ -1418,12 +1415,10 @@ func (this *TypeCheck) getBestFunctionName(n Node) string {
 		panic(new_IllegalStateException_0())
 	}
 	var name string = NodeUtil_getBestLValueName(NodeUtil_getBestLValue(n))
-	return func() string {
-		if name != nullstr_ {
-			return optstrGet_(name)
-		}
-		return ("<anonymous@" + sstr_(n.getSourceFileName()) + ":" + istr_(int64(n.getLineno())) + ">")
-	}()
+	if name != nullstr_ {
+		return optstrGet_(name)
+	}
+	return ("<anonymous@" + sstr_(n.getSourceFileName()) + ":" + istr_(int64(n.getLineno())) + ">")
 }
 
 func (this *TypeCheck) checkCallConventions(t *NodeTraversal, n Node) {
@@ -1701,12 +1696,12 @@ func (this *TypeCheck) visitModuleBody(t *NodeTraversal, moduleBody Node) {
 		this.validator.expectCanAssignTo(googModuleCall, moduleBody.getJSType(), globalVar.getType(), "legacy goog.module export")
 	} else {
 		var parentType *JSType = this.topScope.lookupQualifiedName(moduleName.getOwner())
-		var parentObjectType *ObjectType = func() *ObjectType {
-			if parentType != nil {
-				return parentType.toMaybeObjectType()
-			}
-			return nil
-		}()
+		var parentObjectType *ObjectType
+		if parentType != nil {
+			parentObjectType = parentType.toMaybeObjectType()
+		} else {
+			parentObjectType = nil
+		}
 		if parentObjectType == nil {
 			return
 		}
@@ -1774,12 +1769,10 @@ func (this *TypeCheck) ensureTypedJSType(n Node, type_ *JSType) {
 
 func (this *TypeCheck) getTypedPercent() float64 {
 	var total int32 = ((this.nullCount + this.unknownCount) + this.typedCount)
-	return func() float64 {
-		if total == 0 {
-			return 0.0
-		}
-		return ((100.0 * float64(this.typedCount)) / float64(total))
-	}()
+	if total == 0 {
+		return 0.0
+	}
+	return ((100.0 * float64(this.typedCount)) / float64(total))
 }
 
 func (this *TypeCheck) getNativeType(typeId JSTypeNative) *JSType {
@@ -1938,22 +1931,18 @@ func (this *TypeCheck) checkNotReadonlyPropertyAssignment(lhs Node) {
 
 func TypeCheck_maybeReferencedType(type_ *JSType) *JSType {
 	var maybeTemplatized *TemplatizedType = type_.toMaybeTemplatizedType()
-	return func() *JSType {
-		if maybeTemplatized != nil {
-			return maybeTemplatized.getReferencedType().up_JSType()
-		}
-		return nil
-	}()
+	if maybeTemplatized != nil {
+		return maybeTemplatized.getReferencedType().up_JSType()
+	}
+	return nil
 }
 
 func TypeCheck_flattenUnion(maybeUnion *JSType) *TList[*JSType] {
 	var union *UnionType = maybeUnion.toMaybeUnionType()
-	return func() *TList[*JSType] {
-		if union == nil {
-			return immutableListOf_[*JSType](tc_p_JSType, maybeUnion)
-		}
-		return union.getAlternates()
-	}()
+	if union == nil {
+		return immutableListOf_[*JSType](tc_p_JSType, maybeUnion)
+	}
+	return union.getAlternates()
 }
 
 func TypeCheck_declaresOverride(jsdoc *JSDocInfo) bool {
@@ -2108,12 +2097,11 @@ type TypeCheck_DebugTypeLogger struct {
 }
 
 func (this *TypeCheck_DebugTypeLogger) init_TypeCheck_DebugTypeLogger() {
-	this.typeLogFile = func() *LogFile {
-		if this.outer_.compiler_.isDebugLoggingEnabled() {
-			return this.outer_.compiler_.createOrReopenLog(Object_getClass(this), "types_logged_in_compiler.log", []string{})
-		}
-		return nil
-	}()
+	if this.outer_.compiler_.isDebugLoggingEnabled() {
+		this.typeLogFile = this.outer_.compiler_.createOrReopenLog(Object_getClass(this), "types_logged_in_compiler.log", []string{})
+	} else {
+		this.typeLogFile = nil
+	}
 }
 
 func new_TypeCheck_DebugTypeLogger(outer_ *TypeCheck) *TypeCheck_DebugTypeLogger {

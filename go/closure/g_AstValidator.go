@@ -1082,28 +1082,26 @@ func (this *AstValidator) validateSuper(superNode Node) {
 }
 
 func (this *AstValidator) allowsSuperPropertyReference(n Node) bool {
-	return func() bool {
-		switch n.ns_().token {
-		case tokOrd1_SCRIPT:
-			return false
-		case tokOrd1_MEMBER_FIELD_DEF, tokOrd1_COMPUTED_FIELD_DEF:
+	switch n.ns_().token {
+	case tokOrd1_SCRIPT:
+		return false
+	case tokOrd1_MEMBER_FIELD_DEF, tokOrd1_COMPUTED_FIELD_DEF:
+		return true
+	case tokOrd1_FUNCTION:
+		if NodeUtil_isMethodDeclaration(n) {
 			return true
-		case tokOrd1_FUNCTION:
-			if NodeUtil_isMethodDeclaration(n) {
-				return true
-			} else if !n.isArrowFunction() {
-				return false
-			}
-			return this.allowsSuperPropertyReference(n.getParent())
-		case tokOrd1_BLOCK:
-			if NodeUtil_isClassStaticBlock(n) {
-				return true
-			}
-			return this.allowsSuperPropertyReference(n.getParent())
-		default:
-			return this.allowsSuperPropertyReference(n.getParent())
+		} else if !n.isArrowFunction() {
+			return false
 		}
-	}()
+		return this.allowsSuperPropertyReference(n.getParent())
+	case tokOrd1_BLOCK:
+		if NodeUtil_isClassStaticBlock(n) {
+			return true
+		}
+		return this.allowsSuperPropertyReference(n.getParent())
+	default:
+		return this.allowsSuperPropertyReference(n.getParent())
+	}
 }
 
 func (this *AstValidator) validateRestParameters(contextType Token_rhino, n Node) {

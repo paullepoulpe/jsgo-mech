@@ -81,21 +81,19 @@ func (this *PeepholeReplaceKnownMethods) tryFoldKnownArrayMethods(subtree Node, 
 		panic(new_IllegalArgumentException_0())
 	}
 	var methodName string = callTarget.getString()
-	return func() Node {
-		switch methodName {
-		case "of":
-			subtree.removeFirstChild()
-			var arraylit Node = new_Node_Token(Token_rhino_ARRAYLIT)
-			arraylit.addChildrenToBack(subtree.removeChildren())
-			subtree.replaceWith(arraylit)
-			this.reportChangeToEnclosingScope(arraylit)
-			return arraylit
-		case "isArray":
-			return this.tryFoldArrayIsArray(subtree, callTarget)
-		default:
-			return subtree
-		}
-	}()
+	switch methodName {
+	case "of":
+		subtree.removeFirstChild()
+		var arraylit Node = new_Node_Token(Token_rhino_ARRAYLIT)
+		arraylit.addChildrenToBack(subtree.removeChildren())
+		subtree.replaceWith(arraylit)
+		this.reportChangeToEnclosingScope(arraylit)
+		return arraylit
+	case "isArray":
+		return this.tryFoldArrayIsArray(subtree, callTarget)
+	default:
+		return subtree
+	}
 }
 
 func (this *PeepholeReplaceKnownMethods) tryFoldArrayIsArray(subtree Node, callTarget Node) Node {
@@ -383,18 +381,17 @@ func (this *PeepholeReplaceKnownMethods) tryFoldStringToUpperCase(subtree Node, 
 }
 
 func (this *PeepholeReplaceKnownMethods) tryFoldStringTrim(subtree Node, stringNode Node, functionName string) Node {
-	var result string = func() string {
-		switch functionName {
-		case "trim":
-			return PeepholeReplaceKnownMethods_TRIM_BOTH_PATTERN.matcher_s(stringNode.getString()).replaceAll("")
-		case "trimStart", "trimLeft":
-			return PeepholeReplaceKnownMethods_TRIM_START_PATTERN.matcher_s(stringNode.getString()).replaceAll("")
-		case "trimEnd", "trimRight":
-			return PeepholeReplaceKnownMethods_TRIM_END_PATTERN.matcher_s(stringNode.getString()).replaceAll("")
-		default:
-			return nullstr_
-		}
-	}()
+	var result string
+	switch functionName {
+	case "trim":
+		result = PeepholeReplaceKnownMethods_TRIM_BOTH_PATTERN.matcher_s(stringNode.getString()).replaceAll("")
+	case "trimStart", "trimLeft":
+		result = PeepholeReplaceKnownMethods_TRIM_START_PATTERN.matcher_s(stringNode.getString()).replaceAll("")
+	case "trimEnd", "trimRight":
+		result = PeepholeReplaceKnownMethods_TRIM_END_PATTERN.matcher_s(stringNode.getString()).replaceAll("")
+	default:
+		result = nullstr_
+	}
 	if result == nullstr_ {
 		return subtree
 	}
@@ -548,30 +545,24 @@ func (this *PeepholeReplaceKnownMethods) tryFoldParseNumber(n Node, functionName
 func PeepholeReplaceKnownMethods_getRadixDigit(c uint16, radix int32) int32 {
 	if (int32(c) >= 48) && (int32(c) <= 57) {
 		var d int32 = (int32(c) - 48)
-		return func() int32 {
-			if d < radix {
-				return d
-			}
-			return -1
-		}()
+		if d < radix {
+			return d
+		}
+		return -1
 	}
 	if (int32(c) >= 97) && (int32(c) <= 122) {
 		var d int32 = ((int32(c) - 97) + 10)
-		return func() int32 {
-			if d < radix {
-				return d
-			}
-			return -1
-		}()
+		if d < radix {
+			return d
+		}
+		return -1
 	}
 	if (int32(c) >= 65) && (int32(c) <= 90) {
 		var d int32 = ((int32(c) - 65) + 10)
-		return func() int32 {
-			if d < radix {
-				return d
-			}
-			return -1
-		}()
+		if d < radix {
+			return d
+		}
+		return -1
 	}
 	return -1
 }
@@ -604,12 +595,12 @@ func (this *PeepholeReplaceKnownMethods) tryFoldStringIndexOf(n Node, functionNa
 			fromIndex = f2i_[int32](float64(secondArg.getDouble()))
 		}
 	}
-	var indexVal int32 = func() int32 {
-		if isIndexOf {
-			return lstringU16.indexOf_String_int(optstrGet_(searchValue), fromIndex)
-		}
-		return String_lastIndexOf_String_int(lstring, optstrGet_(searchValue), fromIndex)
-	}()
+	var indexVal int32
+	if isIndexOf {
+		indexVal = lstringU16.indexOf_String_int(optstrGet_(searchValue), fromIndex)
+	} else {
+		indexVal = String_lastIndexOf_String_int(lstring, optstrGet_(searchValue), fromIndex)
+	}
 	var newNode Node = NodeUtil_numberNode(float64(indexVal), n)
 	n.replaceWith(newNode)
 	this.reportChangeToEnclosingScope(newNode)
@@ -748,12 +739,11 @@ func (this *PeepholeReplaceKnownMethods) tryFoldStringAt(n Node, stringNode Node
 		if maybePos == nil {
 			return n
 		}
-		posVal = func() float64 {
-			if Double_isNaN_0(maybePos) {
-				return 0.0
-			}
-			return unbox_[float64](maybePos)
-		}()
+		if Double_isNaN_0(maybePos) {
+			posVal = 0.0
+		} else {
+			posVal = unbox_[float64](maybePos)
+		}
 	}
 	var stringVal string = stringNode.getString()
 	stringValU16 := utf16Of_(stringVal)
@@ -763,12 +753,12 @@ func (this *PeepholeReplaceKnownMethods) tryFoldStringAt(n Node, stringNode Node
 		replacement = NodeUtil_newUndefinedNode(n)
 	} else {
 		var intPos int64 = f2i_[int64](float64(posVal))
-		var k int64 = func() int64 {
-			if intPos >= 0 {
-				return intPos
-			}
-			return (int64(len_) + intPos)
-		}()
+		var k int64
+		if intPos >= 0 {
+			k = intPos
+		} else {
+			k = (int64(len_) + intPos)
+		}
 		if (k < 0) || (k >= int64(len_)) {
 			replacement = NodeUtil_newUndefinedNode(n)
 		} else {
@@ -802,12 +792,12 @@ func (this *PeepholeReplaceKnownMethods) tryFoldArrayJoin(n Node) Node {
 		right.detach()
 		this.reportChangeToEnclosingScope(n)
 	}
-	var joinString string = func() string {
-		if (right == 0) || NodeUtil_isUndefined(right) {
-			return ","
-		}
-		return NodeUtil_getStringValue(right)
-	}()
+	var joinString string
+	if (right == 0) || NodeUtil_isUndefined(right) {
+		joinString = ","
+	} else {
+		joinString = NodeUtil_getStringValue(right)
+	}
 	var arrayFoldedChildren []Node = []Node{}
 	var sb *strBuilder_ = nil
 	var foldedSize int32 = 0

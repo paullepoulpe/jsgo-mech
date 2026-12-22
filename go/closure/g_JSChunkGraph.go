@@ -517,17 +517,13 @@ func JSChunkGraph_depthCompare(m1 *JSChunk, m2 *JSChunk) int32 {
 	}
 	var d1 int32 = m1.getDepth()
 	var d2 int32 = m2.getDepth()
-	return func() int32 {
-		if d1 < d2 {
-			return -1
-		}
-		return func() int32 {
-			if d2 == d1 {
-				return utf16Compare_(m1.getName(), m2.getName())
-			}
-			return 1
-		}()
-	}()
+	if d1 < d2 {
+		return -1
+	}
+	if d2 == d1 {
+		return utf16Compare_(m1.getName(), m2.getName())
+	}
+	return 1
 }
 
 var JSChunkGraph_WEAK_FILE_REACHABLE_FROM_ENTRY_POINT_ERROR *DiagnosticType

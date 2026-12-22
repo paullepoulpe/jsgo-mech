@@ -1689,13 +1689,11 @@ var tc_Function_Node__any_ = &tconv_[Function[Node, any]]{
 		}().box_()
 	},
 	unbox: func(v any) Function[Node, any] {
-		return func() Function[Node, any] {
-			f_ := fnUnbox_[Function[any, any]](v)
-			if f_ == nil {
-				return nil
-			}
-			return func(p0 Node) any { return f_(p0.box_()) }
-		}()
+		f_ := fnUnbox_[Function[any, any]](v)
+		if f_ == nil {
+			return nil
+		}
+		return func(p0 Node) any { return f_(p0.box_()) }
 	},
 	isnull: func(v Function[Node, any]) bool { return v == nil },
 }
@@ -1711,13 +1709,11 @@ var tc_Function_base_p_ClosureReverseAbstractInterpreter_TypeRestriction__p_JSTy
 		}().box_()
 	},
 	unbox: func(v any) Function_base[*ClosureReverseAbstractInterpreter_TypeRestriction, *JSType] {
-		return func() Function_base[*ClosureReverseAbstractInterpreter_TypeRestriction, *JSType] {
-			f_ := fnUnbox_[Function_base[any, any]](v)
-			if f_ == nil {
-				return nil
-			}
-			return func(p0 *ClosureReverseAbstractInterpreter_TypeRestriction) *JSType { return to_JSType(f_(obj_(p0))) }
-		}()
+		f_ := fnUnbox_[Function_base[any, any]](v)
+		if f_ == nil {
+			return nil
+		}
+		return func(p0 *ClosureReverseAbstractInterpreter_TypeRestriction) *JSType { return to_JSType(f_(obj_(p0))) }
 	},
 	isnull: func(v Function_base[*ClosureReverseAbstractInterpreter_TypeRestriction, *JSType]) bool {
 		return v == nil
@@ -2037,13 +2033,11 @@ var tc_Supplier_Node_ = &tconv_[Supplier[Node]]{
 		}().box_()
 	},
 	unbox: func(v any) Supplier[Node] {
-		return func() Supplier[Node] {
-			f_ := fnUnbox_[Supplier[any]](v)
-			if f_ == nil {
-				return nil
-			}
-			return func() Node { return Node_of_(f_()) }
-		}()
+		f_ := fnUnbox_[Supplier[any]](v)
+		if f_ == nil {
+			return nil
+		}
+		return func() Node { return Node_of_(f_()) }
 	},
 	isnull: func(v Supplier[Node]) bool { return v == nil },
 }

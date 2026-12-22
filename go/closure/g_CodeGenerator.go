@@ -815,12 +815,12 @@ func (this *CodeGenerator) add_3(node Node, context CodeGenerator_Context, print
 		if childCount != 1 {
 			panic(new_IllegalStateException_String(tostr_(node)))
 		}
-		var o string = func() string {
-			if type_ == Token_rhino_INC {
-				return "++"
-			}
-			return "--"
-		}()
+		var o string
+		if type_ == Token_rhino_INC {
+			o = "++"
+		} else {
+			o = "--"
+		}
 		var postProp bool = node.getBooleanProp(Node_INCRDECR_PROP)
 		if postProp {
 			this.addExpr(first, NodeUtil_precedence(type_), context)
@@ -1480,14 +1480,12 @@ func CodeGenerator_isBlockDeclOrDo(n Node) bool {
 			}
 		}
 	} else {
-		return func() bool {
-			switch n.ns_().token {
-			case tokOrd1_LET, tokOrd1_CONST, tokOrd1_FUNCTION, tokOrd1_CLASS, tokOrd1_DO:
-				return true
-			default:
-				return false
-			}
-		}()
+		switch n.ns_().token {
+		case tokOrd1_LET, tokOrd1_CONST, tokOrd1_FUNCTION, tokOrd1_CLASS, tokOrd1_DO:
+			return true
+		default:
+			return false
+		}
 	}
 }
 
@@ -1558,12 +1556,12 @@ func (this *CodeGenerator) addList_4(firstInList Node, isArrayOrFunctionArgument
 		var n Node = firstInList
 		for ; n != 0; n = n.getNext() {
 			var isFirst bool = (n == firstInList)
-			var minPrecedence int32 = func() int32 {
-				if isArrayOrFunctionArgument {
-					return 1
-				}
-				return 0
-			}()
+			var minPrecedence int32
+			if isArrayOrFunctionArgument {
+				minPrecedence = 1
+			} else {
+				minPrecedence = 0
+			}
 			if isFirst {
 				this.addExpr(n, minPrecedence, lhsContext)
 			} else {
@@ -1922,30 +1920,24 @@ func CodeGenerator_getFirstNonEmptyChild(n Node) Node {
 }
 
 func CodeGenerator_getContextForNonEmptyExpression(currentContext CodeGenerator_Context) CodeGenerator_Context {
-	return func() CodeGenerator_Context {
-		if currentContext == CodeGenerator_Context_BEFORE_DANGLING_ELSE {
-			return CodeGenerator_Context_BEFORE_DANGLING_ELSE
-		}
-		return CodeGenerator_Context_OTHER
-	}()
+	if currentContext == CodeGenerator_Context_BEFORE_DANGLING_ELSE {
+		return CodeGenerator_Context_BEFORE_DANGLING_ELSE
+	}
+	return CodeGenerator_Context_OTHER
 }
 
 func CodeGenerator_getContextForNoInOperator(context CodeGenerator_Context) CodeGenerator_Context {
-	return func() CodeGenerator_Context {
-		if context.inForInInitClause() {
-			return context
-		}
-		return CodeGenerator_Context_OTHER
-	}()
+	if context.inForInInitClause() {
+		return context
+	}
+	return CodeGenerator_Context_OTHER
 }
 
 func CodeGenerator_getContextForArrowFunctionBody(context CodeGenerator_Context) CodeGenerator_Context {
-	return func() CodeGenerator_Context {
-		if context.inForInInitClause() {
-			return CodeGenerator_Context_START_OF_ARROW_FN_IN_FOR_INIT
-		}
-		return CodeGenerator_Context_START_OF_ARROW_FN_BODY
-	}()
+	if context.inForInInitClause() {
+		return CodeGenerator_Context_START_OF_ARROW_FN_IN_FOR_INIT
+	}
+	return CodeGenerator_Context_START_OF_ARROW_FN_BODY
 }
 
 func (this *CodeGenerator) processEnd(n Node, context CodeGenerator_Context) {

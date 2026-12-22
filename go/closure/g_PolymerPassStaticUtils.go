@@ -153,12 +153,10 @@ func PolymerPassStaticUtils_addPropertyMethodsToProtect(behaviorObjLit Node) *TS
 
 func PolymerPassStaticUtils_extractMethodName(signature string) string {
 	var openParenIndex int32 = int32(strings.IndexByte(signature, '('))
-	return func() string {
-		if openParenIndex > 0 {
-			return optstrOf_(strings.Trim(signature[:openParenIndex], javaSpace_))
-		}
-		return nullstr_
-	}()
+	if openParenIndex > 0 {
+		return optstrOf_(strings.Trim(signature[:openParenIndex], javaSpace_))
+	}
+	return nullstr_
 }
 
 func PolymerPassStaticUtils_addExportAndNoCollapseToKey(keyNode Node) {
@@ -254,12 +252,12 @@ func PolymerPassStaticUtils_getTypeFromProperty(property *PolymerPass_MemberDefi
 }
 
 func PolymerPassStaticUtils_getPolymerElementType(cls *PolymerClassDefinition) string {
-	var nativeElementName string = func() string {
-		if cls.nativeBaseElement == nullstr_ {
-			return ""
-		}
-		return CaseFormat_LOWER_HYPHEN.to(CaseFormat_UPPER_CAMEL, optstrGet_(cls.nativeBaseElement))
-	}()
+	var nativeElementName string
+	if cls.nativeBaseElement == nullstr_ {
+		nativeElementName = ""
+	} else {
+		nativeElementName = CaseFormat_LOWER_HYPHEN.to(CaseFormat_UPPER_CAMEL, optstrGet_(cls.nativeBaseElement))
+	}
 	return ("Polymer" + sstr_(nativeElementName) + "Element")
 }
 

@@ -55,12 +55,11 @@ func new_ReplaceIdGenerators(compiler *AbstractCompiler, templateLiteralsAreTran
 }
 
 func (this *ReplaceIdGenerators) createNameSupplier(renameStrategy ReplaceIdGenerators_RenameStrategy, previousMappings *SimpleBiMap[string, string]) ReplaceIdGenerators_NameSupplier {
-	previousMappings = func() *SimpleBiMap[string, string] {
-		if previousMappings != nil {
-			return previousMappings
-		}
-		return SimpleBiMap_create[string, string]()
-	}()
+	if previousMappings != nil {
+		previousMappings = previousMappings
+	} else {
+		previousMappings = SimpleBiMap_create[string, string]()
+	}
 	if renameStrategy == ReplaceIdGenerators_RenameStrategy_STABLE {
 		return ReplaceIdGenerators_NameSupplier(new_ReplaceIdGenerators_StableNameSupplier())
 	} else if renameStrategy == ReplaceIdGenerators_RenameStrategy_XID {
@@ -292,12 +291,11 @@ type ReplaceIdGenerators_XidNameSupplier struct {
 }
 
 func (this *ReplaceIdGenerators_XidNameSupplier) init_ReplaceIdGenerators_XidNameSupplier(hashFunction Xid_HashFunction) {
-	this.xid = func() *Xid {
-		if hashFunction == nil {
-			return new_Xid_0()
-		}
-		return new_Xid_HashFunction(hashFunction)
-	}()
+	if hashFunction == nil {
+		this.xid = new_Xid_0()
+	} else {
+		this.xid = new_Xid_HashFunction(hashFunction)
+	}
 }
 
 func new_ReplaceIdGenerators_XidNameSupplier(hashFunction Xid_HashFunction) *ReplaceIdGenerators_XidNameSupplier {
@@ -411,12 +409,12 @@ func (this *ReplaceIdGenerators_GatherGenerators) visit_impl(unused *NodeTravers
 			return nil
 		}())
 	} else if doc.isMappedIdGenerator() {
-		var supplier ReplaceIdGenerators_NameSupplier = func() ReplaceIdGenerators_NameSupplier {
-			if name != nullstr_ {
-				return this.outer_.nameGenerators[optstrGet_(name)]
-			}
-			return nil
-		}()
+		var supplier ReplaceIdGenerators_NameSupplier
+		if name != nullstr_ {
+			supplier = this.outer_.nameGenerators[optstrGet_(name)]
+		} else {
+			supplier = nil
+		}
 		if (supplier == nil) || (supplier.getRenameStrategy() != ReplaceIdGenerators_RenameStrategy_MAPPED) {
 			this.outer_.compiler_.report(JSError_make_Node_DiagnosticType_StringArr(n, ReplaceIdGenerators_MISSING_NAME_MAP_FOR_GENERATOR, []string{}))
 			return
@@ -616,20 +614,20 @@ func (this *ReplaceIdGenerators_ReplaceGenerators) findTtlVar(t *NodeTraversal, 
 
 func (this *ReplaceIdGenerators_ReplaceGenerators) getObfuscatedName(id Node, callName string, nameGenerator ReplaceIdGenerators_NameSupplier, name string) string {
 	var rename string = nullstr_
-	var idGeneratorMap MapT[string, string] = func() MapT[string, string] {
-		if callName != nullstr_ {
-			return this.outer_.idGeneratorMaps.Get(optstrGet_(callName))
-		}
-		return nil
-	}()
+	var idGeneratorMap MapT[string, string]
+	if callName != nullstr_ {
+		idGeneratorMap = this.outer_.idGeneratorMaps.Get(optstrGet_(callName))
+	} else {
+		idGeneratorMap = nil
+	}
 	var instanceId string = ReplaceIdGenerators_getIdForGeneratorNode((nameGenerator.getRenameStrategy() != ReplaceIdGenerators_RenameStrategy_INCONSISTENT), id, name)
 	if nameGenerator.getRenameStrategy() == ReplaceIdGenerators_RenameStrategy_CONSISTENT {
-		var entry MapT[string, string] = func() MapT[string, string] {
-			if callName != nullstr_ {
-				return this.outer_.consistNameMap[optstrGet_(callName)]
-			}
-			return nil
-		}()
+		var entry MapT[string, string]
+		if callName != nullstr_ {
+			entry = this.outer_.consistNameMap[optstrGet_(callName)]
+		} else {
+			entry = nil
+		}
 		rename = Map_get_sT_[string](entry, instanceId)
 		if rename == nullstr_ {
 			rename = nameGenerator.getName(instanceId, name)

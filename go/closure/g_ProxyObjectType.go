@@ -92,12 +92,10 @@ func (this *ProxyObjectType) getPropertyKind_2_impl(propertyName Property_Key, a
 }
 
 func (this *ProxyObjectType) getPropertyMap_impl() *PropertyMap {
-	return func() *PropertyMap {
-		if this.referencedObjType == nil {
-			return PropertyMap_immutableEmptyMap()
-		}
-		return this.referencedObjType.getPropertyMap()
-	}()
+	if this.referencedObjType == nil {
+		return PropertyMap_immutableEmptyMap()
+	}
+	return this.referencedObjType.getPropertyMap()
 }
 
 func (this *ProxyObjectType) getReferencedTypeInternal() *JSType {
@@ -130,12 +128,10 @@ func (this *ProxyObjectType) setValidator_impl(validator Predicate_base[*JSType]
 }
 
 func (this *ProxyObjectType) getReferenceName_impl() string {
-	return func() string {
-		if this.referencedObjType == nil {
-			return ""
-		}
-		return this.referencedObjType.getReferenceName()
-	}()
+	if this.referencedObjType == nil {
+		return ""
+	}
+	return this.referencedObjType.getReferenceName()
 }
 
 func (this *ProxyObjectType) matchesNumberContext_impl() bool {
@@ -227,12 +223,10 @@ func (this *ProxyObjectType) isDict_impl() bool {
 }
 
 func (this *ProxyObjectType) isNativeObjectType_impl() bool {
-	return func() bool {
-		if this.referencedObjType == nil {
-			return false
-		}
-		return this.referencedObjType.isNativeObjectType()
-	}()
+	if this.referencedObjType == nil {
+		return false
+	}
+	return this.referencedObjType.isNativeObjectType()
 }
 
 func (this *ProxyObjectType) toMaybeRecordType_impl() *RecordType {
@@ -260,30 +254,24 @@ func (this *ProxyObjectType) testForEquality_impl(that *JSType) Tri {
 }
 
 func (this *ProxyObjectType) getOwnerFunction_impl() *FunctionType {
-	return func() *FunctionType {
-		if this.referencedObjType == nil {
-			return nil
-		}
-		return this.referencedObjType.getOwnerFunction()
-	}()
+	if this.referencedObjType == nil {
+		return nil
+	}
+	return this.referencedObjType.getOwnerFunction()
 }
 
 func (this *ProxyObjectType) getCtorImplementedInterfaces_impl() IterableT[*ObjectType] {
-	return func() IterableT[*ObjectType] {
-		if this.referencedObjType == nil {
-			return tlistEmptyImm_(tc_p_ObjectType).asIterable()
-		}
-		return this.referencedObjType.getCtorImplementedInterfaces()
-	}()
+	if this.referencedObjType == nil {
+		return tlistEmptyImm_(tc_p_ObjectType).asIterable()
+	}
+	return this.referencedObjType.getCtorImplementedInterfaces()
 }
 
 func (this *ProxyObjectType) getCtorExtendedInterfaces_impl() IterableT[*ObjectType] {
-	return func() IterableT[*ObjectType] {
-		if this.referencedObjType == nil {
-			return iterableAs_(tc_p_ObjectType, Iterable(Collections_emptyList()))
-		}
-		return this.referencedObjType.getCtorExtendedInterfaces()
-	}()
+	if this.referencedObjType == nil {
+		return iterableAs_(tc_p_ObjectType, Iterable(Collections_emptyList()))
+	}
+	return this.referencedObjType.getCtorExtendedInterfaces()
 }
 
 func (this *ProxyObjectType) recursionUnsafeHashCode_impl() int32 {
@@ -295,12 +283,10 @@ func (this *ProxyObjectType) appendTo_impl(sb *TypeStringBuilder) {
 }
 
 func (this *ProxyObjectType) getImplicitPrototype_impl() *ObjectType {
-	return func() *ObjectType {
-		if this.referencedObjType == nil {
-			return nil
-		}
-		return this.referencedObjType.getImplicitPrototype()
-	}()
+	if this.referencedObjType == nil {
+		return nil
+	}
+	return this.referencedObjType.getImplicitPrototype()
 }
 
 func (this *ProxyObjectType) defineProperty_impl(propertyName Property_Key, type_ *JSType, inferred bool, propertyNode Node) bool {
@@ -328,21 +314,17 @@ func (this *ProxyObjectType) setPropertyJSDocInfoKey_impl(propertyName Property_
 }
 
 func (this *ProxyObjectType) getConstructor_impl() *FunctionType {
-	return func() *FunctionType {
-		if this.referencedObjType == nil {
-			return nil
-		}
-		return this.referencedObjType.getConstructor()
-	}()
+	if this.referencedObjType == nil {
+		return nil
+	}
+	return this.referencedObjType.getConstructor()
 }
 
 func (this *ProxyObjectType) getTemplateTypes_impl() *TList[*JSType] {
-	return func() *TList[*JSType] {
-		if this.referencedObjType == nil {
-			return nil
-		}
-		return this.referencedObjType.getTemplateTypes()
-	}()
+	if this.referencedObjType == nil {
+		return nil
+	}
+	return this.referencedObjType.getTemplateTypes()
 }
 
 func (this *ProxyObjectType) getTemplateParamCount_impl() int32 {

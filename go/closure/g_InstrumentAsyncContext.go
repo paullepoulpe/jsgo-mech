@@ -73,14 +73,14 @@ func (this *InstrumentAsyncContext) visit(t *NodeTraversal, n Node, parent Node)
 		if has_(this.alreadyInstrumented, n) {
 			return
 		}
-		var context *InstrumentAsyncContext_FunctionContext = func() *InstrumentAsyncContext_FunctionContext {
-			if n.isGeneratorFunction() {
-				return mapComputeIfAbsentT_(tc_p_InstrumentAsyncContext_FunctionContext, this.needsInstrumentation, n, func(unused Node) *InstrumentAsyncContext_FunctionContext {
-					return this.createNewFunctionContext(t.getInput())
-				})
-			}
-			return this.needsInstrumentation[n]
-		}()
+		var context *InstrumentAsyncContext_FunctionContext
+		if n.isGeneratorFunction() {
+			context = mapComputeIfAbsentT_(tc_p_InstrumentAsyncContext_FunctionContext, this.needsInstrumentation, n, func(unused Node) *InstrumentAsyncContext_FunctionContext {
+				return this.createNewFunctionContext(t.getInput())
+			})
+		} else {
+			context = this.needsInstrumentation[n]
+		}
 		if context == nil {
 			return
 		}

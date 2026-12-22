@@ -35,18 +35,16 @@ func (this *NodeTraversal) init_NodeTraversal(builder *NodeTraversal_Builder) {
 		panic(new_NullPointerException_0())
 	}
 	this.callback = builder.callback
-	this.scopeCallback = func() NodeTraversal_ScopedCallback {
-		if scopedCallback, ok := any(this.callback).(NodeTraversal_ScopedCallback); ok {
-			return scopedCallback
-		}
-		return nil
-	}()
-	this.scopeCreator = func() ScopeCreator {
-		if builder.scopeCreator == nil {
-			return ScopeCreator(new_SyntacticScopeCreator_AbstractCompiler(this.compiler_))
-		}
-		return builder.scopeCreator
-	}()
+	if scopedCallback, ok := any(this.callback).(NodeTraversal_ScopedCallback); ok {
+		this.scopeCallback = scopedCallback
+	} else {
+		this.scopeCallback = nil
+	}
+	if builder.scopeCreator == nil {
+		this.scopeCreator = ScopeCreator(new_SyntacticScopeCreator_AbstractCompiler(this.compiler_))
+	} else {
+		this.scopeCreator = builder.scopeCreator
+	}
 	this.obeyDestructuringAndDefaultValueExecutionOrder = builder.obeyDestructuringAndDefaultValueExecutionOrder
 	var options *CompilerOptions = this.compiler_.getOptions()
 	this.mayContainSyntheticBlocks = ((options == nil) || options.getSyntheticBlockStartMarker() != nullstr_)
@@ -290,14 +288,13 @@ func (this *NodeTraversal) getCompiler() *AbstractCompiler {
 
 func (this *NodeTraversal) getSourceName() string {
 	if this.sourceName_ == nullstr_ {
-		this.sourceName_ = func() string {
-			if this.currentScript != 0 {
-				return optstrFilter_(optstrOf_(this.currentScript.getSourceFileName()), func(s string) bool {
-					return s != ""
-				})
-			}
-			return ""
-		}()
+		if this.currentScript != 0 {
+			this.sourceName_ = optstrFilter_(optstrOf_(this.currentScript.getSourceFileName()), func(s string) bool {
+				return s != ""
+			})
+		} else {
+			this.sourceName_ = ""
+		}
 	}
 	return this.sourceName_
 }
@@ -312,12 +309,10 @@ func (this *NodeTraversal) getInput() *CompilerInput {
 
 func (this *NodeTraversal) getChunk() *JSChunk {
 	var input *CompilerInput = this.getInput()
-	return func() *JSChunk {
-		if input == nil {
-			return nil
-		}
-		return input.getChunk()
-	}()
+	if input == nil {
+		return nil
+	}
+	return input.getChunk()
 }
 
 func (this *NodeTraversal) getCurrentNode() Node {
@@ -383,20 +378,18 @@ func (this *NodeTraversal) handleDestructuringOrDefaultValue(n Node, parent Node
 }
 
 func (this *NodeTraversal) createsBlockScope(n Node) bool {
-	return func() bool {
-		switch n.ns_().token {
-		case tokOrd1_BLOCK:
-			if this.mayContainSyntheticBlocks && n.isSyntheticBlock() {
-				return false
-			}
-			var parent Node = n.getParent()
-			return (((parent != 0) && !NodeUtil_isSwitchCase(parent)) && !parent.isCatch())
-		case tokOrd1_FOR, tokOrd1_FOR_IN, tokOrd1_FOR_OF, tokOrd1_FOR_AWAIT_OF, tokOrd1_SWITCH_BODY, tokOrd1_CLASS:
-			return true
-		default:
+	switch n.ns_().token {
+	case tokOrd1_BLOCK:
+		if this.mayContainSyntheticBlocks && n.isSyntheticBlock() {
 			return false
 		}
-	}()
+		var parent Node = n.getParent()
+		return (((parent != 0) && !NodeUtil_isSwitchCase(parent)) && !parent.isCatch())
+	case tokOrd1_FOR, tokOrd1_FOR_IN, tokOrd1_FOR_OF, tokOrd1_FOR_AWAIT_OF, tokOrd1_SWITCH_BODY, tokOrd1_CLASS:
+		return true
+	default:
+		return false
+	}
 }
 
 func (this *NodeTraversal) traverseBranch(n Node, parent Node) {
@@ -619,19 +612,17 @@ func (this *NodeTraversal) popScope_1(quietly bool) {
 func (this *NodeTraversal) getNodeRootFromScopeObj(root any) Node {
 	var node Node
 	_ = node
-	return func() Node {
-		if func() bool {
-			v_ := root
-			if _, ok := v_.(Node); !ok {
-				return false
-			}
-			node = Node_of_(v_)
-			return true
-		}() {
-			return node
+	if func() bool {
+		v_ := root
+		if _, ok := v_.(Node); !ok {
+			return false
 		}
-		return to_AbstractScope(root).getRootNode()
-	}()
+		node = Node_of_(v_)
+		return true
+	}() {
+		return node
+	}
+	return to_AbstractScope(root).getRootNode()
 }
 
 func (this *NodeTraversal) getScopeRoot() Node {
@@ -675,12 +666,12 @@ func (this *NodeTraversal) getAbstractScope_1(rootDepth int32) *AbstractScope {
 		node = Node_of_(v_)
 		return true
 	}() {
-		var parentScope *AbstractScope = func() *AbstractScope {
-			if rootDepth > 0 {
-				return this.getAbstractScope_1((rootDepth - 1))
-			}
-			return nil
-		}()
+		var parentScope *AbstractScope
+		if rootDepth > 0 {
+			parentScope = this.getAbstractScope_1((rootDepth - 1))
+		} else {
+			parentScope = nil
+		}
 		var scope *AbstractScope = this.scopeCreator.createScopeAbstractScope_Node_AbstractScope(node, parentScope)
 		(*this.scopes)[rootDepth] = scope.self()
 		return scope
@@ -724,14 +715,12 @@ func (this *NodeTraversal) getClosestHoistScope() *AbstractScope {
 }
 
 func NodeTraversal_isHoistScopeRootNode(n Node) bool {
-	return func() bool {
-		switch n.ns_().token {
-		case tokOrd1_FUNCTION, tokOrd1_MODULE_BODY, tokOrd1_ROOT, tokOrd1_SCRIPT:
-			return true
-		default:
-			return NodeUtil_isFunctionBlock(n)
-		}
-	}()
+	switch n.ns_().token {
+	case tokOrd1_FUNCTION, tokOrd1_MODULE_BODY, tokOrd1_ROOT, tokOrd1_SCRIPT:
+		return true
+	default:
+		return NodeUtil_isFunctionBlock(n)
+	}
 }
 
 func (this *NodeTraversal) getClosestScopeRootNodeBindingThisOrSuper() Node {
@@ -849,12 +838,12 @@ func (this *NodeTraversal) initTraversal(traversalRoot Node) {
 		return traversalRoot
 	}())
 	this.setChangeScope(changeScope)
-	var enclosingFunction Node = func() Node {
-		if hoistScopeRoot != 0 {
-			return NodeUtil_getEnclosingFunction(hoistScopeRoot)
-		}
-		return 0
-	}()
+	var enclosingFunction Node
+	if hoistScopeRoot != 0 {
+		enclosingFunction = NodeUtil_getEnclosingFunction(hoistScopeRoot)
+	} else {
+		enclosingFunction = 0
+	}
 	this.currentFunction = enclosingFunction
 	var script Node = this.getEnclosingScript(changeScope)
 	this.currentScript = script
@@ -899,14 +888,12 @@ func (this *NodeTraversal) getInputId() *InputId {
 }
 
 func (this *NodeTraversal) getBestSourceFileName(n Node) string {
-	return func() string {
-		if n == 0 {
-			return this.getSourceName()
-		}
-		return optstrFilter_(optstrOf_(n.getSourceFileName()), func(s string) bool {
-			return s != ""
-		})
-	}()
+	if n == 0 {
+		return this.getSourceName()
+	}
+	return optstrFilter_(optstrOf_(n.getSourceFileName()), func(s string) bool {
+		return s != ""
+	})
 }
 
 const NodeTraversal_MISSING_SOURCE string = "[source unknown]"
@@ -1326,12 +1313,11 @@ func (this *NodeTraversal_AbstractModuleCallback) shouldTraverse(t *NodeTraversa
 		if this.currentModule == nil {
 			panic(new_NullPointerException_0())
 		}
-		this.scopeRoot = func() Node {
-			if n.hasChildren() && n.getFirstChild().isModuleBody() {
-				return n.getFirstChild()
-			}
-			return n
-		}()
+		if n.hasChildren() && n.getFirstChild().isModuleBody() {
+			this.scopeRoot = n.getFirstChild()
+		} else {
+			this.scopeRoot = n
+		}
 		this.enterModule(this.currentModule, this.scopeRoot)
 	case tokOrd1_BLOCK:
 		if NodeUtil_isBundledGoogModuleScopeRoot(n) {

@@ -18,165 +18,153 @@ func new_NodeUtil() *NodeUtil {
 }
 
 func NodeUtil_getBooleanValue(n Node) Tri {
-	return func() Tri {
-		switch n.getToken() {
-		case Token_rhino_NULL, Token_rhino_FALSE, Token_rhino_VOID:
-			return Tri_FALSE
-		case Token_rhino_TRUE, Token_rhino_REGEXP, Token_rhino_FUNCTION, Token_rhino_CLASS, Token_rhino_NEW, Token_rhino_ARRAYLIT, Token_rhino_OBJECTLIT:
-			return Tri_TRUE
-		case Token_rhino_TEMPLATELIT:
-			if n.hasOneChild() {
-				var templateLitString Node = n.getOnlyChild()
-				if !templateLitString.isTemplateLitString() {
-					panic(new_IllegalStateException_String(tostr_(templateLitString)))
-				}
-				var cookedString string = templateLitString.getCookedString()
-				return Tri_forBoolean((cookedString != nullstr_ && optstrGet_(cookedString) != ""))
-			} else {
-				return Tri_UNKNOWN
+	switch n.getToken() {
+	case Token_rhino_NULL, Token_rhino_FALSE, Token_rhino_VOID:
+		return Tri_FALSE
+	case Token_rhino_TRUE, Token_rhino_REGEXP, Token_rhino_FUNCTION, Token_rhino_CLASS, Token_rhino_NEW, Token_rhino_ARRAYLIT, Token_rhino_OBJECTLIT:
+		return Tri_TRUE
+	case Token_rhino_TEMPLATELIT:
+		if n.hasOneChild() {
+			var templateLitString Node = n.getOnlyChild()
+			if !templateLitString.isTemplateLitString() {
+				panic(new_IllegalStateException_String(tostr_(templateLitString)))
 			}
-		case Token_rhino_STRINGLIT:
-			return Tri_forBoolean((len(n.getString()) != 0))
-		case Token_rhino_NUMBER:
-			return Tri_forBoolean((n.getDouble() != 0))
-		case Token_rhino_BIGINT:
-			return Tri_forBoolean(!equalsBy_(n.getBigInt(), obj_(BigInteger_ZERO), (*BigInteger).equals))
-		case Token_rhino_NOT:
-			return NodeUtil_getBooleanValue(n.getLastChild()).not()
-		case Token_rhino_NAME:
-			return func() Tri {
-				switch n.getString() {
-				case "undefined", "NaN":
-					return Tri_FALSE
-				case "Infinity":
-					return Tri_TRUE
-				default:
-					return Tri_UNKNOWN
-				}
-			}()
-		case Token_rhino_BITNOT, Token_rhino_POS, Token_rhino_NEG:
-			var doubleVal any = NodeUtil_getNumberValue(n)
-			if doubleVal != nil {
-				var isFalsey bool = (Double_isNaN_0(doubleVal) || JSCompDoubles_isEitherZero(unbox_[float64](doubleVal)))
-				return Tri_forBoolean(!isFalsey)
-			}
-			var bigintVal *BigInteger = NodeUtil_getBigIntValue(n)
-			if bigintVal != nil {
-				var isFalsey bool = equalsBy_(bigintVal, obj_(BigInteger_ZERO), (*BigInteger).equals)
-				return Tri_forBoolean(!isFalsey)
-			}
+			var cookedString string = templateLitString.getCookedString()
+			return Tri_forBoolean((cookedString != nullstr_ && optstrGet_(cookedString) != ""))
+		} else {
 			return Tri_UNKNOWN
-		case Token_rhino_ASSIGN, Token_rhino_COMMA:
-			return NodeUtil_getBooleanValue(n.getLastChild())
-		case Token_rhino_AND, Token_rhino_ASSIGN_AND:
-			var lhs Tri = NodeUtil_getBooleanValue(n.getFirstChild())
-			var rhs Tri = NodeUtil_getBooleanValue(n.getLastChild())
-			return lhs.and(rhs)
-		case Token_rhino_OR, Token_rhino_ASSIGN_OR:
-			var lhs Tri = NodeUtil_getBooleanValue(n.getFirstChild())
-			var rhs Tri = NodeUtil_getBooleanValue(n.getLastChild())
-			return lhs.or(rhs)
-		case Token_rhino_HOOK:
-			var trueValue Tri = NodeUtil_getBooleanValue(n.getSecondChild())
-			var falseValue Tri = NodeUtil_getBooleanValue(n.getLastChild())
-			if eqR_(trueValue, falseValue) {
-				return trueValue
-			} else {
-				return Tri_UNKNOWN
-			}
-		case Token_rhino_COALESCE, Token_rhino_ASSIGN_COALESCE:
-			var lhs Tri = NodeUtil_getBooleanValue(n.getFirstChild())
-			var rhs Tri = NodeUtil_getBooleanValue(n.getLastChild())
-			if eqR_(lhs, Tri_TRUE) || eqR_(lhs, rhs) {
-				return lhs
-			} else {
-				return Tri_UNKNOWN
-			}
+		}
+	case Token_rhino_STRINGLIT:
+		return Tri_forBoolean((len(n.getString()) != 0))
+	case Token_rhino_NUMBER:
+		return Tri_forBoolean((n.getDouble() != 0))
+	case Token_rhino_BIGINT:
+		return Tri_forBoolean(!equalsBy_(n.getBigInt(), obj_(BigInteger_ZERO), (*BigInteger).equals))
+	case Token_rhino_NOT:
+		return NodeUtil_getBooleanValue(n.getLastChild()).not()
+	case Token_rhino_NAME:
+		switch n.getString() {
+		case "undefined", "NaN":
+			return Tri_FALSE
+		case "Infinity":
+			return Tri_TRUE
 		default:
 			return Tri_UNKNOWN
 		}
-	}()
+	case Token_rhino_BITNOT, Token_rhino_POS, Token_rhino_NEG:
+		var doubleVal any = NodeUtil_getNumberValue(n)
+		if doubleVal != nil {
+			var isFalsey bool = (Double_isNaN_0(doubleVal) || JSCompDoubles_isEitherZero(unbox_[float64](doubleVal)))
+			return Tri_forBoolean(!isFalsey)
+		}
+		var bigintVal *BigInteger = NodeUtil_getBigIntValue(n)
+		if bigintVal != nil {
+			var isFalsey bool = equalsBy_(bigintVal, obj_(BigInteger_ZERO), (*BigInteger).equals)
+			return Tri_forBoolean(!isFalsey)
+		}
+		return Tri_UNKNOWN
+	case Token_rhino_ASSIGN, Token_rhino_COMMA:
+		return NodeUtil_getBooleanValue(n.getLastChild())
+	case Token_rhino_AND, Token_rhino_ASSIGN_AND:
+		var lhs Tri = NodeUtil_getBooleanValue(n.getFirstChild())
+		var rhs Tri = NodeUtil_getBooleanValue(n.getLastChild())
+		return lhs.and(rhs)
+	case Token_rhino_OR, Token_rhino_ASSIGN_OR:
+		var lhs Tri = NodeUtil_getBooleanValue(n.getFirstChild())
+		var rhs Tri = NodeUtil_getBooleanValue(n.getLastChild())
+		return lhs.or(rhs)
+	case Token_rhino_HOOK:
+		var trueValue Tri = NodeUtil_getBooleanValue(n.getSecondChild())
+		var falseValue Tri = NodeUtil_getBooleanValue(n.getLastChild())
+		if eqR_(trueValue, falseValue) {
+			return trueValue
+		} else {
+			return Tri_UNKNOWN
+		}
+	case Token_rhino_COALESCE, Token_rhino_ASSIGN_COALESCE:
+		var lhs Tri = NodeUtil_getBooleanValue(n.getFirstChild())
+		var rhs Tri = NodeUtil_getBooleanValue(n.getLastChild())
+		if eqR_(lhs, Tri_TRUE) || eqR_(lhs, rhs) {
+			return lhs
+		} else {
+			return Tri_UNKNOWN
+		}
+	default:
+		return Tri_UNKNOWN
+	}
 }
 
 func NodeUtil_getStringValue(n Node) string {
-	return func() string {
-		switch n.ns_().token {
-		case tokOrd1_STRINGLIT, tokOrd1_STRING_KEY:
-			return optstrOf_(n.getString())
-		case tokOrd1_TEMPLATELIT:
-			var string_ strBuilder_
-			{
-				var child Node = n.getFirstChild()
-				for ; child != 0; child = child.getNext() {
-					var expression Node = child
-					if child.isTemplateLitSub() {
-						expression = child.getFirstChild()
-					}
-					var expressionString string = NodeUtil_getStringValue(expression)
-					if expressionString == nullstr_ {
-						return nullstr_
-					}
-					string_.append(optstrOr_(expressionString, "null"))
+	switch n.ns_().token {
+	case tokOrd1_STRINGLIT, tokOrd1_STRING_KEY:
+		return optstrOf_(n.getString())
+	case tokOrd1_TEMPLATELIT:
+		var string_ strBuilder_
+		{
+			var child Node = n.getFirstChild()
+			for ; child != 0; child = child.getNext() {
+				var expression Node = child
+				if child.isTemplateLitSub() {
+					expression = child.getFirstChild()
 				}
-			}
-			return optstrOf_(string_.toString())
-		case tokOrd1_TEMPLATELIT_STRING:
-			return n.getCookedString()
-		case tokOrd1_NAME:
-			var name string = n.getString()
-			if (("undefined" == name) || ("Infinity" == name)) || ("NaN" == name) {
-				return optstrOf_(name)
-			}
-			return nullstr_
-		case tokOrd1_NEG, tokOrd1_NUMBER:
-			var value any = NodeUtil_getNumberValue(n)
-			if value != nil {
-				return optstrOf_(DToA_numberToString(Double_doubleValue(value)))
-			}
-			return nullstr_
-		case tokOrd1_BIGINT:
-			return tostrR_(n.getBigInt())
-		case tokOrd1_FALSE:
-			return "false"
-		case tokOrd1_TRUE:
-			return "true"
-		case tokOrd1_NULL:
-			return "null"
-		case tokOrd1_VOID:
-			return "undefined"
-		case tokOrd1_NOT:
-			var child Tri = NodeUtil_getBooleanValue(n.getFirstChild())
-			if child != Tri_UNKNOWN {
-				return func() string {
-					if child.toBoolean(true) {
-						return "false"
-					}
-					return "true"
-				}()
-			}
-			return nullstr_
-		case tokOrd1_ARRAYLIT:
-			return NodeUtil_arrayToString(n)
-		case tokOrd1_OBJECTLIT:
-			return func() string {
-				if n.hasChildren() {
+				var expressionString string = NodeUtil_getStringValue(expression)
+				if expressionString == nullstr_ {
 					return nullstr_
 				}
-				return "[object Object]"
-			}()
-		default:
+				string_.append(optstrOr_(expressionString, "null"))
+			}
+		}
+		return optstrOf_(string_.toString())
+	case tokOrd1_TEMPLATELIT_STRING:
+		return n.getCookedString()
+	case tokOrd1_NAME:
+		var name string = n.getString()
+		if (("undefined" == name) || ("Infinity" == name)) || ("NaN" == name) {
+			return optstrOf_(name)
+		}
+		return nullstr_
+	case tokOrd1_NEG, tokOrd1_NUMBER:
+		var value any = NodeUtil_getNumberValue(n)
+		if value != nil {
+			return optstrOf_(DToA_numberToString(Double_doubleValue(value)))
+		}
+		return nullstr_
+	case tokOrd1_BIGINT:
+		return tostrR_(n.getBigInt())
+	case tokOrd1_FALSE:
+		return "false"
+	case tokOrd1_TRUE:
+		return "true"
+	case tokOrd1_NULL:
+		return "null"
+	case tokOrd1_VOID:
+		return "undefined"
+	case tokOrd1_NOT:
+		var child Tri = NodeUtil_getBooleanValue(n.getFirstChild())
+		if child != Tri_UNKNOWN {
+			if child.toBoolean(true) {
+				return "false"
+			}
+			return "true"
+		}
+		return nullstr_
+	case tokOrd1_ARRAYLIT:
+		return NodeUtil_arrayToString(n)
+	case tokOrd1_OBJECTLIT:
+		if n.hasChildren() {
 			return nullstr_
 		}
-	}()
+		return "[object Object]"
+	default:
+		return nullstr_
+	}
 }
 
 func NodeUtil_getArrayElementStringValue(n Node) string {
-	return func() string {
-		if NodeUtil_isNullOrUndefined(n) || n.isEmpty() {
-			return ""
-		}
-		return NodeUtil_getStringValue(n)
-	}()
+	if NodeUtil_isNullOrUndefined(n) || n.isEmpty() {
+		return ""
+	}
+	return NodeUtil_getStringValue(n)
 }
 
 func NodeUtil_arrayToString(literal Node) string {
@@ -218,56 +206,46 @@ func NodeUtil_doGetNumberValue(n Node, numberConversions bool) any {
 		}
 		return float64(nan_)
 	case Token_rhino_NAME:
-		return func() any {
-			switch n.getString() {
-			case "undefined":
-				return func() any {
-					if numberConversions {
-						return any(float64(nan_))
-					}
-					return nil
-				}()
-			case "NaN":
-				return float64(nan_)
-			case "Infinity":
-				return float64(posinf_)
-			default:
-				return nil
+		switch n.getString() {
+		case "undefined":
+			if numberConversions {
+				return any(float64(nan_))
 			}
-		}()
+			return nil
+		case "NaN":
+			return float64(nan_)
+		case "Infinity":
+			return float64(posinf_)
+		default:
+			return nil
+		}
 	case Token_rhino_POS:
 		return NodeUtil_doGetNumberValue(n.getOnlyChild(), numberConversions)
 	case Token_rhino_NEG:
 		var val any = NodeUtil_doGetNumberValue(n.getOnlyChild(), numberConversions)
-		return func() any {
-			if val == nil {
-				return nil
-			}
-			return any(float64((-unbox_[float64](val))))
-		}()
+		if val == nil {
+			return nil
+		}
+		return any(float64((-unbox_[float64](val))))
 	case Token_rhino_BITNOT:
 		var val any = NodeUtil_doGetNumberValue(n.getOnlyChild(), numberConversions)
-		return func() any {
-			if val == nil {
-				return nil
-			}
-			return any(float64(float64((^JSCompDoubles_ecmascriptToInt32(unbox_[float64](val))))))
-		}()
+		if val == nil {
+			return nil
+		}
+		return any(float64(float64((^JSCompDoubles_ecmascriptToInt32(unbox_[float64](val))))))
 	case Token_rhino_FALSE, Token_rhino_NOT, Token_rhino_NULL, Token_rhino_TRUE:
 		if !numberConversions {
 			return nil
 		}
-		return func() any {
-			switch NodeUtil_getBooleanValue(n) {
-			case Tri_TRUE:
-				return float64(1.0)
-			case Tri_FALSE:
-				return float64(0.0)
-			case Tri_UNKNOWN:
-				return nil
-			}
-			panic(new_NullPointerException_0())
-		}()
+		switch NodeUtil_getBooleanValue(n) {
+		case Tri_TRUE:
+			return float64(1.0)
+		case Tri_FALSE:
+			return float64(0.0)
+		case Tri_UNKNOWN:
+			return nil
+		}
+		panic(new_NullPointerException_0())
 	case Token_rhino_TEMPLATELIT:
 		if !numberConversions {
 			return nil
@@ -287,12 +265,10 @@ func NodeUtil_doGetNumberValue(n Node, numberConversions bool) any {
 			return nil
 		}
 		var value string = NodeUtil_getStringValue(n)
-		return func() any {
-			if value != nullstr_ {
-				return NodeUtil_getStringNumberValue(optstrGet_(value))
-			}
-			return nil
-		}()
+		if value != nullstr_ {
+			return NodeUtil_getStringNumberValue(optstrGet_(value))
+		}
+		return nil
 	default:
 	}
 	return nil
@@ -360,83 +336,69 @@ func NodeUtil_getStringNumberValue(rawJsString string) any {
 }
 
 func NodeUtil_isValidDigit(c uint16, radix int32) bool {
-	return func() bool {
-		switch radix {
-		case 2:
-			return ((c == '0') || (c == '1'))
-		case 8:
-			return ((48 <= int32(c)) && (int32(c) <= 55))
-		case 16:
-			return ((((48 <= int32(c)) && (int32(c) <= 57)) || ((97 <= int32(c)) && (int32(c) <= 102))) || ((65 <= int32(c)) && (int32(c) <= 70)))
-		default:
-			return false
-		}
-	}()
+	switch radix {
+	case 2:
+		return ((c == '0') || (c == '1'))
+	case 8:
+		return ((48 <= int32(c)) && (int32(c) <= 55))
+	case 16:
+		return ((((48 <= int32(c)) && (int32(c) <= 57)) || ((97 <= int32(c)) && (int32(c) <= 102))) || ((65 <= int32(c)) && (int32(c) <= 70)))
+	default:
+		return false
+	}
 }
 
 func NodeUtil_getBigIntValue(n Node) *BigInteger {
-	return func() *BigInteger {
-		switch n.getToken() {
-		case Token_rhino_NUMBER:
-			var val float64 = n.getDouble()
-			return func() *BigInteger {
-				if JSCompDoubles_isAtLeastIntegerPrecision(val) && JSCompDoubles_isExactInt64(val) {
-					return BigInteger_valueOf(f2i_[int64](float64(val)))
-				}
-				return nil
-			}()
-		case Token_rhino_BIGINT:
-			return n.getBigInt()
-		case Token_rhino_FALSE, Token_rhino_NOT, Token_rhino_TRUE:
-			return func() *BigInteger {
-				switch NodeUtil_getBooleanValue(n) {
-				case Tri_TRUE:
-					return BigInteger_ONE
-				case Tri_FALSE:
-					return BigInteger_ZERO
-				case Tri_UNKNOWN:
-					return nil
-				}
-				panic(new_NullPointerException_0())
-			}()
-		case Token_rhino_TEMPLATELIT:
-			var string_ string = NodeUtil_getStringValue(n)
-			if string_ == nullstr_ {
-				return nil
-			}
-			return NodeUtil_getStringBigIntValue(optstrGet_(string_))
-		case Token_rhino_STRINGLIT:
-			return NodeUtil_getStringBigIntValue(n.getString())
-		case Token_rhino_NEG:
-			var result *BigInteger = NodeUtil_getBigIntValue(n.getOnlyChild())
-			return func() *BigInteger {
-				if result == nil {
-					return nil
-				}
-				return result.negate()
-			}()
-		case Token_rhino_BITNOT:
-			var result *BigInteger = NodeUtil_getBigIntValue(n.getOnlyChild())
-			return func() *BigInteger {
-				if result == nil {
-					return nil
-				}
-				return result.not()
-			}()
-		case Token_rhino_ARRAYLIT, Token_rhino_OBJECTLIT:
-			var value string = NodeUtil_getStringValue(n)
-			return func() *BigInteger {
-				if value != nullstr_ {
-					return NodeUtil_getStringBigIntValue(optstrGet_(value))
-				}
-				return nil
-			}()
-		case Token_rhino_VOID, Token_rhino_NAME, Token_rhino_NULL:
-			return nil
-		default:
+	switch n.getToken() {
+	case Token_rhino_NUMBER:
+		var val float64 = n.getDouble()
+		if JSCompDoubles_isAtLeastIntegerPrecision(val) && JSCompDoubles_isExactInt64(val) {
+			return BigInteger_valueOf(f2i_[int64](float64(val)))
+		}
+		return nil
+	case Token_rhino_BIGINT:
+		return n.getBigInt()
+	case Token_rhino_FALSE, Token_rhino_NOT, Token_rhino_TRUE:
+		switch NodeUtil_getBooleanValue(n) {
+		case Tri_TRUE:
+			return BigInteger_ONE
+		case Tri_FALSE:
+			return BigInteger_ZERO
+		case Tri_UNKNOWN:
 			return nil
 		}
-	}()
+		panic(new_NullPointerException_0())
+	case Token_rhino_TEMPLATELIT:
+		var string_ string = NodeUtil_getStringValue(n)
+		if string_ == nullstr_ {
+			return nil
+		}
+		return NodeUtil_getStringBigIntValue(optstrGet_(string_))
+	case Token_rhino_STRINGLIT:
+		return NodeUtil_getStringBigIntValue(n.getString())
+	case Token_rhino_NEG:
+		var result *BigInteger = NodeUtil_getBigIntValue(n.getOnlyChild())
+		if result == nil {
+			return nil
+		}
+		return result.negate()
+	case Token_rhino_BITNOT:
+		var result *BigInteger = NodeUtil_getBigIntValue(n.getOnlyChild())
+		if result == nil {
+			return nil
+		}
+		return result.not()
+	case Token_rhino_ARRAYLIT, Token_rhino_OBJECTLIT:
+		var value string = NodeUtil_getStringValue(n)
+		if value != nullstr_ {
+			return NodeUtil_getStringBigIntValue(optstrGet_(value))
+		}
+		return nil
+	case Token_rhino_VOID, Token_rhino_NAME, Token_rhino_NULL:
+		return nil
+	default:
+		return nil
+	}
 }
 
 func NodeUtil_getStringBigIntValue(rawJsString string) *BigInteger {
@@ -449,18 +411,17 @@ func NodeUtil_getStringBigIntValue(rawJsString string) *BigInteger {
 	}
 	sU16 := utf16Of_(s)
 	if (sU16.length() > 2) && (s[0] == '0') {
-		var radix int32 = func() int32 {
-			switch byteAt_(s, 1) {
-			case 'x', 'X':
-				return 16
-			case 'o', 'O':
-				return 8
-			case 'b', 'B':
-				return 2
-			default:
-				return 0
-			}
-		}()
+		var radix int32
+		switch byteAt_(s, 1) {
+		case 'x', 'X':
+			radix = 16
+		case 'o', 'O':
+			radix = 8
+		case 'b', 'B':
+			radix = 2
+		default:
+			radix = 0
+		}
 		if radix != 0 {
 			if !NodeUtil_isParsableBigInteger(sU16.substring_int(2), radix) {
 				return nil
@@ -475,12 +436,12 @@ func NodeUtil_getStringBigIntValue(rawJsString string) *BigInteger {
 }
 
 func NodeUtil_isParsableBigInteger(s string, radix int32) bool {
-	var start int32 = func() int32 {
-		if s != "" && ((s[0] == '-') || (s[0] == '+')) {
-			return 1
-		}
-		return 0
-	}()
+	var start int32
+	if s != "" && ((s[0] == '-') || (s[0] == '+')) {
+		start = 1
+	} else {
+		start = 0
+	}
 	if start == String_length(s) {
 		return false
 	}
@@ -507,12 +468,10 @@ func NodeUtil_trimJsWhiteSpace(s string) string {
 
 func NodeUtil_getName(n Node) string {
 	var nameNode Node = NodeUtil_getNameNode(n)
-	return func() string {
-		if nameNode == 0 {
-			return ""
-		}
-		return nameNode.getQualifiedName()
-	}()
+	if nameNode == 0 {
+		return ""
+	}
+	return nameNode.getQualifiedName()
 }
 
 func NodeUtil_getNameNode(n Node) Node {
@@ -520,28 +479,22 @@ func NodeUtil_getNameNode(n Node) Node {
 		panic(new_IllegalStateException_String(tostr_(n)))
 	}
 	var parent Node = n.getParent()
-	return func() Node {
-		switch parent.ns_().token {
-		case tokOrd1_NAME:
-			return parent
-		case tokOrd1_ASSIGN:
-			var firstChild Node = parent.getFirstChild()
-			return func() Node {
-				if firstChild.isQualifiedName() {
-					return firstChild
-				}
-				return 0
-			}()
-		default:
-			var funNameNode Node = n.getFirstChild()
-			return func() Node {
-				if funNameNode.isEmpty() || funNameNode.getStringIs_(sidx_) {
-					return 0
-				}
-				return funNameNode
-			}()
+	switch parent.ns_().token {
+	case tokOrd1_NAME:
+		return parent
+	case tokOrd1_ASSIGN:
+		var firstChild Node = parent.getFirstChild()
+		if firstChild.isQualifiedName() {
+			return firstChild
 		}
-	}()
+		return 0
+	default:
+		var funNameNode Node = n.getFirstChild()
+		if funNameNode.isEmpty() || funNameNode.getStringIs_(sidx_) {
+			return 0
+		}
+		return funNameNode
+	}
 }
 
 func NodeUtil_removeName(n Node) {
@@ -549,12 +502,12 @@ func NodeUtil_removeName(n Node) {
 		panic(new_IllegalStateException_0())
 	}
 	var originalName Node = n.getFirstChild()
-	var emptyName Node = func() Node {
-		if n.isFunction() {
-			return IR_name("")
-		}
-		return IR_empty()
-	}()
+	var emptyName Node
+	if n.isFunction() {
+		emptyName = IR_name("")
+	} else {
+		emptyName = IR_empty()
+	}
 	originalName.replaceWith(emptyName.srcref(originalName))
 }
 
@@ -567,16 +520,14 @@ func NodeUtil_getNearestFunctionName(n Node) string {
 		return optstrOf_(name)
 	}
 	var parent Node = n.getParent()
-	return func() string {
-		switch parent.ns_().token {
-		case tokOrd1_MEMBER_FUNCTION_DEF, tokOrd1_SETTER_DEF, tokOrd1_GETTER_DEF, tokOrd1_STRING_KEY:
-			return optstrOf_(parent.getString())
-		case tokOrd1_NUMBER:
-			return NodeUtil_getStringValue(parent)
-		default:
-			return nullstr_
-		}
-	}()
+	switch parent.ns_().token {
+	case tokOrd1_MEMBER_FUNCTION_DEF, tokOrd1_SETTER_DEF, tokOrd1_GETTER_DEF, tokOrd1_STRING_KEY:
+		return optstrOf_(parent.getString())
+	case tokOrd1_NUMBER:
+		return NodeUtil_getStringValue(parent)
+	default:
+		return nullstr_
+	}
 }
 
 func NodeUtil_getClassMembers(n Node) Node {
@@ -618,33 +569,31 @@ func NodeUtil_hasInstanceElements(classNode Node) bool {
 }
 
 func NodeUtil_isImmutableValue(n Node) bool {
-	return func() bool {
-		switch n.ns_().token {
-		case tokOrd1_STRINGLIT, tokOrd1_NUMBER, tokOrd1_BIGINT, tokOrd1_NULL, tokOrd1_TRUE, tokOrd1_FALSE:
-			return true
-		case tokOrd1_CAST, tokOrd1_NOT, tokOrd1_VOID, tokOrd1_NEG:
-			return NodeUtil_isImmutableValue(n.getFirstChild())
-		case tokOrd1_NAME:
-			var name string = n.getString()
-			return ((("undefined" == name) || ("Infinity" == name)) || ("NaN" == name))
-		case tokOrd1_TEMPLATELIT:
-			{
-				var child Node = n.getFirstChild()
-				for ; child != 0; child = child.getNext() {
-					if child.isTemplateLitSub() {
-						if !NodeUtil_isImmutableValue(child.getFirstChild()) {
-							return false
-						}
+	switch n.ns_().token {
+	case tokOrd1_STRINGLIT, tokOrd1_NUMBER, tokOrd1_BIGINT, tokOrd1_NULL, tokOrd1_TRUE, tokOrd1_FALSE:
+		return true
+	case tokOrd1_CAST, tokOrd1_NOT, tokOrd1_VOID, tokOrd1_NEG:
+		return NodeUtil_isImmutableValue(n.getFirstChild())
+	case tokOrd1_NAME:
+		var name string = n.getString()
+		return ((("undefined" == name) || ("Infinity" == name)) || ("NaN" == name))
+	case tokOrd1_TEMPLATELIT:
+		{
+			var child Node = n.getFirstChild()
+			for ; child != 0; child = child.getNext() {
+				if child.isTemplateLitSub() {
+					if !NodeUtil_isImmutableValue(child.getFirstChild()) {
+						return false
 					}
 				}
 			}
-			return true
-		case tokOrd1_TEMPLATELIT_STRING:
-			panic(new_IllegalArgumentException_String(("Invalid argument " + tostrH_(n))))
-		default:
-			return false
 		}
-	}()
+		return true
+	case tokOrd1_TEMPLATELIT_STRING:
+		panic(new_IllegalArgumentException_String(("Invalid argument " + tostrH_(n))))
+	default:
+		return false
+	}
 }
 
 func NodeUtil_isNumericLiteral(n Node) bool {
@@ -658,129 +607,119 @@ func NodeUtil_getNumericLiteralValue(n Node) float64 {
 	if !NodeUtil_isNumericLiteral(n) {
 		panic(new_IllegalArgumentException_String(tostr_(n)))
 	}
-	return func() float64 {
-		switch n.ns_().token {
-		case tokOrd1_NUMBER:
-			return n.getDouble()
-		case tokOrd1_POS:
-			return n.getFirstChild().getDouble()
-		case tokOrd1_NEG:
-			return (-n.getFirstChild().getDouble())
-		default:
-			panic(new_AssertionError_Object(strobj_(("Unreachable: " + tostrH_(n)))))
-		}
-	}()
+	switch n.ns_().token {
+	case tokOrd1_NUMBER:
+		return n.getDouble()
+	case tokOrd1_POS:
+		return n.getFirstChild().getDouble()
+	case tokOrd1_NEG:
+		return (-n.getFirstChild().getDouble())
+	default:
+		panic(new_AssertionError_Object(strobj_(("Unreachable: " + tostrH_(n)))))
+	}
 }
 
 func NodeUtil_isSymmetricOperation(n Node) bool {
-	return func() bool {
-		switch n.ns_().token {
-		case tokOrd1_EQ, tokOrd1_NE, tokOrd1_SHEQ, tokOrd1_SHNE, tokOrd1_MUL:
-			return true
-		default:
-			return false
-		}
-	}()
+	switch n.ns_().token {
+	case tokOrd1_EQ, tokOrd1_NE, tokOrd1_SHEQ, tokOrd1_SHNE, tokOrd1_MUL:
+		return true
+	default:
+		return false
+	}
 }
 
 func NodeUtil_isRelationalOperation(n Node) bool {
-	return func() bool {
-		switch n.ns_().token {
-		case tokOrd1_GT, tokOrd1_GE, tokOrd1_LT, tokOrd1_LE:
-			return true
-		default:
-			return false
-		}
-	}()
+	switch n.ns_().token {
+	case tokOrd1_GT, tokOrd1_GE, tokOrd1_LT, tokOrd1_LE:
+		return true
+	default:
+		return false
+	}
 }
 
 func NodeUtil_getInverseOperator(type_ Token_rhino) Token_rhino {
-	return func() Token_rhino {
-		switch type_ {
-		case Token_rhino_GT:
-			return Token_rhino_LT
-		case Token_rhino_LT:
-			return Token_rhino_GT
-		case Token_rhino_GE:
-			return Token_rhino_LE
-		case Token_rhino_LE:
-			return Token_rhino_GE
-		default:
-			panic(new_IllegalArgumentException_String(("Unexpected token: " + jtostr_(type_))))
-		}
-	}()
+	switch type_ {
+	case Token_rhino_GT:
+		return Token_rhino_LT
+	case Token_rhino_LT:
+		return Token_rhino_GT
+	case Token_rhino_GE:
+		return Token_rhino_LE
+	case Token_rhino_LE:
+		return Token_rhino_GE
+	default:
+		panic(new_IllegalArgumentException_String(("Unexpected token: " + jtostr_(type_))))
+	}
 }
 
 func NodeUtil_isLiteralValue(n Node, includeFunctions bool) bool {
-	return func() bool {
-		switch n.getToken() {
-		case Token_rhino_CAST:
-			return NodeUtil_isLiteralValue(n.getFirstChild(), includeFunctions)
-		case Token_rhino_ARRAYLIT:
-			{
-				var child Node = n.getFirstChild()
-				for ; child != 0; child = child.getNext() {
-					if !child.isEmpty() && !NodeUtil_isLiteralValue(child, includeFunctions) {
-						return false
-					}
+	switch n.getToken() {
+	case Token_rhino_CAST:
+		return NodeUtil_isLiteralValue(n.getFirstChild(), includeFunctions)
+	case Token_rhino_ARRAYLIT:
+		{
+			var child Node = n.getFirstChild()
+			for ; child != 0; child = child.getNext() {
+				if !child.isEmpty() && !NodeUtil_isLiteralValue(child, includeFunctions) {
+					return false
 				}
 			}
-			return true
-		case Token_rhino_REGEXP:
-			{
-				var child Node = n.getFirstChild()
-				for ; child != 0; child = child.getNext() {
-					if !NodeUtil_isLiteralValue(child, includeFunctions) {
-						return false
-					}
-				}
-			}
-			return true
-		case Token_rhino_OBJECTLIT:
-			{
-				var child Node = n.getFirstChild()
-				for ; child != 0; child = child.getNext() {
-					switch child.ns_().token {
-					case tokOrd1_MEMBER_FUNCTION_DEF, tokOrd1_GETTER_DEF, tokOrd1_SETTER_DEF:
-						if !includeFunctions {
-							return false
-						}
-					case tokOrd1_COMPUTED_PROP:
-						if !NodeUtil_isLiteralValue(child.getFirstChild(), includeFunctions) || !NodeUtil_isLiteralValue(child.getLastChild(), includeFunctions) {
-							return false
-						}
-					case tokOrd1_OBJECT_SPREAD:
-						if !NodeUtil_isLiteralValue(child.getOnlyChild(), includeFunctions) {
-							return false
-						}
-					case tokOrd1_STRING_KEY:
-						if !NodeUtil_isLiteralValue(child.getOnlyChild(), includeFunctions) {
-							return false
-						}
-					default:
-						panic(new_IllegalArgumentException_String(("Unexpected child of OBJECTLIT: " + sstr_(child.toStringTree()))))
-					}
-				}
-			}
-			return true
-		case Token_rhino_FUNCTION:
-			return (includeFunctions && !NodeUtil_isFunctionDeclaration(n))
-		case Token_rhino_TEMPLATELIT:
-			{
-				var child Node = n.getFirstChild()
-				for ; child != 0; child = child.getNext() {
-					if child.isTemplateLitSub() {
-						if !NodeUtil_isLiteralValue(child.getFirstChild(), includeFunctions) {
-							return false
-						}
-					}
-				}
-			}
-			return true
-		default:
-			return NodeUtil_isImmutableValue(n)
 		}
-	}()
+		return true
+	case Token_rhino_REGEXP:
+		{
+			var child Node = n.getFirstChild()
+			for ; child != 0; child = child.getNext() {
+				if !NodeUtil_isLiteralValue(child, includeFunctions) {
+					return false
+				}
+			}
+		}
+		return true
+	case Token_rhino_OBJECTLIT:
+		{
+			var child Node = n.getFirstChild()
+			for ; child != 0; child = child.getNext() {
+				switch child.ns_().token {
+				case tokOrd1_MEMBER_FUNCTION_DEF, tokOrd1_GETTER_DEF, tokOrd1_SETTER_DEF:
+					if !includeFunctions {
+						return false
+					}
+				case tokOrd1_COMPUTED_PROP:
+					if !NodeUtil_isLiteralValue(child.getFirstChild(), includeFunctions) || !NodeUtil_isLiteralValue(child.getLastChild(), includeFunctions) {
+						return false
+					}
+				case tokOrd1_OBJECT_SPREAD:
+					if !NodeUtil_isLiteralValue(child.getOnlyChild(), includeFunctions) {
+						return false
+					}
+				case tokOrd1_STRING_KEY:
+					if !NodeUtil_isLiteralValue(child.getOnlyChild(), includeFunctions) {
+						return false
+					}
+				default:
+					panic(new_IllegalArgumentException_String(("Unexpected child of OBJECTLIT: " + sstr_(child.toStringTree()))))
+				}
+			}
+		}
+		return true
+	case Token_rhino_FUNCTION:
+		return (includeFunctions && !NodeUtil_isFunctionDeclaration(n))
+	case Token_rhino_TEMPLATELIT:
+		{
+			var child Node = n.getFirstChild()
+			for ; child != 0; child = child.getNext() {
+				if child.isTemplateLitSub() {
+					if !NodeUtil_isLiteralValue(child.getFirstChild(), includeFunctions) {
+						return false
+					}
+				}
+			}
+		}
+		return true
+	default:
+		return NodeUtil_isImmutableValue(n)
+	}
 }
 
 func NodeUtil_findClosureUnawareScriptRoot(script Node) Node {
@@ -841,14 +780,12 @@ func NodeUtil_isBinaryOperator(n Node) bool {
 }
 
 func NodeUtil_isBinaryOperatorType(type_ Token_rhino) bool {
-	return func() bool {
-		switch type_ {
-		case Token_rhino_OR, Token_rhino_AND, Token_rhino_COALESCE, Token_rhino_BITOR, Token_rhino_BITXOR, Token_rhino_BITAND, Token_rhino_EQ, Token_rhino_NE, Token_rhino_SHEQ, Token_rhino_SHNE, Token_rhino_LT, Token_rhino_GT, Token_rhino_LE, Token_rhino_GE, Token_rhino_INSTANCEOF, Token_rhino_IN, Token_rhino_LSH, Token_rhino_RSH, Token_rhino_URSH, Token_rhino_ADD, Token_rhino_SUB, Token_rhino_MUL, Token_rhino_DIV, Token_rhino_MOD, Token_rhino_EXPONENT:
-			return true
-		default:
-			return false
-		}
-	}()
+	switch type_ {
+	case Token_rhino_OR, Token_rhino_AND, Token_rhino_COALESCE, Token_rhino_BITOR, Token_rhino_BITXOR, Token_rhino_BITAND, Token_rhino_EQ, Token_rhino_NE, Token_rhino_SHEQ, Token_rhino_SHNE, Token_rhino_LT, Token_rhino_GT, Token_rhino_LE, Token_rhino_GE, Token_rhino_INSTANCEOF, Token_rhino_IN, Token_rhino_LSH, Token_rhino_RSH, Token_rhino_URSH, Token_rhino_ADD, Token_rhino_SUB, Token_rhino_MUL, Token_rhino_DIV, Token_rhino_MOD, Token_rhino_EXPONENT:
+		return true
+	default:
+		return false
+	}
 }
 
 func NodeUtil_isUnaryOperator(n Node) bool {
@@ -856,14 +793,12 @@ func NodeUtil_isUnaryOperator(n Node) bool {
 }
 
 func NodeUtil_isUnaryOperatorType(type_ Token_rhino) bool {
-	return func() bool {
-		switch type_ {
-		case Token_rhino_DELPROP, Token_rhino_VOID, Token_rhino_TYPEOF, Token_rhino_POS, Token_rhino_NEG, Token_rhino_BITNOT, Token_rhino_NOT:
-			return true
-		default:
-			return false
-		}
-	}()
+	switch type_ {
+	case Token_rhino_DELPROP, Token_rhino_VOID, Token_rhino_TYPEOF, Token_rhino_POS, Token_rhino_NEG, Token_rhino_BITNOT, Token_rhino_NOT:
+		return true
+	default:
+		return false
+	}
 }
 
 func NodeUtil_isUpdateOperator(n Node) bool {
@@ -871,14 +806,12 @@ func NodeUtil_isUpdateOperator(n Node) bool {
 }
 
 func NodeUtil_isUpdateOperatorType(type_ Token_rhino) bool {
-	return func() bool {
-		switch type_ {
-		case Token_rhino_INC, Token_rhino_DEC:
-			return true
-		default:
-			return false
-		}
-	}()
+	switch type_ {
+	case Token_rhino_INC, Token_rhino_DEC:
+		return true
+	default:
+		return false
+	}
 }
 
 func NodeUtil_isSimpleOperator(n Node) bool {
@@ -886,14 +819,12 @@ func NodeUtil_isSimpleOperator(n Node) bool {
 }
 
 func NodeUtil_isSimpleOperatorType(type_ Token_rhino) bool {
-	return func() bool {
-		switch type_ {
-		case Token_rhino_ADD, Token_rhino_BITAND, Token_rhino_BITNOT, Token_rhino_BITOR, Token_rhino_BITXOR, Token_rhino_COMMA, Token_rhino_DIV, Token_rhino_EQ, Token_rhino_EXPONENT, Token_rhino_GE, Token_rhino_GT, Token_rhino_IN, Token_rhino_INSTANCEOF, Token_rhino_LE, Token_rhino_LSH, Token_rhino_LT, Token_rhino_MOD, Token_rhino_MUL, Token_rhino_NE, Token_rhino_NOT, Token_rhino_RSH, Token_rhino_SHEQ, Token_rhino_SHNE, Token_rhino_SUB, Token_rhino_TYPEOF, Token_rhino_VOID, Token_rhino_POS, Token_rhino_NEG, Token_rhino_URSH:
-			return true
-		default:
-			return false
-		}
-	}()
+	switch type_ {
+	case Token_rhino_ADD, Token_rhino_BITAND, Token_rhino_BITNOT, Token_rhino_BITOR, Token_rhino_BITXOR, Token_rhino_COMMA, Token_rhino_DIV, Token_rhino_EQ, Token_rhino_EXPONENT, Token_rhino_GE, Token_rhino_GT, Token_rhino_IN, Token_rhino_INSTANCEOF, Token_rhino_LE, Token_rhino_LSH, Token_rhino_LT, Token_rhino_MOD, Token_rhino_MUL, Token_rhino_NE, Token_rhino_NOT, Token_rhino_RSH, Token_rhino_SHEQ, Token_rhino_SHNE, Token_rhino_SUB, Token_rhino_TYPEOF, Token_rhino_VOID, Token_rhino_POS, Token_rhino_NEG, Token_rhino_URSH:
+		return true
+	default:
+		return false
+	}
 }
 
 func NodeUtil_isNamespaceDecl(n Node) bool {
@@ -962,16 +893,14 @@ func NodeUtil_iteratesImpureIterable(node Node) bool {
 	case Token_rhino_FOR_OF, Token_rhino_FOR_AWAIT_OF:
 		iterable = node.getSecondChild()
 	case Token_rhino_ITER_REST:
-		return func() bool {
-			switch parent.ns_().token {
-			case tokOrd1_PARAM_LIST:
-				return false
-			case tokOrd1_ARRAY_PATTERN:
-				return true
-			default:
-				panic(new_IllegalStateException_String(("Unexpected parent of ITRE_REST: " + sstr_(parent.toStringTree()))))
-			}
-		}()
+		switch parent.ns_().token {
+		case tokOrd1_PARAM_LIST:
+			return false
+		case tokOrd1_ARRAY_PATTERN:
+			return true
+		default:
+			panic(new_IllegalStateException_String(("Unexpected parent of ITRE_REST: " + sstr_(parent.toStringTree()))))
+		}
 	default:
 		panic(new_IllegalStateException_String(("Expected a kind of node that may trigger iteration: " + sstr_(node.toStringTree()))))
 	}
@@ -979,14 +908,12 @@ func NodeUtil_iteratesImpureIterable(node Node) bool {
 }
 
 func NodeUtil_isPureIterable(node Node) bool {
-	return func() bool {
-		switch node.ns_().token {
-		case tokOrd1_ARRAYLIT, tokOrd1_STRINGLIT, tokOrd1_TEMPLATELIT:
-			return true
-		default:
-			return false
-		}
-	}()
+	switch node.ns_().token {
+	case tokOrd1_ARRAYLIT, tokOrd1_STRINGLIT, tokOrd1_TEMPLATELIT:
+		return true
+	default:
+		return false
+	}
 }
 
 func NodeUtil_newHasLocalResult(n Node) bool {
@@ -1041,74 +968,70 @@ func NodeUtil_canBeSideEffected_Node_Set_Scope(n Node, knownConstants *TSet[stri
 }
 
 func NodeUtil_precedence(type_ Token_rhino) int32 {
-	return func() int32 {
-		switch type_ {
-		case Token_rhino_COMMA:
-			return 0
-		case Token_rhino_ASSIGN_BITOR, Token_rhino_ASSIGN_BITXOR, Token_rhino_ASSIGN_BITAND, Token_rhino_ASSIGN_LSH, Token_rhino_ASSIGN_RSH, Token_rhino_ASSIGN_URSH, Token_rhino_ASSIGN_ADD, Token_rhino_ASSIGN_SUB, Token_rhino_ASSIGN_MUL, Token_rhino_ASSIGN_EXPONENT, Token_rhino_ASSIGN_DIV, Token_rhino_ASSIGN_MOD, Token_rhino_ASSIGN_OR, Token_rhino_ASSIGN_AND, Token_rhino_ASSIGN_COALESCE, Token_rhino_ASSIGN:
-			return 1
-		case Token_rhino_YIELD:
-			return 2
-		case Token_rhino_HOOK:
-			return 3
-		case Token_rhino_OR:
-			return 4
-		case Token_rhino_AND:
-			return 5
-		case Token_rhino_COALESCE:
-			return 6
-		case Token_rhino_BITOR:
-			return 7
-		case Token_rhino_BITXOR:
-			return 8
-		case Token_rhino_BITAND:
-			return 9
-		case Token_rhino_EQ, Token_rhino_NE, Token_rhino_SHEQ, Token_rhino_SHNE:
-			return 10
-		case Token_rhino_LT, Token_rhino_GT, Token_rhino_LE, Token_rhino_GE, Token_rhino_INSTANCEOF, Token_rhino_IN:
-			return 11
-		case Token_rhino_LSH, Token_rhino_RSH, Token_rhino_URSH:
-			return 12
-		case Token_rhino_SUB, Token_rhino_ADD:
-			return 13
-		case Token_rhino_MUL, Token_rhino_MOD, Token_rhino_DIV:
-			return 14
-		case Token_rhino_EXPONENT:
-			return 15
-		case Token_rhino_AWAIT, Token_rhino_NEW, Token_rhino_DELPROP, Token_rhino_TYPEOF, Token_rhino_VOID, Token_rhino_NOT, Token_rhino_BITNOT, Token_rhino_POS, Token_rhino_NEG:
-			return 16
-		case Token_rhino_INC, Token_rhino_DEC:
-			return 17
-		case Token_rhino_CALL, Token_rhino_GETELEM, Token_rhino_GETPROP, Token_rhino_OPTCHAIN_CALL, Token_rhino_OPTCHAIN_GETELEM, Token_rhino_OPTCHAIN_GETPROP, Token_rhino_NEW_TARGET, Token_rhino_IMPORT_META, Token_rhino_ARRAYLIT, Token_rhino_ARRAY_PATTERN, Token_rhino_DEFAULT_VALUE, Token_rhino_DESTRUCTURING_LHS, Token_rhino_EMPTY, Token_rhino_FALSE, Token_rhino_FUNCTION, Token_rhino_CLASS, Token_rhino_INTERFACE, Token_rhino_NAME, Token_rhino_NULL, Token_rhino_NUMBER, Token_rhino_BIGINT, Token_rhino_OBJECTLIT, Token_rhino_OBJECT_PATTERN, Token_rhino_REGEXP, Token_rhino_ITER_REST, Token_rhino_OBJECT_REST, Token_rhino_ITER_SPREAD, Token_rhino_OBJECT_SPREAD, Token_rhino_STRINGLIT, Token_rhino_STRING_KEY, Token_rhino_MEMBER_VARIABLE_DEF, Token_rhino_INDEX_SIGNATURE, Token_rhino_CALL_SIGNATURE, Token_rhino_THIS, Token_rhino_SUPER, Token_rhino_TRUE, Token_rhino_TAGGED_TEMPLATELIT, Token_rhino_TEMPLATELIT, Token_rhino_DYNAMIC_IMPORT, Token_rhino_UNION_TYPE:
-			return 18
-		case Token_rhino_FUNCTION_TYPE:
-			return 19
-		case Token_rhino_ARRAY_TYPE, Token_rhino_PARAMETERIZED_TYPE:
-			return 20
-		case Token_rhino_STRING_TYPE, Token_rhino_NUMBER_TYPE, Token_rhino_BOOLEAN_TYPE, Token_rhino_ANY_TYPE, Token_rhino_RECORD_TYPE, Token_rhino_NULLABLE_TYPE, Token_rhino_NAMED_TYPE, Token_rhino_UNDEFINED_TYPE, Token_rhino_VOID_TYPE, Token_rhino_GENERIC_TYPE:
-			return 21
-		case Token_rhino_CAST:
-			return 22
-		default:
-			if type_ == Token_rhino_TEMPLATELIT_STRING {
-				panic(new_IllegalArgumentException_0())
-			}
-			panic(new_IllegalStateException_String(("Unknown precedence for " + jtostr_(type_))))
+	switch type_ {
+	case Token_rhino_COMMA:
+		return 0
+	case Token_rhino_ASSIGN_BITOR, Token_rhino_ASSIGN_BITXOR, Token_rhino_ASSIGN_BITAND, Token_rhino_ASSIGN_LSH, Token_rhino_ASSIGN_RSH, Token_rhino_ASSIGN_URSH, Token_rhino_ASSIGN_ADD, Token_rhino_ASSIGN_SUB, Token_rhino_ASSIGN_MUL, Token_rhino_ASSIGN_EXPONENT, Token_rhino_ASSIGN_DIV, Token_rhino_ASSIGN_MOD, Token_rhino_ASSIGN_OR, Token_rhino_ASSIGN_AND, Token_rhino_ASSIGN_COALESCE, Token_rhino_ASSIGN:
+		return 1
+	case Token_rhino_YIELD:
+		return 2
+	case Token_rhino_HOOK:
+		return 3
+	case Token_rhino_OR:
+		return 4
+	case Token_rhino_AND:
+		return 5
+	case Token_rhino_COALESCE:
+		return 6
+	case Token_rhino_BITOR:
+		return 7
+	case Token_rhino_BITXOR:
+		return 8
+	case Token_rhino_BITAND:
+		return 9
+	case Token_rhino_EQ, Token_rhino_NE, Token_rhino_SHEQ, Token_rhino_SHNE:
+		return 10
+	case Token_rhino_LT, Token_rhino_GT, Token_rhino_LE, Token_rhino_GE, Token_rhino_INSTANCEOF, Token_rhino_IN:
+		return 11
+	case Token_rhino_LSH, Token_rhino_RSH, Token_rhino_URSH:
+		return 12
+	case Token_rhino_SUB, Token_rhino_ADD:
+		return 13
+	case Token_rhino_MUL, Token_rhino_MOD, Token_rhino_DIV:
+		return 14
+	case Token_rhino_EXPONENT:
+		return 15
+	case Token_rhino_AWAIT, Token_rhino_NEW, Token_rhino_DELPROP, Token_rhino_TYPEOF, Token_rhino_VOID, Token_rhino_NOT, Token_rhino_BITNOT, Token_rhino_POS, Token_rhino_NEG:
+		return 16
+	case Token_rhino_INC, Token_rhino_DEC:
+		return 17
+	case Token_rhino_CALL, Token_rhino_GETELEM, Token_rhino_GETPROP, Token_rhino_OPTCHAIN_CALL, Token_rhino_OPTCHAIN_GETELEM, Token_rhino_OPTCHAIN_GETPROP, Token_rhino_NEW_TARGET, Token_rhino_IMPORT_META, Token_rhino_ARRAYLIT, Token_rhino_ARRAY_PATTERN, Token_rhino_DEFAULT_VALUE, Token_rhino_DESTRUCTURING_LHS, Token_rhino_EMPTY, Token_rhino_FALSE, Token_rhino_FUNCTION, Token_rhino_CLASS, Token_rhino_INTERFACE, Token_rhino_NAME, Token_rhino_NULL, Token_rhino_NUMBER, Token_rhino_BIGINT, Token_rhino_OBJECTLIT, Token_rhino_OBJECT_PATTERN, Token_rhino_REGEXP, Token_rhino_ITER_REST, Token_rhino_OBJECT_REST, Token_rhino_ITER_SPREAD, Token_rhino_OBJECT_SPREAD, Token_rhino_STRINGLIT, Token_rhino_STRING_KEY, Token_rhino_MEMBER_VARIABLE_DEF, Token_rhino_INDEX_SIGNATURE, Token_rhino_CALL_SIGNATURE, Token_rhino_THIS, Token_rhino_SUPER, Token_rhino_TRUE, Token_rhino_TAGGED_TEMPLATELIT, Token_rhino_TEMPLATELIT, Token_rhino_DYNAMIC_IMPORT, Token_rhino_UNION_TYPE:
+		return 18
+	case Token_rhino_FUNCTION_TYPE:
+		return 19
+	case Token_rhino_ARRAY_TYPE, Token_rhino_PARAMETERIZED_TYPE:
+		return 20
+	case Token_rhino_STRING_TYPE, Token_rhino_NUMBER_TYPE, Token_rhino_BOOLEAN_TYPE, Token_rhino_ANY_TYPE, Token_rhino_RECORD_TYPE, Token_rhino_NULLABLE_TYPE, Token_rhino_NAMED_TYPE, Token_rhino_UNDEFINED_TYPE, Token_rhino_VOID_TYPE, Token_rhino_GENERIC_TYPE:
+		return 21
+	case Token_rhino_CAST:
+		return 22
+	default:
+		if type_ == Token_rhino_TEMPLATELIT_STRING {
+			panic(new_IllegalArgumentException_0())
 		}
-	}()
+		panic(new_IllegalStateException_String(("Unknown precedence for " + jtostr_(type_))))
+	}
 }
 
 func NodeUtil_isUndefined(n Node) bool {
-	return func() bool {
-		switch n.ns_().token {
-		case tokOrd1_VOID:
-			return true
-		case tokOrd1_NAME:
-			return (n.getStringIs_(sid_undefined))
-		default:
-			return false
-		}
-	}()
+	switch n.ns_().token {
+	case tokOrd1_VOID:
+		return true
+	case tokOrd1_NAME:
+		return (n.getStringIs_(sid_undefined))
+	default:
+		return false
+	}
 }
 
 func NodeUtil_isNullOrUndefined(n Node) bool {
@@ -1208,12 +1131,10 @@ func NodeUtil_getKnownValueType(n Node) NodeUtil_ValueType {
 }
 
 func NodeUtil_and(a NodeUtil_ValueType, b NodeUtil_ValueType) NodeUtil_ValueType {
-	return func() NodeUtil_ValueType {
-		if a == b {
-			return a
-		}
-		return NodeUtil_ValueType_UNDETERMINED
-	}()
+	if a == b {
+		return a
+	}
+	return NodeUtil_ValueType_UNDETERMINED
 }
 
 func NodeUtil_isNumericResult(n Node) bool {
@@ -1263,15 +1184,13 @@ func NodeUtil_mayBeString_Node_boolean(n Node, useType bool) bool {
 }
 
 func NodeUtil_mayBeStringValueType(type_ NodeUtil_ValueType) bool {
-	return func() bool {
-		switch type_ {
-		case NodeUtil_ValueType_BOOLEAN, NodeUtil_ValueType_NULL, NodeUtil_ValueType_NUMBER, NodeUtil_ValueType_BIGINT, NodeUtil_ValueType_VOID:
-			return false
-		case NodeUtil_ValueType_OBJECT, NodeUtil_ValueType_STRING, NodeUtil_ValueType_UNDETERMINED:
-			return true
-		}
-		panic(new_NullPointerException_0())
-	}()
+	switch type_ {
+	case NodeUtil_ValueType_BOOLEAN, NodeUtil_ValueType_NULL, NodeUtil_ValueType_NUMBER, NodeUtil_ValueType_BIGINT, NodeUtil_ValueType_VOID:
+		return false
+	case NodeUtil_ValueType_OBJECT, NodeUtil_ValueType_STRING, NodeUtil_ValueType_UNDETERMINED:
+		return true
+	}
+	panic(new_NullPointerException_0())
 }
 
 func NodeUtil_mayBeObject(n Node) bool {
@@ -1279,59 +1198,49 @@ func NodeUtil_mayBeObject(n Node) bool {
 }
 
 func NodeUtil_mayBeObjectValueType(type_ NodeUtil_ValueType) bool {
-	return func() bool {
-		switch type_ {
-		case NodeUtil_ValueType_BOOLEAN, NodeUtil_ValueType_NULL, NodeUtil_ValueType_NUMBER, NodeUtil_ValueType_BIGINT, NodeUtil_ValueType_STRING, NodeUtil_ValueType_VOID:
-			return false
-		case NodeUtil_ValueType_OBJECT, NodeUtil_ValueType_UNDETERMINED:
-			return true
-		}
-		panic(new_NullPointerException_0())
-	}()
+	switch type_ {
+	case NodeUtil_ValueType_BOOLEAN, NodeUtil_ValueType_NULL, NodeUtil_ValueType_NUMBER, NodeUtil_ValueType_BIGINT, NodeUtil_ValueType_STRING, NodeUtil_ValueType_VOID:
+		return false
+	case NodeUtil_ValueType_OBJECT, NodeUtil_ValueType_UNDETERMINED:
+		return true
+	}
+	panic(new_NullPointerException_0())
 }
 
 func NodeUtil_isAssociative(type_ Token_rhino) bool {
-	return func() bool {
-		switch type_ {
-		case Token_rhino_AND, Token_rhino_OR, Token_rhino_COALESCE, Token_rhino_BITOR, Token_rhino_BITXOR, Token_rhino_BITAND:
-			return true
-		default:
-			return false
-		}
-	}()
+	switch type_ {
+	case Token_rhino_AND, Token_rhino_OR, Token_rhino_COALESCE, Token_rhino_BITOR, Token_rhino_BITXOR, Token_rhino_BITAND:
+		return true
+	default:
+		return false
+	}
 }
 
 func NodeUtil_isCommutative(type_ Token_rhino) bool {
-	return func() bool {
-		switch type_ {
-		case Token_rhino_MUL, Token_rhino_BITOR, Token_rhino_BITXOR, Token_rhino_BITAND:
-			return true
-		default:
-			return false
-		}
-	}()
+	switch type_ {
+	case Token_rhino_MUL, Token_rhino_BITOR, Token_rhino_BITXOR, Token_rhino_BITAND:
+		return true
+	default:
+		return false
+	}
 }
 
 func NodeUtil_isAssignmentOp(n Node) bool {
-	return func() bool {
-		switch n.ns_().token {
-		case tokOrd1_ASSIGN, tokOrd1_ASSIGN_BITOR, tokOrd1_ASSIGN_BITXOR, tokOrd1_ASSIGN_BITAND, tokOrd1_ASSIGN_LSH, tokOrd1_ASSIGN_RSH, tokOrd1_ASSIGN_URSH, tokOrd1_ASSIGN_ADD, tokOrd1_ASSIGN_SUB, tokOrd1_ASSIGN_MUL, tokOrd1_ASSIGN_EXPONENT, tokOrd1_ASSIGN_DIV, tokOrd1_ASSIGN_MOD, tokOrd1_ASSIGN_OR, tokOrd1_ASSIGN_AND, tokOrd1_ASSIGN_COALESCE:
-			return true
-		default:
-			return false
-		}
-	}()
+	switch n.ns_().token {
+	case tokOrd1_ASSIGN, tokOrd1_ASSIGN_BITOR, tokOrd1_ASSIGN_BITXOR, tokOrd1_ASSIGN_BITAND, tokOrd1_ASSIGN_LSH, tokOrd1_ASSIGN_RSH, tokOrd1_ASSIGN_URSH, tokOrd1_ASSIGN_ADD, tokOrd1_ASSIGN_SUB, tokOrd1_ASSIGN_MUL, tokOrd1_ASSIGN_EXPONENT, tokOrd1_ASSIGN_DIV, tokOrd1_ASSIGN_MOD, tokOrd1_ASSIGN_OR, tokOrd1_ASSIGN_AND, tokOrd1_ASSIGN_COALESCE:
+		return true
+	default:
+		return false
+	}
 }
 
 func NodeUtil_isLogicalAssignmentOp(n Node) bool {
-	return func() bool {
-		switch n.ns_().token {
-		case tokOrd1_ASSIGN_OR, tokOrd1_ASSIGN_AND, tokOrd1_ASSIGN_COALESCE:
-			return true
-		default:
-			return false
-		}
-	}()
+	switch n.ns_().token {
+	case tokOrd1_ASSIGN_OR, tokOrd1_ASSIGN_AND, tokOrd1_ASSIGN_COALESCE:
+		return true
+	default:
+		return false
+	}
 }
 
 func NodeUtil_isCompoundAssignmentOp(n Node) bool {
@@ -1339,42 +1248,40 @@ func NodeUtil_isCompoundAssignmentOp(n Node) bool {
 }
 
 func NodeUtil_getOpFromAssignmentOp(n Node) Token_rhino {
-	return func() Token_rhino {
-		switch n.ns_().token {
-		case tokOrd1_ASSIGN_BITOR:
-			return Token_rhino_BITOR
-		case tokOrd1_ASSIGN_BITXOR:
-			return Token_rhino_BITXOR
-		case tokOrd1_ASSIGN_BITAND:
-			return Token_rhino_BITAND
-		case tokOrd1_ASSIGN_LSH:
-			return Token_rhino_LSH
-		case tokOrd1_ASSIGN_RSH:
-			return Token_rhino_RSH
-		case tokOrd1_ASSIGN_URSH:
-			return Token_rhino_URSH
-		case tokOrd1_ASSIGN_ADD:
-			return Token_rhino_ADD
-		case tokOrd1_ASSIGN_SUB:
-			return Token_rhino_SUB
-		case tokOrd1_ASSIGN_MUL:
-			return Token_rhino_MUL
-		case tokOrd1_ASSIGN_EXPONENT:
-			return Token_rhino_EXPONENT
-		case tokOrd1_ASSIGN_DIV:
-			return Token_rhino_DIV
-		case tokOrd1_ASSIGN_MOD:
-			return Token_rhino_MOD
-		case tokOrd1_ASSIGN_OR:
-			return Token_rhino_OR
-		case tokOrd1_ASSIGN_AND:
-			return Token_rhino_AND
-		case tokOrd1_ASSIGN_COALESCE:
-			return Token_rhino_COALESCE
-		default:
-			panic(new_IllegalArgumentException_String(("Not an assignment op:" + tostrH_(n))))
-		}
-	}()
+	switch n.ns_().token {
+	case tokOrd1_ASSIGN_BITOR:
+		return Token_rhino_BITOR
+	case tokOrd1_ASSIGN_BITXOR:
+		return Token_rhino_BITXOR
+	case tokOrd1_ASSIGN_BITAND:
+		return Token_rhino_BITAND
+	case tokOrd1_ASSIGN_LSH:
+		return Token_rhino_LSH
+	case tokOrd1_ASSIGN_RSH:
+		return Token_rhino_RSH
+	case tokOrd1_ASSIGN_URSH:
+		return Token_rhino_URSH
+	case tokOrd1_ASSIGN_ADD:
+		return Token_rhino_ADD
+	case tokOrd1_ASSIGN_SUB:
+		return Token_rhino_SUB
+	case tokOrd1_ASSIGN_MUL:
+		return Token_rhino_MUL
+	case tokOrd1_ASSIGN_EXPONENT:
+		return Token_rhino_EXPONENT
+	case tokOrd1_ASSIGN_DIV:
+		return Token_rhino_DIV
+	case tokOrd1_ASSIGN_MOD:
+		return Token_rhino_MOD
+	case tokOrd1_ASSIGN_OR:
+		return Token_rhino_OR
+	case tokOrd1_ASSIGN_AND:
+		return Token_rhino_AND
+	case tokOrd1_ASSIGN_COALESCE:
+		return Token_rhino_COALESCE
+	default:
+		panic(new_IllegalArgumentException_String(("Not an assignment op:" + tostrH_(n))))
+	}
 }
 
 func NodeUtil_getEnclosingType(n Node, type_ Token_rhino) Node {
@@ -1591,33 +1498,29 @@ func NodeUtil_convertToNonOptionalChainSegmentDownTo(endOfOptChainSegment Node, 
 }
 
 func NodeUtil_getNonOptChainToken(optChainToken Token_rhino) Token_rhino {
-	return func() Token_rhino {
-		switch optChainToken {
-		case Token_rhino_OPTCHAIN_CALL:
-			return Token_rhino_CALL
-		case Token_rhino_OPTCHAIN_GETELEM:
-			return Token_rhino_GETELEM
-		case Token_rhino_OPTCHAIN_GETPROP:
-			return Token_rhino_GETPROP
-		default:
-			panic(new_IllegalStateException_String(("Should be an OPTCHAIN token: " + jtostr_(optChainToken))))
-		}
-	}()
+	switch optChainToken {
+	case Token_rhino_OPTCHAIN_CALL:
+		return Token_rhino_CALL
+	case Token_rhino_OPTCHAIN_GETELEM:
+		return Token_rhino_GETELEM
+	case Token_rhino_OPTCHAIN_GETPROP:
+		return Token_rhino_GETPROP
+	default:
+		panic(new_IllegalStateException_String(("Should be an OPTCHAIN token: " + jtostr_(optChainToken))))
+	}
 }
 
 func NodeUtil_isBlockScopedDeclaration(n Node) bool {
-	return func() bool {
-		switch n.ns_().token {
-		case tokOrd1_LET, tokOrd1_CONST, tokOrd1_CATCH:
-			return true
-		case tokOrd1_CLASS:
-			return NodeUtil_isClassDeclaration(n)
-		case tokOrd1_FUNCTION:
-			return NodeUtil_isBlockScopedFunctionDeclaration(n)
-		default:
-			return false
-		}
-	}()
+	switch n.ns_().token {
+	case tokOrd1_LET, tokOrd1_CONST, tokOrd1_CATCH:
+		return true
+	case tokOrd1_CLASS:
+		return NodeUtil_isClassDeclaration(n)
+	case tokOrd1_FUNCTION:
+		return NodeUtil_isBlockScopedFunctionDeclaration(n)
+	default:
+		return false
+	}
 }
 
 func NodeUtil_isNameDeclaration(n Node) bool {
@@ -1673,27 +1576,23 @@ func NodeUtil_isAnyFor(n Node) bool {
 }
 
 func NodeUtil_isLoopStructure(n Node) bool {
-	return func() bool {
-		switch n.ns_().token {
-		case tokOrd1_FOR, tokOrd1_FOR_IN, tokOrd1_FOR_OF, tokOrd1_FOR_AWAIT_OF, tokOrd1_DO, tokOrd1_WHILE:
-			return true
-		default:
-			return false
-		}
-	}()
+	switch n.ns_().token {
+	case tokOrd1_FOR, tokOrd1_FOR_IN, tokOrd1_FOR_OF, tokOrd1_FOR_AWAIT_OF, tokOrd1_DO, tokOrd1_WHILE:
+		return true
+	default:
+		return false
+	}
 }
 
 func NodeUtil_getLoopCodeBlock(n Node) Node {
-	return func() Node {
-		switch n.ns_().token {
-		case tokOrd1_FOR, tokOrd1_FOR_IN, tokOrd1_FOR_OF, tokOrd1_FOR_AWAIT_OF, tokOrd1_WHILE:
-			return n.getLastChild()
-		case tokOrd1_DO:
-			return n.getFirstChild()
-		default:
-			return 0
-		}
-	}()
+	switch n.ns_().token {
+	case tokOrd1_FOR, tokOrd1_FOR_IN, tokOrd1_FOR_OF, tokOrd1_FOR_AWAIT_OF, tokOrd1_WHILE:
+		return n.getLastChild()
+	case tokOrd1_DO:
+		return n.getFirstChild()
+	default:
+		return 0
+	}
 }
 
 func NodeUtil_isWithinLoop(n Node) bool {
@@ -1711,53 +1610,47 @@ func NodeUtil_isWithinLoop(n Node) bool {
 }
 
 func NodeUtil_isControlStructure(n Node) bool {
-	return func() bool {
-		switch n.ns_().token {
-		case tokOrd1_FOR, tokOrd1_FOR_IN, tokOrd1_FOR_OF, tokOrd1_FOR_AWAIT_OF, tokOrd1_DO, tokOrd1_WHILE, tokOrd1_WITH, tokOrd1_IF, tokOrd1_LABEL, tokOrd1_TRY, tokOrd1_CATCH, tokOrd1_SWITCH, tokOrd1_CASE, tokOrd1_DEFAULT_CASE:
-			return true
-		default:
-			return false
-		}
-	}()
+	switch n.ns_().token {
+	case tokOrd1_FOR, tokOrd1_FOR_IN, tokOrd1_FOR_OF, tokOrd1_FOR_AWAIT_OF, tokOrd1_DO, tokOrd1_WHILE, tokOrd1_WITH, tokOrd1_IF, tokOrd1_LABEL, tokOrd1_TRY, tokOrd1_CATCH, tokOrd1_SWITCH, tokOrd1_CASE, tokOrd1_DEFAULT_CASE:
+		return true
+	default:
+		return false
+	}
 }
 
 func NodeUtil_isControlStructureCodeBlock(parent Node, n Node) bool {
-	return func() bool {
-		switch parent.ns_().token {
-		case tokOrd1_DO:
-			return (parent.getFirstChild() == n)
-		case tokOrd1_TRY:
-			return ((parent.getFirstChild() == n) || (parent.getLastChild() == n))
-		case tokOrd1_FOR, tokOrd1_FOR_IN, tokOrd1_FOR_OF, tokOrd1_FOR_AWAIT_OF, tokOrd1_WHILE, tokOrd1_LABEL, tokOrd1_WITH, tokOrd1_CATCH:
-			return (parent.getLastChild() == n)
-		case tokOrd1_IF, tokOrd1_SWITCH, tokOrd1_CASE:
-			return (parent.getFirstChild() != n)
-		case tokOrd1_DEFAULT_CASE:
-			return true
-		default:
-			if !NodeUtil_isControlStructure(parent) {
-				panic(new_IllegalStateException_String(tostr_(parent)))
-			}
-			return false
+	switch parent.ns_().token {
+	case tokOrd1_DO:
+		return (parent.getFirstChild() == n)
+	case tokOrd1_TRY:
+		return ((parent.getFirstChild() == n) || (parent.getLastChild() == n))
+	case tokOrd1_FOR, tokOrd1_FOR_IN, tokOrd1_FOR_OF, tokOrd1_FOR_AWAIT_OF, tokOrd1_WHILE, tokOrd1_LABEL, tokOrd1_WITH, tokOrd1_CATCH:
+		return (parent.getLastChild() == n)
+	case tokOrd1_IF, tokOrd1_SWITCH, tokOrd1_CASE:
+		return (parent.getFirstChild() != n)
+	case tokOrd1_DEFAULT_CASE:
+		return true
+	default:
+		if !NodeUtil_isControlStructure(parent) {
+			panic(new_IllegalStateException_String(tostr_(parent)))
 		}
-	}()
+		return false
+	}
 }
 
 func NodeUtil_getConditionExpression(n Node) Node {
-	return func() Node {
-		switch n.ns_().token {
-		case tokOrd1_IF, tokOrd1_WHILE:
-			return n.getFirstChild()
-		case tokOrd1_DO:
-			return n.getLastChild()
-		case tokOrd1_FOR:
-			return n.getSecondChild()
-		case tokOrd1_FOR_IN, tokOrd1_FOR_OF, tokOrd1_FOR_AWAIT_OF, tokOrd1_CASE:
-			return 0
-		default:
-			panic(new_IllegalArgumentException_String((tostrH_(n) + " does not have a condition.")))
-		}
-	}()
+	switch n.ns_().token {
+	case tokOrd1_IF, tokOrd1_WHILE:
+		return n.getFirstChild()
+	case tokOrd1_DO:
+		return n.getLastChild()
+	case tokOrd1_FOR:
+		return n.getSecondChild()
+	case tokOrd1_FOR_IN, tokOrd1_FOR_OF, tokOrd1_FOR_AWAIT_OF, tokOrd1_CASE:
+		return 0
+	default:
+		panic(new_IllegalArgumentException_String((tostrH_(n) + " does not have a condition.")))
+	}
 }
 
 func NodeUtil_isStatementBlock(n Node) bool {
@@ -1765,20 +1658,18 @@ func NodeUtil_isStatementBlock(n Node) bool {
 }
 
 func NodeUtil_createsBlockScope(n Node) bool {
-	return func() bool {
-		switch n.ns_().token {
-		case tokOrd1_BLOCK:
-			var parent Node = n.getParent()
-			if ((parent != 0) && (parent.isBlock() || parent.isScript())) && n.isSyntheticBlock() {
-				return false
-			}
-			return (((parent != 0) && !NodeUtil_isSwitchCase(parent)) && !parent.isCatch())
-		case tokOrd1_FOR, tokOrd1_FOR_IN, tokOrd1_FOR_OF, tokOrd1_FOR_AWAIT_OF, tokOrd1_SWITCH_BODY, tokOrd1_CLASS:
-			return true
-		default:
+	switch n.ns_().token {
+	case tokOrd1_BLOCK:
+		var parent Node = n.getParent()
+		if ((parent != 0) && (parent.isBlock() || parent.isScript())) && n.isSyntheticBlock() {
 			return false
 		}
-	}()
+		return (((parent != 0) && !NodeUtil_isSwitchCase(parent)) && !parent.isCatch())
+	case tokOrd1_FOR, tokOrd1_FOR_IN, tokOrd1_FOR_OF, tokOrd1_FOR_AWAIT_OF, tokOrd1_SWITCH_BODY, tokOrd1_CLASS:
+		return true
+	default:
+		return false
+	}
 }
 
 func NodeUtil_createsScope(n Node) bool {
@@ -1798,14 +1689,12 @@ func NodeUtil_isStatementParent(parent Node) bool {
 }
 
 func NodeUtil_isDeclarationParent(parent Node) bool {
-	return func() bool {
-		switch parent.ns_().token {
-		case tokOrd1_DECLARE, tokOrd1_EXPORT:
-			return true
-		default:
-			return NodeUtil_isStatementParent(parent)
-		}
-	}()
+	switch parent.ns_().token {
+	case tokOrd1_DECLARE, tokOrd1_EXPORT:
+		return true
+	default:
+		return NodeUtil_isStatementParent(parent)
+	}
 }
 
 func NodeUtil_isSwitchCase(n Node) bool {
@@ -2076,16 +1965,14 @@ func NodeUtil_isFunctionDeclaration(n Node) bool {
 func NodeUtil_isMethodDeclaration(n Node) bool {
 	if n.isFunction() {
 		var parent Node = n.getParent()
-		return func() bool {
-			switch parent.ns_().token {
-			case tokOrd1_GETTER_DEF, tokOrd1_SETTER_DEF, tokOrd1_MEMBER_FUNCTION_DEF:
-				return true
-			case tokOrd1_COMPUTED_PROP:
-				return ((parent.getLastChild() == n) && ((parent.getBooleanProp(Node_COMPUTED_PROP_METHOD) || parent.getBooleanProp(Node_COMPUTED_PROP_GETTER)) || parent.getBooleanProp(Node_COMPUTED_PROP_SETTER)))
-			default:
-				return false
-			}
-		}()
+		switch parent.ns_().token {
+		case tokOrd1_GETTER_DEF, tokOrd1_SETTER_DEF, tokOrd1_MEMBER_FUNCTION_DEF:
+			return true
+		case tokOrd1_COMPUTED_PROP:
+			return ((parent.getLastChild() == n) && ((parent.getBooleanProp(Node_COMPUTED_PROP_METHOD) || parent.getBooleanProp(Node_COMPUTED_PROP_GETTER)) || parent.getBooleanProp(Node_COMPUTED_PROP_SETTER)))
+		default:
+			return false
+		}
 	} else {
 		return false
 	}
@@ -2246,20 +2133,18 @@ func NodeUtil_isLValue(n Node) bool {
 	if parent == 0 {
 		return false
 	}
-	return func() bool {
-		switch parent.ns_().token {
-		case tokOrd1_IMPORT_SPEC:
-			return (parent.getLastChild() == n)
-		case tokOrd1_VAR, tokOrd1_LET, tokOrd1_CONST, tokOrd1_ITER_REST, tokOrd1_OBJECT_REST, tokOrd1_PARAM_LIST, tokOrd1_IMPORT, tokOrd1_INC, tokOrd1_DEC, tokOrd1_CATCH:
-			return true
-		case tokOrd1_CLASS, tokOrd1_FUNCTION, tokOrd1_DEFAULT_VALUE, tokOrd1_FOR, tokOrd1_FOR_IN, tokOrd1_FOR_OF, tokOrd1_FOR_AWAIT_OF:
-			return (parent.getFirstChild() == n)
-		case tokOrd1_ARRAY_PATTERN, tokOrd1_STRING_KEY, tokOrd1_COMPUTED_PROP:
-			return NodeUtil_isLhsByDestructuring(n)
-		default:
-			return (NodeUtil_isAssignmentOp(parent) && (parent.getFirstChild() == n))
-		}
-	}()
+	switch parent.ns_().token {
+	case tokOrd1_IMPORT_SPEC:
+		return (parent.getLastChild() == n)
+	case tokOrd1_VAR, tokOrd1_LET, tokOrd1_CONST, tokOrd1_ITER_REST, tokOrd1_OBJECT_REST, tokOrd1_PARAM_LIST, tokOrd1_IMPORT, tokOrd1_INC, tokOrd1_DEC, tokOrd1_CATCH:
+		return true
+	case tokOrd1_CLASS, tokOrd1_FUNCTION, tokOrd1_DEFAULT_VALUE, tokOrd1_FOR, tokOrd1_FOR_IN, tokOrd1_FOR_OF, tokOrd1_FOR_AWAIT_OF:
+		return (parent.getFirstChild() == n)
+	case tokOrd1_ARRAY_PATTERN, tokOrd1_STRING_KEY, tokOrd1_COMPUTED_PROP:
+		return NodeUtil_isLhsByDestructuring(n)
+	default:
+		return (NodeUtil_isAssignmentOp(parent) && (parent.getFirstChild() == n))
+	}
 }
 
 func NodeUtil_isLValueWrite(n Node) bool {
@@ -2277,22 +2162,20 @@ func NodeUtil_isDeclarationLValue(n Node) bool {
 		return false
 	}
 	var parent Node = n.getParent()
-	return func() bool {
-		switch parent.ns_().token {
-		case tokOrd1_IMPORT_SPEC, tokOrd1_VAR, tokOrd1_LET, tokOrd1_CONST, tokOrd1_PARAM_LIST, tokOrd1_IMPORT, tokOrd1_CATCH, tokOrd1_CLASS, tokOrd1_FUNCTION:
-			return true
-		case tokOrd1_STRING_KEY, tokOrd1_OBJECT_PATTERN, tokOrd1_ARRAY_PATTERN, tokOrd1_COMPUTED_PROP, tokOrd1_DEFAULT_VALUE, tokOrd1_ITER_REST, tokOrd1_OBJECT_REST:
-			var rootTargetParent Node = NodeUtil_getRootTarget(n).getParent()
-			if rootTargetParent.isRest() || rootTargetParent.isDefaultValue() {
-				return rootTargetParent.getParent().isParamList()
-			} else if rootTargetParent.isDestructuringLhs() {
-				return NodeUtil_isNameDeclaration(rootTargetParent.getParent())
-			}
-			return (rootTargetParent.isParamList() || rootTargetParent.isCatch())
-		default:
-			return false
+	switch parent.ns_().token {
+	case tokOrd1_IMPORT_SPEC, tokOrd1_VAR, tokOrd1_LET, tokOrd1_CONST, tokOrd1_PARAM_LIST, tokOrd1_IMPORT, tokOrd1_CATCH, tokOrd1_CLASS, tokOrd1_FUNCTION:
+		return true
+	case tokOrd1_STRING_KEY, tokOrd1_OBJECT_PATTERN, tokOrd1_ARRAY_PATTERN, tokOrd1_COMPUTED_PROP, tokOrd1_DEFAULT_VALUE, tokOrd1_ITER_REST, tokOrd1_OBJECT_REST:
+		var rootTargetParent Node = NodeUtil_getRootTarget(n).getParent()
+		if rootTargetParent.isRest() || rootTargetParent.isDefaultValue() {
+			return rootTargetParent.getParent().isParamList()
+		} else if rootTargetParent.isDestructuringLhs() {
+			return NodeUtil_isNameDeclaration(rootTargetParent.getParent())
 		}
-	}()
+		return (rootTargetParent.isParamList() || rootTargetParent.isCatch())
+	default:
+		return false
+	}
 }
 
 func NodeUtil_isLhsOfAssign(n Node) bool {
@@ -2374,107 +2257,99 @@ func NodeUtil_getEnclosingTarget(targetNode Node) Node {
 		parent = nn_
 		targetIsFirstChild = (targetNode == parent.getFirstChild())
 	}
-	return func() Node {
-		switch parent.ns_().token {
-		case tokOrd1_ARRAY_PATTERN:
-			return parent
-		case tokOrd1_OBJECT_PATTERN:
-			return parent
-		case tokOrd1_COMPUTED_PROP:
-			if targetIsFirstChild {
-				panic(new_IllegalStateException_String(tostr_(parent)))
-			}
-			var grandparent Node = parent.getParent()
-			if grandparent == 0 {
-				panic(new_NullPointerException_String(tostr_(parent)))
-			}
-			if !grandparent.isObjectPattern() {
-				panic(new_IllegalStateException_String(tostr_(grandparent)))
-			}
-			return grandparent
-		case tokOrd1_STRING_KEY:
-			var grandparent Node = parent.getParent()
-			if grandparent == 0 {
-				panic(new_NullPointerException_String(tostr_(parent)))
-			}
-			if !grandparent.isObjectPattern() {
-				panic(new_IllegalStateException_String(tostr_(grandparent)))
-			}
-			return grandparent
-		case tokOrd1_PARAM_LIST, tokOrd1_LET, tokOrd1_CONST, tokOrd1_VAR:
-			return 0
-		case tokOrd1_FUNCTION, tokOrd1_CLASS:
-			if !targetIsFirstChild {
-				panic(new_IllegalStateException_String(tostr_(targetNode)))
-			}
-			return 0
-		case tokOrd1_FOR_IN, tokOrd1_FOR_OF, tokOrd1_FOR_AWAIT_OF:
-			if !targetIsFirstChild {
-				panic(new_IllegalStateException_String(tostr_(targetNode)))
-			}
-			return 0
-		case tokOrd1_DESTRUCTURING_LHS:
-			if !targetIsFirstChild {
-				panic(new_IllegalStateException_String(tostr_(targetNode)))
-			}
-			return 0
-		case tokOrd1_IMPORT:
-			return 0
-		case tokOrd1_IMPORT_SPEC:
-			if targetIsFirstChild {
-				panic(new_IllegalStateException_String(tostr_(parent)))
-			}
-			return 0
-		case tokOrd1_CATCH:
-			return 0
-		default:
-			if !NodeUtil_isAssignmentOp(parent) || !targetIsFirstChild {
-				panic(new_IllegalStateException_String(tostr_(parent)))
-			}
-			return 0
+	switch parent.ns_().token {
+	case tokOrd1_ARRAY_PATTERN:
+		return parent
+	case tokOrd1_OBJECT_PATTERN:
+		return parent
+	case tokOrd1_COMPUTED_PROP:
+		if targetIsFirstChild {
+			panic(new_IllegalStateException_String(tostr_(parent)))
 		}
-	}()
+		var grandparent Node = parent.getParent()
+		if grandparent == 0 {
+			panic(new_NullPointerException_String(tostr_(parent)))
+		}
+		if !grandparent.isObjectPattern() {
+			panic(new_IllegalStateException_String(tostr_(grandparent)))
+		}
+		return grandparent
+	case tokOrd1_STRING_KEY:
+		var grandparent Node = parent.getParent()
+		if grandparent == 0 {
+			panic(new_NullPointerException_String(tostr_(parent)))
+		}
+		if !grandparent.isObjectPattern() {
+			panic(new_IllegalStateException_String(tostr_(grandparent)))
+		}
+		return grandparent
+	case tokOrd1_PARAM_LIST, tokOrd1_LET, tokOrd1_CONST, tokOrd1_VAR:
+		return 0
+	case tokOrd1_FUNCTION, tokOrd1_CLASS:
+		if !targetIsFirstChild {
+			panic(new_IllegalStateException_String(tostr_(targetNode)))
+		}
+		return 0
+	case tokOrd1_FOR_IN, tokOrd1_FOR_OF, tokOrd1_FOR_AWAIT_OF:
+		if !targetIsFirstChild {
+			panic(new_IllegalStateException_String(tostr_(targetNode)))
+		}
+		return 0
+	case tokOrd1_DESTRUCTURING_LHS:
+		if !targetIsFirstChild {
+			panic(new_IllegalStateException_String(tostr_(targetNode)))
+		}
+		return 0
+	case tokOrd1_IMPORT:
+		return 0
+	case tokOrd1_IMPORT_SPEC:
+		if targetIsFirstChild {
+			panic(new_IllegalStateException_String(tostr_(parent)))
+		}
+		return 0
+	case tokOrd1_CATCH:
+		return 0
+	default:
+		if !NodeUtil_isAssignmentOp(parent) || !targetIsFirstChild {
+			panic(new_IllegalStateException_String(tostr_(parent)))
+		}
+		return 0
+	}
 }
 
 func NodeUtil_isLhsByDestructuring(n Node) bool {
-	return func() bool {
-		switch n.ns_().token {
-		case tokOrd1_NAME, tokOrd1_GETPROP, tokOrd1_GETELEM:
-			return NodeUtil_isLhsByDestructuringHelper(n)
-		default:
-			return false
-		}
-	}()
+	switch n.ns_().token {
+	case tokOrd1_NAME, tokOrd1_GETPROP, tokOrd1_GETELEM:
+		return NodeUtil_isLhsByDestructuringHelper(n)
+	default:
+		return false
+	}
 }
 
 func NodeUtil_isLhsByDestructuringHelper(n Node) bool {
 	var parent Node = n.getParent()
 	var grandparent Node = n.getGrandparent()
-	return func() bool {
-		switch parent.ns_().token {
-		case tokOrd1_ARRAY_PATTERN, tokOrd1_ITER_REST, tokOrd1_OBJECT_REST:
-			return true
-		case tokOrd1_COMPUTED_PROP:
-			return (!n.isFirstChildOf(parent) && grandparent.isObjectPattern())
-		case tokOrd1_STRING_KEY:
-			return grandparent.isObjectPattern()
-		case tokOrd1_DEFAULT_VALUE:
-			return (n.isFirstChildOf(parent) && NodeUtil_isLhsByDestructuringHelper(parent))
-		default:
-			return false
-		}
-	}()
+	switch parent.ns_().token {
+	case tokOrd1_ARRAY_PATTERN, tokOrd1_ITER_REST, tokOrd1_OBJECT_REST:
+		return true
+	case tokOrd1_COMPUTED_PROP:
+		return (!n.isFirstChildOf(parent) && grandparent.isObjectPattern())
+	case tokOrd1_STRING_KEY:
+		return grandparent.isObjectPattern()
+	case tokOrd1_DEFAULT_VALUE:
+		return (n.isFirstChildOf(parent) && NodeUtil_isLhsByDestructuringHelper(parent))
+	default:
+		return false
+	}
 }
 
 func NodeUtil_mayBeObjectLitKey(node Node) bool {
-	return func() bool {
-		switch node.ns_().token {
-		case tokOrd1_STRING_KEY, tokOrd1_GETTER_DEF, tokOrd1_SETTER_DEF, tokOrd1_MEMBER_FUNCTION_DEF:
-			return true
-		default:
-			return false
-		}
-	}()
+	switch node.ns_().token {
+	case tokOrd1_STRING_KEY, tokOrd1_GETTER_DEF, tokOrd1_SETTER_DEF, tokOrd1_MEMBER_FUNCTION_DEF:
+		return true
+	default:
+		return false
+	}
 }
 
 func NodeUtil_isObjectLitKey(node Node) bool {
@@ -2494,127 +2369,121 @@ func NodeUtil_getObjectOrClassLitKeyNode(key Node) Node {
 	case tokOrd1_STRING_KEY, tokOrd1_GETTER_DEF, tokOrd1_SETTER_DEF, tokOrd1_MEMBER_FUNCTION_DEF, tokOrd1_MEMBER_FIELD_DEF:
 		return key
 	case tokOrd1_COMPUTED_PROP, tokOrd1_COMPUTED_FIELD_DEF:
-		return func() Node {
-			if key.getFirstChild().isStringLit() {
-				return key.getFirstChild()
-			}
-			return 0
-		}()
+		if key.getFirstChild().isStringLit() {
+			return key.getFirstChild()
+		}
+		return 0
 	default:
 	}
 	panic(new_IllegalStateException_String(("Unexpected node type: " + tostrH_(key))))
 }
 
 func NodeUtil_isGetOrSetKey(node Node) bool {
-	return func() bool {
-		switch node.ns_().token {
-		case tokOrd1_GETTER_DEF, tokOrd1_SETTER_DEF:
-			return true
-		case tokOrd1_COMPUTED_PROP:
-			return (node.getBooleanProp(Node_COMPUTED_PROP_GETTER) || node.getBooleanProp(Node_COMPUTED_PROP_SETTER))
-		default:
-			return false
-		}
-	}()
+	switch node.ns_().token {
+	case tokOrd1_GETTER_DEF, tokOrd1_SETTER_DEF:
+		return true
+	case tokOrd1_COMPUTED_PROP:
+		return (node.getBooleanProp(Node_COMPUTED_PROP_GETTER) || node.getBooleanProp(Node_COMPUTED_PROP_SETTER))
+	default:
+		return false
+	}
 }
 
 func NodeUtil_opToStr(operator Token_rhino) string {
-	return func() string {
-		switch operator {
-		case Token_rhino_COALESCE:
-			return "??"
-		case Token_rhino_BITOR:
-			return "|"
-		case Token_rhino_OR:
-			return "||"
-		case Token_rhino_BITXOR:
-			return "^"
-		case Token_rhino_AND:
-			return "&&"
-		case Token_rhino_BITAND:
-			return "&"
-		case Token_rhino_SHEQ:
-			return "==="
-		case Token_rhino_EQ:
-			return "=="
-		case Token_rhino_NOT:
-			return "!"
-		case Token_rhino_NE:
-			return "!="
-		case Token_rhino_SHNE:
-			return "!=="
-		case Token_rhino_LSH:
-			return "<<"
-		case Token_rhino_IN:
-			return "in"
-		case Token_rhino_LE:
-			return "<="
-		case Token_rhino_LT:
-			return "<"
-		case Token_rhino_URSH:
-			return ">>>"
-		case Token_rhino_RSH:
-			return ">>"
-		case Token_rhino_GE:
-			return ">="
-		case Token_rhino_GT:
-			return ">"
-		case Token_rhino_MUL:
-			return "*"
-		case Token_rhino_DIV:
-			return "/"
-		case Token_rhino_MOD:
-			return "%"
-		case Token_rhino_EXPONENT:
-			return "**"
-		case Token_rhino_BITNOT:
-			return "~"
-		case Token_rhino_ADD, Token_rhino_POS:
-			return "+"
-		case Token_rhino_SUB, Token_rhino_NEG:
-			return "-"
-		case Token_rhino_ASSIGN:
-			return "="
-		case Token_rhino_ASSIGN_BITOR:
-			return "|="
-		case Token_rhino_ASSIGN_BITXOR:
-			return "^="
-		case Token_rhino_ASSIGN_BITAND:
-			return "&="
-		case Token_rhino_ASSIGN_LSH:
-			return "<<="
-		case Token_rhino_ASSIGN_RSH:
-			return ">>="
-		case Token_rhino_ASSIGN_URSH:
-			return ">>>="
-		case Token_rhino_ASSIGN_ADD:
-			return "+="
-		case Token_rhino_ASSIGN_SUB:
-			return "-="
-		case Token_rhino_ASSIGN_MUL:
-			return "*="
-		case Token_rhino_ASSIGN_EXPONENT:
-			return "**="
-		case Token_rhino_ASSIGN_DIV:
-			return "/="
-		case Token_rhino_ASSIGN_MOD:
-			return "%="
-		case Token_rhino_ASSIGN_OR:
-			return "||="
-		case Token_rhino_ASSIGN_AND:
-			return "&&="
-		case Token_rhino_ASSIGN_COALESCE:
-			return "??="
-		case Token_rhino_VOID:
-			return "void"
-		case Token_rhino_TYPEOF:
-			return "typeof"
-		case Token_rhino_INSTANCEOF:
-			return "instanceof"
-		default:
-			return nullstr_
-		}
-	}()
+	switch operator {
+	case Token_rhino_COALESCE:
+		return "??"
+	case Token_rhino_BITOR:
+		return "|"
+	case Token_rhino_OR:
+		return "||"
+	case Token_rhino_BITXOR:
+		return "^"
+	case Token_rhino_AND:
+		return "&&"
+	case Token_rhino_BITAND:
+		return "&"
+	case Token_rhino_SHEQ:
+		return "==="
+	case Token_rhino_EQ:
+		return "=="
+	case Token_rhino_NOT:
+		return "!"
+	case Token_rhino_NE:
+		return "!="
+	case Token_rhino_SHNE:
+		return "!=="
+	case Token_rhino_LSH:
+		return "<<"
+	case Token_rhino_IN:
+		return "in"
+	case Token_rhino_LE:
+		return "<="
+	case Token_rhino_LT:
+		return "<"
+	case Token_rhino_URSH:
+		return ">>>"
+	case Token_rhino_RSH:
+		return ">>"
+	case Token_rhino_GE:
+		return ">="
+	case Token_rhino_GT:
+		return ">"
+	case Token_rhino_MUL:
+		return "*"
+	case Token_rhino_DIV:
+		return "/"
+	case Token_rhino_MOD:
+		return "%"
+	case Token_rhino_EXPONENT:
+		return "**"
+	case Token_rhino_BITNOT:
+		return "~"
+	case Token_rhino_ADD, Token_rhino_POS:
+		return "+"
+	case Token_rhino_SUB, Token_rhino_NEG:
+		return "-"
+	case Token_rhino_ASSIGN:
+		return "="
+	case Token_rhino_ASSIGN_BITOR:
+		return "|="
+	case Token_rhino_ASSIGN_BITXOR:
+		return "^="
+	case Token_rhino_ASSIGN_BITAND:
+		return "&="
+	case Token_rhino_ASSIGN_LSH:
+		return "<<="
+	case Token_rhino_ASSIGN_RSH:
+		return ">>="
+	case Token_rhino_ASSIGN_URSH:
+		return ">>>="
+	case Token_rhino_ASSIGN_ADD:
+		return "+="
+	case Token_rhino_ASSIGN_SUB:
+		return "-="
+	case Token_rhino_ASSIGN_MUL:
+		return "*="
+	case Token_rhino_ASSIGN_EXPONENT:
+		return "**="
+	case Token_rhino_ASSIGN_DIV:
+		return "/="
+	case Token_rhino_ASSIGN_MOD:
+		return "%="
+	case Token_rhino_ASSIGN_OR:
+		return "||="
+	case Token_rhino_ASSIGN_AND:
+		return "&&="
+	case Token_rhino_ASSIGN_COALESCE:
+		return "??="
+	case Token_rhino_VOID:
+		return "void"
+	case Token_rhino_TYPEOF:
+		return "typeof"
+	case Token_rhino_INSTANCEOF:
+		return "instanceof"
+	default:
+		return nullstr_
+	}
 }
 
 func NodeUtil_opToStrNoFail(operator Token_rhino) string {
@@ -2643,14 +2512,12 @@ func NodeUtil_redeclareVarsInsideBranch(branch Node) {
 
 func NodeUtil_canContainHoistedVarsDecls(n Node) bool {
 	if NodeUtil_isStatement(n) {
-		return func() bool {
-			switch n.ns_().token {
-			case tokOrd1_EXPR_RESULT, tokOrd1_RETURN, tokOrd1_THROW, tokOrd1_BREAK, tokOrd1_CONTINUE, tokOrd1_EMPTY, tokOrd1_DEBUGGER:
-				return false
-			default:
-				return true
-			}
-		}()
+		switch n.ns_().token {
+		case tokOrd1_EXPR_RESULT, tokOrd1_RETURN, tokOrd1_THROW, tokOrd1_BREAK, tokOrd1_CONTINUE, tokOrd1_EMPTY, tokOrd1_DEBUGGER:
+			return false
+		default:
+			return true
+		}
 	}
 	return true
 }
@@ -2748,12 +2615,11 @@ func NodeUtil_newQNameCodingConvention_CodingConvention_String_Node_String(conve
 func NodeUtil_getDeclarationFromName(nameNode Node, value Node, type_ Token_rhino, info *JSDocInfo) Node {
 	var result Node
 	if nameNode.isName() {
-		result = func() Node {
-			if value == 0 {
-				return IR_declaration_Node_Token(nameNode, type_)
-			}
-			return IR_declaration_Node_Node_Token(nameNode, value, type_)
-		}()
+		if value == 0 {
+			result = IR_declaration_Node_Token(nameNode, type_)
+		} else {
+			result = IR_declaration_Node_Node_Token(nameNode, value, type_)
+		}
 		result.setJSDocInfo(info)
 	} else if value != 0 {
 		result = IR_exprResult(IR_assign(nameNode, value))
@@ -2962,16 +2828,14 @@ func NodeUtil_isObjectCreateWithPropertiesDefinition(n Node) bool {
 }
 
 func NodeUtil_isKnownGlobalObjectReference(n Node) bool {
-	return func() bool {
-		switch n.ns_().token {
-		case tokOrd1_NAME:
-			return (n.getStringIs_(sid_Object))
-		case tokOrd1_GETPROP:
-			return (NodeUtil_GLOBAL_OBJECT.matches(n) || NodeUtil_GLOBAL_OBJECT_MANGLED.matches(n))
-		default:
-			return false
-		}
-	}()
+	switch n.ns_().token {
+	case tokOrd1_NAME:
+		return (n.getStringIs_(sid_Object))
+	case tokOrd1_GETPROP:
+		return (NodeUtil_GLOBAL_OBJECT.matches(n) || NodeUtil_GLOBAL_OBJECT_MANGLED.matches(n))
+	default:
+		return false
+	}
 }
 
 func NodeUtil_isObjectDefinePropertyDefinition(n Node) bool {
@@ -3036,50 +2900,46 @@ func NodeUtil_isPrototypeAssignment(getProp Node) bool {
 
 func NodeUtil_isPropertyTest(compiler *AbstractCompiler, propAccess Node) bool {
 	var parent Node = propAccess.getParent()
-	return func() bool {
-		switch parent.ns_().token {
-		case tokOrd1_CALL:
-			return ((parent.getFirstChild() != propAccess) && compiler.getCodingConvention().isPropertyTestFunction(parent))
-		case tokOrd1_IF, tokOrd1_WHILE, tokOrd1_DO, tokOrd1_FOR, tokOrd1_FOR_IN:
-			return (NodeUtil_getConditionExpression(parent) == propAccess)
-		case tokOrd1_INSTANCEOF, tokOrd1_TYPEOF, tokOrd1_AND, tokOrd1_OR, tokOrd1_COALESCE, tokOrd1_OPTCHAIN_GETPROP:
-			return true
-		case tokOrd1_NE, tokOrd1_SHNE:
-			var other Node = func() Node {
-				if parent.getFirstChild() == propAccess {
-					return parent.getSecondChild()
-				}
-				return parent.getFirstChild()
-			}()
-			return (NodeUtil_isUndefined(other) || (parent.isNE() && other.isNull()))
-		case tokOrd1_OPTCHAIN_CALL, tokOrd1_OPTCHAIN_GETELEM, tokOrd1_HOOK:
-			return (parent.getFirstChild() == propAccess)
-		case tokOrd1_NOT:
-			return (parent.getParent().isOr() && (parent.getParent().getFirstChild() == parent))
-		case tokOrd1_CAST:
-			return NodeUtil_isPropertyTest(compiler, parent)
-		default:
-			return false
+	switch parent.ns_().token {
+	case tokOrd1_CALL:
+		return ((parent.getFirstChild() != propAccess) && compiler.getCodingConvention().isPropertyTestFunction(parent))
+	case tokOrd1_IF, tokOrd1_WHILE, tokOrd1_DO, tokOrd1_FOR, tokOrd1_FOR_IN:
+		return (NodeUtil_getConditionExpression(parent) == propAccess)
+	case tokOrd1_INSTANCEOF, tokOrd1_TYPEOF, tokOrd1_AND, tokOrd1_OR, tokOrd1_COALESCE, tokOrd1_OPTCHAIN_GETPROP:
+		return true
+	case tokOrd1_NE, tokOrd1_SHNE:
+		var other Node
+		if parent.getFirstChild() == propAccess {
+			other = parent.getSecondChild()
+		} else {
+			other = parent.getFirstChild()
 		}
-	}()
+		return (NodeUtil_isUndefined(other) || (parent.isNE() && other.isNull()))
+	case tokOrd1_OPTCHAIN_CALL, tokOrd1_OPTCHAIN_GETELEM, tokOrd1_HOOK:
+		return (parent.getFirstChild() == propAccess)
+	case tokOrd1_NOT:
+		return (parent.getParent().isOr() && (parent.getParent().getFirstChild() == parent))
+	case tokOrd1_CAST:
+		return NodeUtil_isPropertyTest(compiler, parent)
+	default:
+		return false
+	}
 }
 
 func NodeUtil_isPropertyAbsenceTest(propAccess Node) bool {
 	var parent Node = propAccess.getParent()
-	return func() bool {
-		switch parent.ns_().token {
-		case tokOrd1_EQ, tokOrd1_SHEQ:
-			var other Node = func() Node {
-				if parent.getFirstChild() == propAccess {
-					return parent.getSecondChild()
-				}
-				return parent.getFirstChild()
-			}()
-			return (NodeUtil_isUndefined(other) || (parent.isEQ() && other.isNull()))
-		default:
-			return false
+	switch parent.ns_().token {
+	case tokOrd1_EQ, tokOrd1_SHEQ:
+		var other Node
+		if parent.getFirstChild() == propAccess {
+			other = parent.getSecondChild()
+		} else {
+			other = parent.getFirstChild()
 		}
-	}()
+		return (NodeUtil_isUndefined(other) || (parent.isEQ() && other.isNull()))
+	default:
+		return false
+	}
 }
 
 func NodeUtil_getPrototypeClassName(qName Node) Node {
@@ -3442,12 +3302,10 @@ func NodeUtil_getInputId(n Node) *InputId {
 	for (n != 0) && !n.isScript() {
 		n = n.getParent()
 	}
-	return func() *InputId {
-		if (n != 0) && n.isScript() {
-			return n.getInputId()
-		}
-		return nil
-	}()
+	if (n != 0) && n.isScript() {
+		return n.getInputId()
+	}
+	return nil
 }
 
 func NodeUtil_newCallNode(callTarget Node, parameters []Node) Node {
@@ -3461,48 +3319,46 @@ func NodeUtil_newCallNode(callTarget Node, parameters []Node) Node {
 }
 
 func NodeUtil_evaluatesToLocalValue(value Node) bool {
-	return func() bool {
-		switch value.ns_().token {
-		case tokOrd1_ASSIGN:
-			return NodeUtil_isImmutableValue(value.getLastChild())
-		case tokOrd1_COMMA:
-			return NodeUtil_evaluatesToLocalValue(value.getLastChild())
-		case tokOrd1_AND, tokOrd1_OR, tokOrd1_COALESCE:
-			return (NodeUtil_evaluatesToLocalValue(value.getFirstChild()) && NodeUtil_evaluatesToLocalValue(value.getLastChild()))
-		case tokOrd1_HOOK:
-			return (NodeUtil_evaluatesToLocalValue(value.getSecondChild()) && NodeUtil_evaluatesToLocalValue(value.getLastChild()))
-		case tokOrd1_DYNAMIC_IMPORT:
-			return true
-		case tokOrd1_THIS, tokOrd1_SUPER:
+	switch value.ns_().token {
+	case tokOrd1_ASSIGN:
+		return NodeUtil_isImmutableValue(value.getLastChild())
+	case tokOrd1_COMMA:
+		return NodeUtil_evaluatesToLocalValue(value.getLastChild())
+	case tokOrd1_AND, tokOrd1_OR, tokOrd1_COALESCE:
+		return (NodeUtil_evaluatesToLocalValue(value.getFirstChild()) && NodeUtil_evaluatesToLocalValue(value.getLastChild()))
+	case tokOrd1_HOOK:
+		return (NodeUtil_evaluatesToLocalValue(value.getSecondChild()) && NodeUtil_evaluatesToLocalValue(value.getLastChild()))
+	case tokOrd1_DYNAMIC_IMPORT:
+		return true
+	case tokOrd1_THIS, tokOrd1_SUPER:
+		return false
+	case tokOrd1_NAME:
+		return NodeUtil_isImmutableValue(value)
+	case tokOrd1_GETELEM, tokOrd1_GETPROP, tokOrd1_OPTCHAIN_GETELEM, tokOrd1_OPTCHAIN_GETPROP:
+		return false
+	case tokOrd1_CALL, tokOrd1_OPTCHAIN_CALL:
+		return NodeUtil_isToStringMethodCall(value)
+	case tokOrd1_TAGGED_TEMPLATELIT:
+		return false
+	case tokOrd1_NEW:
+		return NodeUtil_newHasLocalResult(value)
+	case tokOrd1_DELPROP, tokOrd1_INC, tokOrd1_DEC, tokOrd1_CLASS, tokOrd1_FUNCTION, tokOrd1_REGEXP, tokOrd1_EMPTY, tokOrd1_ARRAYLIT, tokOrd1_OBJECTLIT, tokOrd1_TEMPLATELIT:
+		return true
+	case tokOrd1_CAST:
+		return NodeUtil_evaluatesToLocalValue(value.getFirstChild())
+	case tokOrd1_ITER_SPREAD, tokOrd1_OBJECT_SPREAD, tokOrd1_NEW_TARGET:
+		return false
+	case tokOrd1_YIELD, tokOrd1_AWAIT:
+		return false
+	default:
+		if NodeUtil_isLogicalAssignmentOp(value) {
 			return false
-		case tokOrd1_NAME:
-			return NodeUtil_isImmutableValue(value)
-		case tokOrd1_GETELEM, tokOrd1_GETPROP, tokOrd1_OPTCHAIN_GETELEM, tokOrd1_OPTCHAIN_GETPROP:
-			return false
-		case tokOrd1_CALL, tokOrd1_OPTCHAIN_CALL:
-			return NodeUtil_isToStringMethodCall(value)
-		case tokOrd1_TAGGED_TEMPLATELIT:
-			return false
-		case tokOrd1_NEW:
-			return NodeUtil_newHasLocalResult(value)
-		case tokOrd1_DELPROP, tokOrd1_INC, tokOrd1_DEC, tokOrd1_CLASS, tokOrd1_FUNCTION, tokOrd1_REGEXP, tokOrd1_EMPTY, tokOrd1_ARRAYLIT, tokOrd1_OBJECTLIT, tokOrd1_TEMPLATELIT:
-			return true
-		case tokOrd1_CAST:
-			return NodeUtil_evaluatesToLocalValue(value.getFirstChild())
-		case tokOrd1_ITER_SPREAD, tokOrd1_OBJECT_SPREAD, tokOrd1_NEW_TARGET:
-			return false
-		case tokOrd1_YIELD, tokOrd1_AWAIT:
-			return false
-		default:
-			if NodeUtil_isLogicalAssignmentOp(value) {
-				return false
-			}
-			if (NodeUtil_isAssignmentOp(value) || NodeUtil_isSimpleOperator(value)) || NodeUtil_isImmutableValue(value) {
-				return true
-			}
-			panic(new_IllegalStateException_String(("Unexpected expression node: " + tostrH_(value) + "\n parent:" + tostrH_(value.getParent()))))
 		}
-	}()
+		if (NodeUtil_isAssignmentOp(value) || NodeUtil_isSimpleOperator(value)) || NodeUtil_isImmutableValue(value) {
+			return true
+		}
+		panic(new_IllegalStateException_String(("Unexpected expression node: " + tostrH_(value) + "\n parent:" + tostrH_(value.getParent()))))
+	}
 }
 
 func NodeUtil_mayBeUndefined(n Node) bool {
@@ -3510,32 +3366,30 @@ func NodeUtil_mayBeUndefined(n Node) bool {
 }
 
 func NodeUtil_isDefinedValue(value Node) bool {
-	return func() bool {
-		switch value.ns_().token {
-		case tokOrd1_ASSIGN, tokOrd1_CAST, tokOrd1_COMMA:
-			return NodeUtil_isDefinedValue(value.getLastChild())
-		case tokOrd1_COALESCE:
-			return NodeUtil_isDefinedValue(value.getSecondChild())
-		case tokOrd1_AND, tokOrd1_OR:
-			return (NodeUtil_isDefinedValue(value.getFirstChild()) && NodeUtil_isDefinedValue(value.getLastChild()))
-		case tokOrd1_HOOK:
-			return (NodeUtil_isDefinedValue(value.getSecondChild()) && NodeUtil_isDefinedValue(value.getLastChild()))
-		case tokOrd1_CALL, tokOrd1_OPTCHAIN_CALL, tokOrd1_GETELEM, tokOrd1_GETPROP, tokOrd1_OPTCHAIN_GETELEM, tokOrd1_OPTCHAIN_GETPROP, tokOrd1_TAGGED_TEMPLATELIT, tokOrd1_THIS, tokOrd1_YIELD, tokOrd1_AWAIT, tokOrd1_VOID:
-			return false
-		case tokOrd1_DELPROP, tokOrd1_INC, tokOrd1_DEC, tokOrd1_CLASS, tokOrd1_FUNCTION, tokOrd1_REGEXP, tokOrd1_EMPTY, tokOrd1_ARRAYLIT, tokOrd1_OBJECTLIT, tokOrd1_TEMPLATELIT, tokOrd1_STRINGLIT, tokOrd1_NUMBER, tokOrd1_BIGINT, tokOrd1_NULL, tokOrd1_TRUE, tokOrd1_FALSE, tokOrd1_NEW:
+	switch value.ns_().token {
+	case tokOrd1_ASSIGN, tokOrd1_CAST, tokOrd1_COMMA:
+		return NodeUtil_isDefinedValue(value.getLastChild())
+	case tokOrd1_COALESCE:
+		return NodeUtil_isDefinedValue(value.getSecondChild())
+	case tokOrd1_AND, tokOrd1_OR:
+		return (NodeUtil_isDefinedValue(value.getFirstChild()) && NodeUtil_isDefinedValue(value.getLastChild()))
+	case tokOrd1_HOOK:
+		return (NodeUtil_isDefinedValue(value.getSecondChild()) && NodeUtil_isDefinedValue(value.getLastChild()))
+	case tokOrd1_CALL, tokOrd1_OPTCHAIN_CALL, tokOrd1_GETELEM, tokOrd1_GETPROP, tokOrd1_OPTCHAIN_GETELEM, tokOrd1_OPTCHAIN_GETPROP, tokOrd1_TAGGED_TEMPLATELIT, tokOrd1_THIS, tokOrd1_YIELD, tokOrd1_AWAIT, tokOrd1_VOID:
+		return false
+	case tokOrd1_DELPROP, tokOrd1_INC, tokOrd1_DEC, tokOrd1_CLASS, tokOrd1_FUNCTION, tokOrd1_REGEXP, tokOrd1_EMPTY, tokOrd1_ARRAYLIT, tokOrd1_OBJECTLIT, tokOrd1_TEMPLATELIT, tokOrd1_STRINGLIT, tokOrd1_NUMBER, tokOrd1_BIGINT, tokOrd1_NULL, tokOrd1_TRUE, tokOrd1_FALSE, tokOrd1_NEW:
+		return true
+	case tokOrd1_TEMPLATELIT_STRING:
+		return value.getCookedString() != nullstr_
+	case tokOrd1_NAME:
+		var name string = value.getString()
+		return (("Infinity" == name) || ("NaN" == name))
+	default:
+		if NodeUtil_isAssignmentOp(value) || NodeUtil_isSimpleOperator(value) {
 			return true
-		case tokOrd1_TEMPLATELIT_STRING:
-			return value.getCookedString() != nullstr_
-		case tokOrd1_NAME:
-			var name string = value.getString()
-			return (("Infinity" == name) || ("NaN" == name))
-		default:
-			if NodeUtil_isAssignmentOp(value) || NodeUtil_isSimpleOperator(value) {
-				return true
-			}
-			panic(new_IllegalStateException_String(("Unexpected expression node: " + tostrH_(value) + "\n parent:" + tostrH_(value.getParent()))))
 		}
-	}()
+		panic(new_IllegalStateException_String(("Unexpected expression node: " + tostrH_(value) + "\n parent:" + tostrH_(value.getParent()))))
+	}
 }
 
 func NodeUtil_getNthSibling(first Node, index int32) Node {
@@ -3615,12 +3469,10 @@ func NodeUtil_getDeclaredTypeExpression(declaration Node) *JSTypeExpression {
 
 func NodeUtil_getBestJSDocInfo(n Node) *JSDocInfo {
 	var jsdocNode Node = NodeUtil_getBestJSDocInfoNode(n)
-	return func() *JSDocInfo {
-		if jsdocNode == 0 {
-			return nil
-		}
-		return jsdocNode.getJSDocInfo()
-	}()
+	if jsdocNode == 0 {
+		return nil
+	}
+	return jsdocNode.getJSDocInfo()
 }
 
 func NodeUtil_getBestJsDocInfoNodeStrict(n Node) Node {
@@ -3764,12 +3616,12 @@ func NodeUtil_getBestLValueName(lValue Node) string {
 			return nullstr_
 		}
 		var methodName string = lValue.getString()
-		var maybePrototype string = func() string {
-			if lValue.isStaticMember() {
-				return "."
-			}
-			return ".prototype."
-		}()
+		var maybePrototype string
+		if lValue.isStaticMember() {
+			maybePrototype = "."
+		} else {
+			maybePrototype = ".prototype."
+		}
 		return optstrOf_((sstr_(className) + sstr_(maybePrototype) + sstr_(methodName)))
 	}
 	if NodeUtil_mayBeObjectLitKey(lValue) {
@@ -3778,12 +3630,10 @@ func NodeUtil_getBestLValueName(lValue Node) string {
 			var ownerName string = NodeUtil_getBestLValueName(owner)
 			if ownerName != nullstr_ {
 				var key string = NodeUtil_getObjectOrClassLitKeyName(lValue)
-				return func() string {
-					if TokenStream_isJSIdentifier(optstrGet_(key)) {
-						return optstrOf_((sstr_(optstrGet_(ownerName)) + "." + sstr_(optstrOr_(key, "null"))))
-					}
-					return nullstr_
-				}()
+				if TokenStream_isJSIdentifier(optstrGet_(key)) {
+					return optstrOf_((sstr_(optstrGet_(ownerName)) + "." + sstr_(optstrOr_(key, "null"))))
+				}
+				return nullstr_
 			}
 		}
 		return nullstr_
@@ -3797,18 +3647,16 @@ func NodeUtil_getBestLValueRoot(lValue Node) Node {
 	if lValue == 0 {
 		return 0
 	}
-	return func() Node {
-		switch lValue.ns_().token {
-		case tokOrd1_STRING_KEY:
-			return NodeUtil_getBestLValueRoot(NodeUtil_getBestLValue(lValue.getParent()))
-		case tokOrd1_GETPROP, tokOrd1_GETELEM:
-			return NodeUtil_getBestLValueRoot(lValue.getFirstChild())
-		case tokOrd1_THIS, tokOrd1_SUPER, tokOrd1_NAME:
-			return lValue
-		default:
-			return 0
-		}
-	}()
+	switch lValue.ns_().token {
+	case tokOrd1_STRING_KEY:
+		return NodeUtil_getBestLValueRoot(NodeUtil_getBestLValue(lValue.getParent()))
+	case tokOrd1_GETPROP, tokOrd1_GETELEM:
+		return NodeUtil_getBestLValueRoot(lValue.getFirstChild())
+	case tokOrd1_THIS, tokOrd1_SUPER, tokOrd1_NAME:
+		return lValue
+	default:
+		return 0
+	}
 }
 
 func NodeUtil_isExpressionResultUsed(expr Node) bool {
@@ -3887,12 +3735,10 @@ func NodeUtil_isExecutedExactlyOnce(n Node) bool {
 }
 
 func NodeUtil_booleanNode(value bool) Node {
-	return func() Node {
-		if value {
-			return IR_trueNode()
-		}
-		return IR_falseNode()
-	}()
+	if value {
+		return IR_trueNode()
+	}
+	return IR_falseNode()
 }
 
 func NodeUtil_numberNode(value float64, srcref Node) Node {
@@ -4020,12 +3866,12 @@ func NodeUtil_isGoogModuleExportsReference(scope *Scope, possibleName Node) bool
 		return false
 	}
 	var var_ *Var = scope.getVar_String_rVar(possibleName.getString())
-	var scopeRoot Node = func() Node {
-		if var_ != nil {
-			return var_.getScopeRoot()
-		}
-		return 0
-	}()
+	var scopeRoot Node
+	if var_ != nil {
+		scopeRoot = var_.getScopeRoot()
+	} else {
+		scopeRoot = 0
+	}
 	return ((scopeRoot != 0) && (scopeRoot.isModuleBody() || (scopeRoot.isFunction() && NodeUtil_isBundledGoogModuleScopeRoot(NodeUtil_getFunctionBody(scopeRoot)))))
 }
 
@@ -4208,12 +4054,10 @@ func NodeUtil_removeNestedChangeScopeNodes(scopeNodes []Node) *TList[Node] {
 
 func NodeUtil_getInvocationArgsAsIterable(invocation Node) IterableT[Node] {
 	if invocation.isTaggedTemplateLit() {
-		return func() IterableT[Node] {
-			if v := new_NodeUtil_TemplateArgsIterable(invocation.getLastChild()); v != nil {
-				return v
-			}
-			return nil
-		}()
+		if v := new_NodeUtil_TemplateArgsIterable(invocation.getLastChild()); v != nil {
+			return v
+		}
+		return nil
 	}
 	if !NodeUtil_isCallOrNew(invocation) {
 		panic(new_IllegalStateException_String(tostr_(invocation)))
@@ -4233,12 +4077,12 @@ func NodeUtil_getInvocationArgsAsIterable(invocation Node) IterableT[Node] {
 
 func NodeUtil_getInvocationArgsCount(invocation Node) int32 {
 	if invocation.isTaggedTemplateLit() {
-		var args IterableT[Node] = func() IterableT[Node] {
-			if v := new_NodeUtil_TemplateArgsIterable(invocation.getLastChild()); v != nil {
-				return v
-			}
-			return nil
-		}()
+		var args IterableT[Node]
+		if v := new_NodeUtil_TemplateArgsIterable(invocation.getLastChild()); v != nil {
+			args = v
+		} else {
+			args = nil
+		}
 		return (Iterables_size(Iterable_un_(args)) + 1)
 	} else {
 		return (invocation.getChildCount() - 1)
@@ -4290,12 +4134,12 @@ func NodeUtil_addFeatureToScript(scriptNode Node, feature FeatureSet_Feature, co
 		panic(new_IllegalStateException_String(tostr_(scriptNode)))
 	}
 	var currentFeatures *FeatureSet = NodeUtil_getFeatureSetOfScript(scriptNode)
-	var newFeatures *FeatureSet = func() *FeatureSet {
-		if currentFeatures != nil {
-			return currentFeatures.with(feature)
-		}
-		return FeatureSet_BARE_MINIMUM.with(feature)
-	}()
+	var newFeatures *FeatureSet
+	if currentFeatures != nil {
+		newFeatures = currentFeatures.with(feature)
+	} else {
+		newFeatures = FeatureSet_BARE_MINIMUM.with(feature)
+	}
 	scriptNode.setFeatureSet(newFeatures)
 	if feature != FeatureSet_Feature_MODULES {
 		if !compiler.getAllowableFeatures().contains(feature) {

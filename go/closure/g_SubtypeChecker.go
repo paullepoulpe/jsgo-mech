@@ -120,28 +120,26 @@ func (this *SubtypeChecker) isSubtypeCaching(subtype *JSType, supertype *JSType)
 }
 
 func (this *SubtypeChecker) isSubtypeDispatching(subtype *JSType, supertype *JSType) bool {
-	return func() bool {
-		switch subtype.getTypeClass() {
-		case JSTypeClass_ARROW:
-			return this.isArrowTypeSubtype(cast_[*ArrowType](subtype.self()), supertype)
-		case JSTypeClass_ENUM_ELEMENT:
-			return this.isEnumElementSubtype(cast_[*EnumElementType](subtype.self()), supertype)
-		case JSTypeClass_ENUM:
-			return this.isEnumSubtype(cast_[*EnumType](subtype.self()), supertype)
-		case JSTypeClass_NO_OBJECT, JSTypeClass_NO:
-			return this.isVariousBottomsSubtype(subtype, supertype)
-		case JSTypeClass_FUNCTION:
-			return this.isFunctionSubtype(to_FunctionType(subtype.self()), supertype)
-		case JSTypeClass_TEMPLATE:
-			return this.isTemplateSubtype(cast_[*TemplateType](subtype.self()), supertype)
-		case JSTypeClass_PROXY_OBJECT:
-			return this.isProxyObjectSubtype(to_ProxyObjectType(subtype.self()), supertype)
-		case JSTypeClass_WELL_KNOWN_SYMBOL:
-			return this.isWellKnownSymbolSubtype(cast_[*KnownSymbolType](subtype.self()), supertype)
-		default:
-			return this.isSubtypeHelper(subtype, supertype)
-		}
-	}()
+	switch subtype.getTypeClass() {
+	case JSTypeClass_ARROW:
+		return this.isArrowTypeSubtype(cast_[*ArrowType](subtype.self()), supertype)
+	case JSTypeClass_ENUM_ELEMENT:
+		return this.isEnumElementSubtype(cast_[*EnumElementType](subtype.self()), supertype)
+	case JSTypeClass_ENUM:
+		return this.isEnumSubtype(cast_[*EnumType](subtype.self()), supertype)
+	case JSTypeClass_NO_OBJECT, JSTypeClass_NO:
+		return this.isVariousBottomsSubtype(subtype, supertype)
+	case JSTypeClass_FUNCTION:
+		return this.isFunctionSubtype(to_FunctionType(subtype.self()), supertype)
+	case JSTypeClass_TEMPLATE:
+		return this.isTemplateSubtype(cast_[*TemplateType](subtype.self()), supertype)
+	case JSTypeClass_PROXY_OBJECT:
+		return this.isProxyObjectSubtype(to_ProxyObjectType(subtype.self()), supertype)
+	case JSTypeClass_WELL_KNOWN_SYMBOL:
+		return this.isWellKnownSymbolSubtype(cast_[*KnownSymbolType](subtype.self()), supertype)
+	default:
+		return this.isSubtypeHelper(subtype, supertype)
+	}
 }
 
 func (this *SubtypeChecker) isWellKnownSymbolSubtype(subtype *KnownSymbolType, supertype *JSType) bool {
@@ -207,12 +205,12 @@ func (this *SubtypeChecker) isObjectSubtypeHelper(subtype *ObjectType, supertype
 		}
 		bivarantMatch = true
 	}
-	var covariantKey *TemplateType = func() *TemplateType {
-		if bivarantMatch {
-			return nil
-		}
-		return SubtypeChecker_getTemplateKeyIfCovariantType(supertype.up_JSType())
-	}()
+	var covariantKey *TemplateType
+	if bivarantMatch {
+		covariantKey = nil
+	} else {
+		covariantKey = SubtypeChecker_getTemplateKeyIfCovariantType(supertype.up_JSType())
+	}
 	if (!subAndSuperAreSameBaseType && unbox_[bool](this.isUsingStructuralTyping)) && supertype.isStructuralType() {
 		if (covariantKey == this.registry.getReadonlyArrayElementKey()) && this.isNativeArrayType(subtype) {
 			var thisElement *JSType = subtypeParams.getResolvedTemplateType(covariantKey)
@@ -261,12 +259,12 @@ func (this *SubtypeChecker) isStructuralSubtypeHelper(subtype *ObjectType, super
 		}
 		return supertype.getPropertyMap().getAllKeys()
 	}()
-	var props IterableT[string] = func() IterableT[string] {
-		if supertype.isRecordType() {
-			return supertype.getOwnPropertyNames()
-		}
-		return keys.stringKeys()
-	}()
+	var props IterableT[string]
+	if supertype.isRecordType() {
+		props = supertype.getOwnPropertyNames()
+	} else {
+		props = keys.stringKeys()
+	}
 	it_1 := jeachOf_(props)
 	for it_1.next() {
 		var property string = it_1.v
@@ -274,12 +272,12 @@ func (this *SubtypeChecker) isStructuralSubtypeHelper(subtype *ObjectType, super
 			return false
 		}
 	}
-	var knownSymbols IterableT[*KnownSymbolType] = func() IterableT[*KnownSymbolType] {
-		if supertype.isRecordType() {
-			return supertype.getOwnPropertyKnownSymbols()
-		}
-		return keys.knownSymbolKeys().asIterable()
-	}()
+	var knownSymbols IterableT[*KnownSymbolType]
+	if supertype.isRecordType() {
+		knownSymbols = supertype.getOwnPropertyKnownSymbols()
+	} else {
+		knownSymbols = keys.knownSymbolKeys().asIterable()
+	}
 	it_3 := jeachOf_(knownSymbols)
 	for it_3.next() {
 		var knownSymbolType *KnownSymbolType = it_3.v
@@ -343,18 +341,18 @@ func (this *SubtypeChecker) isArrowTypeSubtype(subtype *ArrowType, nonArrowSuper
 	}
 	var subtypeParameters IteratorT[*FunctionType_Parameter] = subtype.getParameterList().iterator_t()
 	var supertypeParameters IteratorT[*FunctionType_Parameter] = supertype.getParameterList().iterator_t()
-	var subtypeParam *FunctionType_Parameter = func() *FunctionType_Parameter {
-		if subtypeParameters.hasNext() {
-			return subtypeParameters.next_t()
-		}
-		return nil
-	}()
-	var supertypeParam *FunctionType_Parameter = func() *FunctionType_Parameter {
-		if supertypeParameters.hasNext() {
-			return supertypeParameters.next_t()
-		}
-		return nil
-	}()
+	var subtypeParam *FunctionType_Parameter
+	if subtypeParameters.hasNext() {
+		subtypeParam = subtypeParameters.next_t()
+	} else {
+		subtypeParam = nil
+	}
+	var supertypeParam *FunctionType_Parameter
+	if supertypeParameters.hasNext() {
+		supertypeParam = supertypeParameters.next_t()
+	} else {
+		supertypeParam = nil
+	}
 	for (subtypeParam != nil) && (supertypeParam != nil) {
 		var subtypeParamType *JSType = subtypeParam.getJSType()
 		var supertypeParamType *JSType = supertypeParam.getJSType()
@@ -374,20 +372,18 @@ func (this *SubtypeChecker) isArrowTypeSubtype(subtype *ArrowType, nonArrowSuper
 			}
 		}
 		if !thisIsVarArgs {
-			subtypeParam = func() *FunctionType_Parameter {
-				if subtypeParameters.hasNext() {
-					return subtypeParameters.next_t()
-				}
-				return nil
-			}()
+			if subtypeParameters.hasNext() {
+				subtypeParam = subtypeParameters.next_t()
+			} else {
+				subtypeParam = nil
+			}
 		}
 		if !thatIsVarArgs {
-			supertypeParam = func() *FunctionType_Parameter {
-				if supertypeParameters.hasNext() {
-					return supertypeParameters.next_t()
-				}
-				return nil
-			}()
+			if supertypeParameters.hasNext() {
+				supertypeParam = supertypeParameters.next_t()
+			} else {
+				supertypeParam = nil
+			}
 		}
 		if thisIsVarArgs && thatIsVarArgs {
 			break
@@ -451,19 +447,17 @@ func (this *SubtypeChecker) isTypeMapSubmap(subtype *ObjectType, supertype *Obje
 }
 
 func (this *SubtypeChecker) meetVarianceConstraint(variance SubtypeChecker_Variance, override *JSType, reference *JSType) bool {
-	return func() bool {
-		switch variance {
-		case SubtypeChecker_Variance_COVARIANT:
-			return this.isSubtypeCaching(override, reference)
-		case SubtypeChecker_Variance_CONTRAVARIANT:
-			return this.isSubtypeCaching(reference, override)
-		case SubtypeChecker_Variance_BIVARIANT:
-			return (this.meetVarianceConstraint(SubtypeChecker_Variance_COVARIANT, reference, override) || this.meetVarianceConstraint(SubtypeChecker_Variance_CONTRAVARIANT, reference, override))
-		case SubtypeChecker_Variance_INVARIANT:
-			return (this.meetVarianceConstraint(SubtypeChecker_Variance_COVARIANT, reference, override) && this.meetVarianceConstraint(SubtypeChecker_Variance_CONTRAVARIANT, reference, override))
-		}
-		panic(new_NullPointerException_0())
-	}()
+	switch variance {
+	case SubtypeChecker_Variance_COVARIANT:
+		return this.isSubtypeCaching(override, reference)
+	case SubtypeChecker_Variance_CONTRAVARIANT:
+		return this.isSubtypeCaching(reference, override)
+	case SubtypeChecker_Variance_BIVARIANT:
+		return (this.meetVarianceConstraint(SubtypeChecker_Variance_COVARIANT, reference, override) || this.meetVarianceConstraint(SubtypeChecker_Variance_CONTRAVARIANT, reference, override))
+	case SubtypeChecker_Variance_INVARIANT:
+		return (this.meetVarianceConstraint(SubtypeChecker_Variance_COVARIANT, reference, override) && this.meetVarianceConstraint(SubtypeChecker_Variance_CONTRAVARIANT, reference, override))
+	}
+	panic(new_NullPointerException_0())
 }
 
 func SubtypeChecker_isBivariantType(type_ *JSType) bool {
@@ -488,30 +482,28 @@ func SubtypeChecker_getTemplateKeyIfCovariantType(type_ *JSType) *TemplateType {
 	if unwrappedTypeName == nullstr_ {
 		return nil
 	}
-	return func() *TemplateType {
-		switch optstrGet_(unwrappedTypeName) {
-		case "ReadonlyArray":
-			return unwrapped.registry.getReadonlyArrayElementKey()
-		case "IteratorLike":
-			return unwrapped.registry.getIteratorLikeValueTemplate()
-		case "Iterator":
-			return unwrapped.registry.getIteratorValueTemplate()
-		case "Generator":
-			return unwrapped.registry.getGeneratorValueTemplate()
-		case "AsyncIterator":
-			return unwrapped.registry.getAsyncIteratorValueTemplate()
-		case "Iterable":
-			return unwrapped.registry.getIterableValueTemplate()
-		case "IteratorIterable":
-			return unwrapped.registry.getIteratorIterableValueTemplate()
-		case "IIterableResult":
-			return unwrapped.registry.getIIterableResultValueTemplate()
-		case "AsyncIterable":
-			return unwrapped.registry.getAsyncIterableValueTemplate()
-		default:
-			return nil
-		}
-	}()
+	switch optstrGet_(unwrappedTypeName) {
+	case "ReadonlyArray":
+		return unwrapped.registry.getReadonlyArrayElementKey()
+	case "IteratorLike":
+		return unwrapped.registry.getIteratorLikeValueTemplate()
+	case "Iterator":
+		return unwrapped.registry.getIteratorValueTemplate()
+	case "Generator":
+		return unwrapped.registry.getGeneratorValueTemplate()
+	case "AsyncIterator":
+		return unwrapped.registry.getAsyncIteratorValueTemplate()
+	case "Iterable":
+		return unwrapped.registry.getIterableValueTemplate()
+	case "IteratorIterable":
+		return unwrapped.registry.getIteratorIterableValueTemplate()
+	case "IIterableResult":
+		return unwrapped.registry.getIIterableResultValueTemplate()
+	case "AsyncIterable":
+		return unwrapped.registry.getAsyncIterableValueTemplate()
+	default:
+		return nil
+	}
 }
 
 func (this *SubtypeChecker) shouldTreatThisTypesAsCovariant(subtype *FunctionType, supertype *FunctionType) bool {
@@ -535,12 +527,10 @@ func (this *SubtypeChecker) hackTemporarilyChangeSubtypingMode(tempMode JSType_S
 func SubtypeChecker_getObjectTypeIfNative(type_ *JSType) *ObjectType {
 	var objType *ObjectType = type_.toObjectType()
 	var unwrapped *ObjectType = ObjectType_deeplyUnwrap(objType)
-	return func() *ObjectType {
-		if (unwrapped != nil) && unwrapped.isNativeObjectType() {
-			return unwrapped
-		}
-		return nil
-	}()
+	if (unwrapped != nil) && unwrapped.isNativeObjectType() {
+		return unwrapped
+	}
+	return nil
 }
 
 var SubtypeChecker_BIVARIANT_TYPES *TSet[string]

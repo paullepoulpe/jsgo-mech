@@ -18,18 +18,16 @@ func (this *ArrowType) up_JSType() *JSType {
 
 func (this *ArrowType) init_ArrowType(registry *JSTypeRegistry, parameters *TList[*FunctionType_Parameter], returnType *JSType, returnTypeInferred bool) {
 	this.JSType.init_JSType_JSTypeRegistry(registry)
-	this.parameterList = func() *TList[*FunctionType_Parameter] {
-		if parameters == nil {
-			return registry.createParametersWithVarArgs([]*JSType{this.getNativeType(JSTypeNative_UNKNOWN_TYPE)})
-		}
-		return immutableListCopyOfT_(tc_p_FunctionType_Parameter, parameters)
-	}()
-	this.returnType = func() *JSType {
-		if returnType == nil {
-			return this.getNativeType(JSTypeNative_UNKNOWN_TYPE)
-		}
-		return returnType
-	}()
+	if parameters == nil {
+		this.parameterList = registry.createParametersWithVarArgs([]*JSType{this.getNativeType(JSTypeNative_UNKNOWN_TYPE)})
+	} else {
+		this.parameterList = immutableListCopyOfT_(tc_p_FunctionType_Parameter, parameters)
+	}
+	if returnType == nil {
+		this.returnType = this.getNativeType(JSTypeNative_UNKNOWN_TYPE)
+	} else {
+		this.returnType = returnType
+	}
 	this.returnTypeInferred = returnTypeInferred
 	registry.getResolver().resolveIfClosed(this.up_JSType(), ArrowType_TYPE_CLASS)
 }

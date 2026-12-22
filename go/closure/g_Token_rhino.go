@@ -214,22 +214,20 @@ func (this Token_rhino) self() any {
 }
 
 func Token_rhino_arity(token Token_rhino) int32 {
-	return func() int32 {
-		switch token {
-		case Token_rhino_ANNOTATION, Token_rhino_ARRAYLIT, Token_rhino_BANG, Token_rhino_BLOCK, Token_rhino_ROOT, Token_rhino_BREAK, Token_rhino_CALL, Token_rhino_OPTCHAIN_CALL, Token_rhino_COLON, Token_rhino_CONST, Token_rhino_CONTINUE, Token_rhino_DEBUGGER, Token_rhino_EOC, Token_rhino_EQUALS, Token_rhino_FOR, Token_rhino_IF, Token_rhino_LB, Token_rhino_LC, Token_rhino_NEW, Token_rhino_OBJECTLIT, Token_rhino_PARAM_LIST, Token_rhino_PIPE, Token_rhino_QMARK, Token_rhino_REGEXP, Token_rhino_RETURN, Token_rhino_SCRIPT, Token_rhino_STAR, Token_rhino_STRING_KEY, Token_rhino_SWITCH_BODY, Token_rhino_TEMPLATELIT, Token_rhino_TRY, Token_rhino_VAR, Token_rhino_YIELD, Token_rhino_MEMBER_FIELD_DEF, Token_rhino_COMPUTED_FIELD_DEF:
-			return -1
-		case Token_rhino_EMPTY, Token_rhino_FALSE, Token_rhino_IMPORT_STAR, Token_rhino_LABEL_NAME, Token_rhino_MEMBER_VARIABLE_DEF, Token_rhino_NAME, Token_rhino_NULL, Token_rhino_NUMBER, Token_rhino_BIGINT, Token_rhino_STRINGLIT, Token_rhino_TEMPLATELIT_STRING, Token_rhino_THIS, Token_rhino_TRUE:
-			return 0
-		case Token_rhino_AWAIT, Token_rhino_BITNOT, Token_rhino_CALL_SIGNATURE, Token_rhino_CAST, Token_rhino_DEC, Token_rhino_DEFAULT_CASE, Token_rhino_DELPROP, Token_rhino_EXPR_RESULT, Token_rhino_GETPROP, Token_rhino_GETTER_DEF, Token_rhino_INC, Token_rhino_INDEX_SIGNATURE, Token_rhino_ITER_REST, Token_rhino_ITER_SPREAD, Token_rhino_MEMBER_FUNCTION_DEF, Token_rhino_NAMED_TYPE, Token_rhino_NEG, Token_rhino_NOT, Token_rhino_OBJECT_REST, Token_rhino_OBJECT_SPREAD, Token_rhino_OPTCHAIN_GETPROP, Token_rhino_POS, Token_rhino_SETTER_DEF, Token_rhino_TEMPLATELIT_SUB, Token_rhino_THROW, Token_rhino_TYPEOF, Token_rhino_TYPE_ALIAS, Token_rhino_VOID:
-			return 1
-		case Token_rhino_ADD, Token_rhino_AND, Token_rhino_ASSIGN, Token_rhino_ASSIGN_ADD, Token_rhino_ASSIGN_BITAND, Token_rhino_ASSIGN_BITOR, Token_rhino_ASSIGN_BITXOR, Token_rhino_ASSIGN_DIV, Token_rhino_ASSIGN_LSH, Token_rhino_ASSIGN_MOD, Token_rhino_ASSIGN_MUL, Token_rhino_ASSIGN_EXPONENT, Token_rhino_ASSIGN_RSH, Token_rhino_ASSIGN_SUB, Token_rhino_ASSIGN_URSH, Token_rhino_ASSIGN_OR, Token_rhino_ASSIGN_AND, Token_rhino_ASSIGN_COALESCE, Token_rhino_BITAND, Token_rhino_BITOR, Token_rhino_BITXOR, Token_rhino_CASE, Token_rhino_COALESCE, Token_rhino_CATCH, Token_rhino_COMMA, Token_rhino_COMPUTED_PROP, Token_rhino_DEFAULT_VALUE, Token_rhino_DIV, Token_rhino_DO, Token_rhino_ENUM, Token_rhino_EQ, Token_rhino_EXPONENT, Token_rhino_GE, Token_rhino_GETELEM, Token_rhino_OPTCHAIN_GETELEM, Token_rhino_GT, Token_rhino_IN, Token_rhino_INSTANCEOF, Token_rhino_LABEL, Token_rhino_LE, Token_rhino_LSH, Token_rhino_LT, Token_rhino_MOD, Token_rhino_MUL, Token_rhino_NAMESPACE, Token_rhino_NE, Token_rhino_OR, Token_rhino_RSH, Token_rhino_SWITCH, Token_rhino_SHEQ, Token_rhino_SHNE, Token_rhino_SUB, Token_rhino_TAGGED_TEMPLATELIT, Token_rhino_URSH, Token_rhino_WHILE, Token_rhino_WITH:
-			return 2
-		case Token_rhino_CLASS, Token_rhino_FOR_IN, Token_rhino_FOR_OF, Token_rhino_FOR_AWAIT_OF, Token_rhino_FUNCTION, Token_rhino_HOOK, Token_rhino_IMPORT, Token_rhino_INTERFACE:
-			return 3
-		default:
-			panic(new_IllegalStateException_String(("No arity defined for " + jtostr_(token))))
-		}
-	}()
+	switch token {
+	case Token_rhino_ANNOTATION, Token_rhino_ARRAYLIT, Token_rhino_BANG, Token_rhino_BLOCK, Token_rhino_ROOT, Token_rhino_BREAK, Token_rhino_CALL, Token_rhino_OPTCHAIN_CALL, Token_rhino_COLON, Token_rhino_CONST, Token_rhino_CONTINUE, Token_rhino_DEBUGGER, Token_rhino_EOC, Token_rhino_EQUALS, Token_rhino_FOR, Token_rhino_IF, Token_rhino_LB, Token_rhino_LC, Token_rhino_NEW, Token_rhino_OBJECTLIT, Token_rhino_PARAM_LIST, Token_rhino_PIPE, Token_rhino_QMARK, Token_rhino_REGEXP, Token_rhino_RETURN, Token_rhino_SCRIPT, Token_rhino_STAR, Token_rhino_STRING_KEY, Token_rhino_SWITCH_BODY, Token_rhino_TEMPLATELIT, Token_rhino_TRY, Token_rhino_VAR, Token_rhino_YIELD, Token_rhino_MEMBER_FIELD_DEF, Token_rhino_COMPUTED_FIELD_DEF:
+		return -1
+	case Token_rhino_EMPTY, Token_rhino_FALSE, Token_rhino_IMPORT_STAR, Token_rhino_LABEL_NAME, Token_rhino_MEMBER_VARIABLE_DEF, Token_rhino_NAME, Token_rhino_NULL, Token_rhino_NUMBER, Token_rhino_BIGINT, Token_rhino_STRINGLIT, Token_rhino_TEMPLATELIT_STRING, Token_rhino_THIS, Token_rhino_TRUE:
+		return 0
+	case Token_rhino_AWAIT, Token_rhino_BITNOT, Token_rhino_CALL_SIGNATURE, Token_rhino_CAST, Token_rhino_DEC, Token_rhino_DEFAULT_CASE, Token_rhino_DELPROP, Token_rhino_EXPR_RESULT, Token_rhino_GETPROP, Token_rhino_GETTER_DEF, Token_rhino_INC, Token_rhino_INDEX_SIGNATURE, Token_rhino_ITER_REST, Token_rhino_ITER_SPREAD, Token_rhino_MEMBER_FUNCTION_DEF, Token_rhino_NAMED_TYPE, Token_rhino_NEG, Token_rhino_NOT, Token_rhino_OBJECT_REST, Token_rhino_OBJECT_SPREAD, Token_rhino_OPTCHAIN_GETPROP, Token_rhino_POS, Token_rhino_SETTER_DEF, Token_rhino_TEMPLATELIT_SUB, Token_rhino_THROW, Token_rhino_TYPEOF, Token_rhino_TYPE_ALIAS, Token_rhino_VOID:
+		return 1
+	case Token_rhino_ADD, Token_rhino_AND, Token_rhino_ASSIGN, Token_rhino_ASSIGN_ADD, Token_rhino_ASSIGN_BITAND, Token_rhino_ASSIGN_BITOR, Token_rhino_ASSIGN_BITXOR, Token_rhino_ASSIGN_DIV, Token_rhino_ASSIGN_LSH, Token_rhino_ASSIGN_MOD, Token_rhino_ASSIGN_MUL, Token_rhino_ASSIGN_EXPONENT, Token_rhino_ASSIGN_RSH, Token_rhino_ASSIGN_SUB, Token_rhino_ASSIGN_URSH, Token_rhino_ASSIGN_OR, Token_rhino_ASSIGN_AND, Token_rhino_ASSIGN_COALESCE, Token_rhino_BITAND, Token_rhino_BITOR, Token_rhino_BITXOR, Token_rhino_CASE, Token_rhino_COALESCE, Token_rhino_CATCH, Token_rhino_COMMA, Token_rhino_COMPUTED_PROP, Token_rhino_DEFAULT_VALUE, Token_rhino_DIV, Token_rhino_DO, Token_rhino_ENUM, Token_rhino_EQ, Token_rhino_EXPONENT, Token_rhino_GE, Token_rhino_GETELEM, Token_rhino_OPTCHAIN_GETELEM, Token_rhino_GT, Token_rhino_IN, Token_rhino_INSTANCEOF, Token_rhino_LABEL, Token_rhino_LE, Token_rhino_LSH, Token_rhino_LT, Token_rhino_MOD, Token_rhino_MUL, Token_rhino_NAMESPACE, Token_rhino_NE, Token_rhino_OR, Token_rhino_RSH, Token_rhino_SWITCH, Token_rhino_SHEQ, Token_rhino_SHNE, Token_rhino_SUB, Token_rhino_TAGGED_TEMPLATELIT, Token_rhino_URSH, Token_rhino_WHILE, Token_rhino_WITH:
+		return 2
+	case Token_rhino_CLASS, Token_rhino_FOR_IN, Token_rhino_FOR_OF, Token_rhino_FOR_AWAIT_OF, Token_rhino_FUNCTION, Token_rhino_HOOK, Token_rhino_IMPORT, Token_rhino_INTERFACE:
+		return 3
+	default:
+		panic(new_IllegalStateException_String(("No arity defined for " + jtostr_(token))))
+	}
 }
 
 func Token_rhino_values() []Token_rhino {

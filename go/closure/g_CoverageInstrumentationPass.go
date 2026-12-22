@@ -87,16 +87,15 @@ func (this *CoverageInstrumentationPass) process_2(externsNode Node, rootNode No
 }
 
 func (this *CoverageInstrumentationPass) createConditionalObjectDecl(name string, srcref Node) Node {
-	var jscovData Node = func() Node {
-		switch this.instrumentOption {
-		case CompilerOptions_InstrumentOption_BRANCH_ONLY:
-			return IR_objectlit([]Node{IR_quotedStringKey("fileNames", IR_arraylit([]Node{})), IR_quotedStringKey("branchPresent", IR_arraylit([]Node{})), IR_quotedStringKey("branchesInLine", IR_arraylit([]Node{})), IR_quotedStringKey("branchesTaken", IR_arraylit([]Node{}))})
-		case CompilerOptions_InstrumentOption_LINE_ONLY:
-			return IR_objectlit([]Node{IR_quotedStringKey("fileNames", IR_arraylit([]Node{})), IR_quotedStringKey("instrumentedLines", IR_arraylit([]Node{})), IR_quotedStringKey("executedLines", IR_arraylit([]Node{}))})
-		default:
-			panic(new_AssertionError_Object(strobj_(("Unexpected option: " + jtostr_(this.instrumentOption)))))
-		}
-	}()
+	var jscovData Node
+	switch this.instrumentOption {
+	case CompilerOptions_InstrumentOption_BRANCH_ONLY:
+		jscovData = IR_objectlit([]Node{IR_quotedStringKey("fileNames", IR_arraylit([]Node{})), IR_quotedStringKey("branchPresent", IR_arraylit([]Node{})), IR_quotedStringKey("branchesInLine", IR_arraylit([]Node{})), IR_quotedStringKey("branchesTaken", IR_arraylit([]Node{}))})
+	case CompilerOptions_InstrumentOption_LINE_ONLY:
+		jscovData = IR_objectlit([]Node{IR_quotedStringKey("fileNames", IR_arraylit([]Node{})), IR_quotedStringKey("instrumentedLines", IR_arraylit([]Node{})), IR_quotedStringKey("executedLines", IR_arraylit([]Node{}))})
+	default:
+		panic(new_AssertionError_Object(strobj_(("Unexpected option: " + jtostr_(this.instrumentOption)))))
+	}
 	var var_ Node = IR_var_Node_Node(IR_name(name), IR_or(IR_getelem(IR_getprop_Node_String(IR_name("window"), "top"), IR_string("__jscov")), IR_assign(IR_getelem(IR_getprop_Node_String(IR_name("window"), "top"), IR_string("__jscov")), jscovData)))
 	return var_.srcrefTreeIfMissing(srcref)
 }

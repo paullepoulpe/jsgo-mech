@@ -90,12 +90,12 @@ func (this *ProcessClosurePrimitives) checkPossibleGoogProvideInit(namespace str
 	if (info == nil) || definition.isFromExterns() {
 		return
 	}
-	var metadata *ModuleMetadataMap_ModuleMetadata = func() *ModuleMetadataMap_ModuleMetadata {
-		if namespace != nullstr_ {
-			return this.closureModules.Get(optstrGet_(namespace))
-		}
-		return nil
-	}()
+	var metadata *ModuleMetadataMap_ModuleMetadata
+	if namespace != nullstr_ {
+		metadata = this.closureModules.Get(optstrGet_(namespace))
+	} else {
+		metadata = nil
+	}
 	if (metadata == nil) || !metadata.isGoogProvide() {
 		return
 	}
@@ -309,12 +309,10 @@ func (this *ProcessClosurePrimitives) processInheritsCall(n Node) {
 
 func ProcessClosurePrimitives_getEnclosingDeclNameNode(n Node) Node {
 	var fn Node = NodeUtil_getEnclosingFunction(n)
-	return func() Node {
-		if fn == 0 {
-			return 0
-		}
-		return NodeUtil_getNameNode(fn)
-	}()
+	if fn == 0 {
+		return 0
+	}
+	return NodeUtil_getNameNode(fn)
 }
 
 func ProcessClosurePrimitives_baseUsedInClass(n Node) bool {

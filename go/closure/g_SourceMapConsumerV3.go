@@ -56,12 +56,12 @@ func (this *SourceMapConsumerV3) parse_2(sourceMapObject *SourceMapObject, secti
 	this.sourcesContent = sourceMapObject.getSourcesContent()
 	this.names_ = sourceMapObject.getNames()
 	var useCompactMappings bool = ((int32(len(this.sources)) < 65535) && ((this.names_ == nil) || (int32(len(this.names_)) < 65535)))
-	var estimatedEntries int32 = func() int32 {
-		if this.lineCount >= 0 {
-			return (this.lineCount * 2)
-		}
-		return 1000
-	}()
+	var estimatedEntries int32
+	if this.lineCount >= 0 {
+		estimatedEntries = (this.lineCount * 2)
+	} else {
+		estimatedEntries = 1000
+	}
 	if sourceMapObject.getMappings() != nullstr_ {
 		estimatedEntries = Math_max(estimatedEntries, (String_length(optstrGet_(sourceMapObject.getMappings())) / 6))
 	}
@@ -126,12 +126,10 @@ func (this *SourceMapConsumerV3) getOriginalSources() CollectionT[string] {
 }
 
 func (this *SourceMapConsumerV3) getOriginalSourcesContent() CollectionT[string] {
-	return func() CollectionT[string] {
-		if this.sourcesContent == nil {
-			return nil
-		}
-		return collectionAs_(tc_string, Collection(Arrays_asList(arrmap_(this.sourcesContent, strobj_))))
-	}()
+	if this.sourcesContent == nil {
+		return nil
+	}
+	return collectionAs_(tc_string, Collection(Arrays_asList(arrmap_(this.sourcesContent, strobj_))))
 }
 
 func (this *SourceMapConsumerV3) getOriginalNames() ListT[string] {
@@ -262,12 +260,11 @@ func (this *SourceMapConsumerV3) visitMappings(visitor func(string, string, *Fil
 					pending = true
 					sourceName = optstrOf_(this.sources[sourceFileId])
 					var nameId int32 = this.mappings.getNameId(j)
-					symbolName = func() string {
-						if nameId != SourceMapConsumerV3_UNMAPPED {
-							return optstrOf_(this.names_[nameId])
-						}
-						return nullstr_
-					}()
+					if nameId != SourceMapConsumerV3_UNMAPPED {
+						symbolName = optstrOf_(this.names_[nameId])
+					} else {
+						symbolName = nullstr_
+					}
 					sourceStartPosition = new_FilePosition(this.mappings.getSourceLine(j), this.mappings.getSourceColumn(j))
 					startPosition = new_FilePosition(i, this.mappings.getGeneratedColumn(j))
 				}
@@ -327,19 +324,18 @@ func (this *SourceMapConsumerV3_MappingBuilder) init_SourceMapConsumerV3_Mapping
 	this.finit_SourceMapConsumerV3_MappingBuilder()
 	this.content = new_SourceMapConsumerV3_StringCharIterator(lineMap)
 	this.lineCount = lineCount
-	this.entrySize = func() int32 {
-		if useCompactMappings {
-			return 4
-		}
-		return 5
-	}()
+	if useCompactMappings {
+		this.entrySize = 4
+	} else {
+		this.entrySize = 5
+	}
 	this.flatEntries = make([]int32, (estimatedEntries * this.entrySize))
-	var estimatedLines int32 = func() int32 {
-		if lineCount >= 0 {
-			return lineCount
-		}
-		return 1000
-	}()
+	var estimatedLines int32
+	if lineCount >= 0 {
+		estimatedLines = lineCount
+	} else {
+		estimatedLines = 1000
+	}
 	this.lineStart = make([]int32, (estimatedLines + 1))
 }
 
@@ -470,12 +466,10 @@ func (this *SourceMapConsumerV3_MappingBuilder) setEntryNormal(entriesCount int3
 func (this *SourceMapConsumerV3_MappingBuilder) getSourceFileId(index int32) int32 {
 	if this.entrySize == 4 {
 		var val int32 = (this.flatEntries[(index+3)] >> 16)
-		return func() int32 {
-			if (val == -1) || ((val & 65535) == 65535) {
-				return SourceMapConsumerV3_UNMAPPED
-			}
-			return (val & 65535)
-		}()
+		if (val == -1) || ((val & 65535) == 65535) {
+			return SourceMapConsumerV3_UNMAPPED
+		}
+		return (val & 65535)
 	}
 	return this.flatEntries[(index + 3)]
 }
@@ -483,12 +477,10 @@ func (this *SourceMapConsumerV3_MappingBuilder) getSourceFileId(index int32) int
 func (this *SourceMapConsumerV3_MappingBuilder) getNameId(index int32) int32 {
 	if this.entrySize == 4 {
 		var val int32 = (this.flatEntries[(index+3)] & 65535)
-		return func() int32 {
-			if val == 65535 {
-				return SourceMapConsumerV3_UNMAPPED
-			}
-			return val
-		}()
+		if val == 65535 {
+			return SourceMapConsumerV3_UNMAPPED
+		}
+		return val
 	}
 	return this.flatEntries[(index + 4)]
 }
@@ -626,12 +618,10 @@ func (this *SourceMapConsumerV3_Mappings) getGeneratedColumn(index int32) int32 
 func (this *SourceMapConsumerV3_Mappings) getSourceFileId(index int32) int32 {
 	if this.entrySize == 4 {
 		var val int32 = (this.flatEntries[(index+3)] >> 16)
-		return func() int32 {
-			if (val == -1) || ((val & 65535) == 65535) {
-				return SourceMapConsumerV3_UNMAPPED
-			}
-			return (val & 65535)
-		}()
+		if (val == -1) || ((val & 65535) == 65535) {
+			return SourceMapConsumerV3_UNMAPPED
+		}
+		return (val & 65535)
 	}
 	return this.flatEntries[(index + 3)]
 }
@@ -647,12 +637,10 @@ func (this *SourceMapConsumerV3_Mappings) getSourceColumn(index int32) int32 {
 func (this *SourceMapConsumerV3_Mappings) getNameId(index int32) int32 {
 	if this.entrySize == 4 {
 		var val int32 = (this.flatEntries[(index+3)] & 65535)
-		return func() int32 {
-			if val == 65535 {
-				return SourceMapConsumerV3_UNMAPPED
-			}
-			return val
-		}()
+		if val == 65535 {
+			return SourceMapConsumerV3_UNMAPPED
+		}
+		return val
 	}
 	return this.flatEntries[(index + 4)]
 }

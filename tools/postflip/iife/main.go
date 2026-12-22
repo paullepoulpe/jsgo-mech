@@ -94,7 +94,7 @@ func main() {
 					t = rw.Text(v.Type)
 				}
 				tail(lit.Body.List, x)
-				rw.Rewrite[s] = func() string { return "var " + x + " " + t + "\n" + stmts(lit.Body.List, x) }
+				rw.Rewrite[s] = func() string { return "var " + x + " " + t + "\n" + block(lit.Body.List, x) }
 			case *ast.AssignStmt:
 				if len(s.Lhs) != 1 || len(s.Rhs) != 1 || s.Tok != token.ASSIGN && s.Tok != token.DEFINE {
 					return true
@@ -139,7 +139,7 @@ func main() {
 				}
 				nset++
 				tail(lit.Body.List, x)
-				rw.Rewrite[s] = func() string { return decl + stmts(lit.Body.List, x) }
+				rw.Rewrite[s] = func() string { return decl + block(lit.Body.List, x) }
 			}
 			return true
 		})
@@ -221,6 +221,13 @@ func assignable(lit *ast.FuncLit, res types.Type, declared types.Object) string 
 		})
 		if named {
 			return "names a variable like it"
+		}
+		for _, u := range rw.UsesOf[declared] {
+			for p := rw.Parent[u]; p != nil && p.Pos() > declared.Pos(); p = rw.Parent[p] {
+				if _, ok := p.(*ast.FuncLit); ok {
+					return "captured by a literal (by value only while it is assigned once)"
+				}
+			}
 		}
 	}
 	all := 0
@@ -357,20 +364,48 @@ func stmts(l []ast.Stmt, x string) string {
 	return b.String()
 }
 
+// block is stmts, in a block of its own when l declares a name.
+func block(l []ast.Stmt, x string) string {
+	for _, s := range l {
+		a, def := s.(*ast.AssignStmt)
+		if _, ok := s.(*ast.DeclStmt); ok || def && a.Tok == token.DEFINE {
+			return "{\n" + stmts(l, x) + "\n}"
+		}
+	}
+	return stmts(l, x)
+}
+
 // body is the statement list of b where the return s stood.
 func body(s *ast.ReturnStmt, b *ast.BlockStmt) string {
-	declares := false
+	declares, clash := false, false
+	name := func(e ast.Expr) {
+		declares = true
+		if id, ok := e.(*ast.Ident); ok {
+			clash = clash || param(s, id.Name)
+		}
+	}
 	for _, x := range b.List {
 		switch x := x.(type) {
 		case *ast.DeclStmt:
-			declares = true
+			for _, sp := range x.Decl.(*ast.GenDecl).Specs {
+				declares = true
+				if v, ok := sp.(*ast.ValueSpec); ok {
+					for _, n := range v.Names {
+						name(n)
+					}
+				}
+			}
 		case *ast.AssignStmt:
-			declares = declares || x.Tok == token.DEFINE
+			if x.Tok == token.DEFINE {
+				for _, l := range x.Lhs {
+					name(l)
+				}
+			}
 		}
 	}
 	inner := rw.Render(b)
 	if declares {
-		if p, ok := rw.Parent[s].(*ast.BlockStmt); !ok || len(p.List) != 1 {
+		if p, ok := rw.Parent[s].(*ast.BlockStmt); !ok || len(p.List) != 1 || clash {
 			return inner
 		}
 	}
@@ -388,4 +423,34 @@ func around(n ast.Node) *types.Signature {
 		}
 	}
 	return nil
+}
+
+// param: the function that n is in has a parameter or receiver of that name (its body is the
+// same scope).
+func param(n ast.Node, name string) bool {
+	for p := rw.Parent[n]; p != nil; p = rw.Parent[p] {
+		var ls []*ast.FieldList
+		switch p := p.(type) {
+		case *ast.FuncLit:
+			ls = []*ast.FieldList{p.Type.Params}
+		case *ast.FuncDecl:
+			ls = []*ast.FieldList{p.Type.Params, p.Recv}
+		default:
+			continue
+		}
+		for _, l := range ls {
+			if l == nil {
+				continue
+			}
+			for _, f := range l.List {
+				for _, x := range f.Names {
+					if x.Name == name {
+						return true
+					}
+				}
+			}
+		}
+		return false
+	}
+	return false
 }

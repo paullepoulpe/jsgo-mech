@@ -209,12 +209,10 @@ func (this *MakeDeclaredNamesUnique_ContextualRenameInverter) process_2(externs 
 func MakeDeclaredNamesUnique_ContextualRenameInverter_getOriginalName(name string) string {
 	var index int32 = MakeDeclaredNamesUnique_ContextualRenameInverter_indexOfSeparator(name)
 	nameU16 := utf16Of_(name)
-	return func() string {
-		if index <= 0 {
-			return name
-		}
-		return nameU16.substring(0, index)
-	}()
+	if index <= 0 {
+		return name
+	}
+	return nameU16.substring(0, index)
 }
 
 func MakeDeclaredNamesUnique_ContextualRenameInverter_indexOfSeparator(name string) int32 {
@@ -851,12 +849,10 @@ func (this *MakeDeclaredNamesUnique_TargettedRenamer) addDeclaredName(name strin
 }
 
 func (this *MakeDeclaredNamesUnique_TargettedRenamer) getReplacementName(oldName string) string {
-	return func() string {
-		if this.targets.Has(oldName) {
-			return this.delegate.getReplacementName(oldName)
-		}
-		return nullstr_
-	}()
+	if this.targets.Has(oldName) {
+		return this.delegate.getReplacementName(oldName)
+	}
+	return nullstr_
 }
 
 func (this *MakeDeclaredNamesUnique_TargettedRenamer) stripConstIfReplaced() bool {

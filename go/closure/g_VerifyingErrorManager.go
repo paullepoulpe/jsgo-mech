@@ -68,12 +68,10 @@ func (this *VerifyingErrorManager) reportMissingExpectations() {
 }
 
 func (this *VerifyingErrorManager) formatErrorForMatching(level CheckLevel, error_ *JSError) string {
-	return func() string {
-		if level == CheckLevel_ERROR {
-			return this.formatter.formatError(error_)
-		}
-		return this.formatter.formatWarning(error_)
-	}()
+	if level == CheckLevel_ERROR {
+		return this.formatter.formatError(error_)
+	}
+	return this.formatter.formatWarning(error_)
 }
 
 // report_2: an object that is exactly a VerifyingErrorManager calls its report_2_impl directly (post-flip); others dispatch.

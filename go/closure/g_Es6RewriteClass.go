@@ -182,27 +182,26 @@ func (this *Es6RewriteClass) addToDefinePropertiesObject(metadata *Es6RewriteCla
 	if member.isComputedProp() {
 		panic(new_IllegalArgumentException_0())
 	}
-	var obj Node = func() Node {
-		if member.isStaticMember() {
-			return metadata.definePropertiesObjForClass()
-		}
-		return metadata.definePropertiesObjForPrototype()
-	}()
+	var obj Node
+	if member.isStaticMember() {
+		obj = metadata.definePropertiesObjForClass()
+	} else {
+		obj = metadata.definePropertiesObjForPrototype()
+	}
 	var prop Node = NodeUtil_getFirstPropMatchingKey(obj, member.getString())
-	var accessorKind string = func() string {
-		if member.isGetterDef() {
-			return "get"
-		}
-		return "set"
-	}()
+	var accessorKind string
+	if member.isGetterDef() {
+		accessorKind = "get"
+	} else {
+		accessorKind = "set"
+	}
 	if (prop != 0) && (NodeUtil_getFirstPropMatchingKey(prop, accessorKind) != 0) {
 		this.flushPendingDefineProperties(metadata, member.isStaticMember(), member)
-		obj = func() Node {
-			if member.isStaticMember() {
-				return metadata.definePropertiesObjForClass()
-			}
-			return metadata.definePropertiesObjForPrototype()
-		}()
+		if member.isStaticMember() {
+			obj = metadata.definePropertiesObjForClass()
+		} else {
+			obj = metadata.definePropertiesObjForPrototype()
+		}
 		prop = 0
 	}
 	if prop == 0 {
@@ -232,12 +231,12 @@ func (this *Es6RewriteClass) addToDefinePropertiesObject(metadata *Es6RewriteCla
 
 func (this *Es6RewriteClass) extractComputedProperty(computedMember Node, metadata *Es6RewriteClass_ClassDeclarationMetadata) {
 	this.flushPendingDefineProperties(metadata, computedMember.isStaticMember(), computedMember)
-	var owner Node = func() Node {
-		if computedMember.isStaticMember() {
-			return metadata.fullClassNameNode()
-		}
-		return metadata.classPrototypeNode()
-	}()
+	var owner Node
+	if computedMember.isStaticMember() {
+		owner = metadata.fullClassNameNode()
+	} else {
+		owner = metadata.classPrototypeNode()
+	}
 	var property Node = computedMember.removeFirstChild()
 	var propertyValue Node = computedMember.removeFirstChild()
 	var propertyDescriptor Node = this.createPropertyDescriptor()
@@ -307,12 +306,12 @@ func (this *Es6RewriteClass) addTypeDeclarations(metadata *Es6RewriteClass_Class
 }
 
 func (this *Es6RewriteClass) getQualifiedMemberAccess(member Node, metadata *Es6RewriteClass_ClassDeclarationMetadata) Node {
-	var context Node = func() Node {
-		if member.isStaticMember() {
-			return metadata.fullClassNameNode().cloneTree()
-		}
-		return metadata.classPrototypeNode().cloneTree()
-	}()
+	var context Node
+	if member.isStaticMember() {
+		context = metadata.fullClassNameNode().cloneTree()
+	} else {
+		context = metadata.classPrototypeNode().cloneTree()
+	}
 	context.makeNonIndexableRecursive()
 	if member.isComputedProp() {
 		return this.astFactory_.createGetElem(context, member.removeFirstChild()).srcrefTreeIfMissing(member)

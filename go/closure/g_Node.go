@@ -378,12 +378,10 @@ func (this Node) getSecondChild() Node {
 }
 
 func (this Node) getLastChild() Node {
-	return func() Node {
-		if this.ns_().first != 0 {
-			return this.ns_().first.cs_().previous
-		}
-		return 0
-	}()
+	if this.ns_().first != 0 {
+		return this.ns_().first.cs_().previous
+	}
+	return 0
 }
 
 func (this Node) getNext() Node {
@@ -391,12 +389,10 @@ func (this Node) getNext() Node {
 }
 
 func (this Node) getPrevious() Node {
-	return func() Node {
-		if this == this.ns_().parent.ns_().first {
-			return 0
-		}
-		return this.cs_().previous
-	}()
+	if this == this.ns_().parent.ns_().first {
+		return 0
+	}
+	return this.cs_().previous
 }
 
 func (this Node) setClosureUnawareShadow(shadowRoot Node) {
@@ -771,12 +767,10 @@ func Node_rebuildListWithoutProp(item *Node_PropListItem, prop *Node_Prop) *Node
 		return item.next_
 	} else {
 		var result *Node_PropListItem = Node_rebuildListWithoutProp(item.next_, prop)
-		return func() *Node_PropListItem {
-			if result == item.next_ {
-				return item
-			}
-			return item.chain(result)
-		}()
+		if result == item.next_ {
+			return item
+		}
+		return item.chain(result)
 	}
 }
 
@@ -1331,12 +1325,10 @@ func (this Node) setSourceFileForTesting(name string) {
 
 func (this Node) getSourceFileName() string {
 	var file StaticSourceFile = this.getStaticSourceFile()
-	return func() string {
-		if file == nil {
-			return ""
-		}
-		return file.getName()
-	}()
+	if file == nil {
+		return ""
+	}
+	return file.getName()
 }
 
 func (this Node) getStaticSourceFile() StaticSourceFile {
@@ -1392,12 +1384,10 @@ func (this Node) makeNonIndexableRecursive() {
 
 func (this Node) isFromExterns() bool {
 	var file StaticSourceFile = this.getStaticSourceFile()
-	return func() bool {
-		if file == nil {
-			return false
-		}
-		return file.isExtern()
-	}()
+	if file == nil {
+		return false
+	}
+	return file.isExtern()
 }
 
 func (this Node) isClosureUnawareCode() bool {
@@ -1465,12 +1455,10 @@ func (this Node) children() IterableT[Node] {
 	if this.ns_().first == 0 {
 		return tsetEmptyImm_(tc_Node).asIterable()
 	} else {
-		return func() IterableT[Node] {
-			if v := new_Node_SiblingNodeIterable(this.ns_().first); v != nil {
-				return v
-			}
-			return nil
-		}()
+		if v := new_Node_SiblingNodeIterable(this.ns_().first); v != nil {
+			return v
+		}
+		return nil
 	}
 }
 
@@ -1491,12 +1479,10 @@ func (this Node) hasParent() bool {
 }
 
 func (this Node) getGrandparent() Node {
-	return func() Node {
-		if this.ns_().parent == 0 {
-			return 0
-		}
-		return this.ns_().parent.ns_().parent
-	}()
+	if this.ns_().parent == 0 {
+		return 0
+	}
+	return this.ns_().parent.ns_().parent
 }
 
 func (this Node) getAncestor(level int32) Node {
@@ -1817,50 +1803,40 @@ func (this Node) isEquivalentTo_5(node Node, recursion Node_RecursionMode, typeC
 }
 
 func Node_payloadClass(payload any) ClassOf[any] {
-	return func() *Class {
-		if payload == nil {
-			return nil
-		}
-		return Object_getClass(payload)
-	}()
+	if payload == nil {
+		return nil
+	}
+	return Object_getClass(payload)
 }
 
 func (this Node) getQualifiedName() string {
-	return func() string {
-		switch Token_rhino(this.ns_().token) {
-		case Token_rhino_NAME:
-			var name string = this.getString()
-			return func() string {
-				if name == "" {
-					return ""
-				}
-				return name
-			}()
-		case Token_rhino_GETPROP:
-			var builder *strBuilder_ = this.getQualifiedNameForGetProp(0)
-			return func() string {
-				if builder != nil {
-					return builder.toString()
-				}
-				return ""
-			}()
-		case Token_rhino_THIS:
-			return "this"
-		case Token_rhino_SUPER:
-			return "super"
-		default:
+	switch Token_rhino(this.ns_().token) {
+	case Token_rhino_NAME:
+		var name string = this.getString()
+		if name == "" {
 			return ""
 		}
-	}()
+		return name
+	case Token_rhino_GETPROP:
+		var builder *strBuilder_ = this.getQualifiedNameForGetProp(0)
+		if builder != nil {
+			return builder.toString()
+		}
+		return ""
+	case Token_rhino_THIS:
+		return "this"
+	case Token_rhino_SUPER:
+		return "super"
+	default:
+		return ""
+	}
 }
 
 func (this Node) getQualifiedNameObject() *QualifiedName {
-	return func() *QualifiedName {
-		if this.isQualifiedName() {
-			return new_QualifiedName_NodeQname(this).up_QualifiedName()
-		}
-		return nil
-	}()
+	if this.isQualifiedName() {
+		return new_QualifiedName_NodeQname(this).up_QualifiedName()
+	}
+	return nil
 }
 
 func (this Node) getQualifiedNameForGetProp(reserve int32) *strBuilder_ {
@@ -1979,27 +1955,23 @@ func (this Node) matchesQualifiedNameNode(n Node) bool {
 }
 
 func (this Node) isUnscopedQualifiedName() bool {
-	return func() bool {
-		switch this.ns_().token {
-		case tokOrd1_NAME:
-			return !this.getStringIs_(sidx_)
-		case tokOrd1_GETPROP:
-			return this.getFirstChild().isUnscopedQualifiedName()
-		default:
-			return false
-		}
-	}()
+	switch this.ns_().token {
+	case tokOrd1_NAME:
+		return !this.getStringIs_(sidx_)
+	case tokOrd1_GETPROP:
+		return this.getFirstChild().isUnscopedQualifiedName()
+	default:
+		return false
+	}
 }
 
 func (this Node) isValidAssignmentTarget() bool {
-	return func() bool {
-		switch this.ns_().token {
-		case tokOrd1_NAME, tokOrd1_GETPROP, tokOrd1_GETELEM, tokOrd1_ARRAY_PATTERN, tokOrd1_OBJECT_PATTERN:
-			return true
-		default:
-			return false
-		}
-	}()
+	switch this.ns_().token {
+	case tokOrd1_NAME, tokOrd1_GETPROP, tokOrd1_GETELEM, tokOrd1_ARRAY_PATTERN, tokOrd1_OBJECT_PATTERN:
+		return true
+	default:
+		return false
+	}
 }
 
 func (this Node) clone() any {
@@ -2111,18 +2083,16 @@ func (this Node) srcrefTreeIfMissing(other Node) Node {
 func (this Node) getJSType() *JSType {
 	var jSType *JSType
 	_ = jSType
-	return func() *JSType {
-		if func() bool {
-			if !(this.cs_().jstypeOrColor&1 != 0) {
-				return false
-			}
-			jSType = htabAs_[JSType](this.cs_().jstypeOrColor)
-			return true
-		}() {
-			return jSType
+	if func() bool {
+		if !(this.cs_().jstypeOrColor&1 != 0) {
+			return false
 		}
-		return nil
-	}()
+		jSType = htabAs_[JSType](this.cs_().jstypeOrColor)
+		return true
+	}() {
+		return jSType
+	}
+	return nil
 }
 
 func (this Node) getJSTypeRequired() *JSType {
@@ -2142,12 +2112,10 @@ func (this Node) setJSType(x *JSType) Node {
 }
 
 func (this Node) getColor() *Color {
-	return func() *Color {
-		if color, ok := this.jstypeOrColor_get_().(*Color); ok {
-			return color
-		}
-		return nil
-	}()
+	if color, ok := this.jstypeOrColor_get_().(*Color); ok {
+		return color
+	}
+	return nil
 }
 
 func (this Node) setColor(x *Color) Node {
@@ -3449,12 +3417,10 @@ func new_Node_SiblingNodeIterable(start Node) *Node_SiblingNodeIterable {
 }
 
 func (this *Node_SiblingNodeIterable) iterator_t() IteratorT[Node] {
-	return func() IteratorT[Node] {
-		if v := new_Node_SiblingNodeIterator(this.start_); v != nil {
-			return v
-		}
-		return nil
-	}()
+	if v := new_Node_SiblingNodeIterator(this.start_); v != nil {
+		return v
+	}
+	return nil
 }
 
 func (this *Node_SiblingNodeIterable) iterator() Iterator {
@@ -3511,12 +3477,10 @@ func new_Node_AncestorIterable(cur Node) *Node_AncestorIterable {
 }
 
 func (this *Node_AncestorIterable) iterator_t() IteratorT[Node] {
-	return func() IteratorT[Node] {
-		if v := new_Node_AncestorIterable_1(this); v != nil {
-			return v
-		}
-		return nil
-	}()
+	if v := new_Node_AncestorIterable_1(this); v != nil {
+		return v
+	}
+	return nil
 }
 
 func (this *Node_AncestorIterable) iterator() Iterator {

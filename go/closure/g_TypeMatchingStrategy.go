@@ -54,12 +54,10 @@ func (this TypeMatchingStrategy) match(templateType *JSType, type_ *JSType) Type
 		return TypeMatchingStrategy_MatchResult_MATCH
 	}
 	if ((type_ == nil) || type_.isUnknownType()) || type_.isAllType() {
-		return func() TypeMatchingStrategy_MatchResult {
-			if TypeMatchingStrategy_allowLooseMatches_[this-1] {
-				return TypeMatchingStrategy_MatchResult_LOOSE_MATCH
-			}
-			return TypeMatchingStrategy_MatchResult_NO_MATCH
-		}()
+		if TypeMatchingStrategy_allowLooseMatches_[this-1] {
+			return TypeMatchingStrategy_MatchResult_LOOSE_MATCH
+		}
+		return TypeMatchingStrategy_MatchResult_NO_MATCH
 	}
 	if TypeMatchingStrategy_allowSubtypes_[this-1] {
 		if TypeMatchingStrategy_ignoreNullability_[this-1] {
@@ -74,12 +72,10 @@ func (this TypeMatchingStrategy) match(templateType *JSType, type_ *JSType) Type
 	if !TypeMatchingStrategy_ignoreNullability_[this-1] && (nullableMismatch || voidableMismatch) {
 		return TypeMatchingStrategy_MatchResult_NO_MATCH
 	}
-	return func() TypeMatchingStrategy_MatchResult {
-		if type_.equals_JSType(templateType) {
-			return TypeMatchingStrategy_MatchResult_MATCH
-		}
-		return TypeMatchingStrategy_MatchResult_NO_MATCH
-	}()
+	if type_.equals_JSType(templateType) {
+		return TypeMatchingStrategy_MatchResult_MATCH
+	}
+	return TypeMatchingStrategy_MatchResult_NO_MATCH
 }
 
 func TypeMatchingStrategy_values() []TypeMatchingStrategy {

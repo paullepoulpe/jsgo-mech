@@ -1211,12 +1211,11 @@ func (this *CompilerOptions) setLanguageIn(languageIn CompilerOptions_LanguageMo
 	if languageIn == CompilerOptions_LanguageMode_NO_TRANSPILE {
 		panic(new_IllegalStateException_0())
 	}
-	this.languageIn = func() CompilerOptions_LanguageMode {
-		if languageIn == CompilerOptions_LanguageMode_STABLE {
-			return CompilerOptions_LanguageMode_STABLE_IN
-		}
-		return languageIn
-	}()
+	if languageIn == CompilerOptions_LanguageMode_STABLE {
+		this.languageIn = CompilerOptions_LanguageMode_STABLE_IN
+	} else {
+		this.languageIn = languageIn
+	}
 }
 
 func (this *CompilerOptions) getLanguageIn() CompilerOptions_LanguageMode {
@@ -1228,12 +1227,11 @@ func (this *CompilerOptions) setLanguageOut(languageOut CompilerOptions_Language
 		this.languageOutIsDefaultStrict = GOptional_absent[any]()
 		this.outputFeatureSet = GOptional_absent[*FeatureSet]()
 	} else {
-		languageOut = func() CompilerOptions_LanguageMode {
-			if languageOut == CompilerOptions_LanguageMode_STABLE {
-				return CompilerOptions_LanguageMode_STABLE_OUT
-			}
-			return languageOut
-		}()
+		if languageOut == CompilerOptions_LanguageMode_STABLE {
+			languageOut = CompilerOptions_LanguageMode_STABLE_OUT
+		} else {
+			languageOut = languageOut
+		}
 		this.languageOutIsDefaultStrict = GOptional_of[any](any(bool(languageOut.isDefaultStrict())))
 		this.setOutputFeatureSet(languageOut.toFeatureSet())
 	}
@@ -1539,12 +1537,11 @@ func (this *CompilerOptions) getSmartNameRemoval() bool {
 }
 
 func (this *CompilerOptions) setExtractPrototypeMemberDeclarations(enabled bool) {
-	this.extractPrototypeMemberDeclarations = func() CompilerOptions_ExtractPrototypeMemberDeclarationsMode {
-		if enabled {
-			return CompilerOptions_ExtractPrototypeMemberDeclarationsMode_USE_GLOBAL_TEMP
-		}
-		return CompilerOptions_ExtractPrototypeMemberDeclarationsMode_OFF
-	}()
+	if enabled {
+		this.extractPrototypeMemberDeclarations = CompilerOptions_ExtractPrototypeMemberDeclarationsMode_USE_GLOBAL_TEMP
+	} else {
+		this.extractPrototypeMemberDeclarations = CompilerOptions_ExtractPrototypeMemberDeclarationsMode_OFF
+	}
 }
 
 func (this *CompilerOptions) setExtractPrototypeMemberDeclarationsMode(mode CompilerOptions_ExtractPrototypeMemberDeclarationsMode) {
@@ -1730,12 +1727,11 @@ func (this *CompilerOptions) setCollapsePropertiesLevel(level CompilerOptions_Pr
 }
 
 func (this *CompilerOptions) setCollapseProperties(fullyCollapse bool) {
-	this.collapsePropertiesLevel = func() CompilerOptions_PropertyCollapseLevel {
-		if fullyCollapse {
-			return CompilerOptions_PropertyCollapseLevel_ALL
-		}
-		return CompilerOptions_PropertyCollapseLevel_NONE
-	}()
+	if fullyCollapse {
+		this.collapsePropertiesLevel = CompilerOptions_PropertyCollapseLevel_ALL
+	} else {
+		this.collapsePropertiesLevel = CompilerOptions_PropertyCollapseLevel_NONE
+	}
 }
 
 func (this *CompilerOptions) getCollapsePropertiesLevel() CompilerOptions_PropertyCollapseLevel {
@@ -1922,12 +1918,10 @@ func (this *CompilerOptions) addCustomPass(time CustomPassExecutionTime, customP
 }
 
 func (this *CompilerOptions) getCustomPassesAt(executionTime CustomPassExecutionTime) *TList[CompilerPass] {
-	return func() *TList[CompilerPass] {
-		if this.customPasses == nil {
-			return tlistEmptyImm_(tc_CompilerPass)
-		}
-		return immutableListCopyOf_(tc_CompilerPass, Collection(Set_un_(this.customPasses.get(executionTime))))
-	}()
+	if this.customPasses == nil {
+		return tlistEmptyImm_(tc_CompilerPass)
+	}
+	return immutableListCopyOf_(tc_CompilerPass, Collection(Set_un_(this.customPasses.get(executionTime))))
 }
 
 func (this *CompilerOptions) setDefineReplacements(defineReplacements *TMap[string, any]) {
@@ -2251,12 +2245,11 @@ func (this *CompilerOptions) getForceLibraryInjectionList() *TList[string] {
 }
 
 func (this *CompilerOptions) setPreventLibraryInjection(preventLibraryInjection bool) {
-	this.runtimeLibraryMode = func() RuntimeJsLibManager_RuntimeLibraryMode {
-		if preventLibraryInjection {
-			return RuntimeJsLibManager_RuntimeLibraryMode_NO_OP
-		}
-		return RuntimeJsLibManager_RuntimeLibraryMode_INJECT
-	}()
+	if preventLibraryInjection {
+		this.runtimeLibraryMode = RuntimeJsLibManager_RuntimeLibraryMode_NO_OP
+	} else {
+		this.runtimeLibraryMode = RuntimeJsLibManager_RuntimeLibraryMode_INJECT
+	}
 }
 
 func (this *CompilerOptions) setRuntimeLibraryMode(runtimeLibraryMode RuntimeJsLibManager_RuntimeLibraryMode) {
@@ -3313,20 +3306,18 @@ func CompilerOptions_InstrumentOption_fromString(value string) CompilerOptions_I
 	if value == nullstr_ {
 		return 0
 	}
-	return func() CompilerOptions_InstrumentOption {
-		switch optstrGet_(value) {
-		case "NONE":
-			return CompilerOptions_InstrumentOption_NONE
-		case "LINE":
-			return CompilerOptions_InstrumentOption_LINE_ONLY
-		case "BRANCH":
-			return CompilerOptions_InstrumentOption_BRANCH_ONLY
-		case "PRODUCTION":
-			return CompilerOptions_InstrumentOption_PRODUCTION
-		default:
-			return 0
-		}
-	}()
+	switch optstrGet_(value) {
+	case "NONE":
+		return CompilerOptions_InstrumentOption_NONE
+	case "LINE":
+		return CompilerOptions_InstrumentOption_LINE_ONLY
+	case "BRANCH":
+		return CompilerOptions_InstrumentOption_BRANCH_ONLY
+	case "PRODUCTION":
+		return CompilerOptions_InstrumentOption_PRODUCTION
+	default:
+		return 0
+	}
 }
 
 func CompilerOptions_InstrumentOption_values() []CompilerOptions_InstrumentOption {
@@ -3583,14 +3574,12 @@ func (this CompilerOptions_LanguageMode) self() any {
 }
 
 func (this CompilerOptions_LanguageMode) isDefaultStrict() bool {
-	return func() bool {
-		switch this {
-		case CompilerOptions_LanguageMode_ECMASCRIPT3, CompilerOptions_LanguageMode_ECMASCRIPT5:
-			return false
-		default:
-			return true
-		}
-	}()
+	switch this {
+	case CompilerOptions_LanguageMode_ECMASCRIPT3, CompilerOptions_LanguageMode_ECMASCRIPT5:
+		return false
+	default:
+		return true
+	}
 }
 
 func CompilerOptions_LanguageMode_validCommandLineNames() []string {
@@ -3627,39 +3616,37 @@ func CompilerOptions_LanguageMode_fromString(value string) CompilerOptions_Langu
 }
 
 func (this CompilerOptions_LanguageMode) toFeatureSet() *FeatureSet {
-	return func() *FeatureSet {
-		switch this {
-		case CompilerOptions_LanguageMode_ECMASCRIPT3:
-			return FeatureSet_ES3
-		case CompilerOptions_LanguageMode_ECMASCRIPT5, CompilerOptions_LanguageMode_ECMASCRIPT5_STRICT:
-			return FeatureSet_ES5
-		case CompilerOptions_LanguageMode_ECMASCRIPT_2015:
-			return FeatureSet_ES2015_MODULES
-		case CompilerOptions_LanguageMode_ECMASCRIPT_2016:
-			return FeatureSet_ES2016_MODULES
-		case CompilerOptions_LanguageMode_ECMASCRIPT_2017:
-			return FeatureSet_ES2017_MODULES
-		case CompilerOptions_LanguageMode_ECMASCRIPT_2018:
-			return FeatureSet_ES2018_MODULES
-		case CompilerOptions_LanguageMode_ECMASCRIPT_2019:
-			return FeatureSet_ES2019_MODULES
-		case CompilerOptions_LanguageMode_ECMASCRIPT_2020:
-			return FeatureSet_ES2020_MODULES
-		case CompilerOptions_LanguageMode_ECMASCRIPT_2021:
-			return FeatureSet_ES2021_MODULES
-		case CompilerOptions_LanguageMode_ECMASCRIPT_2022:
-			return FeatureSet_ES2022_MODULES
-		case CompilerOptions_LanguageMode_ECMASCRIPT_NEXT:
-			return FeatureSet_ES_NEXT
-		case CompilerOptions_LanguageMode_NO_TRANSPILE, CompilerOptions_LanguageMode_UNSTABLE:
-			return FeatureSet_ES_UNSTABLE
-		case CompilerOptions_LanguageMode_UNSUPPORTED:
-			return FeatureSet_ES_UNSUPPORTED
-		case CompilerOptions_LanguageMode_STABLE:
-			panic(new_UnsupportedOperationException_String("STABLE has different feature sets for language in and out. Use STABLE_IN or STABLE_OUT."))
-		}
-		panic(new_NullPointerException_0())
-	}()
+	switch this {
+	case CompilerOptions_LanguageMode_ECMASCRIPT3:
+		return FeatureSet_ES3
+	case CompilerOptions_LanguageMode_ECMASCRIPT5, CompilerOptions_LanguageMode_ECMASCRIPT5_STRICT:
+		return FeatureSet_ES5
+	case CompilerOptions_LanguageMode_ECMASCRIPT_2015:
+		return FeatureSet_ES2015_MODULES
+	case CompilerOptions_LanguageMode_ECMASCRIPT_2016:
+		return FeatureSet_ES2016_MODULES
+	case CompilerOptions_LanguageMode_ECMASCRIPT_2017:
+		return FeatureSet_ES2017_MODULES
+	case CompilerOptions_LanguageMode_ECMASCRIPT_2018:
+		return FeatureSet_ES2018_MODULES
+	case CompilerOptions_LanguageMode_ECMASCRIPT_2019:
+		return FeatureSet_ES2019_MODULES
+	case CompilerOptions_LanguageMode_ECMASCRIPT_2020:
+		return FeatureSet_ES2020_MODULES
+	case CompilerOptions_LanguageMode_ECMASCRIPT_2021:
+		return FeatureSet_ES2021_MODULES
+	case CompilerOptions_LanguageMode_ECMASCRIPT_2022:
+		return FeatureSet_ES2022_MODULES
+	case CompilerOptions_LanguageMode_ECMASCRIPT_NEXT:
+		return FeatureSet_ES_NEXT
+	case CompilerOptions_LanguageMode_NO_TRANSPILE, CompilerOptions_LanguageMode_UNSTABLE:
+		return FeatureSet_ES_UNSTABLE
+	case CompilerOptions_LanguageMode_UNSUPPORTED:
+		return FeatureSet_ES_UNSUPPORTED
+	case CompilerOptions_LanguageMode_STABLE:
+		panic(new_UnsupportedOperationException_String("STABLE has different feature sets for language in and out. Use STABLE_IN or STABLE_OUT."))
+	}
+	panic(new_NullPointerException_0())
 }
 
 func CompilerOptions_LanguageMode_values() []CompilerOptions_LanguageMode {

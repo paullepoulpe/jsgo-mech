@@ -66,12 +66,10 @@ func (this *DiagnosticGroup) getName() string {
 }
 
 func (this *DiagnosticGroup) toString() string {
-	return func() string {
-		if this.name_ == nullstr_ {
-			return defaultToString_(any(this))
-		}
-		return ("DiagnosticGroup<" + sstr_(optstrGet_(this.name_)) + ">")
-	}()
+	if this.name_ == nullstr_ {
+		return defaultToString_(any(this))
+	}
+	return ("DiagnosticGroup<" + sstr_(optstrGet_(this.name_)) + ">")
 }
 
 const DiagnosticGroup_serialVersionUID int64 = 1

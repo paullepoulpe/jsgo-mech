@@ -121,72 +121,68 @@ func (this *AstAnalyzer) isTypedAsString(n Node) bool {
 
 func (this *AstAnalyzer) checkForStateChangeHelper(n Node, checkForNewObjects bool) bool {
 	var parent Node = n.getParent()
-	return func() bool {
-		switch n.getToken() {
-		case Token_rhino_THROW, Token_rhino_YIELD, Token_rhino_AWAIT, Token_rhino_FOR_AWAIT_OF, Token_rhino_FOR_OF, Token_rhino_FOR_IN, Token_rhino_VAR, Token_rhino_LET, Token_rhino_CONST, Token_rhino_EXPORT, Token_rhino_DYNAMIC_IMPORT:
-			return true
-		case Token_rhino_SUPER:
-			return false
-		case Token_rhino_OBJECTLIT, Token_rhino_ARRAYLIT, Token_rhino_REGEXP:
-			return (checkForNewObjects || this.checkForChangeStateInChildren(n, checkForNewObjects))
-		case Token_rhino_OBJECT_REST, Token_rhino_OBJECT_SPREAD:
-			return (!this.assumeGettersArePure_ || this.checkForChangeStateInChildren(n, checkForNewObjects))
-		case Token_rhino_ITER_REST, Token_rhino_ITER_SPREAD:
-			return (NodeUtil_iteratesImpureIterable(n) || this.checkForChangeStateInChildren(n, checkForNewObjects))
-		case Token_rhino_NAME:
-			return n.hasChildren()
-		case Token_rhino_FUNCTION:
-			return (checkForNewObjects || NodeUtil_isFunctionDeclaration(n))
-		case Token_rhino_GETTER_DEF, Token_rhino_SETTER_DEF, Token_rhino_MEMBER_FUNCTION_DEF:
-			return false
-		case Token_rhino_COMPUTED_PROP:
-			return func() bool {
-				switch parent.ns_().token {
-				case tokOrd1_CLASS_MEMBERS:
-					return this.checkForStateChangeHelper(n.getFirstChild(), checkForNewObjects)
-				case tokOrd1_OBJECT_PATTERN:
-					return (parent.getLastChild().isObjectRest() || this.checkForChangeStateInChildren(n, checkForNewObjects))
-				case tokOrd1_OBJECTLIT:
-					return this.checkForChangeStateInChildren(n, checkForNewObjects)
-				default:
-					panic(new_IllegalStateException_String(("Illegal COMPUTED_PROP parent " + tostrH_(parent))))
-				}
-			}()
-		case Token_rhino_MEMBER_FIELD_DEF:
-			return ((n.isStaticMember() && n.hasChildren()) && this.checkForStateChangeHelper(n.getFirstChild(), checkForNewObjects))
-		case Token_rhino_COMPUTED_FIELD_DEF:
-			return (this.checkForStateChangeHelper(n.getFirstChild(), checkForNewObjects) || ((n.isStaticMember() && (n.getSecondChild() != 0)) && this.checkForStateChangeHelper(n.getSecondChild(), checkForNewObjects)))
-		case Token_rhino_CLASS:
-			return (((checkForNewObjects || NodeUtil_isClassDeclaration(n)) || this.checkForStateChangeHelper(n.getSecondChild(), checkForNewObjects)) || this.checkForStateChangeHelper(n.getLastChild(), checkForNewObjects))
-		case Token_rhino_NEW:
-			return ((checkForNewObjects || this.constructorCallHasSideEffects(n)) || this.checkForChangeStateInChildren(n, checkForNewObjects))
-		case Token_rhino_CALL, Token_rhino_OPTCHAIN_CALL, Token_rhino_TAGGED_TEMPLATELIT:
-			return (this.functionCallHasSideEffects(n) || this.checkForChangeStateInChildren(n, checkForNewObjects))
-		case Token_rhino_CAST, Token_rhino_AND, Token_rhino_BLOCK, Token_rhino_ROOT, Token_rhino_EXPR_RESULT, Token_rhino_HOOK, Token_rhino_IF, Token_rhino_CLASS_MEMBERS, Token_rhino_PARAM_LIST, Token_rhino_DEFAULT_VALUE, Token_rhino_NUMBER, Token_rhino_BIGINT, Token_rhino_OR, Token_rhino_COALESCE, Token_rhino_THIS, Token_rhino_TRUE, Token_rhino_FALSE, Token_rhino_NULL, Token_rhino_STRINGLIT, Token_rhino_SWITCH, Token_rhino_TEMPLATELIT_SUB, Token_rhino_TRY, Token_rhino_EMPTY, Token_rhino_TEMPLATELIT, Token_rhino_TEMPLATELIT_STRING:
+	switch n.getToken() {
+	case Token_rhino_THROW, Token_rhino_YIELD, Token_rhino_AWAIT, Token_rhino_FOR_AWAIT_OF, Token_rhino_FOR_OF, Token_rhino_FOR_IN, Token_rhino_VAR, Token_rhino_LET, Token_rhino_CONST, Token_rhino_EXPORT, Token_rhino_DYNAMIC_IMPORT:
+		return true
+	case Token_rhino_SUPER:
+		return false
+	case Token_rhino_OBJECTLIT, Token_rhino_ARRAYLIT, Token_rhino_REGEXP:
+		return (checkForNewObjects || this.checkForChangeStateInChildren(n, checkForNewObjects))
+	case Token_rhino_OBJECT_REST, Token_rhino_OBJECT_SPREAD:
+		return (!this.assumeGettersArePure_ || this.checkForChangeStateInChildren(n, checkForNewObjects))
+	case Token_rhino_ITER_REST, Token_rhino_ITER_SPREAD:
+		return (NodeUtil_iteratesImpureIterable(n) || this.checkForChangeStateInChildren(n, checkForNewObjects))
+	case Token_rhino_NAME:
+		return n.hasChildren()
+	case Token_rhino_FUNCTION:
+		return (checkForNewObjects || NodeUtil_isFunctionDeclaration(n))
+	case Token_rhino_GETTER_DEF, Token_rhino_SETTER_DEF, Token_rhino_MEMBER_FUNCTION_DEF:
+		return false
+	case Token_rhino_COMPUTED_PROP:
+		switch parent.ns_().token {
+		case tokOrd1_CLASS_MEMBERS:
+			return this.checkForStateChangeHelper(n.getFirstChild(), checkForNewObjects)
+		case tokOrd1_OBJECT_PATTERN:
+			return (parent.getLastChild().isObjectRest() || this.checkForChangeStateInChildren(n, checkForNewObjects))
+		case tokOrd1_OBJECTLIT:
 			return this.checkForChangeStateInChildren(n, checkForNewObjects)
-		case Token_rhino_STRING_KEY:
-			if parent.isObjectPattern() {
-				if this.getPropertyKind(n.getString()).hasGetter() {
-					return true
-				} else if parent.getLastChild().isObjectRest() {
-					return true
-				}
-			}
-			return this.checkForChangeStateInChildren(n, checkForNewObjects)
-		case Token_rhino_GETELEM, Token_rhino_OPTCHAIN_GETELEM:
-			return this.checkForChangeStateInChildren(n, checkForNewObjects)
-		case Token_rhino_GETPROP, Token_rhino_OPTCHAIN_GETPROP:
-			return (this.getPropertyKind(n.getString()).hasGetterOrSetter() || this.checkForChangeStateInChildren(n, checkForNewObjects))
 		default:
-			if NodeUtil_isSimpleOperator(n) {
-				return this.checkForChangeStateInChildren(n, checkForNewObjects)
-			}
-			if NodeUtil_isAssignmentOp(n) {
-				return this.checkAssignmentForChangeState(n, checkForNewObjects)
-			}
-			return true
+			panic(new_IllegalStateException_String(("Illegal COMPUTED_PROP parent " + tostrH_(parent))))
 		}
-	}()
+	case Token_rhino_MEMBER_FIELD_DEF:
+		return ((n.isStaticMember() && n.hasChildren()) && this.checkForStateChangeHelper(n.getFirstChild(), checkForNewObjects))
+	case Token_rhino_COMPUTED_FIELD_DEF:
+		return (this.checkForStateChangeHelper(n.getFirstChild(), checkForNewObjects) || ((n.isStaticMember() && (n.getSecondChild() != 0)) && this.checkForStateChangeHelper(n.getSecondChild(), checkForNewObjects)))
+	case Token_rhino_CLASS:
+		return (((checkForNewObjects || NodeUtil_isClassDeclaration(n)) || this.checkForStateChangeHelper(n.getSecondChild(), checkForNewObjects)) || this.checkForStateChangeHelper(n.getLastChild(), checkForNewObjects))
+	case Token_rhino_NEW:
+		return ((checkForNewObjects || this.constructorCallHasSideEffects(n)) || this.checkForChangeStateInChildren(n, checkForNewObjects))
+	case Token_rhino_CALL, Token_rhino_OPTCHAIN_CALL, Token_rhino_TAGGED_TEMPLATELIT:
+		return (this.functionCallHasSideEffects(n) || this.checkForChangeStateInChildren(n, checkForNewObjects))
+	case Token_rhino_CAST, Token_rhino_AND, Token_rhino_BLOCK, Token_rhino_ROOT, Token_rhino_EXPR_RESULT, Token_rhino_HOOK, Token_rhino_IF, Token_rhino_CLASS_MEMBERS, Token_rhino_PARAM_LIST, Token_rhino_DEFAULT_VALUE, Token_rhino_NUMBER, Token_rhino_BIGINT, Token_rhino_OR, Token_rhino_COALESCE, Token_rhino_THIS, Token_rhino_TRUE, Token_rhino_FALSE, Token_rhino_NULL, Token_rhino_STRINGLIT, Token_rhino_SWITCH, Token_rhino_TEMPLATELIT_SUB, Token_rhino_TRY, Token_rhino_EMPTY, Token_rhino_TEMPLATELIT, Token_rhino_TEMPLATELIT_STRING:
+		return this.checkForChangeStateInChildren(n, checkForNewObjects)
+	case Token_rhino_STRING_KEY:
+		if parent.isObjectPattern() {
+			if this.getPropertyKind(n.getString()).hasGetter() {
+				return true
+			} else if parent.getLastChild().isObjectRest() {
+				return true
+			}
+		}
+		return this.checkForChangeStateInChildren(n, checkForNewObjects)
+	case Token_rhino_GETELEM, Token_rhino_OPTCHAIN_GETELEM:
+		return this.checkForChangeStateInChildren(n, checkForNewObjects)
+	case Token_rhino_GETPROP, Token_rhino_OPTCHAIN_GETPROP:
+		return (this.getPropertyKind(n.getString()).hasGetterOrSetter() || this.checkForChangeStateInChildren(n, checkForNewObjects))
+	default:
+		if NodeUtil_isSimpleOperator(n) {
+			return this.checkForChangeStateInChildren(n, checkForNewObjects)
+		}
+		if NodeUtil_isAssignmentOp(n) {
+			return this.checkAssignmentForChangeState(n, checkForNewObjects)
+		}
+		return true
+	}
 }
 
 func (this *AstAnalyzer) checkForChangeStateInChildren(n Node, checkForNewObjects bool) bool {
@@ -241,44 +237,40 @@ func (this *AstAnalyzer) nodeTypeMayHaveSideEffects(n Node) bool {
 	if NodeUtil_isAssignmentOp(n) {
 		return true
 	}
-	return func() bool {
-		switch n.ns_().token {
-		case tokOrd1_DELPROP, tokOrd1_DEC, tokOrd1_INC, tokOrd1_YIELD, tokOrd1_THROW, tokOrd1_AWAIT, tokOrd1_DYNAMIC_IMPORT:
-			return true
-		case tokOrd1_FOR_IN, tokOrd1_FOR_OF, tokOrd1_FOR_AWAIT_OF:
-			return true
-		case tokOrd1_OPTCHAIN_CALL, tokOrd1_CALL, tokOrd1_TAGGED_TEMPLATELIT:
-			return this.functionCallHasSideEffects(n)
-		case tokOrd1_NEW:
-			return this.constructorCallHasSideEffects(n)
-		case tokOrd1_NAME:
-			return n.hasChildren()
-		case tokOrd1_DESTRUCTURING_LHS:
-			return true
-		case tokOrd1_OBJECT_REST, tokOrd1_OBJECT_SPREAD:
-			return !this.assumeGettersArePure_
-		case tokOrd1_ITER_REST, tokOrd1_ITER_SPREAD:
-			return NodeUtil_iteratesImpureIterable(n)
-		case tokOrd1_STRING_KEY:
-			if n.getParent().isObjectPattern() {
-				return this.getPropertyKind(n.getString()).hasGetter()
-			}
-			return false
-		case tokOrd1_GETPROP, tokOrd1_OPTCHAIN_GETPROP:
-			return this.getPropertyKind(n.getString()).hasGetterOrSetter()
-		default:
-			return false
+	switch n.ns_().token {
+	case tokOrd1_DELPROP, tokOrd1_DEC, tokOrd1_INC, tokOrd1_YIELD, tokOrd1_THROW, tokOrd1_AWAIT, tokOrd1_DYNAMIC_IMPORT:
+		return true
+	case tokOrd1_FOR_IN, tokOrd1_FOR_OF, tokOrd1_FOR_AWAIT_OF:
+		return true
+	case tokOrd1_OPTCHAIN_CALL, tokOrd1_CALL, tokOrd1_TAGGED_TEMPLATELIT:
+		return this.functionCallHasSideEffects(n)
+	case tokOrd1_NEW:
+		return this.constructorCallHasSideEffects(n)
+	case tokOrd1_NAME:
+		return n.hasChildren()
+	case tokOrd1_DESTRUCTURING_LHS:
+		return true
+	case tokOrd1_OBJECT_REST, tokOrd1_OBJECT_SPREAD:
+		return !this.assumeGettersArePure_
+	case tokOrd1_ITER_REST, tokOrd1_ITER_SPREAD:
+		return NodeUtil_iteratesImpureIterable(n)
+	case tokOrd1_STRING_KEY:
+		if n.getParent().isObjectPattern() {
+			return this.getPropertyKind(n.getString()).hasGetter()
 		}
-	}()
+		return false
+	case tokOrd1_GETPROP, tokOrd1_OPTCHAIN_GETPROP:
+		return this.getPropertyKind(n.getString()).hasGetterOrSetter()
+	default:
+		return false
+	}
 }
 
 func (this *AstAnalyzer) getPropertyKind(name string) AccessorSummary_PropertyAccessKind {
-	return func() AccessorSummary_PropertyAccessKind {
-		if this.assumeGettersArePure_ {
-			return AccessorSummary_PropertyAccessKind_NORMAL
-		}
-		return this.accessorSummary.getKind(name)
-	}()
+	if this.assumeGettersArePure_ {
+		return AccessorSummary_PropertyAccessKind_NORMAL
+	}
+	return this.accessorSummary.getKind(name)
 }
 
 var AstAnalyzer_CONSTRUCTORS_WITHOUT_SIDE_EFFECTS *TSet[string]

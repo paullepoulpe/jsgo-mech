@@ -16,11 +16,9 @@ func new_SourceMapGeneratorFactory() *SourceMapGeneratorFactory {
 }
 
 func SourceMapGeneratorFactory_getInstance(format SourceMapFormat) SourceMapGenerator {
-	return func() SourceMapGenerator {
-		switch format {
-		case SourceMapFormat_DEFAULT, SourceMapFormat_V3:
-			return SourceMapGenerator(new_SourceMapGeneratorV3())
-		}
-		panic(new_NullPointerException_0())
-	}()
+	switch format {
+	case SourceMapFormat_DEFAULT, SourceMapFormat_V3:
+		return SourceMapGenerator(new_SourceMapGeneratorV3())
+	}
+	panic(new_NullPointerException_0())
 }

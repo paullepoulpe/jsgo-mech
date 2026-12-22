@@ -67,36 +67,34 @@ func (this *DevirtualizeMethods) isPrototypeOrStaticMethodDefinition(node Node) 
 	if (parent == 0) || (grandparent == 0) {
 		return false
 	}
-	return func() bool {
-		switch node.ns_().token {
-		case tokOrd1_MEMBER_FUNCTION_DEF:
-			if NodeUtil_isEs6ConstructorMemberFunctionDef(node) {
-				return false
-			}
-			if parent.isObjectLit() {
-				return DevirtualizeMethods_isPrototypeObjectLit(parent)
-			}
-			return true
-		case tokOrd1_GETPROP:
-			if (!node.isFirstChildOf(parent) || !NodeUtil_isExprAssign(grandparent)) || !parent.getLastChild().isFunction() {
-				return false
-			}
-			if NodeUtil_isPrototypeProperty(node) {
-				return true
-			}
-			if this.isDefinitelyCtorOrInterface(node.getFirstChild()) {
-				return true
-			}
-			return false
-		case tokOrd1_STRING_KEY:
-			if !parent.isObjectLit() {
-				panic(new_IllegalArgumentException_String(tostr_(parent)))
-			}
-			return (DevirtualizeMethods_isPrototypeObjectLit(parent) && node.getFirstChild().isFunction())
-		default:
+	switch node.ns_().token {
+	case tokOrd1_MEMBER_FUNCTION_DEF:
+		if NodeUtil_isEs6ConstructorMemberFunctionDef(node) {
 			return false
 		}
-	}()
+		if parent.isObjectLit() {
+			return DevirtualizeMethods_isPrototypeObjectLit(parent)
+		}
+		return true
+	case tokOrd1_GETPROP:
+		if (!node.isFirstChildOf(parent) || !NodeUtil_isExprAssign(grandparent)) || !parent.getLastChild().isFunction() {
+			return false
+		}
+		if NodeUtil_isPrototypeProperty(node) {
+			return true
+		}
+		if this.isDefinitelyCtorOrInterface(node.getFirstChild()) {
+			return true
+		}
+		return false
+	case tokOrd1_STRING_KEY:
+		if !parent.isObjectLit() {
+			panic(new_IllegalArgumentException_String(tostr_(parent)))
+		}
+		return (DevirtualizeMethods_isPrototypeObjectLit(parent) && node.getFirstChild().isFunction())
+	default:
+		return false
+	}
 }
 
 func DevirtualizeMethods_isPrototypeObjectLit(objectLit Node) bool {

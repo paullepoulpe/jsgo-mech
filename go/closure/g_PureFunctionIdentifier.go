@@ -90,12 +90,10 @@ func PureFunctionIdentifier_formatSourceLocation(node Node) string {
 func PureFunctionIdentifier_collectCallableLeaves(expr Node, astAnalyzer *AstAnalyzer) *TList[Node] {
 	var callables *TList[Node] = newTList_(tc_Node)
 	var allLegal bool = PureFunctionIdentifier_collectCallableLeavesInternal(expr, callables, astAnalyzer)
-	return func() *TList[Node] {
-		if allLegal {
-			return immutableListCopyOfT_(tc_Node, callables)
-		}
-		return nil
-	}()
+	if allLegal {
+		return immutableListCopyOfT_(tc_Node, callables)
+	}
+	return nil
 }
 
 func PureFunctionIdentifier_collectCallableLeavesInternal(expr Node, results *TList[Node], astAnalyzer *AstAnalyzer) bool {
@@ -148,22 +146,20 @@ func PureFunctionIdentifier_collectCallableLeavesInternal(expr Node, results *TL
 
 func PureFunctionIdentifier_isDefinitelyRValue(rvalue Node) bool {
 	var parent Node = rvalue.getParent()
-	return func() bool {
-		switch parent.ns_().token {
-		case tokOrd1_AND, tokOrd1_ARRAYLIT, tokOrd1_CALL, tokOrd1_COALESCE, tokOrd1_COMMA, tokOrd1_EQ, tokOrd1_GETELEM, tokOrd1_GETPROP, tokOrd1_HOOK, tokOrd1_INSTANCEOF, tokOrd1_NEW, tokOrd1_NOT, tokOrd1_NAME, tokOrd1_OPTCHAIN_CALL, tokOrd1_OPTCHAIN_GETELEM, tokOrd1_OPTCHAIN_GETPROP, tokOrd1_OR, tokOrd1_RETURN, tokOrd1_SHEQ, tokOrd1_TAGGED_TEMPLATELIT, tokOrd1_TYPEOF, tokOrd1_YIELD:
-			return true
-		case tokOrd1_CASE, tokOrd1_IF, tokOrd1_SWITCH, tokOrd1_WHILE:
-			return rvalue.isFirstChildOf(parent)
-		case tokOrd1_EXPR_RESULT:
-			return !rvalue.isFromExterns()
-		case tokOrd1_ASSIGN, tokOrd1_CLASS:
-			return rvalue.isSecondChildOf(parent)
-		case tokOrd1_STRING_KEY:
-			return parent.getParent().isObjectLit()
-		default:
-			return false
-		}
-	}()
+	switch parent.ns_().token {
+	case tokOrd1_AND, tokOrd1_ARRAYLIT, tokOrd1_CALL, tokOrd1_COALESCE, tokOrd1_COMMA, tokOrd1_EQ, tokOrd1_GETELEM, tokOrd1_GETPROP, tokOrd1_HOOK, tokOrd1_INSTANCEOF, tokOrd1_NEW, tokOrd1_NOT, tokOrd1_NAME, tokOrd1_OPTCHAIN_CALL, tokOrd1_OPTCHAIN_GETELEM, tokOrd1_OPTCHAIN_GETPROP, tokOrd1_OR, tokOrd1_RETURN, tokOrd1_SHEQ, tokOrd1_TAGGED_TEMPLATELIT, tokOrd1_TYPEOF, tokOrd1_YIELD:
+		return true
+	case tokOrd1_CASE, tokOrd1_IF, tokOrd1_SWITCH, tokOrd1_WHILE:
+		return rvalue.isFirstChildOf(parent)
+	case tokOrd1_EXPR_RESULT:
+		return !rvalue.isFromExterns()
+	case tokOrd1_ASSIGN, tokOrd1_CLASS:
+		return rvalue.isSecondChildOf(parent)
+	case tokOrd1_STRING_KEY:
+		return parent.getParent().isObjectLit()
+	default:
+		return false
+	}
 }
 
 func (this *PureFunctionIdentifier) getGoogCacheCallableExpression(cacheCall *CodingConvention_Cache) *TList[Node] {
@@ -284,12 +280,12 @@ func (this *PureFunctionIdentifier) populateFunctionDefinitions(name string, ref
 				} else if NodeUtil_isUndefined(rvalue) {
 				} else {
 					var rvalueName string = PureFunctionIdentifier_nameForReference(rvalue)
-					var rvalueSummary *PureFunctionIdentifier_AmbiguatedFunctionSummary = func() *PureFunctionIdentifier_AmbiguatedFunctionSummary {
-						if rvalueName != nullstr_ {
-							return mapGetOr_(this.summariesByName, optstrGet_(rvalueName), this.unknownFunctionSummary)
-						}
-						return this.unknownFunctionSummary
-					}()
+					var rvalueSummary *PureFunctionIdentifier_AmbiguatedFunctionSummary
+					if rvalueName != nullstr_ {
+						rvalueSummary = mapGetOr_(this.summariesByName, optstrGet_(rvalueName), this.unknownFunctionSummary)
+					} else {
+						rvalueSummary = this.unknownFunctionSummary
+					}
 					this.reverseCallGraph.connectDiGraphNode(rvalueSummary.graphNode, PureFunctionIdentifier_SideEffectPropagation_forAlias(), summaryForName.graphNode)
 				}
 			}
@@ -355,12 +351,12 @@ func (this *PureFunctionIdentifier) markPureFunctionCalls() {
 }
 
 func PureFunctionIdentifier_getParamIndex(param *Var) int32 {
-	var node Node = func() Node {
-		if param.isDefaultParam() {
-			return param.getParentNode()
-		}
-		return param.getNameNode()
-	}()
+	var node Node
+	if param.isDefaultParam() {
+		node = param.getParentNode()
+	} else {
+		node = param.getNameNode()
+	}
 	if !node.getParent().isParamList() {
 		panic(new_IllegalStateException_String(tostr_(node)))
 	}
@@ -380,25 +376,21 @@ func PureFunctionIdentifier_isCallOrTaggedTemplateLit(invocation Node) bool {
 }
 
 func PureFunctionIdentifier_nameForReference(nameRef Node) string {
-	return func() string {
-		switch nameRef.ns_().token {
-		case tokOrd1_NAME:
-			return optstrOf_(nameRef.getString())
-		case tokOrd1_GETPROP, tokOrd1_OPTCHAIN_GETPROP:
-			return optstrOf_((sstr_(PureFunctionIdentifier_PROP_NAME_PREFIX) + sstr_(nameRef.getString())))
-		default:
-			panic(new_IllegalStateException_String(("Unexpected name reference: " + tostrH_(nameRef))))
-		}
-	}()
+	switch nameRef.ns_().token {
+	case tokOrd1_NAME:
+		return optstrOf_(nameRef.getString())
+	case tokOrd1_GETPROP, tokOrd1_OPTCHAIN_GETPROP:
+		return optstrOf_((sstr_(PureFunctionIdentifier_PROP_NAME_PREFIX) + sstr_(nameRef.getString())))
+	default:
+		panic(new_IllegalStateException_String(("Unexpected name reference: " + tostrH_(nameRef))))
+	}
 }
 
 func (this *PureFunctionIdentifier) getPropertyKind(name string) AccessorSummary_PropertyAccessKind {
-	return func() AccessorSummary_PropertyAccessKind {
-		if this.assumeGettersArePure_ {
-			return AccessorSummary_PropertyAccessKind_NORMAL
-		}
-		return this.compiler_.getAccessorSummary().getKind(name)
-	}()
+	if this.assumeGettersArePure_ {
+		return AccessorSummary_PropertyAccessKind_NORMAL
+	}
+	return this.compiler_.getAccessorSummary().getKind(name)
 }
 
 const PureFunctionIdentifier_PROP_NAME_PREFIX string = "."
@@ -1014,12 +1006,12 @@ func (this *PureFunctionIdentifier_AmbiguatedFunctionSummary) setMutatesArgument
 		panic(new_IllegalArgumentException_String(objstr_(int32(paramIndex))))
 	}
 	this.maybeCollectImpureDebuggingReason(debuggingReason)
-	var paramBit int64 = func() int64 {
-		if paramIndex < int32(64) {
-			return (int64(1) << (uint32(paramIndex) & 63))
-		}
-		return -1
-	}()
+	var paramBit int64
+	if paramIndex < int32(64) {
+		paramBit = (int64(1) << (uint32(paramIndex) & 63))
+	} else {
+		paramBit = -1
+	}
 	this.mutatedParamMask |= paramBit
 	return this.setMask(PureFunctionIdentifier_AmbiguatedFunctionSummary_MUTATES_ARGUMENTS)
 }

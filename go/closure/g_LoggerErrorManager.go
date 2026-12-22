@@ -57,12 +57,12 @@ func (this *LoggerErrorManager) println_impl(level CheckLevel, error_ *JSError) 
 }
 
 func (this *LoggerErrorManager) printSummary_impl() {
-	var level *Level = func() *Level {
-		if (this.getErrorCount() + this.getWarningCount()) == 0 {
-			return Level_INFO
-		}
-		return Level_WARNING
-	}()
+	var level *Level
+	if (this.getErrorCount() + this.getWarningCount()) == 0 {
+		level = Level_INFO
+	} else {
+		level = Level_WARNING
+	}
 	if this.getTypedPercent() > 0.0 {
 		this.logger.log_Level_String(level, String_format("%d error(s), %d warning(s), %.1f%% typed", int32(this.getErrorCount()), int32(this.getWarningCount()), float64(this.getTypedPercent())))
 	} else if (this.getErrorCount() + this.getWarningCount()) > 0 {

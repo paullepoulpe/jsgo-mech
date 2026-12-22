@@ -317,30 +317,28 @@ func (this *TypeTransformationParser) validNativeTypeExpr(expr Node) bool {
 func (this *TypeTransformationParser) validTypeExpression(expr Node) bool {
 	var name string = this.getCallName(expr)
 	var keyword TypeTransformationParser_Keywords = this.nameToKeyword(name)
-	return func() bool {
-		switch keyword {
-		case TypeTransformationParser_Keywords_TYPE:
-			return this.validTemplateTypeExpression(expr)
-		case TypeTransformationParser_Keywords_UNION:
-			return this.validUnionTypeExpression(expr)
-		case TypeTransformationParser_Keywords_NONE:
-			return this.validNoneTypeExpression(expr)
-		case TypeTransformationParser_Keywords_ALL:
-			return this.validAllTypeExpression(expr)
-		case TypeTransformationParser_Keywords_UNKNOWN:
-			return this.validUnknownTypeExpression(expr)
-		case TypeTransformationParser_Keywords_RAWTYPEOF:
-			return this.validRawTypeOfTypeExpression(expr)
-		case TypeTransformationParser_Keywords_TEMPLATETYPEOF:
-			return this.validTemplateTypeOfExpression(expr)
-		case TypeTransformationParser_Keywords_RECORD:
-			return this.validRecordTypeExpression(expr)
-		case TypeTransformationParser_Keywords_TYPEEXPR:
-			return this.validNativeTypeExpr(expr)
-		default:
-			panic(new_IllegalStateException_String("Invalid type expression"))
-		}
-	}()
+	switch keyword {
+	case TypeTransformationParser_Keywords_TYPE:
+		return this.validTemplateTypeExpression(expr)
+	case TypeTransformationParser_Keywords_UNION:
+		return this.validUnionTypeExpression(expr)
+	case TypeTransformationParser_Keywords_NONE:
+		return this.validNoneTypeExpression(expr)
+	case TypeTransformationParser_Keywords_ALL:
+		return this.validAllTypeExpression(expr)
+	case TypeTransformationParser_Keywords_UNKNOWN:
+		return this.validUnknownTypeExpression(expr)
+	case TypeTransformationParser_Keywords_RAWTYPEOF:
+		return this.validRawTypeOfTypeExpression(expr)
+	case TypeTransformationParser_Keywords_TEMPLATETYPEOF:
+		return this.validTemplateTypeOfExpression(expr)
+	case TypeTransformationParser_Keywords_RECORD:
+		return this.validRecordTypeExpression(expr)
+	case TypeTransformationParser_Keywords_TYPEEXPR:
+		return this.validNativeTypeExpr(expr)
+	default:
+		panic(new_IllegalStateException_String("Invalid type expression"))
+	}
 }
 
 func (this *TypeTransformationParser) validTypePredicate(expr Node, paramCount int32) bool {
@@ -423,18 +421,16 @@ func (this *TypeTransformationParser) validBooleanExpression(expr Node) bool {
 	if !this.checkParameterCount(expr, keyword) {
 		return false
 	}
-	return func() bool {
-		switch TypeTransformationParser_Keywords_kind__[keyword-1] {
-		case TypeTransformationParser_OperationKind_TYPE_PREDICATE:
-			return this.validTypePredicate(expr, this.getCallParamCount(expr))
-		case TypeTransformationParser_OperationKind_STRING_PREDICATE:
-			return this.validStringPredicate(expr, this.getCallParamCount(expr))
-		case TypeTransformationParser_OperationKind_TYPEVAR_PREDICATE:
-			return this.validTypevarPredicate(expr, this.getCallParamCount(expr))
-		default:
-			panic(new_IllegalStateException_String("Invalid boolean expression"))
-		}
-	}()
+	switch TypeTransformationParser_Keywords_kind__[keyword-1] {
+	case TypeTransformationParser_OperationKind_TYPE_PREDICATE:
+		return this.validTypePredicate(expr, this.getCallParamCount(expr))
+	case TypeTransformationParser_OperationKind_STRING_PREDICATE:
+		return this.validStringPredicate(expr, this.getCallParamCount(expr))
+	case TypeTransformationParser_OperationKind_TYPEVAR_PREDICATE:
+		return this.validTypevarPredicate(expr, this.getCallParamCount(expr))
+	default:
+		panic(new_IllegalStateException_String("Invalid boolean expression"))
+	}
 }
 
 func (this *TypeTransformationParser) validConditionalExpression(expr Node) bool {
@@ -580,26 +576,24 @@ func (this *TypeTransformationParser) validPropTypeExpression(expr Node) bool {
 func (this *TypeTransformationParser) validOperationExpression(expr Node) bool {
 	var name string = this.getCallName(expr)
 	var keyword TypeTransformationParser_Keywords = this.nameToKeyword(name)
-	return func() bool {
-		switch keyword {
-		case TypeTransformationParser_Keywords_COND:
-			return this.validConditionalExpression(expr)
-		case TypeTransformationParser_Keywords_MAPUNION:
-			return this.validMapunionExpression(expr)
-		case TypeTransformationParser_Keywords_MAPRECORD:
-			return this.validMaprecordExpression(expr)
-		case TypeTransformationParser_Keywords_TYPEOFVAR:
-			return this.validTypeOfVarExpression(expr)
-		case TypeTransformationParser_Keywords_INSTANCEOF:
-			return this.validInstanceOfExpression(expr)
-		case TypeTransformationParser_Keywords_PRINTTYPE:
-			return this.validPrintTypeExpression(expr)
-		case TypeTransformationParser_Keywords_PROPTYPE:
-			return this.validPropTypeExpression(expr)
-		default:
-			panic(new_IllegalStateException_String("Invalid type transformation operation"))
-		}
-	}()
+	switch keyword {
+	case TypeTransformationParser_Keywords_COND:
+		return this.validConditionalExpression(expr)
+	case TypeTransformationParser_Keywords_MAPUNION:
+		return this.validMapunionExpression(expr)
+	case TypeTransformationParser_Keywords_MAPRECORD:
+		return this.validMaprecordExpression(expr)
+	case TypeTransformationParser_Keywords_TYPEOFVAR:
+		return this.validTypeOfVarExpression(expr)
+	case TypeTransformationParser_Keywords_INSTANCEOF:
+		return this.validInstanceOfExpression(expr)
+	case TypeTransformationParser_Keywords_PRINTTYPE:
+		return this.validPrintTypeExpression(expr)
+	case TypeTransformationParser_Keywords_PROPTYPE:
+		return this.validPropTypeExpression(expr)
+	default:
+		panic(new_IllegalStateException_String("Invalid type transformation operation"))
+	}
 }
 
 func (this *TypeTransformationParser) validTypeTransformationExpression(expr Node) bool {
@@ -616,16 +610,14 @@ func (this *TypeTransformationParser) validTypeTransformationExpression(expr Nod
 		return false
 	}
 	var keyword TypeTransformationParser_Keywords = this.nameToKeyword(name)
-	return func() bool {
-		switch TypeTransformationParser_Keywords_kind__[keyword-1] {
-		case TypeTransformationParser_OperationKind_TYPE_CONSTRUCTOR:
-			return this.validTypeExpression(expr)
-		case TypeTransformationParser_OperationKind_OPERATION:
-			return this.validOperationExpression(expr)
-		default:
-			panic(new_IllegalStateException_String("Invalid type transformation expression"))
-		}
-	}()
+	switch TypeTransformationParser_Keywords_kind__[keyword-1] {
+	case TypeTransformationParser_OperationKind_TYPE_CONSTRUCTOR:
+		return this.validTypeExpression(expr)
+	case TypeTransformationParser_OperationKind_OPERATION:
+		return this.validOperationExpression(expr)
+	default:
+		panic(new_IllegalStateException_String("Invalid type transformation expression"))
+	}
 }
 
 const TypeTransformationParser_VAR_ARGS int32 = 2147483647

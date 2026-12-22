@@ -45,12 +45,12 @@ func (this *ImplicitNullabilityCheck) visit_impl(t *NodeTraversal, n Node, p Nod
 	var info *JSDocInfo = n.getJSDocInfo()
 	for r := range ImplicitNullabilityCheck_findImplicitNullabilityResults(info, t).All() {
 		var stringNode Node = r.getNode()
-		var dt *DiagnosticType = func() *DiagnosticType {
-			if r.getNullability().isNullable() {
-				return ImplicitNullabilityCheck_IMPLICITLY_NULLABLE_JSDOC
-			}
-			return ImplicitNullabilityCheck_IMPLICITLY_NONNULL_JSDOC
-		}()
+		var dt *DiagnosticType
+		if r.getNullability().isNullable() {
+			dt = ImplicitNullabilityCheck_IMPLICITLY_NULLABLE_JSDOC
+		} else {
+			dt = ImplicitNullabilityCheck_IMPLICITLY_NONNULL_JSDOC
+		}
 		this.compiler_.report(JSError_make_Node_DiagnosticType_StringArr(stringNode, dt, []string{stringNode.getString()}))
 	}
 }
@@ -226,12 +226,12 @@ func (this *ImplicitNullabilityCheck_1) visit(node Node) {
 		return
 	}
 	var isNonNullableName bool = (registry.isNonNullableName(Scope_as_StaticScope(this.cap_t.getScope()), typeName) && !type_.isNullable())
-	var nullability ImplicitNullabilityCheck_Nullability = func() ImplicitNullabilityCheck_Nullability {
-		if isNonNullableName {
-			return ImplicitNullabilityCheck_Nullability_NONNULL
-		}
-		return ImplicitNullabilityCheck_Nullability_NULLABLE
-	}()
+	var nullability ImplicitNullabilityCheck_Nullability
+	if isNonNullableName {
+		nullability = ImplicitNullabilityCheck_Nullability_NONNULL
+	} else {
+		nullability = ImplicitNullabilityCheck_Nullability_NULLABLE
+	}
 	this.cap_builder.add(ImplicitNullabilityCheck_Result_create(node, nullability))
 }
 

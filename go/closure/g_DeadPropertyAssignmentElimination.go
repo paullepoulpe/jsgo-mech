@@ -211,14 +211,14 @@ func (this *DeadPropertyAssignmentElimination_FindCandidateAssignmentTraversal) 
 	if !propNode.isQualifiedName() {
 		return nil
 	}
-	var propName string = func() string {
-		if propNode.isGetProp() {
-			return optstrOf_(propNode.getString())
-		}
-		return optstrFilter_(optstrOf_(propNode.getQualifiedName()), func(s string) bool {
+	var propName string
+	if propNode.isGetProp() {
+		propName = optstrOf_(propNode.getString())
+	} else {
+		propName = optstrFilter_(optstrOf_(propNode.getQualifiedName()), func(s string) bool {
 			return s != ""
 		})
-	}()
+	}
 	var property *DeadPropertyAssignmentElimination_Property = this.propertyMap.ComputeIfAbsent(propName, Function[string, *DeadPropertyAssignmentElimination_Property](new_DeadPropertyAssignmentElimination_Property))
 	if propNode.isGetProp() {
 		var parentProperty *DeadPropertyAssignmentElimination_Property = this.getOrCreateProperty(propNode.getFirstChild())
@@ -255,14 +255,12 @@ func (this *DeadPropertyAssignmentElimination_FindCandidateAssignmentTraversal) 
 }
 
 func DeadPropertyAssignmentElimination_FindCandidateAssignmentTraversal_isConditionalExpression(n Node) bool {
-	return func() bool {
-		switch n.ns_().token {
-		case tokOrd1_AND, tokOrd1_OR, tokOrd1_HOOK, tokOrd1_COALESCE, tokOrd1_OPTCHAIN_CALL, tokOrd1_OPTCHAIN_GETELEM, tokOrd1_OPTCHAIN_GETPROP:
-			return true
-		default:
-			return false
-		}
-	}()
+	switch n.ns_().token {
+	case tokOrd1_AND, tokOrd1_OR, tokOrd1_HOOK, tokOrd1_COALESCE, tokOrd1_OPTCHAIN_CALL, tokOrd1_OPTCHAIN_GETELEM, tokOrd1_OPTCHAIN_GETPROP:
+		return true
+	default:
+		return false
+	}
 }
 
 func (this *DeadPropertyAssignmentElimination_FindCandidateAssignmentTraversal) visitAssignmentLhs(lhs Node) {
@@ -293,66 +291,64 @@ func (this *DeadPropertyAssignmentElimination_FindCandidateAssignmentTraversal) 
 }
 
 func (this *DeadPropertyAssignmentElimination_FindCandidateAssignmentTraversal) visitNode(n Node, parent Node) bool {
-	return func() bool {
-		switch n.ns_().token {
-		case tokOrd1_GETPROP:
-			if n.isGetProp() && Collection_contains_s(Collection(Set_un_(this.skiplistedPropNames)), n.getString()) {
-				this.markAllPropsRead()
-				return true
-			}
-			if NodeUtil_isAssignmentOp(parent) && (parent.getFirstChild() == n) {
-				return true
-			}
-			var property *DeadPropertyAssignmentElimination_Property = this.getOrCreateProperty(n)
-			if property != nil {
-				property.markLastWriteRead()
-				if !parent.isGetProp() {
-					property.markChildrenRead()
-				}
-			}
-			return true
-		case tokOrd1_THIS, tokOrd1_NAME:
-			var nameProp *DeadPropertyAssignmentElimination_Property = this.getOrCreateProperty(n)
-			if nameProp == nil {
-				panic(new_NullPointerException_0())
-			}
-			nameProp.markLastWriteRead()
-			if !parent.isGetProp() {
-				nameProp.markChildrenRead()
-			}
-			return true
-		case tokOrd1_THROW, tokOrd1_FOR, tokOrd1_FOR_IN, tokOrd1_FOR_OF, tokOrd1_FOR_AWAIT_OF, tokOrd1_ITER_SPREAD, tokOrd1_ARRAY_PATTERN, tokOrd1_SWITCH:
+	switch n.ns_().token {
+	case tokOrd1_GETPROP:
+		if n.isGetProp() && Collection_contains_s(Collection(Set_un_(this.skiplistedPropNames)), n.getString()) {
 			this.markAllPropsRead()
-			return false
-		case tokOrd1_OBJECT_PATTERN:
-			{
-				var child Node = n.getFirstChild()
-				for ; child != 0; child = child.getNext() {
-					if child.isStringKey() {
-						var propName string = child.getString()
-						var property *DeadPropertyAssignmentElimination_Property = this.propertyMap.Get(propName)
-						if property != nil {
-							property.markLastWriteRead()
-							property.markChildrenRead()
-						}
-					} else {
-						this.markAllPropsRead()
-						break
-					}
-				}
-			}
-			return true
-		case tokOrd1_BLOCK:
-			this.visitBlock(n)
-			return true
-		default:
-			if DeadPropertyAssignmentElimination_FindCandidateAssignmentTraversal_isConditionalExpression(n) {
-				this.markAllPropsRead()
-				return false
-			}
 			return true
 		}
-	}()
+		if NodeUtil_isAssignmentOp(parent) && (parent.getFirstChild() == n) {
+			return true
+		}
+		var property *DeadPropertyAssignmentElimination_Property = this.getOrCreateProperty(n)
+		if property != nil {
+			property.markLastWriteRead()
+			if !parent.isGetProp() {
+				property.markChildrenRead()
+			}
+		}
+		return true
+	case tokOrd1_THIS, tokOrd1_NAME:
+		var nameProp *DeadPropertyAssignmentElimination_Property = this.getOrCreateProperty(n)
+		if nameProp == nil {
+			panic(new_NullPointerException_0())
+		}
+		nameProp.markLastWriteRead()
+		if !parent.isGetProp() {
+			nameProp.markChildrenRead()
+		}
+		return true
+	case tokOrd1_THROW, tokOrd1_FOR, tokOrd1_FOR_IN, tokOrd1_FOR_OF, tokOrd1_FOR_AWAIT_OF, tokOrd1_ITER_SPREAD, tokOrd1_ARRAY_PATTERN, tokOrd1_SWITCH:
+		this.markAllPropsRead()
+		return false
+	case tokOrd1_OBJECT_PATTERN:
+		{
+			var child Node = n.getFirstChild()
+			for ; child != 0; child = child.getNext() {
+				if child.isStringKey() {
+					var propName string = child.getString()
+					var property *DeadPropertyAssignmentElimination_Property = this.propertyMap.Get(propName)
+					if property != nil {
+						property.markLastWriteRead()
+						property.markChildrenRead()
+					}
+				} else {
+					this.markAllPropsRead()
+					break
+				}
+			}
+		}
+		return true
+	case tokOrd1_BLOCK:
+		this.visitBlock(n)
+		return true
+	default:
+		if DeadPropertyAssignmentElimination_FindCandidateAssignmentTraversal_isConditionalExpression(n) {
+			this.markAllPropsRead()
+			return false
+		}
+		return true
+	}
 }
 
 func (this *DeadPropertyAssignmentElimination_FindCandidateAssignmentTraversal) markAllPropsRead() {

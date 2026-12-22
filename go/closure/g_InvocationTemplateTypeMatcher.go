@@ -40,12 +40,12 @@ func (this *InvocationTemplateTypeMatcher) match() *TMap[*TemplateType, *JSType]
 	if NodeUtil_isNormalGet(target) {
 		var obj Node = target.getFirstChild()
 		var typeOfThisRequiredByTheFunction *JSType = this.calleeType.getTypeOfThis()
-		var typeOfThisProvidedByTheCall *JSType = func() *JSType {
-			if obj.isSuper() {
-				return this.localThisType
-			}
-			return this.getTypeOrUnknown(obj)
-		}()
+		var typeOfThisProvidedByTheCall *JSType
+		if obj.isSuper() {
+			typeOfThisProvidedByTheCall = this.localThisType
+		} else {
+			typeOfThisProvidedByTheCall = this.getTypeOrUnknown(obj)
+		}
 		typeOfThisProvidedByTheCall = typeOfThisProvidedByTheCall.restrictByNotNullOrUndefined()
 		this.matchTemplateTypesRecursive(typeOfThisRequiredByTheFunction, typeOfThisProvidedByTheCall)
 	}
@@ -162,10 +162,8 @@ func (this *InvocationTemplateTypeMatcher) copyMatchedTypes() *TMap[*TemplateTyp
 
 func (this *InvocationTemplateTypeMatcher) getTypeOrUnknown(n Node) *JSType {
 	var type_ *JSType = n.getJSType()
-	return func() *JSType {
-		if type_ == nil {
-			return this.unknownType
-		}
-		return type_
-	}()
+	if type_ == nil {
+		return this.unknownType
+	}
+	return type_
 }

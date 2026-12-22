@@ -933,17 +933,13 @@ func (this *Compiler) setLifeCycleStage_impl(stage AbstractCompiler_LifeCycleSta
 }
 
 func (this *Compiler) createAstFactory_impl() *AstFactory {
-	return func() *AstFactory {
-		if this.hasTypeCheckingRun() {
-			return func() *AstFactory {
-				if this.hasOptimizationColors() {
-					return AstFactory_createFactoryWithColors(this.stage, this.getColorRegistry(), this.runtimeJsLibManager)
-				}
-				return AstFactory_createFactoryWithTypes(this.stage, this.getTypeRegistry(), this.runtimeJsLibManager)
-			}()
+	if this.hasTypeCheckingRun() {
+		if this.hasOptimizationColors() {
+			return AstFactory_createFactoryWithColors(this.stage, this.getColorRegistry(), this.runtimeJsLibManager)
 		}
-		return AstFactory_createFactoryWithoutTypes(this.stage, this.runtimeJsLibManager)
-	}()
+		return AstFactory_createFactoryWithTypes(this.stage, this.getTypeRegistry(), this.runtimeJsLibManager)
+	}
+	return AstFactory_createFactoryWithoutTypes(this.stage, this.runtimeJsLibManager)
 }
 
 func (this *Compiler) createAstFactoryWithoutTypes_impl() *AstFactory {
@@ -961,12 +957,12 @@ func (this *Compiler) createDefaultExpressionDecomposer_impl() *ExpressionDecomp
 }
 
 func (this *Compiler) createExpressionDecomposer_impl(uniqueNameIdSupplier Supplier[string], knownConstantFunctions *TSet[string], scope *Scope) *ExpressionDecomposer {
-	var enabledWorkarounds SetT[ExpressionDecomposer_Workaround] = func() SetT[ExpressionDecomposer_Workaround] {
-		if FeatureSet_ES5.containsFeatureSet(this.getOptions().getOutputFeatureSet()) {
-			return tenumSetOf_(tc_p_ExpressionDecomposer_Workaround, ExpressionDecomposer_Workaround_BROKEN_IE11_LOCATION_ASSIGN.enum_()).asSetT()
-		}
-		return tenumSetNoneOf_(tc_p_ExpressionDecomposer_Workaround, classOf_("com.google.javascript.jscomp.ExpressionDecomposer.Workaround")).asSetT()
-	}()
+	var enabledWorkarounds SetT[ExpressionDecomposer_Workaround]
+	if FeatureSet_ES5.containsFeatureSet(this.getOptions().getOutputFeatureSet()) {
+		enabledWorkarounds = tenumSetOf_(tc_p_ExpressionDecomposer_Workaround, ExpressionDecomposer_Workaround_BROKEN_IE11_LOCATION_ASSIGN.enum_()).asSetT()
+	} else {
+		enabledWorkarounds = tenumSetNoneOf_(tc_p_ExpressionDecomposer_Workaround, classOf_("com.google.javascript.jscomp.ExpressionDecomposer.Workaround")).asSetT()
+	}
 	return new_ExpressionDecomposer(this.up_AbstractCompiler(), uniqueNameIdSupplier, knownConstantFunctions, scope, enabledWorkarounds)
 }
 
@@ -1183,21 +1179,17 @@ func (this *Compiler) getResult() *Result {
 }
 
 func (this *Compiler) getErrors() *TList[*JSError] {
-	return func() *TList[*JSError] {
-		if this.errorManager == nil {
-			return tlistEmptyImm_(tc_p_JSError)
-		}
-		return this.errorManager.getErrors()
-	}()
+	if this.errorManager == nil {
+		return tlistEmptyImm_(tc_p_JSError)
+	}
+	return this.errorManager.getErrors()
 }
 
 func (this *Compiler) getWarnings() *TList[*JSError] {
-	return func() *TList[*JSError] {
-		if this.errorManager == nil {
-			return tlistEmptyImm_(tc_p_JSError)
-		}
-		return this.errorManager.getWarnings()
-	}()
+	if this.errorManager == nil {
+		return tlistEmptyImm_(tc_p_JSError)
+	}
+	return this.errorManager.getWarnings()
 }
 
 func (this *Compiler) getRoot_impl() Node {
@@ -1261,12 +1253,10 @@ func (this *Compiler) getChunkGraph_impl() *JSChunkGraph {
 }
 
 func (this *Compiler) getChunks() IterableT[*JSChunk] {
-	return func() IterableT[*JSChunk] {
-		if this.chunkGraph != nil {
-			return this.chunkGraph.getAllChunks()
-		}
-		return nil
-	}()
+	if this.chunkGraph != nil {
+		return this.chunkGraph.getAllChunks()
+	}
+	return nil
 }
 
 func (this *Compiler) clearJSTypeRegistry_impl() {
@@ -1544,12 +1534,12 @@ func (this *Compiler) parseInputs() (ret_1 Node) {
 			}
 		}
 		if (this.options_.shouldGatherSourceMapInfo() || this.options_.getExternExportsPath() != nullstr_) || !this.options_.getReplaceStringsFunctionDescriptions().isEmpty() {
-			var sia *SourceInformationAnnotator = func() *SourceInformationAnnotator {
-				if this.options_.getDevMode() == CompilerOptions_DevMode_OFF {
-					return SourceInformationAnnotator_create()
-				}
-				return SourceInformationAnnotator_createWithAnnotationChecks(input.getName())
-			}()
+			var sia *SourceInformationAnnotator
+			if this.options_.getDevMode() == CompilerOptions_DevMode_OFF {
+				sia = SourceInformationAnnotator_create()
+			} else {
+				sia = SourceInformationAnnotator_createWithAnnotationChecks(input.getName())
+			}
 			NodeTraversal_traverse(this.up_AbstractCompiler(), n, SourceInformationAnnotator_as_NodeTraversal_Callback(sia))
 		}
 		if NodeUtil_isFromTypeSummary(n) {
@@ -1897,12 +1887,12 @@ func (this *Compiler) toSourceJSChunk(chunk *JSChunk) string {
 func (this *Compiler) toSource_2(licenseTracker CodePrinter_LicenseTracker, chunk *JSChunk) string {
 	return Compiler_runInCompilerThreadT_(this, func() string {
 		var inputs []*CompilerInput = sliceOfT_(tc_p_CompilerInput, chunk.getInputs())
-		var chunkExterns SetT[*CompilerInput] = func() SetT[*CompilerInput] {
-			if this.options_.shouldPrintExterns() {
-				return this.hoistedExternsByChunk.get(chunk)
-			}
-			return tsetEmptyImm_(tc_p_CompilerInput).asSetT()
-		}()
+		var chunkExterns SetT[*CompilerInput]
+		if this.options_.shouldPrintExterns() {
+			chunkExterns = this.hoistedExternsByChunk.get(chunk)
+		} else {
+			chunkExterns = tsetEmptyImm_(tc_p_CompilerInput).asSetT()
+		}
 		if len(inputs) == 0 && chunkExterns.isEmpty() {
 			return ""
 		}
@@ -1967,12 +1957,12 @@ func (this *Compiler) toSource_4(cb *Compiler_CodeBuilder, licenseTracker CodePr
 		codeU16 := utf16Of_(code)
 		var length int32 = codeU16.length()
 		var lastChar uint16 = codeU16.charAt((length - 1))
-		var secondLastChar uint16 = func() uint16 {
-			if length >= 2 {
-				return codeU16.charAt((length - 2))
-			}
-			return 0x0000
-		}()
+		var secondLastChar uint16
+		if length >= 2 {
+			secondLastChar = codeU16.charAt((length - 2))
+		} else {
+			secondLastChar = 0x0000
+		}
 		var hasSemiColon bool = ((lastChar == ';') || ((lastChar == '\n') && (secondLastChar == ';')))
 		if !hasSemiColon {
 			cb.append(";")
@@ -2081,18 +2071,16 @@ func (this *Compiler) computeCFG() *ControlFlowGraph[Node] {
 }
 
 func (this *Compiler) getOptimizationPassesToRunInCurrentSegment(segmentOfCompilationToRun CompilerOptions_SegmentOfCompilationToRun, allOptimizationPassesToRun ListT[*PassFactory]) ListT[*PassFactory] {
-	return func() ListT[*PassFactory] {
-		switch segmentOfCompilationToRun {
-		case CompilerOptions_SegmentOfCompilationToRun_OPTIMIZATIONS:
-			return allOptimizationPassesToRun
-		case CompilerOptions_SegmentOfCompilationToRun_OPTIMIZATIONS_FIRST_HALF:
-			return this.passListUntil(allOptimizationPassesToRun, PassNames_OPTIMIZATIONS_HALFWAY_POINT)
-		case CompilerOptions_SegmentOfCompilationToRun_OPTIMIZATIONS_SECOND_HALF:
-			return this.passListAfter(allOptimizationPassesToRun, PassNames_OPTIMIZATIONS_HALFWAY_POINT)
-		default:
-			panic(new_IllegalArgumentException_String(("Unsupported segment of optimizations to run: " + jtostr_(segmentOfCompilationToRun))))
-		}
-	}()
+	switch segmentOfCompilationToRun {
+	case CompilerOptions_SegmentOfCompilationToRun_OPTIMIZATIONS:
+		return allOptimizationPassesToRun
+	case CompilerOptions_SegmentOfCompilationToRun_OPTIMIZATIONS_FIRST_HALF:
+		return this.passListUntil(allOptimizationPassesToRun, PassNames_OPTIMIZATIONS_HALFWAY_POINT)
+	case CompilerOptions_SegmentOfCompilationToRun_OPTIMIZATIONS_SECOND_HALF:
+		return this.passListAfter(allOptimizationPassesToRun, PassNames_OPTIMIZATIONS_HALFWAY_POINT)
+	default:
+		panic(new_IllegalArgumentException_String(("Unsupported segment of optimizations to run: " + jtostr_(segmentOfCompilationToRun))))
+	}
 }
 
 func (this *Compiler) passListUntil(passes ListT[*PassFactory], passName string) ListT[*PassFactory] {
@@ -2180,46 +2168,43 @@ func (this *Compiler) reportChangeToEnclosingScope_impl(n Node) {
 
 func (this *Compiler) getCodingConvention_impl() CodingConvention {
 	var convention CodingConvention = this.options_.getCodingConvention()
-	convention = func() CodingConvention {
-		if convention != nil {
-			return convention
-		}
-		return this.defaultCodingConvention
-	}()
+	if convention != nil {
+		convention = convention
+	} else {
+		convention = this.defaultCodingConvention
+	}
 	return convention
 }
 
 func (this *Compiler) getParserConfigLanguageMode(languageMode CompilerOptions_LanguageMode) Config_LanguageMode {
-	return func() Config_LanguageMode {
-		switch languageMode {
-		case CompilerOptions_LanguageMode_ECMASCRIPT3:
-			return Config_LanguageMode_ECMASCRIPT3
-		case CompilerOptions_LanguageMode_ECMASCRIPT5, CompilerOptions_LanguageMode_ECMASCRIPT5_STRICT:
-			return Config_LanguageMode_ECMASCRIPT5
-		case CompilerOptions_LanguageMode_ECMASCRIPT_2015:
-			return Config_LanguageMode_ECMASCRIPT_2015
-		case CompilerOptions_LanguageMode_ECMASCRIPT_2016:
-			return Config_LanguageMode_ECMASCRIPT_2016
-		case CompilerOptions_LanguageMode_ECMASCRIPT_2017:
-			return Config_LanguageMode_ECMASCRIPT_2017
-		case CompilerOptions_LanguageMode_ECMASCRIPT_2018:
-			return Config_LanguageMode_ECMASCRIPT_2018
-		case CompilerOptions_LanguageMode_ECMASCRIPT_2019:
-			return Config_LanguageMode_ECMASCRIPT_2019
-		case CompilerOptions_LanguageMode_ECMASCRIPT_2020:
-			return Config_LanguageMode_ECMASCRIPT_2020
-		case CompilerOptions_LanguageMode_ECMASCRIPT_2021:
-			return Config_LanguageMode_ECMASCRIPT_2021
-		case CompilerOptions_LanguageMode_ECMASCRIPT_NEXT:
-			return Config_LanguageMode_ES_NEXT
-		case CompilerOptions_LanguageMode_UNSTABLE:
-			return Config_LanguageMode_UNSTABLE
-		case CompilerOptions_LanguageMode_UNSUPPORTED:
-			return Config_LanguageMode_UNSUPPORTED
-		default:
-			panic(new_IllegalStateException_String(("Unexpected language mode: " + jtostr_(this.options_.getLanguageIn()))))
-		}
-	}()
+	switch languageMode {
+	case CompilerOptions_LanguageMode_ECMASCRIPT3:
+		return Config_LanguageMode_ECMASCRIPT3
+	case CompilerOptions_LanguageMode_ECMASCRIPT5, CompilerOptions_LanguageMode_ECMASCRIPT5_STRICT:
+		return Config_LanguageMode_ECMASCRIPT5
+	case CompilerOptions_LanguageMode_ECMASCRIPT_2015:
+		return Config_LanguageMode_ECMASCRIPT_2015
+	case CompilerOptions_LanguageMode_ECMASCRIPT_2016:
+		return Config_LanguageMode_ECMASCRIPT_2016
+	case CompilerOptions_LanguageMode_ECMASCRIPT_2017:
+		return Config_LanguageMode_ECMASCRIPT_2017
+	case CompilerOptions_LanguageMode_ECMASCRIPT_2018:
+		return Config_LanguageMode_ECMASCRIPT_2018
+	case CompilerOptions_LanguageMode_ECMASCRIPT_2019:
+		return Config_LanguageMode_ECMASCRIPT_2019
+	case CompilerOptions_LanguageMode_ECMASCRIPT_2020:
+		return Config_LanguageMode_ECMASCRIPT_2020
+	case CompilerOptions_LanguageMode_ECMASCRIPT_2021:
+		return Config_LanguageMode_ECMASCRIPT_2021
+	case CompilerOptions_LanguageMode_ECMASCRIPT_NEXT:
+		return Config_LanguageMode_ES_NEXT
+	case CompilerOptions_LanguageMode_UNSTABLE:
+		return Config_LanguageMode_UNSTABLE
+	case CompilerOptions_LanguageMode_UNSUPPORTED:
+		return Config_LanguageMode_UNSUPPORTED
+	default:
+		panic(new_IllegalStateException_String(("Unexpected language mode: " + jtostr_(this.options_.getLanguageIn()))))
+	}
 }
 
 func (this *Compiler) getParserConfig_impl(context AbstractCompiler_ConfigContext) *Config {
@@ -2234,12 +2219,11 @@ func (this *Compiler) getParserConfig_impl(context AbstractCompiler_ConfigContex
 					return Config_StrictMode_SLOPPY
 				}()
 				this.parserConfig = this.createConfig(configLanguageMode, strictMode)
-				this.externsParserConfig = func() *Config {
-					if eqR_(configLanguageMode, Config_LanguageMode_ECMASCRIPT3) {
-						return this.createConfig(Config_LanguageMode_ECMASCRIPT5, strictMode)
-					}
-					return this.parserConfig
-				}()
+				if eqR_(configLanguageMode, Config_LanguageMode_ECMASCRIPT3) {
+					this.externsParserConfig = this.createConfig(Config_LanguageMode_ECMASCRIPT5, strictMode)
+				} else {
+					this.externsParserConfig = this.parserConfig
+				}
 			}
 		}
 	}
@@ -2345,12 +2329,12 @@ func (this *Compiler) addInputSourceMap_impl(sourceFileName string, inputSourceM
 
 func (this *Compiler) getBase64SourceMapContents_impl(sourceFileName string) string {
 	var sourceMapInput *SourceMapInput = Map_getOrDefault_sT_[*SourceMapInput](this.inputSourceMaps, sourceFileName, nil)
-	var sourceMappingURL string = func() string {
-		if sourceMapInput != nil {
-			return optstrOf_(sourceMapInput.getOriginalPath())
-		}
-		return nullstr_
-	}()
+	var sourceMappingURL string
+	if sourceMapInput != nil {
+		sourceMappingURL = optstrOf_(sourceMapInput.getOriginalPath())
+	} else {
+		sourceMappingURL = nullstr_
+	}
 	if sourceMappingURL != nullstr_ && strings.HasSuffix(optstrGet_(sourceMappingURL), ".inline.map") {
 		var unencoded string = sourceMapInput.getRawSourceMapContents()
 		return optstrOf_(Io_base64Encode(Io_utf8Bytes(optstrGet_(unencoded))))
@@ -2577,12 +2561,10 @@ func (this *Compiler) getInputsInOrder_impl() IterableT[*CompilerInput] {
 }
 
 func (this *Compiler) getNumberOfInputs_impl() int32 {
-	return func() int32 {
-		if this.chunkGraph != nil {
-			return this.chunkGraph.getInputCount()
-		}
-		return 1
-	}()
+	if this.chunkGraph != nil {
+		return this.chunkGraph.getInputCount()
+	}
+	return 1
 }
 
 func (this *Compiler) getInputsById() MapT[*InputId, *CompilerInput] {
@@ -2594,12 +2576,10 @@ func (this *Compiler) getExternsInOrder() ListT[*CompilerInput] {
 }
 
 func (this *Compiler) getInputsForTesting() *TList[*CompilerInput] {
-	return func() *TList[*CompilerInput] {
-		if this.chunkGraph != nil {
-			return immutableListCopyOf_(tc_p_CompilerInput, Iterable_un_(this.chunkGraph.getAllInputs()))
-		}
-		return nil
-	}()
+	if this.chunkGraph != nil {
+		return immutableListCopyOf_(tc_p_CompilerInput, Iterable_un_(this.chunkGraph.getAllInputs()))
+	}
+	return nil
 }
 
 func (this *Compiler) getExternsForTesting() ListT[*CompilerInput] {
@@ -2756,13 +2736,15 @@ func (this *Compiler) loadResourceContents(resourceName string, path string) Nod
 		if this.runtimeLibraryTypedAsts == nil {
 			panic(new_NullPointerException_String("Must call initRuntimeLibraryTypedAsts before calling ensureLibraryInjected during optimizations"))
 		}
-		var typedAstSupplier Supplier[Node] = func() Supplier[Node] {
+		var typedAstSupplier Supplier[Node]
+		{
 			f_ := this.runtimeLibraryTypedAsts.Get(path)
 			if v_, a1_, a2_ := f_, String_join_CharSequence_CharSequenceArr("", []any{"Missing precompiled .typedast for '%s'. If this file is newly added, ", "you may need to regenerate runtime_libs.typedast.textproto", ""}), path; v_ == nil {
 				panic(new_NullPointerException_String(Strings_lenientFormat(a1_, a2_)))
+			} else {
+				typedAstSupplier = f_
 			}
-			return f_
-		}()
+		}
 		return typedAstSupplier.get()
 	}
 	if this.hasTypeCheckingRun() {
@@ -2792,12 +2774,10 @@ func (this *Compiler) getComments_impl(filename string) ListT[*Comment] {
 	if !this.getOptions().preservesDetailedSourceInfo() {
 		panic(new_UnsupportedOperationException_String("getComments may only be called in IDE mode."))
 	}
-	return func() ListT[*Comment] {
-		if filename != nullstr_ {
-			return Map_get_sT_[ListT[*Comment]](this.commentsPerFile, optstrGet_(filename))
-		}
-		return nil
-	}()
+	if filename != nullstr_ {
+		return Map_get_sT_[ListT[*Comment]](this.commentsPerFile, optstrGet_(filename))
+	}
+	return nil
 }
 
 func (this *Compiler) getModuleLoader_impl() *ModuleLoader {
@@ -2844,19 +2824,17 @@ func Compiler_toProtoFeature(feature FeatureSet_Feature) FeatureProto {
 }
 
 func Compiler_toProto(stage AbstractCompiler_LifeCycleStage) LifeCycleStageProto {
-	return func() LifeCycleStageProto {
-		switch stage {
-		case AbstractCompiler_LifeCycleStage_RAW:
-			return LifeCycleStageProto_LIFE_CYCLE_STAGE_RAW
-		case AbstractCompiler_LifeCycleStage_COLORS_AND_SIMPLIFIED_JSDOC:
-			return LifeCycleStageProto_LIFE_CYCLE_STAGE_COLORS_AND_SIMPLIFIED_JSDOC
-		case AbstractCompiler_LifeCycleStage_NORMALIZED:
-			return LifeCycleStageProto_LIFE_CYCLE_STAGE_NORMALIZED
-		case AbstractCompiler_LifeCycleStage_NORMALIZED_OBFUSCATED:
-			return LifeCycleStageProto_LIFE_CYCLE_STAGE_NORMALIZED_OBFUSCATED
-		}
-		panic(new_NullPointerException_0())
-	}()
+	switch stage {
+	case AbstractCompiler_LifeCycleStage_RAW:
+		return LifeCycleStageProto_LIFE_CYCLE_STAGE_RAW
+	case AbstractCompiler_LifeCycleStage_COLORS_AND_SIMPLIFIED_JSDOC:
+		return LifeCycleStageProto_LIFE_CYCLE_STAGE_COLORS_AND_SIMPLIFIED_JSDOC
+	case AbstractCompiler_LifeCycleStage_NORMALIZED:
+		return LifeCycleStageProto_LIFE_CYCLE_STAGE_NORMALIZED
+	case AbstractCompiler_LifeCycleStage_NORMALIZED_OBFUSCATED:
+		return LifeCycleStageProto_LIFE_CYCLE_STAGE_NORMALIZED_OBFUSCATED
+	}
+	panic(new_NullPointerException_0())
 }
 
 func Compiler_toVariableMapEntries(map_ *VariableMap) *TList[*VariableMapEntryProto] {
@@ -2887,20 +2865,18 @@ func Compiler_fromProtoList(protos ListT[FeatureProto]) *FeatureSet {
 }
 
 func Compiler_fromProto(stage LifeCycleStageProto) AbstractCompiler_LifeCycleStage {
-	return func() AbstractCompiler_LifeCycleStage {
-		switch stage {
-		case LifeCycleStageProto_LIFE_CYCLE_STAGE_RAW:
-			return AbstractCompiler_LifeCycleStage_RAW
-		case LifeCycleStageProto_LIFE_CYCLE_STAGE_COLORS_AND_SIMPLIFIED_JSDOC:
-			return AbstractCompiler_LifeCycleStage_COLORS_AND_SIMPLIFIED_JSDOC
-		case LifeCycleStageProto_LIFE_CYCLE_STAGE_NORMALIZED:
-			return AbstractCompiler_LifeCycleStage_NORMALIZED
-		case LifeCycleStageProto_LIFE_CYCLE_STAGE_NORMALIZED_OBFUSCATED:
-			return AbstractCompiler_LifeCycleStage_NORMALIZED_OBFUSCATED
-		default:
-			return AbstractCompiler_LifeCycleStage_RAW
-		}
-	}()
+	switch stage {
+	case LifeCycleStageProto_LIFE_CYCLE_STAGE_RAW:
+		return AbstractCompiler_LifeCycleStage_RAW
+	case LifeCycleStageProto_LIFE_CYCLE_STAGE_COLORS_AND_SIMPLIFIED_JSDOC:
+		return AbstractCompiler_LifeCycleStage_COLORS_AND_SIMPLIFIED_JSDOC
+	case LifeCycleStageProto_LIFE_CYCLE_STAGE_NORMALIZED:
+		return AbstractCompiler_LifeCycleStage_NORMALIZED
+	case LifeCycleStageProto_LIFE_CYCLE_STAGE_NORMALIZED_OBFUSCATED:
+		return AbstractCompiler_LifeCycleStage_NORMALIZED_OBFUSCATED
+	default:
+		return AbstractCompiler_LifeCycleStage_RAW
+	}
 }
 
 func Compiler_fromVariableMapEntries(entries ListT[*VariableMapEntryProto]) *VariableMap {
@@ -2979,12 +2955,12 @@ func (this *Compiler) restoreFromState(compilerState *JSCompilerStateProto) {
 	for library := range elemsBy_(compilerState.getInjectedLibrariesList(), str_) {
 		this.getRuntimeJsLibManager().recordLibraryInjected(library)
 	}
-	var stage AbstractCompiler_LifeCycleStage = func() AbstractCompiler_LifeCycleStage {
-		if compilerState.getLifeCycleStage() == LifeCycleStageProto_LIFE_CYCLE_STAGE_RAW {
-			return AbstractCompiler_LifeCycleStage_COLORS_AND_SIMPLIFIED_JSDOC
-		}
-		return Compiler_fromProto(compilerState.getLifeCycleStage())
-	}()
+	var stage AbstractCompiler_LifeCycleStage
+	if compilerState.getLifeCycleStage() == LifeCycleStageProto_LIFE_CYCLE_STAGE_RAW {
+		stage = AbstractCompiler_LifeCycleStage_COLORS_AND_SIMPLIFIED_JSDOC
+	} else {
+		stage = Compiler_fromProto(compilerState.getLifeCycleStage())
+	}
 	this.setLifeCycleStage(stage)
 	this.getOptions().setMergedPrecompiledLibraries(compilerState.getMergedPrecompiledLibraries())
 	this.uniqueNameId = compilerState.getUniqueNameId()
@@ -3180,12 +3156,10 @@ func (this *Compiler) deserializeCompilerState(state []int8) {
 }
 
 func (this *Compiler) getModuleTypeByName_impl(moduleName string) CompilerInput_ModuleType {
-	return func() CompilerInput_ModuleType {
-		if moduleName != nullstr_ {
-			return this.moduleTypesByName[optstrGet_(moduleName)]
-		}
-		return 0
-	}()
+	if moduleName != nullstr_ {
+		return this.moduleTypesByName[optstrGet_(moduleName)]
+	}
+	return 0
 }
 
 func (this *Compiler) getModuleMetadataMap_impl() *ModuleMetadataMap {

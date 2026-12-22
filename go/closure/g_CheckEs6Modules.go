@@ -29,22 +29,20 @@ func (this *CheckEs6Modules) visit(t *NodeTraversal, n Node, parent Node) {
 }
 
 func (this *CheckEs6Modules) shouldTraverse(t *NodeTraversal, n Node, parent Node) bool {
-	return func() bool {
-		switch n.ns_().token {
-		case tokOrd1_ROOT, tokOrd1_MODULE_BODY:
-			return true
-		case tokOrd1_SCRIPT:
-			return n.getBooleanProp(Node_ES6_MODULE)
-		case tokOrd1_IMPORT:
-			this.visitImport(t, n)
-			return false
-		case tokOrd1_EXPORT:
-			this.visitExport(t, n)
-			return false
-		default:
-			return false
-		}
-	}()
+	switch n.ns_().token {
+	case tokOrd1_ROOT, tokOrd1_MODULE_BODY:
+		return true
+	case tokOrd1_SCRIPT:
+		return n.getBooleanProp(Node_ES6_MODULE)
+	case tokOrd1_IMPORT:
+		this.visitImport(t, n)
+		return false
+	case tokOrd1_EXPORT:
+		this.visitExport(t, n)
+		return false
+	default:
+		return false
+	}
 }
 
 func (this *CheckEs6Modules) visitImport(t *NodeTraversal, importNode Node) {

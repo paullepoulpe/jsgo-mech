@@ -48,12 +48,10 @@ func (this *FunctionRewriter) process_2(externs Node, root Node) {
 
 func (this *FunctionRewriter) parseHelperCode(reducer *FunctionRewriter_Reducer) Node {
 	var root Node = this.compiler_.parseSyntheticCode((jtostr_(Object_getClass(reducer.self())) + ":helper"), reducer.getHelperSource())
-	return func() Node {
-		if root != 0 {
-			return root.removeFirstChild()
-		}
-		return 0
-	}()
+	if root != 0 {
+		return root.removeFirstChild()
+	}
+	return 0
 }
 
 func FunctionRewriter_isReduceableFunctionExpression(n Node) bool {

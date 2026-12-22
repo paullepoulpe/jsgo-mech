@@ -74,18 +74,18 @@ func (this *SimpleReference[T]) getSourceFile() StaticSourceFile {
 }
 
 func (this *SimpleReference[T]) toString() string {
-	var sourceName string = func() string {
-		if this.node_ == 0 {
-			return ""
-		}
-		return this.node_.getSourceFileName()
-	}()
-	var lineNo int32 = func() int32 {
-		if this.node_ == 0 {
-			return -1
-		}
-		return this.node_.getLineno()
-	}()
+	var sourceName string
+	if this.node_ == 0 {
+		sourceName = ""
+	} else {
+		sourceName = this.node_.getSourceFileName()
+	}
+	var lineNo int32
+	if this.node_ == 0 {
+		lineNo = -1
+	} else {
+		lineNo = this.node_.getLineno()
+	}
 	return (sstr_(this.node_.getQualifiedName()) + "@" + sstr_(sourceName) + ":" + istr_(int64(lineNo)))
 }
 

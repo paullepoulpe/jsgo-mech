@@ -71,16 +71,14 @@ func (this *ReplaceCssNames) createGetCssNameInstance(n Node, cssClosureClassesQ
 
 func (this *ReplaceCssNames) validateGetCssNameCall(callNode Node) *JSError {
 	var childCount int32 = callNode.getChildCount()
-	return func() *JSError {
-		switch childCount {
-		case 2:
-			return this.validateSingleArgGetCssNameCall(callNode)
-		case 3:
-			return this.validateTwoArgGetCssNameCall(callNode)
-		default:
-			return JSError_make_Node_DiagnosticType_StringArr(callNode, ReplaceCssNames_INVALID_NUM_ARGUMENTS_ERROR, []string{strconv.Itoa(int(childCount))})
-		}
-	}()
+	switch childCount {
+	case 2:
+		return this.validateSingleArgGetCssNameCall(callNode)
+	case 3:
+		return this.validateTwoArgGetCssNameCall(callNode)
+	default:
+		return JSError_make_Node_DiagnosticType_StringArr(callNode, ReplaceCssNames_INVALID_NUM_ARGUMENTS_ERROR, []string{strconv.Itoa(int(childCount))})
+	}
 }
 
 func (this *ReplaceCssNames) validateSingleArgGetCssNameCall(callNode Node) *JSError {
@@ -469,26 +467,24 @@ func (this *ReplaceCssNames_GetCssNameInstance) getCssClassName() string {
 		panic(new_NullPointerException_String(tostr_(this.callNode_)))
 	}
 	var firstArg Node = nn_
-	return func() string {
-		switch childCount {
-		case 2:
-			if !firstArg.isStringLit() {
-				panic(new_IllegalStateException_String(Strings_lenientFormat("not a string literal: %s", firstArg.box_())))
-			}
-			return optstrOf_(firstArg.getString())
-		case 3:
-			var secondArg Node = firstArg.getNext()
-			if secondArg == 0 {
-				panic(new_NullPointerException_String(tostr_(firstArg)))
-			}
-			if !secondArg.isStringLit() {
-				panic(new_IllegalStateException_String(Strings_lenientFormat("not a string literal: %s", secondArg.box_())))
-			}
-			return optstrOf_(secondArg.getString())
-		default:
-			panic(new_IllegalStateException_String(String_format("invalid number of children: %s for: %s", int32(childCount), this.callNode_.box_())))
+	switch childCount {
+	case 2:
+		if !firstArg.isStringLit() {
+			panic(new_IllegalStateException_String(Strings_lenientFormat("not a string literal: %s", firstArg.box_())))
 		}
-	}()
+		return optstrOf_(firstArg.getString())
+	case 3:
+		var secondArg Node = firstArg.getNext()
+		if secondArg == 0 {
+			panic(new_NullPointerException_String(tostr_(firstArg)))
+		}
+		if !secondArg.isStringLit() {
+			panic(new_IllegalStateException_String(Strings_lenientFormat("not a string literal: %s", secondArg.box_())))
+		}
+		return optstrOf_(secondArg.getString())
+	default:
+		panic(new_IllegalStateException_String(String_format("invalid number of children: %s for: %s", int32(childCount), this.callNode_.box_())))
+	}
 }
 
 type ReplaceCssNames_CountCssNamesBySymbol struct {

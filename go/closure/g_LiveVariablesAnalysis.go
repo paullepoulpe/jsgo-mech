@@ -78,12 +78,10 @@ func (this *LiveVariablesAnalysis) createInitialEstimateLattice_impl() *LiveVari
 }
 
 func (this *LiveVariablesAnalysis) createFlowJoiner_impl() DataFlowAnalysis_FlowJoiner[*LiveVariablesAnalysis_LiveVariableLattice] {
-	return func() DataFlowAnalysis_FlowJoiner[*LiveVariablesAnalysis_LiveVariableLattice] {
-		if v := new_LiveVariablesAnalysis_LiveVariableJoinOp(this); v != nil {
-			return v
-		}
-		return nil
-	}()
+	if v := new_LiveVariablesAnalysis_LiveVariableJoinOp(this); v != nil {
+		return v
+	}
+	return nil
 }
 
 func (this *LiveVariablesAnalysis) flowThrough_impl(node Node, input *LiveVariablesAnalysis_LiveVariableLattice) *LiveVariablesAnalysis_LiveVariableLattice {

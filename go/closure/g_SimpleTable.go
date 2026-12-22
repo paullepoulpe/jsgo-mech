@@ -37,12 +37,10 @@ func (this *SimpleTable[R, C, V]) put(rowKey R, columnKey C, value V) V {
 
 func (this *SimpleTable[R, C, V]) get(rowKey R, columnKey C) V {
 	var row MapT[C, V] = this.rows.Get(rowKey)
-	return func() V {
-		if row == nil {
-			return jnull_[V]()
-		}
-		return Map_getK_[C, V](row, columnKey)
-	}()
+	if row == nil {
+		return jnull_[V]()
+	}
+	return Map_getK_[C, V](row, columnKey)
 }
 
 func (this *SimpleTable[R, C, V]) contains(rowKey R, columnKey C) bool {
@@ -68,12 +66,10 @@ func (this *SimpleTable[R, C, V]) remove(rowKey R, columnKey C) V {
 
 func (this *SimpleTable[R, C, V]) row(rowKey R) MapT[C, V] {
 	var row MapT[C, V] = this.rows.Get(rowKey)
-	return func() MapT[C, V] {
-		if row == nil {
-			return tmapEmptyImm_(tchT_[C](), tcT_[V]()).asMapT()
-		}
-		return row
-	}()
+	if row == nil {
+		return tmapEmptyImm_(tchT_[C](), tcT_[V]()).asMapT()
+	}
+	return row
 }
 
 func (this *SimpleTable[R, C, V]) rowKeySet() SetT[R] {

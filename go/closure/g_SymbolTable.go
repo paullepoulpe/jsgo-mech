@@ -136,12 +136,10 @@ func (this *SymbolTable) findSymbolForScope(scope *SymbolTable_SymbolScope) *Sym
 		return nil
 	}
 	var name string = NodeUtil_getBestLValueName(NodeUtil_getBestLValue(rootNode))
-	return func() *SymbolTable_Symbol {
-		if name == nullstr_ {
-			return nil
-		}
-		return scope.getParentScope().getQualifiedSlot(optstrGet_(name))
-	}()
+	if name == nullstr_ {
+		return nil
+	}
+	return scope.getParentScope().getQualifiedSlot(optstrGet_(name))
 }
 
 func (this *SymbolTable) getAllSymbolsForTypeOf(sym *SymbolTable_Symbol) IterableT[*SymbolTable_Symbol] {
@@ -222,12 +220,10 @@ func (this *SymbolTable) getAllSymbolsForType(type_ *JSType) *TList[*SymbolTable
 		return result.build()
 	}
 	var result *SymbolTable_Symbol = this.getSymbolForTypeHelper(type_, true)
-	return func() *TList[*SymbolTable_Symbol] {
-		if result == nil {
-			return tlistEmptyImm_(tc_p_SymbolTable_Symbol)
-		}
-		return immutableListOf_[*SymbolTable_Symbol](tc_p_SymbolTable_Symbol, result)
-	}()
+	if result == nil {
+		return tlistEmptyImm_(tc_p_SymbolTable_Symbol)
+	}
+	return immutableListOf_[*SymbolTable_Symbol](tc_p_SymbolTable_Symbol, result)
 }
 
 func (this *SymbolTable) getSymbolForTypeHelper(type_ *JSType, linkToCtor bool) *SymbolTable_Symbol {
@@ -237,38 +233,30 @@ func (this *SymbolTable) getSymbolForTypeHelper(type_ *JSType, linkToCtor bool) 
 	if type_.isGlobalThisType() {
 		return this.globalScope.getSlot(SymbolTable_GLOBAL_THIS)
 	} else if type_.isNominalConstructorOrInterface() {
-		return func() *SymbolTable_Symbol {
-			if linkToCtor {
-				return this.globalScope.getSlot("Function")
-			}
-			return this.getSymbolDeclaredBy(type_.toMaybeFunctionType())
-		}()
+		if linkToCtor {
+			return this.globalScope.getSlot("Function")
+		}
+		return this.getSymbolDeclaredBy(type_.toMaybeFunctionType())
 	} else if type_.isFunctionPrototypeType() {
 		var ownerFn *FunctionType = type_.self().(ObjectType_as).as_ObjectType().getOwnerFunction()
 		if !ownerFn.isConstructor() && !ownerFn.isInterface() {
 			return nil
 		}
-		return func() *SymbolTable_Symbol {
-			if linkToCtor {
-				return this.getSymbolDeclaredBy(ownerFn)
-			}
-			return this.getSymbolForInstancesOf(ownerFn)
-		}()
+		if linkToCtor {
+			return this.getSymbolDeclaredBy(ownerFn)
+		}
+		return this.getSymbolForInstancesOf(ownerFn)
 	} else if type_.isInstanceType() {
 		var ownerFn *FunctionType = type_.self().(ObjectType_as).as_ObjectType().getConstructor()
-		return func() *SymbolTable_Symbol {
-			if linkToCtor {
-				return this.getSymbolDeclaredBy(ownerFn)
-			}
-			return this.getSymbolForInstancesOf(ownerFn)
-		}()
+		if linkToCtor {
+			return this.getSymbolDeclaredBy(ownerFn)
+		}
+		return this.getSymbolForInstancesOf(ownerFn)
 	} else if type_.isFunctionType() {
-		return func() *SymbolTable_Symbol {
-			if linkToCtor {
-				return this.globalScope.getSlot("Function")
-			}
-			return this.globalScope.getQualifiedSlot("Function.prototype")
-		}()
+		if linkToCtor {
+			return this.globalScope.getSlot("Function")
+		}
+		return this.globalScope.getQualifiedSlot("Function.prototype")
 	} else if type_.autoboxesTo() != nil {
 		return this.getSymbolForTypeHelper(type_.autoboxesTo(), linkToCtor)
 	} else if type_.isEnumType() {
@@ -575,12 +563,12 @@ func (this *SymbolTable) fillNamespaceReferences() {
 				}
 				if (namespace == nil) && root.scope_.isGlobalScope() {
 					var nodeType *JSType = currentNode.getJSType()
-					var symbolType *JSType = func() *JSType {
-						if (nodeType != nil) && !nodeType.isFunctionPrototypeType() {
-							return nodeType
-						}
-						return this.registry.getNativeType(JSTypeNative_UNKNOWN_TYPE)
-					}()
+					var symbolType *JSType
+					if (nodeType != nil) && !nodeType.isFunctionPrototypeType() {
+						symbolType = nodeType
+					} else {
+						symbolType = this.registry.getNativeType(JSTypeNative_UNKNOWN_TYPE)
+					}
 					namespace = this.declareSymbol(name, symbolType, true, root.scope_, currentNode, nil)
 				}
 				if namespace != nil {
@@ -736,12 +724,12 @@ func (this *SymbolTable) createPropertyScopeFor(s *SymbolTable_Symbol) {
 		return
 	}
 	var jsType *JSType = this.getType(SymbolTable_Symbol_as_StaticSlot(s))
-	var type_ *ObjectType = func() *ObjectType {
-		if jsType == nil {
-			return nil
-		}
-		return jsType.toObjectType()
-	}()
+	var type_ *ObjectType
+	if jsType == nil {
+		type_ = nil
+	} else {
+		type_ = jsType.toObjectType()
+	}
 	if type_ == nil {
 		return
 	}
@@ -1123,22 +1111,18 @@ func (this *SymbolTable_Symbol) setDeclaration(ref *SymbolTable_Reference) {
 }
 
 func (this *SymbolTable_Symbol) getDeclarationNode() Node {
-	return func() Node {
-		if this.declaration_ == nil {
-			return 0
-		}
-		return this.declaration_.getNode()
-	}()
+	if this.declaration_ == nil {
+		return 0
+	}
+	return this.declaration_.getNode()
 }
 
 func (this *SymbolTable_Symbol) getSourceFileName() string {
 	var n Node = this.getDeclarationNode()
-	return func() string {
-		if n == 0 {
-			return ""
-		}
-		return n.getSourceFileName()
-	}()
+	if n == 0 {
+		return ""
+	}
+	return n.getSourceFileName()
 }
 
 func (this *SymbolTable_Symbol) getPropertyScope() *SymbolTable_SymbolScope {
@@ -1182,12 +1166,12 @@ func (this *SymbolTable_Symbol) isDocOnlyParameter() bool {
 
 func (this *SymbolTable_Symbol) toString() string {
 	var n Node = this.getDeclarationNode()
-	var lineNo int32 = func() int32 {
-		if n == 0 {
-			return -1
-		}
-		return n.getLineno()
-	}()
+	var lineNo int32
+	if n == 0 {
+		lineNo = -1
+	} else {
+		lineNo = n.getLineno()
+	}
 	return (sstr_(this.getName()) + "@" + sstr_(this.getSourceFileName()) + ":" + istr_(int64(lineNo)))
 }
 
@@ -1243,12 +1227,11 @@ func (this *SymbolTable_SymbolScope) init_SymbolTable_SymbolScope(rootNode Node,
 	this.rootNode_ = rootNode
 	this.parent = parent
 	this.typeOfThis = typeOfThis
-	this.scopeDepth = func() int32 {
-		if parent == nil {
-			return 0
-		}
-		return (parent.getScopeDepth() + 1)
-	}()
+	if parent == nil {
+		this.scopeDepth = 0
+	} else {
+		this.scopeDepth = (parent.getScopeDepth() + 1)
+	}
 	this.mySymbol = mySymbol
 	if parent == nil {
 		this.indexInParent = 0
@@ -1304,12 +1287,12 @@ func (this *SymbolTable_SymbolScope) getSlot(name string) *SymbolTable_Symbol {
 	if own != nil {
 		return own
 	}
-	var ancestor *SymbolTable_Symbol = func() *SymbolTable_Symbol {
-		if this.parent == nil {
-			return nil
-		}
-		return this.parent.getSlot(name)
-	}()
+	var ancestor *SymbolTable_Symbol
+	if this.parent == nil {
+		ancestor = nil
+	} else {
+		ancestor = this.parent.getSlot(name)
+	}
 	if ancestor != nil {
 		return ancestor
 	}
@@ -1594,12 +1577,12 @@ func (this *SymbolTable_ThisRefCollector) enterScope_impl(t *NodeTraversal) {
 							}
 							return rootType.toMaybeFunctionType()
 						}()
-						var type_ *JSType = func() *JSType {
-							if fnType == nil {
-								return nil
-							}
-							return fnType.getTypeOfThis()
-						}()
+						var type_ *JSType
+						if fnType == nil {
+							type_ = nil
+						} else {
+							type_ = fnType.getTypeOfThis()
+						}
 						symbol = this.outer_.addSymbol("this", type_, false, scope, scopeRoot)
 					}
 				}
@@ -1674,14 +1657,12 @@ func (this *SymbolTable_JSDocInfoCollector) visit_impl(t *NodeTraversal, n Node,
 }
 
 func (this *SymbolTable_JSDocInfoCollector) isNativeSourcelessType(name string) bool {
-	return func() bool {
-		switch name {
-		case "null", "undefined", "void":
-			return true
-		default:
-			return false
-		}
-	}()
+	switch name {
+	case "null", "undefined", "void":
+		return true
+	default:
+		return false
+	}
 }
 
 func (this *SymbolTable_JSDocInfoCollector) visitTypeNode(templateTypeNames *TMap[string, *JSTypeExpression], scope *SymbolTable_SymbolScope, n Node) {
@@ -1689,12 +1670,12 @@ func (this *SymbolTable_JSDocInfoCollector) visitTypeNode(templateTypeNames *TMa
 		var symbol *SymbolTable_Symbol = this.lookupPossiblyDottedName(scope, n.getString())
 		if symbol != nil {
 			var ref Node = n
-			var typeString string = func() string {
-				if n.getOriginalName() != "" {
-					return n.getOriginalName()
-				}
-				return n.getString()
-			}()
+			var typeString string
+			if n.getOriginalName() != "" {
+				typeString = n.getOriginalName()
+			} else {
+				typeString = n.getString()
+			}
 			if JString_contains_s(typeString, ".") {
 				var lastPart string = typeString[strings.LastIndexByte(typeString, '.')+1:]
 				var copy_ Node = n.cloneNode()
@@ -1726,12 +1707,10 @@ func (this *SymbolTable_JSDocInfoCollector) lookupPossiblyDottedName(scope *Symb
 		}
 		return type_.autoboxesTo()
 	}()
-	return func() *SymbolTable_Symbol {
-		if autobox == nil {
-			return this.outer_.getSymbolForTypeHelper(type_, true)
-		}
-		return this.outer_.getSymbolForTypeHelper(autobox, true)
-	}()
+	if autobox == nil {
+		return this.outer_.getSymbolForTypeHelper(type_, true)
+	}
+	return this.outer_.getSymbolForTypeHelper(autobox, true)
 }
 
 type SymbolTable_VisibilityCollector struct {

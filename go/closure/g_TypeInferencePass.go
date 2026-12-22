@@ -18,12 +18,11 @@ func (this *TypeInferencePass) init_TypeInferencePass(compiler *AbstractCompiler
 	this.reverseInterpreter = reverseInterpreter
 	this.scopeCreator = scopeCreator
 	this.assertionFunctionLookup = CodingConvention_AssertionFunctionLookup_of(compiler.getCodingConvention().getAssertionFunctions())
-	this.stepCountHistogram = func() *TMap[any, *SimpleMultiset[Token_rhino]] {
-		if compiler.isDebugLoggingEnabled() {
-			return newTMap_(tc_Integer, tc_p_SimpleMultiset_p_Token_rhino_)
-		}
-		return nil
-	}()
+	if compiler.isDebugLoggingEnabled() {
+		this.stepCountHistogram = newTMap_(tc_Integer, tc_p_SimpleMultiset_p_Token_rhino_)
+	} else {
+		this.stepCountHistogram = nil
+	}
 }
 
 func new_TypeInferencePass(compiler *AbstractCompiler, reverseInterpreter ReverseAbstractInterpreter, scopeCreator *TypedScopeCreator) *TypeInferencePass {

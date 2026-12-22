@@ -42,12 +42,11 @@ func (this *TypeTransformation) getType(typeName string) *JSType {
 		return type_
 	}
 	var slot StaticTypedSlot = this.typeEnv.getSlot_String_rStaticTypedSlot(typeName)
-	type_ = func() *JSType {
-		if slot != nil {
-			return slot.getType()
-		}
-		return nil
-	}()
+	if slot != nil {
+		type_ = slot.getType()
+	} else {
+		type_ = nil
+	}
 	if type_ != nil {
 		if type_.isConstructor() || type_.isInterface() {
 			return type_.toMaybeFunctionType().getInstanceType().getRawType().up_JSType()
@@ -57,12 +56,12 @@ func (this *TypeTransformation) getType(typeName string) *JSType {
 		}
 		return type_
 	}
-	var jsdoc *JSDocInfo = func() *JSDocInfo {
-		if slot == nil {
-			return nil
-		}
-		return slot.getJSDocInfo()
-	}()
+	var jsdoc *JSDocInfo
+	if slot == nil {
+		jsdoc = nil
+	} else {
+		jsdoc = slot.getJSDocInfo()
+	}
 	if (jsdoc != nil) && jsdoc.hasTypedefType() {
 		return this.registry.evaluateTypeExpression(jsdoc.getTypedefType(), this.typeEnv)
 	}
@@ -160,12 +159,10 @@ func (this *TypeTransformation) eval(ttlAst Node, typeVars *TMap[string, *JSType
 
 func (this *TypeTransformation) eval_3(ttlAst Node, typeVars *TMap[string, *JSType], nameVars *TMap[string, string]) *JSType {
 	var result *JSType = this.evalInternal(ttlAst, new_TypeTransformation_NameResolver(typeVars, nameVars))
-	return func() *JSType {
-		if result.isEmptyType() {
-			return this.getUnknownType()
-		}
-		return result
-	}()
+	if result.isEmptyType() {
+		return this.getUnknownType()
+	}
+	return result
 }
 
 func (this *TypeTransformation) evalInternal(ttlAst Node, nameResolver *TypeTransformation_NameResolver) *JSType {
@@ -177,70 +174,64 @@ func (this *TypeTransformation) evalInternal(ttlAst Node, nameResolver *TypeTran
 	}
 	var name string = this.getCallName(ttlAst)
 	var keyword TypeTransformationParser_Keywords = this.nameToKeyword(name)
-	return func() *JSType {
-		switch TypeTransformationParser_Keywords_kind__[keyword-1] {
-		case TypeTransformationParser_OperationKind_TYPE_CONSTRUCTOR:
-			return this.evalTypeExpression(ttlAst, nameResolver)
-		case TypeTransformationParser_OperationKind_OPERATION:
-			return this.evalOperationExpression(ttlAst, nameResolver)
-		default:
-			panic(new_IllegalStateException_String("Could not evaluate the type transformation expression"))
-		}
-	}()
+	switch TypeTransformationParser_Keywords_kind__[keyword-1] {
+	case TypeTransformationParser_OperationKind_TYPE_CONSTRUCTOR:
+		return this.evalTypeExpression(ttlAst, nameResolver)
+	case TypeTransformationParser_OperationKind_OPERATION:
+		return this.evalOperationExpression(ttlAst, nameResolver)
+	default:
+		panic(new_IllegalStateException_String("Could not evaluate the type transformation expression"))
+	}
 }
 
 func (this *TypeTransformation) evalOperationExpression(ttlAst Node, nameResolver *TypeTransformation_NameResolver) *JSType {
 	var name string = this.getCallName(ttlAst)
 	var keyword TypeTransformationParser_Keywords = this.nameToKeyword(name)
-	return func() *JSType {
-		switch keyword {
-		case TypeTransformationParser_Keywords_COND:
-			return this.evalConditional(ttlAst, nameResolver)
-		case TypeTransformationParser_Keywords_MAPUNION:
-			return this.evalMapunion(ttlAst, nameResolver)
-		case TypeTransformationParser_Keywords_MAPRECORD:
-			return this.evalMaprecord(ttlAst, nameResolver)
-		case TypeTransformationParser_Keywords_TYPEOFVAR:
-			return this.evalTypeOfVar(ttlAst)
-		case TypeTransformationParser_Keywords_INSTANCEOF:
-			return this.evalInstanceOf(ttlAst, nameResolver)
-		case TypeTransformationParser_Keywords_PRINTTYPE:
-			return this.evalPrintType(ttlAst, nameResolver)
-		case TypeTransformationParser_Keywords_PROPTYPE:
-			return this.evalPropType(ttlAst, nameResolver)
-		default:
-			panic(new_IllegalStateException_String("Invalid type transformation operation"))
-		}
-	}()
+	switch keyword {
+	case TypeTransformationParser_Keywords_COND:
+		return this.evalConditional(ttlAst, nameResolver)
+	case TypeTransformationParser_Keywords_MAPUNION:
+		return this.evalMapunion(ttlAst, nameResolver)
+	case TypeTransformationParser_Keywords_MAPRECORD:
+		return this.evalMaprecord(ttlAst, nameResolver)
+	case TypeTransformationParser_Keywords_TYPEOFVAR:
+		return this.evalTypeOfVar(ttlAst)
+	case TypeTransformationParser_Keywords_INSTANCEOF:
+		return this.evalInstanceOf(ttlAst, nameResolver)
+	case TypeTransformationParser_Keywords_PRINTTYPE:
+		return this.evalPrintType(ttlAst, nameResolver)
+	case TypeTransformationParser_Keywords_PROPTYPE:
+		return this.evalPropType(ttlAst, nameResolver)
+	default:
+		panic(new_IllegalStateException_String("Invalid type transformation operation"))
+	}
 }
 
 func (this *TypeTransformation) evalTypeExpression(ttlAst Node, nameResolver *TypeTransformation_NameResolver) *JSType {
 	var name string = this.getCallName(ttlAst)
 	var keyword TypeTransformationParser_Keywords = this.nameToKeyword(name)
-	return func() *JSType {
-		switch keyword {
-		case TypeTransformationParser_Keywords_TYPE:
-			return this.evalTemplatizedType(ttlAst, nameResolver)
-		case TypeTransformationParser_Keywords_UNION:
-			return this.evalUnionType(ttlAst, nameResolver)
-		case TypeTransformationParser_Keywords_NONE:
-			return this.getNoType()
-		case TypeTransformationParser_Keywords_ALL:
-			return this.getAllType()
-		case TypeTransformationParser_Keywords_UNKNOWN:
-			return this.getUnknownType()
-		case TypeTransformationParser_Keywords_RAWTYPEOF:
-			return this.evalRawTypeOf(ttlAst, nameResolver)
-		case TypeTransformationParser_Keywords_TEMPLATETYPEOF:
-			return this.evalTemplateTypeOf(ttlAst, nameResolver)
-		case TypeTransformationParser_Keywords_RECORD:
-			return this.evalRecordType(ttlAst, nameResolver)
-		case TypeTransformationParser_Keywords_TYPEEXPR:
-			return this.evalNativeTypeExpr(ttlAst)
-		default:
-			panic(new_IllegalStateException_String("Invalid type expression"))
-		}
-	}()
+	switch keyword {
+	case TypeTransformationParser_Keywords_TYPE:
+		return this.evalTemplatizedType(ttlAst, nameResolver)
+	case TypeTransformationParser_Keywords_UNION:
+		return this.evalUnionType(ttlAst, nameResolver)
+	case TypeTransformationParser_Keywords_NONE:
+		return this.getNoType()
+	case TypeTransformationParser_Keywords_ALL:
+		return this.getAllType()
+	case TypeTransformationParser_Keywords_UNKNOWN:
+		return this.getUnknownType()
+	case TypeTransformationParser_Keywords_RAWTYPEOF:
+		return this.evalRawTypeOf(ttlAst, nameResolver)
+	case TypeTransformationParser_Keywords_TEMPLATETYPEOF:
+		return this.evalTemplateTypeOf(ttlAst, nameResolver)
+	case TypeTransformationParser_Keywords_RECORD:
+		return this.evalRecordType(ttlAst, nameResolver)
+	case TypeTransformationParser_Keywords_TYPEEXPR:
+		return this.evalNativeTypeExpr(ttlAst)
+	default:
+		panic(new_IllegalStateException_String("Invalid type expression"))
+	}
 }
 
 func (this *TypeTransformation) evalTypeName(ttlAst Node) *JSType {
@@ -331,24 +322,22 @@ func (this *TypeTransformation) evalTypePredicate(ttlAst Node, nameResolver *Typ
 	var name string = this.getCallName(ttlAst)
 	var keyword TypeTransformationParser_Keywords = this.nameToKeyword(name)
 	var type_ *JSType = params[0]
-	return func() bool {
-		switch keyword {
-		case TypeTransformationParser_Keywords_EQ:
-			return type_.equals_JSType(params[1])
-		case TypeTransformationParser_Keywords_SUB:
-			return type_.isSubtypeOf(params[1])
-		case TypeTransformationParser_Keywords_ISCTOR:
-			return type_.isConstructor()
-		case TypeTransformationParser_Keywords_ISTEMPLATIZED:
-			return type_.isTemplatizedType()
-		case TypeTransformationParser_Keywords_ISRECORD:
-			return type_.isRecordType()
-		case TypeTransformationParser_Keywords_ISUNKNOWN:
-			return type_.isUnknownType()
-		default:
-			panic(new_IllegalStateException_String("Invalid type predicate in the type transformation"))
-		}
-	}()
+	switch keyword {
+	case TypeTransformationParser_Keywords_EQ:
+		return type_.equals_JSType(params[1])
+	case TypeTransformationParser_Keywords_SUB:
+		return type_.isSubtypeOf(params[1])
+	case TypeTransformationParser_Keywords_ISCTOR:
+		return type_.isConstructor()
+	case TypeTransformationParser_Keywords_ISTEMPLATIZED:
+		return type_.isTemplatizedType()
+	case TypeTransformationParser_Keywords_ISRECORD:
+		return type_.isRecordType()
+	case TypeTransformationParser_Keywords_ISUNKNOWN:
+		return type_.isUnknownType()
+	default:
+		panic(new_IllegalStateException_String("Invalid type predicate in the type transformation"))
+	}
 }
 
 func (this *TypeTransformation) evalStringPredicate(ttlAst Node, nameResolver *TypeTransformation_NameResolver) bool {
@@ -360,27 +349,23 @@ func (this *TypeTransformation) evalStringPredicate(ttlAst Node, nameResolver *T
 	}
 	var name string = this.getCallName(ttlAst)
 	var keyword TypeTransformationParser_Keywords = this.nameToKeyword(name)
-	return func() bool {
-		switch keyword {
-		case TypeTransformationParser_Keywords_STREQ:
-			return (params[0] == params[1])
-		default:
-			panic(new_IllegalStateException_String("Invalid string predicate in the type transformation"))
-		}
-	}()
+	switch keyword {
+	case TypeTransformationParser_Keywords_STREQ:
+		return (params[0] == params[1])
+	default:
+		panic(new_IllegalStateException_String("Invalid string predicate in the type transformation"))
+	}
 }
 
 func (this *TypeTransformation) evalTypevarPredicate(ttlAst Node, nameResolver *TypeTransformation_NameResolver) bool {
 	var name string = this.getCallName(ttlAst)
 	var keyword TypeTransformationParser_Keywords = this.nameToKeyword(name)
-	return func() bool {
-		switch keyword {
-		case TypeTransformationParser_Keywords_ISDEFINED:
-			return nameResolver.typeVars.Has(this.getCallArgument(ttlAst, 0).getString())
-		default:
-			panic(new_IllegalStateException_String("Invalid typevar predicate in the type transformation"))
-		}
-	}()
+	switch keyword {
+	case TypeTransformationParser_Keywords_ISDEFINED:
+		return nameResolver.typeVars.Has(this.getCallArgument(ttlAst, 0).getString())
+	default:
+		panic(new_IllegalStateException_String("Invalid typevar predicate in the type transformation"))
+	}
 }
 
 func (this *TypeTransformation) evalBooleanOperation(ttlAst Node, nameResolver *TypeTransformation_NameResolver) bool {
@@ -403,18 +388,16 @@ func (this *TypeTransformation) evalBoolean(ttlAst Node, nameResolver *TypeTrans
 	}
 	var name string = this.getCallName(ttlAst)
 	var keyword TypeTransformationParser_Keywords = this.nameToKeyword(name)
-	return func() bool {
-		switch TypeTransformationParser_Keywords_kind__[keyword-1] {
-		case TypeTransformationParser_OperationKind_STRING_PREDICATE:
-			return this.evalStringPredicate(ttlAst, nameResolver)
-		case TypeTransformationParser_OperationKind_TYPE_PREDICATE:
-			return this.evalTypePredicate(ttlAst, nameResolver)
-		case TypeTransformationParser_OperationKind_TYPEVAR_PREDICATE:
-			return this.evalTypevarPredicate(ttlAst, nameResolver)
-		default:
-			panic(new_IllegalStateException_String("Invalid boolean predicate in the type transformation"))
-		}
-	}()
+	switch TypeTransformationParser_Keywords_kind__[keyword-1] {
+	case TypeTransformationParser_OperationKind_STRING_PREDICATE:
+		return this.evalStringPredicate(ttlAst, nameResolver)
+	case TypeTransformationParser_OperationKind_TYPE_PREDICATE:
+		return this.evalTypePredicate(ttlAst, nameResolver)
+	case TypeTransformationParser_OperationKind_TYPEVAR_PREDICATE:
+		return this.evalTypevarPredicate(ttlAst, nameResolver)
+	default:
+		panic(new_IllegalStateException_String("Invalid boolean predicate in the type transformation"))
+	}
 }
 
 func (this *TypeTransformation) evalConditional(ttlAst Node, nameResolver *TypeTransformation_NameResolver) *JSType {
@@ -600,12 +583,12 @@ func (this *TypeTransformation) evalMaprecord(ttlAst Node, nameResolver *TypeTra
 func (this *TypeTransformation) evalTypeOfVar(ttlAst Node) *JSType {
 	var name string = this.getCallArgument(ttlAst, 0).getString()
 	var slot StaticTypedSlot = this.typeEnv.getSlot_String_rStaticTypedSlot(name)
-	var type_ *JSType = func() *JSType {
-		if slot != nil {
-			return slot.getType()
-		}
-		return nil
-	}()
+	var type_ *JSType
+	if slot != nil {
+		type_ = slot.getType()
+	} else {
+		type_ = nil
+	}
 	if type_ == nil {
 		this.reportWarning(ttlAst, TypeTransformation_VAR_UNDEFINED, []string{name})
 		return this.getUnknownType()

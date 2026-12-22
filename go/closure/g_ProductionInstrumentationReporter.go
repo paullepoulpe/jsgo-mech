@@ -108,12 +108,12 @@ func ProductionInstrumentationReporter_readJsonLong(value *SimpleJsonValue) *Out
 		return Outcome_base_ok_Object[any](nil)
 	}
 	var text *Outcome_base[string] = value.asString()
-	var result any = func() any {
-		if text.isErr() {
-			return nil
-		}
-		return Longs_tryParse(text.get())
-	}()
+	var result any
+	if text.isErr() {
+		result = nil
+	} else {
+		result = Longs_tryParse(text.get())
+	}
 	if result == nil {
 		return Outcome_base_err[any](new_SimpleJsonException("Malformed report: expected an integer").up_Throwable())
 	}

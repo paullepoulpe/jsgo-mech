@@ -127,12 +127,12 @@ func (this *Parser) parseImportDeclaration() *ParseTree {
 	}
 	this.eatPredefinedString(PredefinedName_FROM)
 	var moduleStr *Token_parser = this.eat(TokenType_STRING)
-	var moduleSpecifier *LiteralToken = func() *LiteralToken {
-		if moduleStr == nil {
-			return nil
-		}
-		return moduleStr.asLiteral()
-	}()
+	var moduleSpecifier *LiteralToken
+	if moduleStr == nil {
+		moduleSpecifier = nil
+	} else {
+		moduleSpecifier = moduleStr.asLiteral()
+	}
 	this.eatPossiblyImplicitSemiColon()
 	return new_ImportDeclarationTree(this.getTreeLocation(start), defaultBindingIdentifier, identifierSet, nameSpaceImportIdentifier, moduleSpecifier).up_ParseTree()
 }
@@ -675,45 +675,43 @@ func (this *Parser) parseStatement() *ParseTree {
 }
 
 func (this *Parser) parseStatementStandard() *ParseTree {
-	return func() *ParseTree {
-		switch this.peekType() {
-		case TokenType_OPEN_CURLY:
-			return this.parseBlock().up_ParseTree()
-		case TokenType_CONST, TokenType_VAR:
-			return this.parseVariableStatement().up_ParseTree()
-		case TokenType_SEMI_COLON:
-			return this.parseEmptyStatement().up_ParseTree()
-		case TokenType_IF:
-			return this.parseIfStatement().up_ParseTree()
-		case TokenType_DO:
-			return this.parseDoWhileStatement()
-		case TokenType_WHILE:
-			return this.parseWhileStatement()
-		case TokenType_FOR:
-			return this.parseForStatement()
-		case TokenType_CONTINUE:
-			return this.parseContinueStatement()
-		case TokenType_BREAK:
-			return this.parseBreakStatement()
-		case TokenType_RETURN:
-			return this.parseReturnStatement()
-		case TokenType_WITH:
-			return this.parseWithStatement()
-		case TokenType_SWITCH:
-			return this.parseSwitchStatement()
-		case TokenType_THROW:
-			return this.parseThrowStatement()
-		case TokenType_TRY:
-			return this.parseTryStatement()
-		case TokenType_DEBUGGER:
-			return this.parseDebuggerStatement()
-		default:
-			if this.peekLabelledStatement() {
-				return this.parseLabelledStatement()
-			}
-			return this.parseExpressionStatement().up_ParseTree()
+	switch this.peekType() {
+	case TokenType_OPEN_CURLY:
+		return this.parseBlock().up_ParseTree()
+	case TokenType_CONST, TokenType_VAR:
+		return this.parseVariableStatement().up_ParseTree()
+	case TokenType_SEMI_COLON:
+		return this.parseEmptyStatement().up_ParseTree()
+	case TokenType_IF:
+		return this.parseIfStatement().up_ParseTree()
+	case TokenType_DO:
+		return this.parseDoWhileStatement()
+	case TokenType_WHILE:
+		return this.parseWhileStatement()
+	case TokenType_FOR:
+		return this.parseForStatement()
+	case TokenType_CONTINUE:
+		return this.parseContinueStatement()
+	case TokenType_BREAK:
+		return this.parseBreakStatement()
+	case TokenType_RETURN:
+		return this.parseReturnStatement()
+	case TokenType_WITH:
+		return this.parseWithStatement()
+	case TokenType_SWITCH:
+		return this.parseSwitchStatement()
+	case TokenType_THROW:
+		return this.parseThrowStatement()
+	case TokenType_TRY:
+		return this.parseTryStatement()
+	case TokenType_DEBUGGER:
+		return this.parseDebuggerStatement()
+	default:
+		if this.peekLabelledStatement() {
+			return this.parseLabelledStatement()
 		}
-	}()
+		return this.parseExpressionStatement().up_ParseTree()
+	}
 }
 
 func (this *Parser) peekStatement() bool {
@@ -721,14 +719,12 @@ func (this *Parser) peekStatement() bool {
 }
 
 func (this *Parser) peekStatementStandard() bool {
-	return func() bool {
-		switch this.peekType() {
-		case TokenType_OPEN_CURLY, TokenType_VAR, TokenType_CONST, TokenType_SEMI_COLON, TokenType_IF, TokenType_DO, TokenType_WHILE, TokenType_FOR, TokenType_CONTINUE, TokenType_BREAK, TokenType_RETURN, TokenType_WITH, TokenType_SWITCH, TokenType_THROW, TokenType_TRY, TokenType_DEBUGGER, TokenType_YIELD, TokenType_IDENTIFIER, TokenType_TYPE, TokenType_DECLARE, TokenType_MODULE, TokenType_NAMESPACE, TokenType_THIS, TokenType_CLASS, TokenType_SUPER, TokenType_NUMBER, TokenType_BIGINT, TokenType_STRING, TokenType_NO_SUBSTITUTION_TEMPLATE, TokenType_TEMPLATE_HEAD, TokenType_NULL, TokenType_TRUE, TokenType_SLASH, TokenType_SLASH_EQUAL, TokenType_FALSE, TokenType_OPEN_SQUARE, TokenType_OPEN_PAREN, TokenType_NEW, TokenType_DELETE, TokenType_VOID, TokenType_TYPEOF, TokenType_PLUS_PLUS, TokenType_MINUS_MINUS, TokenType_PLUS, TokenType_MINUS, TokenType_TILDE, TokenType_BANG, TokenType_IMPORT:
-			return true
-		default:
-			return false
-		}
-	}()
+	switch this.peekType() {
+	case TokenType_OPEN_CURLY, TokenType_VAR, TokenType_CONST, TokenType_SEMI_COLON, TokenType_IF, TokenType_DO, TokenType_WHILE, TokenType_FOR, TokenType_CONTINUE, TokenType_BREAK, TokenType_RETURN, TokenType_WITH, TokenType_SWITCH, TokenType_THROW, TokenType_TRY, TokenType_DEBUGGER, TokenType_YIELD, TokenType_IDENTIFIER, TokenType_TYPE, TokenType_DECLARE, TokenType_MODULE, TokenType_NAMESPACE, TokenType_THIS, TokenType_CLASS, TokenType_SUPER, TokenType_NUMBER, TokenType_BIGINT, TokenType_STRING, TokenType_NO_SUBSTITUTION_TEMPLATE, TokenType_TEMPLATE_HEAD, TokenType_NULL, TokenType_TRUE, TokenType_SLASH, TokenType_SLASH_EQUAL, TokenType_FALSE, TokenType_OPEN_SQUARE, TokenType_OPEN_PAREN, TokenType_NEW, TokenType_DELETE, TokenType_VOID, TokenType_TYPEOF, TokenType_PLUS_PLUS, TokenType_MINUS_MINUS, TokenType_PLUS, TokenType_MINUS, TokenType_TILDE, TokenType_BANG, TokenType_IMPORT:
+		return true
+	default:
+		return false
+	}
 }
 
 func (this *Parser) parseBlock() *BlockTree {
@@ -966,14 +962,12 @@ func (this *Parser) maybeReportNoInitializer(token TokenType, lvalue *ParseTree)
 }
 
 func (this *Parser) peekVariableDeclarationList() bool {
-	return func() bool {
-		switch this.peekType() {
-		case TokenType_VAR, TokenType_CONST, TokenType_LET:
-			return true
-		default:
-			return false
-		}
-	}()
+	switch this.peekType() {
+	case TokenType_VAR, TokenType_CONST, TokenType_LET:
+		return true
+	default:
+		return false
+	}
 }
 
 func (this *Parser) parseForStatement_2(start SourcePosition_util, initializer *ParseTree) *ParseTree {
@@ -1169,34 +1163,32 @@ func (this *Parser) parseDebuggerStatement() *ParseTree {
 }
 
 func (this *Parser) parsePrimaryExpression() *ParseTree {
-	return func() *ParseTree {
-		switch this.peekType() {
-		case TokenType_CLASS:
-			return this.parseClassExpression()
-		case TokenType_SUPER:
-			return this.parseSuperExpression().up_ParseTree()
-		case TokenType_THIS:
-			return this.parseThisExpression().up_ParseTree()
-		case TokenType_IMPORT:
-			return this.parseDynamicImportExpression().up_ParseTree()
-		case TokenType_IDENTIFIER, TokenType_TYPE, TokenType_DECLARE, TokenType_MODULE, TokenType_NAMESPACE:
-			return this.parseIdentifierExpression().up_ParseTree()
-		case TokenType_NUMBER, TokenType_STRING, TokenType_BIGINT, TokenType_TRUE, TokenType_FALSE, TokenType_NULL:
-			return this.parseLiteralExpression().up_ParseTree()
-		case TokenType_NO_SUBSTITUTION_TEMPLATE, TokenType_TEMPLATE_HEAD:
-			return this.parseTemplateLiteral(nil).up_ParseTree()
-		case TokenType_OPEN_SQUARE:
-			return this.parseArrayLiteral()
-		case TokenType_OPEN_CURLY:
-			return this.parseObjectLiteral()
-		case TokenType_OPEN_PAREN:
-			return this.parseCoverParenthesizedExpressionAndArrowParameterList()
-		case TokenType_SLASH, TokenType_SLASH_EQUAL:
-			return this.parseRegularExpressionLiteral()
-		default:
-			return this.parseMissingPrimaryExpression()
-		}
-	}()
+	switch this.peekType() {
+	case TokenType_CLASS:
+		return this.parseClassExpression()
+	case TokenType_SUPER:
+		return this.parseSuperExpression().up_ParseTree()
+	case TokenType_THIS:
+		return this.parseThisExpression().up_ParseTree()
+	case TokenType_IMPORT:
+		return this.parseDynamicImportExpression().up_ParseTree()
+	case TokenType_IDENTIFIER, TokenType_TYPE, TokenType_DECLARE, TokenType_MODULE, TokenType_NAMESPACE:
+		return this.parseIdentifierExpression().up_ParseTree()
+	case TokenType_NUMBER, TokenType_STRING, TokenType_BIGINT, TokenType_TRUE, TokenType_FALSE, TokenType_NULL:
+		return this.parseLiteralExpression().up_ParseTree()
+	case TokenType_NO_SUBSTITUTION_TEMPLATE, TokenType_TEMPLATE_HEAD:
+		return this.parseTemplateLiteral(nil).up_ParseTree()
+	case TokenType_OPEN_SQUARE:
+		return this.parseArrayLiteral()
+	case TokenType_OPEN_CURLY:
+		return this.parseObjectLiteral()
+	case TokenType_OPEN_PAREN:
+		return this.parseCoverParenthesizedExpressionAndArrowParameterList()
+	case TokenType_SLASH, TokenType_SLASH_EQUAL:
+		return this.parseRegularExpressionLiteral()
+	default:
+		return this.parseMissingPrimaryExpression()
+	}
 }
 
 func (this *Parser) parseSuperExpression() *SuperExpressionTree {
@@ -1249,12 +1241,12 @@ func (this *Parser) parseLiteralExpression() *LiteralExpressionTree {
 }
 
 func (this *Parser) parseTemplateLiteral(operand *ParseTree) *TemplateLiteralExpressionTree {
-	var start SourcePosition_util = func() SourcePosition_util {
-		if operand == nil {
-			return this.getTreeStartLocation()
-		}
-		return operand.location_.start_
-	}()
+	var start SourcePosition_util
+	if operand == nil {
+		start = this.getTreeStartLocation()
+	} else {
+		start = operand.location_.start_
+	}
 	var token *Token_parser = this.nextToken()
 	if _, ok := token.self().(*TemplateLiteralToken); !ok {
 		this.reportError_3(token, "Unexpected template literal token %s.", strobj_(token.type__.toString()))
@@ -1360,14 +1352,12 @@ func (this *Parser) peekPropertyNameOrComputedProp(tokenIndex int32) bool {
 
 func (this *Parser) peekPropertyName(tokenIndex int32) bool {
 	var type_ TokenType = this.peekType_1(tokenIndex)
-	return func() bool {
-		switch type_ {
-		case TokenType_IDENTIFIER, TokenType_STRING, TokenType_NUMBER, TokenType_BIGINT:
-			return true
-		default:
-			return Keywords_isKeyword(type_)
-		}
-	}()
+	switch type_ {
+	case TokenType_IDENTIFIER, TokenType_STRING, TokenType_NUMBER, TokenType_BIGINT:
+		return true
+	default:
+		return Keywords_isKeyword(type_)
+	}
 }
 
 func (this *Parser) parseObjectLiteralPropertyAssignment() *ParseTree {
@@ -1517,12 +1507,12 @@ func (this *Parser) parseObjectLiteralPropertyNameAssignment() *ParseTree {
 			return new_DefaultParameterTree(this.getTreeLocation(start), idTree.up_ParseTree(), defaultValue).up_ParseTree()
 		}
 	}
-	var value *ParseTree = func() *ParseTree {
-		if colon == nil {
-			return nil
-		}
-		return this.parseAssignmentExpression()
-	}()
+	var value *ParseTree
+	if colon == nil {
+		value = nil
+	} else {
+		value = this.parseAssignmentExpression()
+	}
 	return new_PropertyNameAssignmentTree(this.getTreeLocation(start), name, value).up_ParseTree()
 }
 
@@ -1578,16 +1568,14 @@ func (this *Parser) parseExpression() *ParseTree {
 }
 
 func (this *Parser) peekExpression() bool {
-	return func() bool {
-		switch this.peekType() {
-		case TokenType_BANG, TokenType_CLASS, TokenType_DELETE, TokenType_FALSE, TokenType_FUNCTION, TokenType_IDENTIFIER, TokenType_TYPE, TokenType_DECLARE, TokenType_MODULE, TokenType_NAMESPACE, TokenType_MINUS, TokenType_MINUS_MINUS, TokenType_NEW, TokenType_NULL, TokenType_NUMBER, TokenType_BIGINT, TokenType_OPEN_CURLY, TokenType_OPEN_PAREN, TokenType_OPEN_SQUARE, TokenType_PLUS, TokenType_PLUS_PLUS, TokenType_SLASH, TokenType_SLASH_EQUAL, TokenType_STRING, TokenType_NO_SUBSTITUTION_TEMPLATE, TokenType_TEMPLATE_HEAD, TokenType_SUPER, TokenType_THIS, TokenType_TILDE, TokenType_TRUE, TokenType_TYPEOF, TokenType_VOID, TokenType_YIELD:
-			return true
-		case TokenType_IMPORT:
-			return (this.peekImportCall() || this.peekImportDot())
-		default:
-			return false
-		}
-	}()
+	switch this.peekType() {
+	case TokenType_BANG, TokenType_CLASS, TokenType_DELETE, TokenType_FALSE, TokenType_FUNCTION, TokenType_IDENTIFIER, TokenType_TYPE, TokenType_DECLARE, TokenType_MODULE, TokenType_NAMESPACE, TokenType_MINUS, TokenType_MINUS_MINUS, TokenType_NEW, TokenType_NULL, TokenType_NUMBER, TokenType_BIGINT, TokenType_OPEN_CURLY, TokenType_OPEN_PAREN, TokenType_OPEN_SQUARE, TokenType_PLUS, TokenType_PLUS_PLUS, TokenType_SLASH, TokenType_SLASH_EQUAL, TokenType_STRING, TokenType_NO_SUBSTITUTION_TEMPLATE, TokenType_TEMPLATE_HEAD, TokenType_SUPER, TokenType_THIS, TokenType_TILDE, TokenType_TRUE, TokenType_TYPEOF, TokenType_VOID, TokenType_YIELD:
+		return true
+	case TokenType_IMPORT:
+		return (this.peekImportCall() || this.peekImportDot())
+	default:
+		return false
+	}
 }
 
 func (this *Parser) parse(expressionIn Parser_Expression) *ParseTree {
@@ -1748,15 +1736,13 @@ func Parser_newEmptyFormalParameterList(location SourceRange) *FormalParameterLi
 }
 
 func (this *Parser) transformLeftHandSideExpression(tree *ParseTree) *ParseTree {
-	return func() *ParseTree {
-		switch tree.type__ {
-		case ParseTreeType_ARRAY_LITERAL_EXPRESSION, ParseTreeType_OBJECT_LITERAL_EXPRESSION:
-			this.resetScanner(tree)
-			return this.parseLeftHandSidePattern()
-		default:
-			return tree
-		}
-	}()
+	switch tree.type__ {
+	case ParseTreeType_ARRAY_LITERAL_EXPRESSION, ParseTreeType_OBJECT_LITERAL_EXPRESSION:
+		this.resetScanner(tree)
+		return this.parseLeftHandSidePattern()
+	default:
+		return tree
+	}
 }
 
 func (this *Parser) parseLeftHandSidePattern() *ParseTree {
@@ -1778,14 +1764,12 @@ func (this *Parser) resetScannerAfter(parseTree *ParseTree) {
 }
 
 func (this *Parser) peekAssignmentOperator() bool {
-	return func() bool {
-		switch this.peekType() {
-		case TokenType_EQUAL, TokenType_STAR_EQUAL, TokenType_STAR_STAR_EQUAL, TokenType_SLASH_EQUAL, TokenType_PERCENT_EQUAL, TokenType_PLUS_EQUAL, TokenType_MINUS_EQUAL, TokenType_LEFT_SHIFT_EQUAL, TokenType_RIGHT_SHIFT_EQUAL, TokenType_UNSIGNED_RIGHT_SHIFT_EQUAL, TokenType_AMPERSAND_EQUAL, TokenType_CARET_EQUAL, TokenType_BAR_EQUAL, TokenType_OR_EQUAL, TokenType_AND_EQUAL, TokenType_QUESTION_QUESTION_EQUAL:
-			return true
-		default:
-			return false
-		}
-	}()
+	switch this.peekType() {
+	case TokenType_EQUAL, TokenType_STAR_EQUAL, TokenType_STAR_STAR_EQUAL, TokenType_SLASH_EQUAL, TokenType_PERCENT_EQUAL, TokenType_PLUS_EQUAL, TokenType_MINUS_EQUAL, TokenType_LEFT_SHIFT_EQUAL, TokenType_RIGHT_SHIFT_EQUAL, TokenType_UNSIGNED_RIGHT_SHIFT_EQUAL, TokenType_AMPERSAND_EQUAL, TokenType_CARET_EQUAL, TokenType_BAR_EQUAL, TokenType_OR_EQUAL, TokenType_AND_EQUAL, TokenType_QUESTION_QUESTION_EQUAL:
+		return true
+	default:
+		return false
+	}
 }
 
 func (this *Parser) inGeneratorContext() bool {
@@ -1916,14 +1900,12 @@ func (this *Parser) parseEquality(expressionIn Parser_Expression) *ParseTree {
 }
 
 func (this *Parser) peekEqualityOperator() bool {
-	return func() bool {
-		switch this.peekType() {
-		case TokenType_EQUAL_EQUAL, TokenType_NOT_EQUAL, TokenType_EQUAL_EQUAL_EQUAL, TokenType_NOT_EQUAL_EQUAL:
-			return true
-		default:
-			return false
-		}
-	}()
+	switch this.peekType() {
+	case TokenType_EQUAL_EQUAL, TokenType_NOT_EQUAL, TokenType_EQUAL_EQUAL_EQUAL, TokenType_NOT_EQUAL_EQUAL:
+		return true
+	default:
+		return false
+	}
 }
 
 func (this *Parser) parseRelational(expressionIn Parser_Expression) *ParseTree {
@@ -1938,16 +1920,14 @@ func (this *Parser) parseRelational(expressionIn Parser_Expression) *ParseTree {
 }
 
 func (this *Parser) peekRelationalOperator(expressionIn Parser_Expression) bool {
-	return func() bool {
-		switch this.peekType() {
-		case TokenType_OPEN_ANGLE, TokenType_CLOSE_ANGLE, TokenType_GREATER_EQUAL, TokenType_LESS_EQUAL, TokenType_INSTANCEOF:
-			return true
-		case TokenType_IN:
-			return (expressionIn == Parser_Expression_NORMAL)
-		default:
-			return false
-		}
-	}()
+	switch this.peekType() {
+	case TokenType_OPEN_ANGLE, TokenType_CLOSE_ANGLE, TokenType_GREATER_EQUAL, TokenType_LESS_EQUAL, TokenType_INSTANCEOF:
+		return true
+	case TokenType_IN:
+		return (expressionIn == Parser_Expression_NORMAL)
+	default:
+		return false
+	}
 }
 
 func (this *Parser) parseShiftExpression() *ParseTree {
@@ -1962,14 +1942,12 @@ func (this *Parser) parseShiftExpression() *ParseTree {
 }
 
 func (this *Parser) peekShiftOperator() bool {
-	return func() bool {
-		switch this.peekType() {
-		case TokenType_LEFT_SHIFT, TokenType_RIGHT_SHIFT, TokenType_UNSIGNED_RIGHT_SHIFT:
-			return true
-		default:
-			return false
-		}
-	}()
+	switch this.peekType() {
+	case TokenType_LEFT_SHIFT, TokenType_RIGHT_SHIFT, TokenType_UNSIGNED_RIGHT_SHIFT:
+		return true
+	default:
+		return false
+	}
 }
 
 func (this *Parser) parseAdditiveExpression() *ParseTree {
@@ -1984,14 +1962,12 @@ func (this *Parser) parseAdditiveExpression() *ParseTree {
 }
 
 func (this *Parser) peekAdditiveOperator() bool {
-	return func() bool {
-		switch this.peekType() {
-		case TokenType_PLUS, TokenType_MINUS:
-			return true
-		default:
-			return false
-		}
-	}()
+	switch this.peekType() {
+	case TokenType_PLUS, TokenType_MINUS:
+		return true
+	default:
+		return false
+	}
 }
 
 func (this *Parser) parseMultiplicativeExpression() *ParseTree {
@@ -2006,14 +1982,12 @@ func (this *Parser) parseMultiplicativeExpression() *ParseTree {
 }
 
 func (this *Parser) peekMultiplicativeOperator() bool {
-	return func() bool {
-		switch this.peekType() {
-		case TokenType_STAR, TokenType_SLASH, TokenType_PERCENT:
-			return true
-		default:
-			return false
-		}
-	}()
+	switch this.peekType() {
+	case TokenType_STAR, TokenType_SLASH, TokenType_PERCENT:
+		return true
+	default:
+		return false
+	}
 }
 
 func (this *Parser) parseExponentiationExpression() *ParseTree {
@@ -2047,14 +2021,12 @@ func (this *Parser) parseUnaryExpression() *ParseTree {
 }
 
 func (this *Parser) peekUnaryOperator() bool {
-	return func() bool {
-		switch this.peekType() {
-		case TokenType_DELETE, TokenType_VOID, TokenType_TYPEOF, TokenType_PLUS, TokenType_MINUS, TokenType_TILDE, TokenType_BANG:
-			return true
-		default:
-			return false
-		}
-	}()
+	switch this.peekType() {
+	case TokenType_DELETE, TokenType_VOID, TokenType_TYPEOF, TokenType_PLUS, TokenType_MINUS, TokenType_TILDE, TokenType_BANG:
+		return true
+	default:
+		return false
+	}
 }
 
 func (this *Parser) peekAwaitExpression() bool {
@@ -2086,14 +2058,12 @@ func (this *Parser) parseUpdateExpression() *ParseTree {
 }
 
 func (this *Parser) peekUpdateOperator() bool {
-	return func() bool {
-		switch this.peekType() {
-		case TokenType_PLUS_PLUS, TokenType_MINUS_MINUS:
-			return true
-		default:
-			return false
-		}
-	}()
+	switch this.peekType() {
+	case TokenType_PLUS_PLUS, TokenType_MINUS_MINUS:
+		return true
+	default:
+		return false
+	}
 }
 
 func (this *Parser) peekImportCall() bool {
@@ -2526,12 +2496,10 @@ func (this *Parser) peekIdOrKeyword_1(index int32) bool {
 }
 
 func (this *Parser) eatIdOpt() *IdentifierToken {
-	return func() *IdentifierToken {
-		if this.peekId() {
-			return this.eatIdOrKeywordAsId()
-		}
-		return nil
-	}()
+	if this.peekId() {
+		return this.eatIdOrKeywordAsId()
+	}
+	return nil
 }
 
 func (this *Parser) eatId() *IdentifierToken {

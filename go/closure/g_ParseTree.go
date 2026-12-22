@@ -371,14 +371,12 @@ func (this *ParseTree) isPattern() bool {
 	for parseTree.type__ == ParseTreeType_PAREN_EXPRESSION {
 		parseTree = parseTree.asParenExpression().expression
 	}
-	return func() bool {
-		switch parseTree.type__ {
-		case ParseTreeType_ARRAY_PATTERN, ParseTreeType_OBJECT_PATTERN:
-			return true
-		default:
-			return false
-		}
-	}()
+	switch parseTree.type__ {
+	case ParseTreeType_ARRAY_PATTERN, ParseTreeType_OBJECT_PATTERN:
+		return true
+	default:
+		return false
+	}
 }
 
 func (this *ParseTree) isValidNonVanillaAssignmentTarget() bool {
@@ -386,16 +384,14 @@ func (this *ParseTree) isValidNonVanillaAssignmentTarget() bool {
 	for parseTree.type__ == ParseTreeType_PAREN_EXPRESSION {
 		parseTree = parseTree.asParenExpression().expression
 	}
-	return func() bool {
-		switch parseTree.type__ {
-		case ParseTreeType_IDENTIFIER_EXPRESSION, ParseTreeType_MEMBER_EXPRESSION, ParseTreeType_MEMBER_LOOKUP_EXPRESSION, ParseTreeType_DEFAULT_PARAMETER:
-			return true
-		case ParseTreeType_ARRAY_PATTERN, ParseTreeType_OBJECT_PATTERN:
-			return false
-		default:
-			return false
-		}
-	}()
+	switch parseTree.type__ {
+	case ParseTreeType_IDENTIFIER_EXPRESSION, ParseTreeType_MEMBER_EXPRESSION, ParseTreeType_MEMBER_LOOKUP_EXPRESSION, ParseTreeType_DEFAULT_PARAMETER:
+		return true
+	case ParseTreeType_ARRAY_PATTERN, ParseTreeType_OBJECT_PATTERN:
+		return false
+	default:
+		return false
+	}
 }
 
 func (this *ParseTree) isValidAssignmentTarget() bool {
@@ -403,14 +399,12 @@ func (this *ParseTree) isValidAssignmentTarget() bool {
 	for parseTree.type__ == ParseTreeType_PAREN_EXPRESSION {
 		parseTree = parseTree.asParenExpression().expression
 	}
-	return func() bool {
-		switch parseTree.type__ {
-		case ParseTreeType_IDENTIFIER_EXPRESSION, ParseTreeType_MEMBER_EXPRESSION, ParseTreeType_MEMBER_LOOKUP_EXPRESSION, ParseTreeType_ARRAY_PATTERN, ParseTreeType_OBJECT_PATTERN, ParseTreeType_DEFAULT_PARAMETER:
-			return true
-		default:
-			return false
-		}
-	}()
+	switch parseTree.type__ {
+	case ParseTreeType_IDENTIFIER_EXPRESSION, ParseTreeType_MEMBER_EXPRESSION, ParseTreeType_MEMBER_LOOKUP_EXPRESSION, ParseTreeType_ARRAY_PATTERN, ParseTreeType_OBJECT_PATTERN, ParseTreeType_DEFAULT_PARAMETER:
+		return true
+	default:
+		return false
+	}
 }
 
 func (this *ParseTree) isRestParameter() bool {

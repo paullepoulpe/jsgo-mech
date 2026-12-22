@@ -150,12 +150,12 @@ func (this *LightweightMessageFormatter) getExcerptWithPosition_6(error_ *JSErro
 		}
 		return -1
 	}()
-	var sourceExcerpt string = func() string {
-		if source == nil {
-			return nullstr_
-		}
-		return format.get_5(source, sourceName, lineNumber, cookedLength, LightweightMessageFormatter_excerptFormatter)
-	}()
+	var sourceExcerpt string
+	if source == nil {
+		sourceExcerpt = nullstr_
+	} else {
+		sourceExcerpt = format.get_5(source, sourceName, lineNumber, cookedLength, LightweightMessageFormatter_excerptFormatter)
+	}
 	if sourceExcerpt == nullstr_ {
 		return ""
 	}

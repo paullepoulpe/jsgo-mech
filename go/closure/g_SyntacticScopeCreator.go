@@ -45,12 +45,12 @@ func (this *SyntacticScopeCreator) createScopeAbstractScope_Node_AbstractScope_r
 }
 
 func (this *SyntacticScopeCreator) createScope(n Node, parent *Scope) *Scope {
-	var scope *Scope = func() *Scope {
-		if parent == nil {
-			return Scope_createGlobalScope(n)
-		}
-		return Scope_createChildScope(parent, n)
-	}()
+	var scope *Scope
+	if parent == nil {
+		scope = Scope_createGlobalScope(n)
+	} else {
+		scope = Scope_createChildScope(parent, n)
+	}
 	new_SyntacticScopeCreator_ScopeScanner(this.compiler_, this.redeclarationHandler, scope, nil, this.treatProvidesAsRedeclarations).populate()
 	return scope
 }

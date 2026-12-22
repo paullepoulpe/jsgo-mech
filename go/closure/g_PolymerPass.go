@@ -132,12 +132,12 @@ func (this *PolymerPass) appendPolymerElementExterns(def *PolymerClassDefinition
 	var baseExterns Node = this.polymerElementExterns.cloneTree()
 	var polymerElementType string = PolymerPassStaticUtils_getPolymerElementType(def)
 	baseExterns.getFirstChild().setString(polymerElementType)
-	var elementType string = func() string {
-		if def.nativeBaseElement != nullstr_ {
-			return this.tagNameMap.Get(optstrGet_(def.nativeBaseElement))
-		}
-		return nullstr_
-	}()
+	var elementType string
+	if def.nativeBaseElement != nullstr_ {
+		elementType = this.tagNameMap.Get(optstrGet_(def.nativeBaseElement))
+	} else {
+		elementType = nullstr_
+	}
 	if elementType == nullstr_ {
 		this.compiler_.report(JSError_make_Node_DiagnosticType_StringArr(def.descriptor, PolymerPassErrors_POLYMER_INVALID_EXTENDS, []string{optstrOr_(def.nativeBaseElement, "null")}))
 		return

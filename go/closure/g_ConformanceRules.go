@@ -248,17 +248,18 @@ func ConformanceRules_AllowList_createFromEntry(allowlistEntry *RequirementScope
 }
 
 func (this *ConformanceRules_AllowList) matches(path string) bool {
-	var tsPath string = func() string {
-		if strings.HasSuffix(path, ".closure.js") {
-			return optstrOf_((sstr_(path[:len(path)-len(".closure.js")]) + ".ts"))
-		}
-		return func() string {
+	var tsPath string
+	if strings.HasSuffix(path, ".closure.js") {
+		tsPath = optstrOf_((sstr_(path[:len(path)-len(".closure.js")]) + ".ts"))
+	} else {
+		{
 			if strings.HasSuffix(path, ".tsx.cl.js") {
-				return optstrOf_(path[:len(path)-len(".cl.js")])
+				tsPath = optstrOf_(path[:len(path)-len(".cl.js")])
+			} else {
+				tsPath = nullstr_
 			}
-			return nullstr_
-		}()
-	}()
+		}
+	}
 	if this.prefixes != nil {
 		l_1 := this.prefixes
 		for i_1 := 0; i_1 < len(l_1.items); i_1++ {
@@ -382,20 +383,18 @@ func (this *ConformanceRules_AbstractRule) tsIsAllowlisted_impl() bool {
 }
 
 func ConformanceRules_AbstractRule_getTypeMatchingStrategy(requirement *Requirement) TypeMatchingStrategy {
-	return func() TypeMatchingStrategy {
-		switch requirement.getTypeMatchingStrategy() {
-		case Requirement_TypeMatchingStrategy_LOOSE:
-			return TypeMatchingStrategy_LOOSE
-		case Requirement_TypeMatchingStrategy_STRICT_NULLABILITY:
-			return TypeMatchingStrategy_STRICT_NULLABILITY
-		case Requirement_TypeMatchingStrategy_SUBTYPES:
-			return TypeMatchingStrategy_SUBTYPES
-		case Requirement_TypeMatchingStrategy_EXACT:
-			return TypeMatchingStrategy_EXACT
-		default:
-			panic(new_IllegalStateException_String("Unknown TypeMatchingStrategy"))
-		}
-	}()
+	switch requirement.getTypeMatchingStrategy() {
+	case Requirement_TypeMatchingStrategy_LOOSE:
+		return TypeMatchingStrategy_LOOSE
+	case Requirement_TypeMatchingStrategy_STRICT_NULLABILITY:
+		return TypeMatchingStrategy_STRICT_NULLABILITY
+	case Requirement_TypeMatchingStrategy_SUBTYPES:
+		return TypeMatchingStrategy_SUBTYPES
+	case Requirement_TypeMatchingStrategy_EXACT:
+		return TypeMatchingStrategy_EXACT
+	default:
+		panic(new_IllegalStateException_String("Unknown TypeMatchingStrategy"))
+	}
 }
 
 func (this *ConformanceRules_AbstractRule) findAllowListForPath(path string) *ConformanceRules_AllowList {
@@ -431,12 +430,12 @@ func (this *ConformanceRules_AbstractRule) report_3(n Node, result *ConformanceR
 			msg = CheckConformance_CONFORMANCE_POSSIBLE_VIOLATION
 		}
 	}
-	var separator string = func() string {
-		if result.note == "" {
-			return ""
-		}
-		return "\n"
-	}()
+	var separator string
+	if result.note == "" {
+		separator = ""
+	} else {
+		separator = "\n"
+	}
 	var err *JSError = JSError_make_Requirement_Node_DiagnosticType_StringArr(this.requirement_, n, msg, []string{this.message_, separator, result.note})
 	var path string = NodeUtil_getSourceName(n)
 	var allowlist *ConformanceRules_AllowList = func() *ConformanceRules_AllowList {
@@ -942,16 +941,14 @@ func ConformanceRules_BannedName_clinit() {
 
 // lambda_ConformanceRules_BannedName_clinit_1_ is a lambda of ConformanceRules_BannedName_clinit that captures nothing (post-flip step lambdas).
 var lambda_ConformanceRules_BannedName_clinit_1_ = &CheckConformance_Precondition_fn{func(n Node) bool {
-	return func() bool {
-		switch n.ns_().token {
-		case tokOrd1_GETPROP:
-			return n.getFirstChild().isQualifiedName()
-		case tokOrd1_NAME:
-			return !n.getStringIs_(sidx_)
-		default:
-			return false
-		}
-	}()
+	switch n.ns_().token {
+	case tokOrd1_GETPROP:
+		return n.getFirstChild().isQualifiedName()
+	case tokOrd1_NAME:
+		return !n.getStringIs_(sidx_)
+	default:
+		return false
+	}
 }}
 
 type ConformanceRules_BannedProperty struct {
@@ -1001,22 +998,20 @@ func (this *ConformanceRules_BannedProperty) initBannedProperty(compiler *Abstra
 	if requirement.getValueCount() == 0 {
 		return Outcome_base_err[any](new_CheckConformance_InvalidRequirementSpec_String("missing value").up_Throwable())
 	}
-	this.requirementPrecondition = func() ConformanceRules_BannedProperty_RequirementPrecondition {
-		switch requirement.getType() {
-		case Requirement_Type_BANNED_PROPERTY:
-			return ConformanceRules_BannedProperty_RequirementPrecondition_BANNED_PROPERTY
-		case Requirement_Type_BANNED_PROPERTY_READ:
-			return ConformanceRules_BannedProperty_RequirementPrecondition_BANNED_PROPERTY_READ
-		case Requirement_Type_BANNED_PROPERTY_WRITE:
-			return ConformanceRules_BannedProperty_RequirementPrecondition_BANNED_PROPERTY_WRITE
-		case Requirement_Type_BANNED_PROPERTY_NON_CONSTANT_WRITE:
-			return ConformanceRules_BannedProperty_RequirementPrecondition_BANNED_PROPERTY_NON_CONSTANT_WRITE
-		case Requirement_Type_BANNED_PROPERTY_CALL:
-			return ConformanceRules_BannedProperty_RequirementPrecondition_BANNED_PROPERTY_CALL
-		default:
-			panic(new_AssertionError_Object(obj_(requirement.getType())))
-		}
-	}()
+	switch requirement.getType() {
+	case Requirement_Type_BANNED_PROPERTY:
+		this.requirementPrecondition = ConformanceRules_BannedProperty_RequirementPrecondition_BANNED_PROPERTY
+	case Requirement_Type_BANNED_PROPERTY_READ:
+		this.requirementPrecondition = ConformanceRules_BannedProperty_RequirementPrecondition_BANNED_PROPERTY_READ
+	case Requirement_Type_BANNED_PROPERTY_WRITE:
+		this.requirementPrecondition = ConformanceRules_BannedProperty_RequirementPrecondition_BANNED_PROPERTY_WRITE
+	case Requirement_Type_BANNED_PROPERTY_NON_CONSTANT_WRITE:
+		this.requirementPrecondition = ConformanceRules_BannedProperty_RequirementPrecondition_BANNED_PROPERTY_NON_CONSTANT_WRITE
+	case Requirement_Type_BANNED_PROPERTY_CALL:
+		this.requirementPrecondition = ConformanceRules_BannedProperty_RequirementPrecondition_BANNED_PROPERTY_CALL
+	default:
+		panic(new_AssertionError_Object(obj_(requirement.getType())))
+	}
 	this.registry = compiler.getTypeRegistry()
 	var builder *SimpleSetMultimap[string, *JSType] = SimpleSetMultimap_create[string, *JSType]()
 	it_2 := foreach_(requirement.getValueList())
@@ -1046,12 +1041,12 @@ func (this *ConformanceRules_BannedProperty) getPrecondition_impl() CheckConform
 
 func (this *ConformanceRules_BannedProperty) checkConformance_impl(t *NodeTraversal, n Node) *ConformanceRules_ConformanceResult {
 	var name string = this.extractName(n)
-	var checkTypes SetT[*JSType] = func() SetT[*JSType] {
-		if name != nullstr_ {
-			return this.props.get(optstrGet_(name))
-		}
-		return tsetEmptyImm_(tch_p_JSType).asSetT()
-	}()
+	var checkTypes SetT[*JSType]
+	if name != nullstr_ {
+		checkTypes = this.props.get(optstrGet_(name))
+	} else {
+		checkTypes = tsetEmptyImm_(tch_p_JSType).asSetT()
+	}
 	if checkTypes.isEmpty() {
 		return ConformanceRules_ConformanceResult_CONFORMANCE
 	}
@@ -1110,53 +1105,43 @@ func (this *ConformanceRules_BannedProperty) matchesPrototype(type_ *JSType, may
 }
 
 func (this *ConformanceRules_BannedProperty) extractType(n Node) *JSType {
-	return func() *JSType {
-		switch n.getToken() {
-		case Token_rhino_GETELEM, Token_rhino_GETPROP:
-			return n.getFirstChild().getJSType()
-		case Token_rhino_STRING_KEY, Token_rhino_COMPUTED_PROP:
-			var parent Node = n.getParent()
-			return func() *JSType {
-				switch parent.ns_().token {
-				case tokOrd1_OBJECT_PATTERN, tokOrd1_OBJECTLIT:
-					return parent.getJSType()
-				case tokOrd1_CLASS_MEMBERS:
-					return nil
-				default:
-					panic(new_AssertionError_0())
-				}
-			}()
-		default:
+	switch n.getToken() {
+	case Token_rhino_GETELEM, Token_rhino_GETPROP:
+		return n.getFirstChild().getJSType()
+	case Token_rhino_STRING_KEY, Token_rhino_COMPUTED_PROP:
+		var parent Node = n.getParent()
+		switch parent.ns_().token {
+		case tokOrd1_OBJECT_PATTERN, tokOrd1_OBJECTLIT:
+			return parent.getJSType()
+		case tokOrd1_CLASS_MEMBERS:
 			return nil
+		default:
+			panic(new_AssertionError_0())
 		}
-	}()
+	default:
+		return nil
+	}
 }
 
 func (this *ConformanceRules_BannedProperty) extractName(n Node) string {
-	return func() string {
-		switch n.ns_().token {
-		case tokOrd1_GETPROP, tokOrd1_STRING_KEY:
-			return optstrOf_(n.getString())
-		case tokOrd1_GETELEM:
-			var string_ Node = n.getSecondChild()
-			return func() string {
-				if string_.isStringLit() {
-					return optstrOf_(string_.getString())
-				}
-				return nullstr_
-			}()
-		case tokOrd1_COMPUTED_PROP:
-			var string_ Node = n.getFirstChild()
-			return func() string {
-				if string_.isStringLit() {
-					return optstrOf_(string_.getString())
-				}
-				return nullstr_
-			}()
-		default:
-			return nullstr_
+	switch n.ns_().token {
+	case tokOrd1_GETPROP, tokOrd1_STRING_KEY:
+		return optstrOf_(n.getString())
+	case tokOrd1_GETELEM:
+		var string_ Node = n.getSecondChild()
+		if string_.isStringLit() {
+			return optstrOf_(string_.getString())
 		}
-	}()
+		return nullstr_
+	case tokOrd1_COMPUTED_PROP:
+		var string_ Node = n.getFirstChild()
+		if string_.isStringLit() {
+			return optstrOf_(string_.getString())
+		}
+		return nullstr_
+	default:
+		return nullstr_
+	}
 }
 
 type ConformanceRules_BannedProperty_RequirementPrecondition uint8
@@ -1206,14 +1191,12 @@ func (this ConformanceRules_BannedProperty_RequirementPrecondition) as_Conforman
 func (this ConformanceRules_BannedProperty_RequirementPrecondition) shouldCheck(n Node) bool {
 	switch this {
 	case ConformanceRules_BannedProperty_RequirementPrecondition_BANNED_PROPERTY:
-		return func() bool {
-			switch n.ns_().token {
-			case tokOrd1_STRING_KEY, tokOrd1_GETPROP, tokOrd1_GETELEM, tokOrd1_COMPUTED_PROP:
-				return true
-			default:
-				return false
-			}
-		}()
+		switch n.ns_().token {
+		case tokOrd1_STRING_KEY, tokOrd1_GETPROP, tokOrd1_GETELEM, tokOrd1_COMPUTED_PROP:
+			return true
+		default:
+			return false
+		}
 	case ConformanceRules_BannedProperty_RequirementPrecondition_BANNED_PROPERTY_WRITE:
 		return NodeUtil_isLValue(n)
 	case ConformanceRules_BannedProperty_RequirementPrecondition_BANNED_PROPERTY_NON_CONSTANT_WRITE:
@@ -1406,12 +1389,12 @@ func ConformanceRules_ConformanceUtil_validateThis(callOrNew Node, functionType 
 	if (thisType == nil) || thisType.isUnknownType() {
 		return true
 	}
-	var thisNode Node = func() Node {
-		if isCallInvocation {
-			return callOrNew.getSecondChild()
-		}
-		return callOrNew.getFirstFirstChild()
-	}()
+	var thisNode Node
+	if isCallInvocation {
+		thisNode = callOrNew.getSecondChild()
+	} else {
+		thisNode = callOrNew.getFirstFirstChild()
+	}
 	var thisNodeType *JSType = thisNode.getJSType().restrictByNotNullOrUndefined()
 	return thisNodeType.isSubtypeOf(thisType)
 }
@@ -1758,12 +1741,12 @@ func (this *ConformanceRules_RestrictedMethodCall) checkConformance_impl(t *Node
 func (this *ConformanceRules_RestrictedMethodCall) checkConformance_4(t *NodeTraversal, n Node, r *ConformanceRules_RestrictedMethodCall_Restriction, isCallInvocation bool) *ConformanceRules_ConformanceResult {
 	var registry *JSTypeRegistry = t.getCompiler().getTypeRegistry()
 	var methodClassType *JSType = r.type__
-	var lhs Node = func() Node {
-		if isCallInvocation {
-			return n.getFirstFirstChild()
-		}
-		return n.getFirstChild()
-	}()
+	var lhs Node
+	if isCallInvocation {
+		lhs = n.getFirstFirstChild()
+	} else {
+		lhs = n.getFirstChild()
+	}
 	if (methodClassType != nil) && (lhs.getJSType() != nil) {
 		var targetType *JSType = lhs.getJSType().restrictByNotNullOrUndefined()
 		if ConformanceRules_ConformanceUtil_isLooseType(targetType) || ConformanceRules_isLooseObject(targetType, registry) {
@@ -2008,12 +1991,10 @@ func (this *ConformanceRules_BannedCodePattern) checkConformance_impl(t *NodeTra
 			}
 		}
 	}
-	return func() *ConformanceRules_ConformanceResult {
-		if possibleViolation && this.reportLooseTypeViolations {
-			return ConformanceRules_ConformanceResult_POSSIBLE_VIOLATION_DUE_TO_LOOSE_TYPES
-		}
-		return ConformanceRules_ConformanceResult_CONFORMANCE
-	}()
+	if possibleViolation && this.reportLooseTypeViolations {
+		return ConformanceRules_ConformanceResult_POSSIBLE_VIOLATION_DUE_TO_LOOSE_TYPES
+	}
+	return ConformanceRules_ConformanceResult_CONFORMANCE
 }
 
 type ConformanceRules_CustomRuleProxy struct {
@@ -2331,12 +2312,10 @@ func (this *ConformanceRules_RequireUseStrict) initRequireUseStrict(compiler *Ab
 }
 
 func (this *ConformanceRules_RequireUseStrict) checkConformance_impl(t *NodeTraversal, n Node) *ConformanceRules_ConformanceResult {
-	return func() *ConformanceRules_ConformanceResult {
-		if n.isScript() && !n.isUseStrict() {
-			return ConformanceRules_ConformanceResult_VIOLATION
-		}
-		return ConformanceRules_ConformanceResult_CONFORMANCE
-	}()
+	if n.isScript() && !n.isUseStrict() {
+		return ConformanceRules_ConformanceResult_VIOLATION
+	}
+	return ConformanceRules_ConformanceResult_CONFORMANCE
 }
 
 type ConformanceRules_BanThrowOfNonErrorTypes struct {
@@ -2459,12 +2438,10 @@ func (this *ConformanceRules_BanNullDeref) checkConformance_impl(t *NodeTraversa
 			return false
 		}
 	}()
-	return func() *ConformanceRules_ConformanceResult {
-		if violation {
-			return ConformanceRules_ConformanceResult_VIOLATION
-		}
-		return ConformanceRules_ConformanceResult_CONFORMANCE
-	}()
+	if violation {
+		return ConformanceRules_ConformanceResult_VIOLATION
+	}
+	return ConformanceRules_ConformanceResult_CONFORMANCE
 }
 
 func (this *ConformanceRules_BanNullDeref) report(n Node) bool {
@@ -2615,12 +2592,12 @@ func ConformanceRules_BanUnknownDirectThisPropsReferences_isKnownThis(n Node) bo
 
 func ConformanceRules_BanUnknownDirectThisPropsReferences_isExplicitlyUnknown(n Node) bool {
 	var owner *ObjectType = ObjectType_cast(n.getFirstChild().getJSType())
-	var prop *Property = func() *Property {
-		if owner != nil {
-			return owner.getSlotString(n.getString())
-		}
-		return nil
-	}()
+	var prop *Property
+	if owner != nil {
+		prop = owner.getSlotString(n.getString())
+	} else {
+		prop = nil
+	}
 	return ((prop != nil) && !prop.isTypeInferred())
 }
 
@@ -2805,12 +2782,11 @@ func ConformanceRules_BanUnresolvedType_getNonConformingPart(type_ *JSType) stri
 		for part := range elemsT_(type_.getUnionMembers()) {
 			var nonConformingPart string = ConformanceRules_BanUnresolvedType_getNonConformingPart(part)
 			if nonConformingPart != nullstr_ {
-				nonConformingParts = func() *[]string {
-					if nonConformingParts != nil {
-						return nonConformingParts
-					}
-					return &[]string{}
-				}()
+				if nonConformingParts != nil {
+					nonConformingParts = nonConformingParts
+				} else {
+					nonConformingParts = &[]string{}
+				}
 				*nonConformingParts = append(*nonConformingParts, optstrGet_(nonConformingPart))
 			}
 		}
@@ -3193,12 +3169,10 @@ func (this *ConformanceRules_BanCreateElement) checkCreateElement(n Node) *Confo
 	}
 	var type_ *JSType = srcObj.getJSType()
 	if (type_ == nil) || ConformanceRules_ConformanceUtil_isLooseType(type_) {
-		return func() *ConformanceRules_ConformanceResult {
-			if this.reportLooseTypeViolations {
-				return ConformanceRules_ConformanceResult_POSSIBLE_VIOLATION_DUE_TO_LOOSE_TYPES
-			}
-			return ConformanceRules_ConformanceResult_CONFORMANCE
-		}()
+		if this.reportLooseTypeViolations {
+			return ConformanceRules_ConformanceResult_POSSIBLE_VIOLATION_DUE_TO_LOOSE_TYPES
+		}
+		return ConformanceRules_ConformanceResult_CONFORMANCE
 	}
 	if ((this.domHelperType != nil) && this.domHelperType.isSubtypeOf(type_)) || ((this.documentType != nil) && this.documentType.isSubtypeOf(type_)) {
 		return ConformanceRules_ConformanceResult_VIOLATION
@@ -3310,12 +3284,10 @@ func (this *ConformanceRules_BanCreateDom) checkConformance_impl(t *NodeTraversa
 			return violation
 		}
 		if !attrs.isObjectLit() {
-			return func() *ConformanceRules_ConformanceResult {
-				if this.reportLooseTypeViolations {
-					return ConformanceRules_ConformanceResult_POSSIBLE_VIOLATION
-				}
-				return ConformanceRules_ConformanceResult_CONFORMANCE
-			}()
+			if this.reportLooseTypeViolations {
+				return ConformanceRules_ConformanceResult_POSSIBLE_VIOLATION
+			}
+			return ConformanceRules_ConformanceResult_CONFORMANCE
 		}
 		var prop Node = NodeUtil_getFirstPropMatchingKey(attrs, tagAttr[1])
 		if prop != 0 {
@@ -3328,12 +3300,10 @@ func (this *ConformanceRules_BanCreateDom) checkConformance_impl(t *NodeTraversa
 			var attr Node = attrs.getFirstChild()
 			for ; attr != 0; attr = attr.getNext() {
 				if attr.isComputedProp() {
-					return func() *ConformanceRules_ConformanceResult {
-						if this.reportLooseTypeViolations {
-							return ConformanceRules_ConformanceResult_POSSIBLE_VIOLATION_DUE_TO_LOOSE_TYPES
-						}
-						return ConformanceRules_ConformanceResult_CONFORMANCE
-					}()
+					if this.reportLooseTypeViolations {
+						return ConformanceRules_ConformanceResult_POSSIBLE_VIOLATION_DUE_TO_LOOSE_TYPES
+					}
+					return ConformanceRules_ConformanceResult_CONFORMANCE
 				}
 			}
 		}
@@ -3452,12 +3422,10 @@ func (this *ConformanceRules_SecuritySensitiveAttributes) contains(attributeName
 func (this *ConformanceRules_SecuritySensitiveAttributes) checkConformanceForAttributeName(traversal *NodeTraversal, attrName Node) *ConformanceRules_ConformanceResult {
 	var literalName string = ConformanceRules_ConformanceUtil_inferStringValue(traversal.getScope(), attrName, this.globalNamespaceSupplier)
 	if literalName == nullstr_ {
-		return func() *ConformanceRules_ConformanceResult {
-			if ConformanceRules_ConformanceUtil_isXid(attrName.getJSType()) {
-				return ConformanceRules_ConformanceResult_CONFORMANCE
-			}
-			return ConformanceRules_ConformanceResult_VIOLATION
-		}()
+		if ConformanceRules_ConformanceUtil_isXid(attrName.getJSType()) {
+			return ConformanceRules_ConformanceResult_CONFORMANCE
+		}
+		return ConformanceRules_ConformanceResult_VIOLATION
 	}
 	literalName = optstrOf_(strings.ToLower(optstrGet_(literalName)))
 	if this.bannedAtrrs.Has(optstrGet_(literalName)) || ConformanceRules_ConformanceUtil_isEventHandlerAttrName(optstrGet_(literalName)) {
@@ -3471,12 +3439,10 @@ func (this *ConformanceRules_SecuritySensitiveAttributes) checkConformanceForAtt
 	if literalName == nullstr_ {
 		return ConformanceRules_ConformanceResult_CONFORMANCE
 	}
-	return func() *ConformanceRules_ConformanceResult {
-		if this.contains(strings.ToLower(optstrGet_(literalName))) {
-			return ConformanceRules_ConformanceResult_VIOLATION
-		}
-		return ConformanceRules_ConformanceResult_CONFORMANCE
-	}()
+	if this.contains(strings.ToLower(optstrGet_(literalName))) {
+		return ConformanceRules_ConformanceResult_VIOLATION
+	}
+	return ConformanceRules_ConformanceResult_CONFORMANCE
 }
 
 var ConformanceRules_SecuritySensitiveAttributes_ALL_BANNED_ATTRS SetT[string]
@@ -3544,12 +3510,11 @@ func (this *ConformanceRules_BanElementSetAttribute) initBanElementSetAttribute(
 		return Outcome_base_err[any](superInited.error())
 	}
 	this.securitySensitiveAttributes = new_ConformanceRules_SecuritySensitiveAttributes_Collection_Supplier(collectionAs_(tc_string, Collection(requirement.getValueList())), Supplier[*GlobalNamespace](func() *GlobalNamespace { return this.getGlobalNamespace() }))
-	this.defaultDecisionForUncertainCases = func() *ConformanceRules_ConformanceResult {
-		if requirement.getReportLooseTypeViolations() {
-			return ConformanceRules_ConformanceResult_VIOLATION
-		}
-		return ConformanceRules_ConformanceResult_CONFORMANCE
-	}()
+	if requirement.getReportLooseTypeViolations() {
+		this.defaultDecisionForUncertainCases = ConformanceRules_ConformanceResult_VIOLATION
+	} else {
+		this.defaultDecisionForUncertainCases = ConformanceRules_ConformanceResult_CONFORMANCE
+	}
 	this.elementType = compiler.getTypeRegistry().getGlobalType(ConformanceRules_BanElementSetAttribute_ELEMENT_TYPE_NAME)
 	return Outcome_base_ok_0()
 }

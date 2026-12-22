@@ -136,12 +136,12 @@ func (this *LateEs6ToEs3Converter) visitObjectWithComputedProperty(t *NodeTraver
 			propdef.setColor(StandardColors_STRING)
 			propdef.putBooleanProp(Node_QUOTED_PROP, false)
 			var objNameNode Node = this.astFactory_.createName(objName, objectType)
-			var access Node = func() Node {
-				if isQuotedAccess {
-					return this.astFactory_.createGetElem(objNameNode, propdef)
-				}
-				return this.astFactory_.createGetProp(objNameNode, propdef.getString(), AstFactory_type_Node(propdef))
-			}()
+			var access Node
+			if isQuotedAccess {
+				access = this.astFactory_.createGetElem(objNameNode, propdef)
+			} else {
+				access = this.astFactory_.createGetProp(objNameNode, propdef.getString(), AstFactory_type_Node(propdef))
+			}
 			result = this.astFactory_.createComma(this.astFactory_.createAssign(access, val), result)
 		}
 	}

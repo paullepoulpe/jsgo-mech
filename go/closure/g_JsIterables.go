@@ -75,43 +75,42 @@ func JsIterables_maybeBoxIterableAndPossiblyAsyncIterable(type_ *JSType, typeReg
 		l_1 := type_.toMaybeUnionType().getAlternates()
 		for i_1 := 0; i_1 < len(l_1.items); i_1++ {
 			var alt *JSType = l_1.items[i_1]
-			alt = func() *JSType {
-				if alt.isBoxableScalar() {
-					return alt.autoboxesTo()
-				}
-				return alt
-			}()
+			if alt.isBoxableScalar() {
+				alt = alt.autoboxesTo()
+			} else {
+				alt = alt
+			}
 			var isIterable bool = alt.isSubtypeOf(typeRegistry.getNativeType(JSTypeNative_ITERABLE_TYPE))
 			var isAsyncIterable bool = (includeAsyncIterable && alt.isSubtypeOf(typeRegistry.getNativeType(JSTypeNative_ASYNC_ITERABLE_TYPE)))
 			if !isIterable && !isAsyncIterable {
 				return new_JsIterables_MaybeBoxedType(nil, alt)
 			}
-			var valueTemplate *TemplateType = func() *TemplateType {
-				if isAsyncIterable {
-					return typeRegistry.getAsyncIterableValueTemplate()
-				}
-				return typeRegistry.getIterableValueTemplate()
-			}()
+			var valueTemplate *TemplateType
+			if isAsyncIterable {
+				valueTemplate = typeRegistry.getAsyncIterableValueTemplate()
+			} else {
+				valueTemplate = typeRegistry.getIterableValueTemplate()
+			}
 			templatedTypes.add(alt.getTemplateTypeMap().getResolvedTemplateType(valueTemplate))
 		}
 	} else {
-		var autoboxedType *JSType = func() *JSType {
-			if type_.isBoxableScalar() {
-				return type_.autoboxesTo()
-			}
-			return type_
-		}()
+		var autoboxedType *JSType
+		if type_.isBoxableScalar() {
+			autoboxedType = type_.autoboxesTo()
+		} else {
+			autoboxedType = type_
+		}
 		var isIterable bool = autoboxedType.isSubtypeOf(typeRegistry.getNativeType(JSTypeNative_ITERABLE_TYPE))
 		var isAsyncIterable bool = (includeAsyncIterable && autoboxedType.isSubtypeOf(typeRegistry.getNativeType(JSTypeNative_ASYNC_ITERABLE_TYPE)))
 		if !isIterable && !isAsyncIterable {
 			return new_JsIterables_MaybeBoxedType(nil, autoboxedType)
 		}
-		var templateType *TemplateType = func() *TemplateType {
-			if isAsyncIterable {
-				return typeRegistry.getAsyncIterableValueTemplate()
-			}
-			return typeRegistry.getIterableValueTemplate()
-		}()
+		var templateType *TemplateType
+		if isAsyncIterable {
+			templateType = typeRegistry.getAsyncIterableValueTemplate()
+		} else {
+			templateType = typeRegistry.getIterableValueTemplate()
+		}
 		templatedTypes.add(autoboxedType.getTemplateTypeMap().getResolvedTemplateType(templateType))
 	}
 	return new_JsIterables_MaybeBoxedType(typeRegistry.createUnionTypeList(templatedTypes), nil)

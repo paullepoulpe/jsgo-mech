@@ -80,12 +80,10 @@ func (this *JSDocInfo) cloneAndReplaceTypeNames(names map[string]struct{}) *JSDo
 }
 
 func (this *JSDocInfo) clone_1(cloneTypeNodes bool) *JSDocInfo {
-	return func() *JSDocInfo {
-		if cloneTypeNodes {
-			return this.toBuilder_1((*JSTypeExpression).copy).build()
-		}
-		return this.toBuilder().build()
-	}()
+	if cloneTypeNodes {
+		return this.toBuilder_1((*JSTypeExpression).copy).build()
+	}
+	return this.toBuilder().build()
 }
 
 func JSDocInfo_areEquivalent(jsDoc1 *JSDocInfo, jsDoc2 *JSDocInfo) bool {
@@ -297,37 +295,29 @@ func (this *JSDocInfo) containsTypeDefinition() bool {
 
 func (this *JSDocInfo) isAtSignCodePresent() bool {
 	var entireComment string = this.getOriginalCommentString()
-	return func() bool {
-		if entireComment == nullstr_ {
-			return false
-		}
-		return JString_contains_s(optstrGet_(entireComment), "@code")
-	}()
+	if entireComment == nullstr_ {
+		return false
+	}
+	return JString_contains_s(optstrGet_(entireComment), "@code")
 }
 
 func (this *JSDocInfo) getVisibility() JSDocInfo_Visibility {
 	var visibility JSDocInfo_Visibility = JSDocInfo_VISIBILITY.getT_(this)
-	return func() JSDocInfo_Visibility {
-		if visibility != 0 {
-			return visibility
-		}
-		return JSDocInfo_Visibility_INHERITED
-	}()
+	if visibility != 0 {
+		return visibility
+	}
+	return JSDocInfo_Visibility_INHERITED
 }
 
 func (this *JSDocInfo) getParameterType(parameter string) *JSTypeExpression {
 	var params MapT[string, *JSTypeExpression] = mapAs_(tc_string, tc_p_JSTypeExpression, JSDocInfo_PARAMETERS.getT_(this))
-	return func() *JSTypeExpression {
-		if params != nil {
-			return func() *JSTypeExpression {
-				if parameter != nullstr_ {
-					return Map_get_sT_[*JSTypeExpression](params, optstrGet_(parameter))
-				}
-				return nil
-			}()
+	if params != nil {
+		if parameter != nullstr_ {
+			return Map_get_sT_[*JSTypeExpression](params, optstrGet_(parameter))
 		}
 		return nil
-	}()
+	}
+	return nil
 }
 
 func (this *JSDocInfo) hasParameter(parameter string) bool {
@@ -341,12 +331,10 @@ func (this *JSDocInfo) hasParameterType(parameter string) bool {
 
 func (this *JSDocInfo) getParameterNames() *TSet[string] {
 	var params MapT[string, *JSTypeExpression] = mapAs_(tc_string, tc_p_JSTypeExpression, JSDocInfo_PARAMETERS.getT_(this))
-	return func() *TSet[string] {
-		if params != nil {
-			return immutableSetCopyOf_(tc_string, Collection(Set_un_(params.keySet_t())))
-		}
-		return tsetEmptyImm_(tc_string)
-	}()
+	if params != nil {
+		return immutableSetCopyOf_(tc_string, Collection(Set_un_(params.keySet_t())))
+	}
+	return tsetEmptyImm_(tc_string)
 }
 
 func (this *JSDocInfo) getParameterNameAt(index int32) string {
@@ -359,22 +347,18 @@ func (this *JSDocInfo) getParameterNameAt(index int32) string {
 
 func (this *JSDocInfo) getParameterCount() int32 {
 	var params MapT[string, *JSTypeExpression] = mapAs_(tc_string, tc_p_JSTypeExpression, JSDocInfo_PARAMETERS.getT_(this))
-	return func() int32 {
-		if params != nil {
-			return params.size()
-		}
-		return 0
-	}()
+	if params != nil {
+		return params.size()
+	}
+	return 0
 }
 
 func (this *JSDocInfo) getThrowsAnnotations() ListT[string] {
 	var annotations ListT[string] = listAs_(tc_string, JSDocInfo_THROWS_ANNOTATIONS.getT_(this))
-	return func() ListT[string] {
-		if annotations != nil {
-			return annotations
-		}
-		return tlistEmptyImm_(tc_string).asListT()
-	}()
+	if annotations != nil {
+		return annotations
+	}
+	return tlistEmptyImm_(tc_string).asListT()
 }
 
 func (this *JSDocInfo) hasEnumParameterType() bool {
@@ -435,12 +419,10 @@ func (this *JSDocInfo) getDescription() string {
 
 func (this *JSDocInfo) getTsTypes() *TList[string] {
 	var types ListT[string] = listAs_(tc_string, JSDocInfo_TS_TYPES.getT_(this))
-	return func() *TList[string] {
-		if types != nil {
-			return immutableListCopyOf_(tc_string, Collection(List_un_(types)))
-		}
-		return tlistEmptyImm_(tc_string)
-	}()
+	if types != nil {
+		return immutableListCopyOf_(tc_string, Collection(List_un_(types)))
+	}
+	return tlistEmptyImm_(tc_string)
 }
 
 func (this *JSDocInfo) getMeaning() string {
@@ -556,12 +538,10 @@ func (this *JSDocInfo) getImplementedInterfaces() ListT[*JSTypeExpression] {
 
 func (this *JSDocInfo) getImplementedInterfaceCount() int32 {
 	var list ListOf[any] = JSDocInfo_IMPLEMENTED_INTERFACES.getT_(this)
-	return func() int32 {
-		if list != nil {
-			return list.size()
-		}
-		return 0
-	}()
+	if list != nil {
+		return list.size()
+	}
+	return 0
 }
 
 func (this *JSDocInfo) getExtendedInterfaces() ListT[*JSTypeExpression] {
@@ -570,12 +550,10 @@ func (this *JSDocInfo) getExtendedInterfaces() ListT[*JSTypeExpression] {
 
 func (this *JSDocInfo) getExtendedInterfacesCount() int32 {
 	var list ListOf[any] = JSDocInfo_EXTENDED_INTERFACES.getT_(this)
-	return func() int32 {
-		if list != nil {
-			return list.size()
-		}
-		return 0
-	}()
+	if list != nil {
+		return list.size()
+	}
+	return 0
 }
 
 func (this *JSDocInfo) getDeprecationReason() string {
@@ -598,22 +576,18 @@ func (this *JSDocInfo) getSuppressions() *TSet[string] {
 
 func (this *JSDocInfo) getSuppressionsAndTheirDescription() ImmutableMapOf[SetT[string], string] {
 	var suppressions ImmutableMapOf[SetT[string], string] = JSDocInfo_SUPPRESSIONS.getT_(this)
-	return func() *ErasedImmutableMap {
-		if suppressions != nil {
-			return suppressions
-		}
-		return ImmutableMap_of()
-	}()
+	if suppressions != nil {
+		return suppressions
+	}
+	return ImmutableMap_of()
 }
 
 func (this *JSDocInfo) getModifies() *TSet[string] {
 	var modifies *TSet[string] = tsetImm_(tc_string, JSDocInfo_MODIFIES.getT_(this))
-	return func() *TSet[string] {
-		if modifies != nil {
-			return modifies
-		}
-		return tsetEmptyImm_(tc_string)
-	}()
+	if modifies != nil {
+		return modifies
+	}
+	return tsetEmptyImm_(tc_string)
 }
 
 func (this *JSDocInfo) hasDescriptionForParameter(name string) bool {
@@ -623,12 +597,10 @@ func (this *JSDocInfo) hasDescriptionForParameter(name string) bool {
 
 func (this *JSDocInfo) getDescriptionForParameter(name string) string {
 	var params MapT[string, string] = mapAs_(tc_string, tc_string, JSDocInfo_PARAMETER_DESCRIPTIONS.getT_(this))
-	return func() string {
-		if params != nil {
-			return Map_get_sT_[string](params, name)
-		}
-		return nullstr_
-	}()
+	if params != nil {
+		return Map_get_sT_[string](params, name)
+	}
+	return nullstr_
 }
 
 func (this *JSDocInfo) getAuthors() ListT[string] {
@@ -673,42 +645,34 @@ func (this *JSDocInfo) getMods() string {
 
 func (this *JSDocInfo) getMarkers() CollectionT[*JSDocInfo_Marker] {
 	var markers ListT[*JSDocInfo_Marker] = listAs_(tc_p_JSDocInfo_Marker, JSDocInfo_MARKERS.getT_(this))
-	return func() CollectionT[*JSDocInfo_Marker] {
-		if markers != nil {
-			return markers
-		}
-		return tlistEmptyImm_(tc_p_JSDocInfo_Marker).asCollT()
-	}()
+	if markers != nil {
+		return markers
+	}
+	return tlistEmptyImm_(tc_p_JSDocInfo_Marker).asCollT()
 }
 
 func (this *JSDocInfo) getTemplateTypeNames() *TList[string] {
 	var map_ MapT[string, *JSTypeExpression] = mapAs_(tc_string, tc_p_JSTypeExpression, JSDocInfo_TEMPLATE_TYPE_NAMES.getT_(this))
-	return func() *TList[string] {
-		if map_ != nil {
-			return immutableListCopyOf_(tc_string, Collection(Set_un_(map_.keySet_t())))
-		}
-		return tlistEmptyImm_(tc_string)
-	}()
+	if map_ != nil {
+		return immutableListCopyOf_(tc_string, Collection(Set_un_(map_.keySet_t())))
+	}
+	return tlistEmptyImm_(tc_string)
 }
 
 func (this *JSDocInfo) getTemplateTypes() *TMap[string, *JSTypeExpression] {
 	var map_ MapT[string, *JSTypeExpression] = mapAs_(tc_string, tc_p_JSTypeExpression, JSDocInfo_TEMPLATE_TYPE_NAMES.getT_(this))
-	return func() *TMap[string, *JSTypeExpression] {
-		if map_ != nil {
-			return immutableMapCopyOf_(tc_string, tc_p_JSTypeExpression, Map_un_(map_))
-		}
-		return tmapEmptyImm_(tc_string, tc_p_JSTypeExpression)
-	}()
+	if map_ != nil {
+		return immutableMapCopyOf_(tc_string, tc_p_JSTypeExpression, Map_un_(map_))
+	}
+	return tmapEmptyImm_(tc_string, tc_p_JSTypeExpression)
 }
 
 func (this *JSDocInfo) getTypeTransformations() *TMap[string, Node] {
 	var map_ MapT[string, Node] = mapAs_(tc_string, tc_Node, JSDocInfo_TYPE_TRANSFORMATIONS.getT_(this))
-	return func() *TMap[string, Node] {
-		if map_ != nil {
-			return immutableMapCopyOf_(tc_string, tc_Node, Map_un_(map_))
-		}
-		return tmapEmptyImm_(tc_string, tc_Node)
-	}()
+	if map_ != nil {
+		return immutableMapCopyOf_(tc_string, tc_Node, Map_un_(map_))
+	}
+	return tmapEmptyImm_(tc_string, tc_Node)
 }
 
 func (this *JSDocInfo) getTypeExpressions() CollectionT[*JSTypeExpression] {
@@ -748,12 +712,10 @@ func (this *JSDocInfo) getOriginalCommentString() string {
 
 func (this *JSDocInfo) getOriginalCommentPosition() int32 {
 	var pos any = JSDocInfo_ORIGINAL_COMMENT_POSITION.get(this)
-	return func() int32 {
-		if pos != nil {
-			return unbox_[int32](pos)
-		}
-		return 0
-	}()
+	if pos != nil {
+		return unbox_[int32](pos)
+	}
+	return 0
 }
 
 func (this *JSDocInfo) modifiesThis() bool {
@@ -783,17 +745,13 @@ func (this *JSDocInfo) getPropertyValueByIndex(index int32) any {
 }
 
 func JSDocInfo_packPropertyValues(values []any) any {
-	return func() any {
-		if len(values) == 0 {
-			return nil
-		}
-		return func() any {
-			if int32(len(values)) == 1 {
-				return sliceAt_(values, 0)
-			}
-			return any(sliceView_(tc_any, values).toArray_0())
-		}()
-	}()
+	if len(values) == 0 {
+		return nil
+	}
+	if int32(len(values)) == 1 {
+		return sliceAt_(values, 0)
+	}
+	return any(sliceView_(tc_any, values).toArray_0())
 }
 
 func JSDocInfo_internSet(strings *TSet[string]) *TSet[string] {
@@ -1088,12 +1046,10 @@ func new_JSDocInfo_TypeProperty(name string) *JSDocInfo_TypeProperty {
 func (this *JSDocInfo_TypeProperty) clone_impl(arg_ any, transform func(*JSTypeExpression) *JSTypeExpression) any {
 	var arg *JSTypeExpression = cast_[*JSTypeExpression](arg_)
 	_ = arg
-	return func() any {
-		if (arg != nil) && (transform != nil) {
-			return obj_(transform(arg))
-		}
-		return obj_(arg)
-	}()
+	if (arg != nil) && (transform != nil) {
+		return obj_(transform(arg))
+	}
+	return obj_(arg)
 }
 
 func (this *JSDocInfo_TypeProperty) equalValues_impl(left_ any, right_ any) bool {
@@ -1141,12 +1097,10 @@ func new_JSDocInfo_TypeListProperty(name string) *JSDocInfo_TypeListProperty {
 
 func (this *JSDocInfo_TypeListProperty) getUnmodifiable(info *JSDocInfo) ListT[*JSTypeExpression] {
 	var value ListT[*JSTypeExpression] = listAs_(tc_p_JSTypeExpression, this.getT_(info))
-	return func() ListT[*JSTypeExpression] {
-		if value != nil {
-			return value
-		}
-		return tlistEmptyImm_(tc_p_JSTypeExpression).asListT()
-	}()
+	if value != nil {
+		return value
+	}
+	return tlistEmptyImm_(tc_p_JSTypeExpression).asListT()
 }
 
 func (this *JSDocInfo_TypeListProperty) clone_impl(arg_ any, transform func(*JSTypeExpression) *JSTypeExpression) any {
@@ -2098,12 +2052,10 @@ func JSDocInfo_Builder_copyFrom(info *JSDocInfo) *JSDocInfo_Builder {
 }
 
 func JSDocInfo_Builder_maybeCopyFrom(info *JSDocInfo) *JSDocInfo_Builder {
-	return func() *JSDocInfo_Builder {
-		if info != nil {
-			return info.toBuilder()
-		}
-		return JSDocInfo_builder().parseDocumentation()
-	}()
+	if info != nil {
+		return info.toBuilder()
+	}
+	return JSDocInfo_builder().parseDocumentation()
 }
 
 func JSDocInfo_Builder_maybeCopyFromWithNewType(info *JSDocInfo, typeExpression *JSTypeExpression) *JSDocInfo_Builder {
@@ -2118,12 +2070,10 @@ func JSDocInfo_Builder_copyFromWithNewType(info *JSDocInfo, typeExpression *JSTy
 }
 
 func JSDocInfo_Builder_maybeCopyFromAndReplaceNames(info *JSDocInfo, moduleLocalNamesToReplace map[string]struct{}) *JSDocInfo_Builder {
-	return func() *JSDocInfo_Builder {
-		if info != nil {
-			return JSDocInfo_Builder_copyFromAndReplaceNames(info, moduleLocalNamesToReplace)
-		}
-		return JSDocInfo_builder().parseDocumentation()
-	}()
+	if info != nil {
+		return JSDocInfo_Builder_copyFromAndReplaceNames(info, moduleLocalNamesToReplace)
+	}
+	return JSDocInfo_builder().parseDocumentation()
 }
 
 func JSDocInfo_Builder_copyFromAndReplaceNames(info *JSDocInfo, oldNames map[string]struct{}) *JSDocInfo_Builder {

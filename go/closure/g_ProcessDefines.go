@@ -36,12 +36,11 @@ func (this *ProcessDefines) init_ProcessDefines(builder *ProcessDefines_Builder)
 	this.finit_ProcessDefines()
 	this.mode_ = builder.mode_
 	this.compiler_ = builder.compiler_
-	this.registry = func() *JSTypeRegistry {
-		if ProcessDefines_Mode_check__[this.mode_-1] {
-			return this.compiler_.getTypeRegistry()
-		}
-		return nil
-	}()
+	if ProcessDefines_Mode_check__[this.mode_-1] {
+		this.registry = this.compiler_.getTypeRegistry()
+	} else {
+		this.registry = nil
+	}
 	this.replacementValuesFromFlags = immutableMapCopyOfT_(tc_string, tc_Node, &builder.replacementValues)
 	this.namespaceSupplier = builder.namespaceSupplier
 	this.recognizeClosureDefines = builder.recognizeClosureDefines
@@ -98,12 +97,12 @@ func (this *ProcessDefines) overrideDefines() {
 				var alias string = ProcessDefines_getGlobalDefineAlias(define.defineName_)
 				if !(alias == define.defineName_) {
 					var globalDefineName Node = NodeUtil_newName_AbstractCompiler_String_Node(this.compiler_, ProcessDefines_getGlobalDefineAlias(define.defineName_), define.valueParent)
-					var defineLhs Node = func() Node {
-						if define.valueParent.isAssign() {
-							return define.valueParent.getFirstChild().cloneTree()
-						}
-						return define.valueParent.cloneNode()
-					}()
+					var defineLhs Node
+					if define.valueParent.isAssign() {
+						defineLhs = define.valueParent.getFirstChild().cloneTree()
+					} else {
+						defineLhs = define.valueParent.cloneNode()
+					}
 					if !defineLhs.isName() && !defineLhs.isQualifiedName() {
 						panic(new_IllegalStateException_String(tostr_(defineLhs)))
 					}
@@ -141,21 +140,21 @@ func (this *ProcessDefines) getReplacementForDefine(define *ProcessDefines_Defin
 }
 
 func (this *ProcessDefines) getReplacementForDefineName(defineName string) Node {
-	var replacementFromFlags Node = func() Node {
-		if defineName != nullstr_ {
-			return this.replacementValuesFromFlags.Get(optstrGet_(defineName))
-		}
-		return 0
-	}()
+	var replacementFromFlags Node
+	if defineName != nullstr_ {
+		replacementFromFlags = this.replacementValuesFromFlags.Get(optstrGet_(defineName))
+	} else {
+		replacementFromFlags = 0
+	}
 	if replacementFromFlags != 0 {
 		return replacementFromFlags
 	}
-	var replacementFromClosureDefines Node = func() Node {
-		if defineName != nullstr_ {
-			return this.replacementValuesFromClosureDefines.Get(optstrGet_(defineName))
-		}
-		return 0
-	}()
+	var replacementFromClosureDefines Node
+	if defineName != nullstr_ {
+		replacementFromClosureDefines = this.replacementValuesFromClosureDefines.Get(optstrGet_(defineName))
+	} else {
+		replacementFromClosureDefines = 0
+	}
 	if replacementFromClosureDefines != 0 {
 		return replacementFromClosureDefines
 	}
@@ -178,12 +177,12 @@ func (this *ProcessDefines) collectDefines(root Node) {
 		}
 		var totalSets int32 = name.getTotalSets()
 		var valueParent Node = ProcessDefines_getValueParentForDefine(declaration)
-		var value Node = func() Node {
-			if valueParent != 0 {
-				return valueParent.getLastChild()
-			}
-			return 0
-		}()
+		var value Node
+		if valueParent != 0 {
+			value = valueParent.getLastChild()
+		} else {
+			value = 0
+		}
 		var defineName string
 		if this.isGoogDefineCall(value) && this.verifyGoogDefine(value) {
 			var nameNode Node = value.getSecondChild()
@@ -329,16 +328,14 @@ func (this *ProcessDefines) handleClosureDefinesValue(stringNode Node, valueNode
 }
 
 func ProcessDefines_isValidClosureDefinesValue(val Node) bool {
-	return func() bool {
-		switch val.ns_().token {
-		case tokOrd1_STRINGLIT, tokOrd1_NUMBER, tokOrd1_TRUE, tokOrd1_FALSE:
-			return true
-		case tokOrd1_NEG:
-			return val.getFirstChild().isNumber()
-		default:
-			return false
-		}
-	}()
+	switch val.ns_().token {
+	case tokOrd1_STRINGLIT, tokOrd1_NUMBER, tokOrd1_TRUE, tokOrd1_FALSE:
+		return true
+	case tokOrd1_NEG:
+		return val.getFirstChild().isNumber()
+	default:
+		return false
+	}
 }
 
 func (this *ProcessDefines) hasValidValue(define *ProcessDefines_Define) bool {
@@ -370,12 +367,10 @@ func (this *ProcessDefines) isValidDefineValue(val Node) Tri {
 		return this.isValidDefineValue(val.getFirstChild())
 	case tokOrd1_NAME, tokOrd1_GETPROP:
 		if val.isQualifiedName() {
-			return func() Tri {
-				if has_(this.validDefineValueExpressions, val) {
-					return Tri_TRUE
-				}
-				return Tri_UNKNOWN
-			}()
+			if has_(this.validDefineValueExpressions, val) {
+				return Tri_TRUE
+			}
+			return Tri_UNKNOWN
 		}
 	case tokOrd1_CALL:
 		if !this.isGoogDefineCall(val) {
@@ -402,20 +397,16 @@ func ProcessDefines_getConstantDeclValue(name Node) Node {
 			return 0
 		}
 		var jsdoc *JSDocInfo = NodeUtil_getBestJSDocInfo(name)
-		return func() Node {
-			if (jsdoc != nil) && jsdoc.isConstant() {
-				return name.getFirstChild()
-			}
-			return 0
-		}()
+		if (jsdoc != nil) && jsdoc.isConstant() {
+			return name.getFirstChild()
+		}
+		return 0
 	} else if name.isGetProp() && parent.isAssign() {
 		var jsdoc *JSDocInfo = NodeUtil_getBestJSDocInfo(name)
-		return func() Node {
-			if (jsdoc != nil) && jsdoc.isConstant() {
-				return name.getNext()
-			}
-			return 0
-		}()
+		if (jsdoc != nil) && jsdoc.isConstant() {
+			return name.getNext()
+		}
+		return 0
 	}
 	return 0
 }

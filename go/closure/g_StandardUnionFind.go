@@ -131,13 +131,15 @@ func (this *StandardUnionFind[E]) findAll(value E) SetT[E] {
 	if ok_, a1_ := this.elmap.Has(value), boxT_(value); !ok_ {
 		panic(new_IllegalArgumentException_String(Strings_lenientFormat("Element does not exist: %s", a1_)))
 	}
-	var isSameRoot Predicate_base[any] = func() Predicate_base[any] {
+	var isSameRoot Predicate_base[any]
+	{
 		v_ := new_StandardUnionFind_1[E](this, value)
 		if v_ == nil {
-			return nil
+			isSameRoot = nil
+		} else {
+			isSameRoot = v_.apply
 		}
-		return v_.apply
-	}()
+	}
 	return setAs_(tcT_[E](), iup_Set(new_StandardUnionFind_2[E](this, isSameRoot, value)))
 }
 

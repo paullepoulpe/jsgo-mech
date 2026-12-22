@@ -277,12 +277,12 @@ func (this *CheckClosureImports_Checker) checkValidImportCodeReference(t *NodeTr
 	if (declarationNameNode == 0) || !NodeUtil_isDeclarationLValue(declarationNameNode) {
 		return
 	}
-	var decl Node = func() Node {
-		if declarationNameNode.getParent().isStringKey() {
-			return declarationNameNode.getGrandparent().getGrandparent()
-		}
-		return declarationNameNode.getParent()
-	}()
+	var decl Node
+	if declarationNameNode.getParent().isStringKey() {
+		decl = declarationNameNode.getGrandparent().getGrandparent()
+	} else {
+		decl = declarationNameNode.getParent()
+	}
 	if ((!NodeUtil_isNameDeclaration(decl) || !decl.hasOneChild()) || !decl.getFirstChild().hasChildren()) || !decl.getFirstChild().getLastChild().isCall() {
 		return
 	}
@@ -380,12 +380,12 @@ func (this *CheckClosureImports_Checker) checkShortName(t *NodeTraversal, shortN
 	}
 	if Ascii_isUpperCase(uint16(byteAt_(shortName, 0))) != Ascii_isUpperCase(uint16(byteAt_(lastSegment, 0))) {
 		shortNameU16 := utf16Of_(shortName)
-		var newStartChar uint16 = func() uint16 {
-			if Ascii_isUpperCase(uint16(byteAt_(shortName, 0))) {
-				return Ascii_toLowerCase_char(shortNameU16.charAt(0))
-			}
-			return Ascii_toUpperCase_char(shortNameU16.charAt(0))
-		}()
+		var newStartChar uint16
+		if Ascii_isUpperCase(uint16(byteAt_(shortName, 0))) {
+			newStartChar = Ascii_toLowerCase_char(shortNameU16.charAt(0))
+		} else {
+			newStartChar = Ascii_toUpperCase_char(shortNameU16.charAt(0))
+		}
 		var correctedName string = (chrstr_(newStartChar) + sstr_(shortNameU16.substring_int(1)))
 		t.report(shortNameNode, ClosureCheckModule_INCORRECT_SHORTNAME_CAPITALIZATION, []string{shortName, correctedName})
 	}

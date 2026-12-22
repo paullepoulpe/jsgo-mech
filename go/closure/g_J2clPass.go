@@ -196,18 +196,17 @@ func (this *J2clPass_ClassStaticFunctionsInliner_FunctionDefsCollector) visit(t 
 			continue
 		}
 		var inlinableFunction *J2clPass_ClassStaticFunctionsInliner_InlinableFunction = new_J2clPass_ClassStaticFunctionsInliner_InlinableFunction(n.getLastChild(), inlineSpec.inliningMode_)
-		var qualifiedFnName string = func() string {
-			switch n.ns_().token {
-			case tokOrd1_ASSIGN:
-				return optstrFilter_(optstrOf_(n.getFirstChild().getQualifiedName()), func(s string) bool {
-					return s != ""
-				})
-			case tokOrd1_MEMBER_FUNCTION_DEF:
-				return NodeUtil_getBestLValueName(n)
-			default:
-				panic(new_AssertionError_0())
-			}
-		}()
+		var qualifiedFnName string
+		switch n.ns_().token {
+		case tokOrd1_ASSIGN:
+			qualifiedFnName = optstrFilter_(optstrOf_(n.getFirstChild().getQualifiedName()), func(s string) bool {
+				return s != ""
+			})
+		case tokOrd1_MEMBER_FUNCTION_DEF:
+			qualifiedFnName = NodeUtil_getBestLValueName(n)
+		default:
+			panic(new_AssertionError_0())
+		}
 		var previousValue *J2clPass_ClassStaticFunctionsInliner_InlinableFunction = mapPut_(tc_p_J2clPass_ClassStaticFunctionsInliner_InlinableFunction, this.outer_.fnsToInlineByQualifiedName, qualifiedFnName, inlinableFunction)
 		if previousValue != nil {
 			panic(new_IllegalStateException_String(Strings_lenientFormat("expected each function to match at most one InliningSpec, but found:\n%s\n%s", previousValue, inlinableFunction)))

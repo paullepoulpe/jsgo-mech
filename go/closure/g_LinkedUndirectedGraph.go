@@ -45,12 +45,10 @@ func new_LinkedUndirectedGraph[N comparable, E comparable](useNodeAnnotations bo
 }
 
 func (this *LinkedUndirectedGraph[N, E]) newSubGraph_impl() SubGraph[N, E] {
-	return func() SubGraph[N, E] {
-		if v := new_Graph_SimpleSubGraph[N, E](this.up_Graph()); v != nil {
-			return v
-		}
-		return nil
-	}()
+	if v := new_Graph_SimpleSubGraph[N, E](this.up_Graph()); v != nil {
+		return v
+	}
+	return nil
 }
 
 func LinkedUndirectedGraph_create[N comparable, E comparable]() *LinkedUndirectedGraph[N, E] {
@@ -60,12 +58,12 @@ func LinkedUndirectedGraph_create[N comparable, E comparable]() *LinkedUndirecte
 func (this *LinkedUndirectedGraph[N, E]) connect_impl(srcValue N, edgeValue E, destValue N) {
 	var src *LinkedUndirectedGraph_LinkedUndirectedGraphNode[N, E] = to_LinkedUndirectedGraph_LinkedUndirectedGraphNode[N, E](this.getNodeOrFail(srcValue))
 	var dest *LinkedUndirectedGraph_LinkedUndirectedGraphNode[N, E] = to_LinkedUndirectedGraph_LinkedUndirectedGraphNode[N, E](this.getNodeOrFail(destValue))
-	var edge *LinkedUndirectedGraph_LinkedUndirectedGraphEdge[N, E] = func() *LinkedUndirectedGraph_LinkedUndirectedGraphEdge[N, E] {
-		if this.useEdgeAnnotations {
-			return new_LinkedUndirectedGraph_AnnotatedLinkedUndirectedGraphEdge[N, E](gcast_UndiGraph_UndiGraphNode_N_E[N, E](src.self()), edgeValue, gcast_UndiGraph_UndiGraphNode_N_E[N, E](dest.self())).up_LinkedUndirectedGraph_LinkedUndirectedGraphEdge()
-		}
-		return new_LinkedUndirectedGraph_LinkedUndirectedGraphEdge[N, E](gcast_UndiGraph_UndiGraphNode_N_E[N, E](src.self()), edgeValue, gcast_UndiGraph_UndiGraphNode_N_E[N, E](dest.self()))
-	}()
+	var edge *LinkedUndirectedGraph_LinkedUndirectedGraphEdge[N, E]
+	if this.useEdgeAnnotations {
+		edge = new_LinkedUndirectedGraph_AnnotatedLinkedUndirectedGraphEdge[N, E](gcast_UndiGraph_UndiGraphNode_N_E[N, E](src.self()), edgeValue, gcast_UndiGraph_UndiGraphNode_N_E[N, E](dest.self())).up_LinkedUndirectedGraph_LinkedUndirectedGraphEdge()
+	} else {
+		edge = new_LinkedUndirectedGraph_LinkedUndirectedGraphEdge[N, E](gcast_UndiGraph_UndiGraphNode_N_E[N, E](src.self()), edgeValue, gcast_UndiGraph_UndiGraphNode_N_E[N, E](dest.self()))
+	}
 	src.getNeighborEdges().add_t(gcast_UndiGraph_UndiGraphEdge_N_E[N, E](edge.self()))
 	dest.getNeighborEdges().add_t(gcast_UndiGraph_UndiGraphEdge_N_E[N, E](edge.self()))
 }
@@ -81,12 +79,10 @@ func (this *LinkedUndirectedGraph[N, E]) disconnect_impl(srcValue N, destValue N
 
 func (this *LinkedUndirectedGraph[N, E]) createUndirectedGraphNode_impl(nodeValue N) UndiGraph_UndiGraphNode[N, E] {
 	return gcast_UndiGraph_UndiGraphNode_N_E[N, E](this.nodes_.ComputeIfAbsent(nodeValue, Function[N, *LinkedUndirectedGraph_LinkedUndirectedGraphNode[N, E]](func(k N) *LinkedUndirectedGraph_LinkedUndirectedGraphNode[N, E] {
-		return func() *LinkedUndirectedGraph_LinkedUndirectedGraphNode[N, E] {
-			if this.useNodeAnnotations {
-				return new_LinkedUndirectedGraph_AnnotatedLinkedUndirectedGraphNode[N, E](k).up_LinkedUndirectedGraph_LinkedUndirectedGraphNode()
-			}
-			return new_LinkedUndirectedGraph_LinkedUndirectedGraphNode[N, E](k)
-		}()
+		if this.useNodeAnnotations {
+			return new_LinkedUndirectedGraph_AnnotatedLinkedUndirectedGraphNode[N, E](k).up_LinkedUndirectedGraph_LinkedUndirectedGraphNode()
+		}
+		return new_LinkedUndirectedGraph_LinkedUndirectedGraphNode[N, E](k)
 	})).self())
 }
 

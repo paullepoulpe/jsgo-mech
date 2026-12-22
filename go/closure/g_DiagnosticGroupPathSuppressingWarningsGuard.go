@@ -37,12 +37,10 @@ func (this *DiagnosticGroupPathSuppressingWarningsGuard) level_impl(error_ *JSEr
 	if error_.sourceName() == nullstr_ || !JString_contains_s(optstrGet_(error_.sourceName()), this.part) {
 		return 0
 	}
-	return func() CheckLevel {
-		if this.group.matches(error_) {
-			return CheckLevel_OFF
-		}
-		return 0
-	}()
+	if this.group.matches(error_) {
+		return CheckLevel_OFF
+	}
+	return 0
 }
 
 func (this *DiagnosticGroupPathSuppressingWarningsGuard) toString() string {

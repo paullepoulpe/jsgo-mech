@@ -490,21 +490,21 @@ func (this *GatherModuleMetadata_Finder) addNamespace(module *GatherModuleMetada
 	if existingType != 0 {
 		switch existingType {
 		case ModuleMetadataMap_ModuleType_ES6_MODULE, ModuleMetadataMap_ModuleType_GOOG_MODULE, ModuleMetadataMap_ModuleType_LEGACY_GOOG_MODULE:
-			var diagnostic *DiagnosticType = func() *DiagnosticType {
-				if eqR_(moduleType, ModuleMetadataMap_ModuleType_GOOG_PROVIDE) {
-					return ClosurePrimitiveErrors_DUPLICATE_NAMESPACE_AND_MODULE
-				}
-				return ClosurePrimitiveErrors_DUPLICATE_MODULE
-			}()
+			var diagnostic *DiagnosticType
+			if eqR_(moduleType, ModuleMetadataMap_ModuleType_GOOG_PROVIDE) {
+				diagnostic = ClosurePrimitiveErrors_DUPLICATE_NAMESPACE_AND_MODULE
+			} else {
+				diagnostic = ClosurePrimitiveErrors_DUPLICATE_MODULE
+			}
 			t.report(n, diagnostic, []string{namespace, optstrOr_(existingFileSource, "null")})
 			return
 		case ModuleMetadataMap_ModuleType_GOOG_PROVIDE:
-			var diagnostic *DiagnosticType = func() *DiagnosticType {
-				if eqR_(moduleType, ModuleMetadataMap_ModuleType_GOOG_PROVIDE) {
-					return ClosurePrimitiveErrors_DUPLICATE_NAMESPACE
-				}
-				return ClosurePrimitiveErrors_DUPLICATE_NAMESPACE_AND_MODULE
-			}()
+			var diagnostic *DiagnosticType
+			if eqR_(moduleType, ModuleMetadataMap_ModuleType_GOOG_PROVIDE) {
+				diagnostic = ClosurePrimitiveErrors_DUPLICATE_NAMESPACE
+			} else {
+				diagnostic = ClosurePrimitiveErrors_DUPLICATE_NAMESPACE_AND_MODULE
+			}
 			t.report(n, diagnostic, []string{namespace, optstrOr_(existingFileSource, "null")})
 			return
 		case ModuleMetadataMap_ModuleType_COMMON_JS, ModuleMetadataMap_ModuleType_SCRIPT:

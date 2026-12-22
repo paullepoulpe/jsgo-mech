@@ -81,17 +81,18 @@ func (this *ConvertToDottedProperties) visit_impl(t *NodeTraversal, n Node, pare
 		if right.isStringLit() && NodeUtil_isValidPropertyName(FeatureSet_ES3, right.getString()) {
 			left.detach()
 			right.detach()
-			var newGetProp Node = func() Node {
-				if n.isGetElem() {
-					return IR_getprop_Node_String(left, right.getString())
-				}
-				return func() Node {
+			var newGetProp Node
+			if n.isGetElem() {
+				newGetProp = IR_getprop_Node_String(left, right.getString())
+			} else {
+				{
 					if n.isOptionalChainStart() {
-						return IR_startOptChainGetprop(left, right.getString())
+						newGetProp = IR_startOptChainGetprop(left, right.getString())
+					} else {
+						newGetProp = IR_continueOptChainGetprop(left, right.getString())
 					}
-					return IR_continueOptChainGetprop(left, right.getString())
-				}()
-			}()
+				}
+			}
 			n.replaceWith(newGetProp)
 			this.compiler_.reportChangeToEnclosingScope(newGetProp)
 		}

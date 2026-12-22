@@ -21,13 +21,14 @@ func (this *ComposeWarningsGuard) up_WarningsGuard() *WarningsGuard {
 func (this *ComposeWarningsGuard) finit_ComposeWarningsGuard() {
 	this.orderOfAddition = map[*WarningsGuard]any{}
 	this.numberOfAdds = 0
-	this.guardComparator = func() Comparator[*WarningsGuard] {
+	{
 		v_ := new_ComposeWarningsGuard_GuardComparator(this.orderOfAddition)
 		if v_ == nil {
-			return nil
+			this.guardComparator = nil
+		} else {
+			this.guardComparator = v_.compare
 		}
-		return v_.compare
-	}()
+	}
 	this.demoteErrors = false
 	this.guards = newTSortedSetCT_(tc_p_WarningsGuard, this.guardComparator)
 }

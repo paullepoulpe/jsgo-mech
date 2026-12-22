@@ -49,12 +49,11 @@ func (this *ExpressionDecomposer) init_ExpressionDecomposer(compiler *AbstractCo
 	this.knownConstantFunctions = constFunctionNames
 	this.scope_ = scope
 	this.enabledWorkarounds = enabledWorkarounds
-	this.unknownType = func() *JSType {
-		if compiler.hasTypeCheckingRun() && !compiler.hasOptimizationColors() {
-			return compiler.getTypeRegistry().getNativeType(JSTypeNative_UNKNOWN_TYPE)
-		}
-		return nil
-	}()
+	if compiler.hasTypeCheckingRun() && !compiler.hasOptimizationColors() {
+		this.unknownType = compiler.getTypeRegistry().getNativeType(JSTypeNative_UNKNOWN_TYPE)
+	} else {
+		this.unknownType = nil
+	}
 }
 
 func new_ExpressionDecomposer(compiler *AbstractCompiler, safeNameIdSupplier Supplier[string], constFunctionNames *TSet[string], scope *Scope, enabledWorkarounds SetT[ExpressionDecomposer_Workaround]) *ExpressionDecomposer {
@@ -341,16 +340,14 @@ func (this *ExpressionDecomposer) extractExpression(expr Node, injectionPoint No
 		var spreadCopy Node = expr.cloneNode()
 		spreadCopy.addChildToBack(replacementValueNode)
 		expr.replaceWith(spreadCopy)
-		tempNameValue = func() Node {
-			switch parent.ns_().token {
-			case tokOrd1_ARRAYLIT, tokOrd1_CALL, tokOrd1_NEW:
-				return this.astFactory_.createArraylit([]Node{expr}).srcref(expr.getOnlyChild())
-			case tokOrd1_OBJECTLIT:
-				return this.astFactory_.createObjectLit([]Node{expr}).srcref(expr.getOnlyChild())
-			default:
-				panic(new_IllegalStateException_String(("Unexpected parent of SPREAD:" + sstr_(parent.toStringTree()))))
-			}
-		}()
+		switch parent.ns_().token {
+		case tokOrd1_ARRAYLIT, tokOrd1_CALL, tokOrd1_NEW:
+			tempNameValue = this.astFactory_.createArraylit([]Node{expr}).srcref(expr.getOnlyChild())
+		case tokOrd1_OBJECTLIT:
+			tempNameValue = this.astFactory_.createObjectLit([]Node{expr}).srcref(expr.getOnlyChild())
+		default:
+			panic(new_IllegalStateException_String(("Unexpected parent of SPREAD:" + sstr_(parent.toStringTree()))))
+		}
 	} else {
 		expr.replaceWith(replacementValueNode)
 		tempNameValue = expr
@@ -381,12 +378,11 @@ func (this *ExpressionDecomposer) rewriteCallExpression(call Node, state *Expres
 	var fnCallType *JSType = nil
 	if this.astFactory_.isAddingTypes() {
 		var fnType *JSType = first.getJSType()
-		fnCallType = func() *JSType {
-			if fnType.isFunctionType() {
-				return fnType.toMaybeFunctionType().getPropertyType("call")
-			}
-			return this.unknownType
-		}()
+		if fnType.isFunctionType() {
+			fnCallType = fnType.toMaybeFunctionType().getPropertyType("call")
+		} else {
+			fnCallType = this.unknownType
+		}
 	}
 	var getVarNode Node = this.extractExpression(first, state.extractBeforeStatement)
 	state.extractBeforeStatement = getVarNode
@@ -458,14 +454,12 @@ func ExpressionDecomposer_findInjectionPoint(subExpression Node) Node {
 }
 
 func ExpressionDecomposer_isConditionalOp(n Node) bool {
-	return func() bool {
-		switch n.ns_().token {
-		case tokOrd1_HOOK, tokOrd1_AND, tokOrd1_OR, tokOrd1_COALESCE, tokOrd1_OPTCHAIN_GETELEM, tokOrd1_OPTCHAIN_GETPROP, tokOrd1_OPTCHAIN_CALL:
-			return true
-		default:
-			return false
-		}
-	}()
+	switch n.ns_().token {
+	case tokOrd1_HOOK, tokOrd1_AND, tokOrd1_OR, tokOrd1_COALESCE, tokOrd1_OPTCHAIN_GETELEM, tokOrd1_OPTCHAIN_GETPROP, tokOrd1_OPTCHAIN_CALL:
+		return true
+	default:
+		return false
+	}
 }
 
 func ExpressionDecomposer_findExpressionRoot(subExpression Node) Node {
@@ -524,12 +518,10 @@ func (this *ExpressionDecomposer) isSubexpressionMovable(expressionRoot Node, su
 			return ExpressionDecomposer_DecompositionType_UNDECOMPOSABLE
 		}
 		if parent == expressionRoot {
-			return func() ExpressionDecomposer_DecompositionType {
-				if requiresDecomposition {
-					return ExpressionDecomposer_DecompositionType_DECOMPOSABLE
-				}
-				return ExpressionDecomposer_DecompositionType_MOVABLE
-			}()
+			if requiresDecomposition {
+				return ExpressionDecomposer_DecompositionType_DECOMPOSABLE
+			}
+			return ExpressionDecomposer_DecompositionType_MOVABLE
 		}
 		if ExpressionDecomposer_isConditionalOp(parent) {
 			if child != parent.getFirstChild() {
@@ -575,21 +567,17 @@ func ExpressionDecomposer_getEvaluationDirection(node Node) ExpressionDecomposer
 }
 
 func (this *ExpressionDecomposer) getFirstEvaluatedChild(parent Node, direction ExpressionDecomposer_EvaluationDirection) Node {
-	return func() Node {
-		if direction == ExpressionDecomposer_EvaluationDirection_FORWARD {
-			return parent.getFirstChild()
-		}
-		return parent.getLastChild()
-	}()
+	if direction == ExpressionDecomposer_EvaluationDirection_FORWARD {
+		return parent.getFirstChild()
+	}
+	return parent.getLastChild()
 }
 
 func (this *ExpressionDecomposer) getNextEvaluatedSibling(node Node, direction ExpressionDecomposer_EvaluationDirection) Node {
-	return func() Node {
-		if direction == ExpressionDecomposer_EvaluationDirection_FORWARD {
-			return node.getNext()
-		}
-		return node.getPrevious()
-	}()
+	if direction == ExpressionDecomposer_EvaluationDirection_FORWARD {
+		return node.getNext()
+	}
+	return node.getPrevious()
 }
 
 func (this *ExpressionDecomposer) isSafeAssign(n Node, seenSideEffects bool) bool {
@@ -617,12 +605,12 @@ func (this *ExpressionDecomposer) isExpressionTreeUnsafe(tree Node, followingSid
 	if followingSideEffectsExist {
 		var parent Node = tree.getParent()
 		if NodeUtil_isObjectCallMethod(parent, "call") || parent.getBooleanProp(Node_FREE_CALL) {
-			var callee Node = func() Node {
-				if tree.isGetProp() && (tree.getStringIs_(sid_call)) {
-					return tree.getFirstChild()
-				}
-				return tree
-			}()
+			var callee Node
+			if tree.isGetProp() && (tree.getStringIs_(sid_call)) {
+				callee = tree.getFirstChild()
+			} else {
+				callee = tree
+			}
 			if tree.isFirstChildOf(parent) && (this.isTempConstantValueName(callee) || this.knownConstantFunctions.Has(callee.getQualifiedName())) {
 				return false
 			}

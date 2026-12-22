@@ -53,12 +53,12 @@ func (this *ChangeVerifier) associateClones(n Node, snapshot Node) {
 }
 
 func (this *ChangeVerifier) verifyScopeChangesHaveBeenRecorded(passName string, root Node) {
-	var passNameMsg string = func() string {
-		if passName == "" {
-			return ""
-		}
-		return (sstr_(passName) + ": ")
-	}()
+	var passNameMsg string
+	if passName == "" {
+		passNameMsg = ""
+	} else {
+		passNameMsg = (sstr_(passName) + ": ")
+	}
 	var snapshotScopeNodes *TSet[Node] = newTSet_(tc_Node)
 	NodeUtil_visitPreOrder_Node_Visitor(this.clonesByCurrent.get(root), NodeUtil_Visitor(new_ChangeVerifier_1(this, snapshotScopeNodes)))
 	NodeUtil_visitPreOrder_Node_Visitor(root, NodeUtil_Visitor(new_ChangeVerifier_2(this, snapshotScopeNodes, passNameMsg)))
@@ -115,20 +115,18 @@ func (this *ChangeVerifier) verifyNodeChange(passNameMsg string, n Node, snapsho
 
 func (this *ChangeVerifier) getNameForNode(n Node) string {
 	var sourceName string = NodeUtil_getSourceName(n)
-	return func() string {
-		switch n.ns_().token {
-		case tokOrd1_SCRIPT:
-			return ("SCRIPT: " + sstr_(sourceName))
-		case tokOrd1_FUNCTION:
-			var fnName string = NodeUtil_getNearestFunctionName(n)
-			if fnName == nullstr_ {
-				fnName = optstrOf_(("anonymous@" + istr_(int64(n.getLineno())) + ":" + istr_(int64(n.getCharno()))))
-			}
-			return ("FUNCTION: " + sstr_(optstrOr_(fnName, "null")) + " in " + sstr_(sourceName))
-		default:
-			panic(new_IllegalStateException_String("unexpected Node type"))
+	switch n.ns_().token {
+	case tokOrd1_SCRIPT:
+		return ("SCRIPT: " + sstr_(sourceName))
+	case tokOrd1_FUNCTION:
+		var fnName string = NodeUtil_getNearestFunctionName(n)
+		if fnName == nullstr_ {
+			fnName = optstrOf_(("anonymous@" + istr_(int64(n.getLineno())) + ":" + istr_(int64(n.getCharno()))))
 		}
-	}()
+		return ("FUNCTION: " + sstr_(optstrOr_(fnName, "null")) + " in " + sstr_(sourceName))
+	default:
+		panic(new_IllegalStateException_String("unexpected Node type"))
+	}
 }
 
 func (this *ChangeVerifier) path(ancestor Node, child Node) string {

@@ -148,12 +148,12 @@ func (this *Es6RewriteSpreadExpressions) visitCallContainingSpread(t *NodeTraver
 		if int32(len(groups)) == 1 {
 			joinedGroups = sliceRemoveAt_(&groups, 0)
 		} else {
-			var baseArrayLit Node = func() Node {
-				if sliceAt_(groups, 0).isArrayLit() {
-					return sliceRemoveAt_(&groups, 0)
-				}
-				return this.astFactory_.createArraylit([]Node{})
-			}()
+			var baseArrayLit Node
+			if sliceAt_(groups, 0).isArrayLit() {
+				baseArrayLit = sliceRemoveAt_(&groups, 0)
+			} else {
+				baseArrayLit = this.astFactory_.createArraylit([]Node{})
+			}
 			var concat Node = this.astFactory_.createGetProp(baseArrayLit, "concat", Es6RewriteSpreadExpressions_concatFnType)
 			joinedGroups = this.astFactory_.createCall(concat, Es6RewriteSpreadExpressions_arrayType, arrmap_(sliceView_(tc_Node, groups).toArray(arrmap_(make([]Node, 0), (Node).box_)), Node_of_))
 		}
@@ -169,12 +169,12 @@ func (this *Es6RewriteSpreadExpressions) visitCallContainingSpread(t *NodeTraver
 		callee.addChildToFront(this.astFactory_.createAssign(freshVar.cloneTree(), callee.removeFirstChild()))
 		callToApply = this.astFactory_.createCallWithUnknownType(this.astFactory_.createGetPropWithUnknownType(callee, "apply"), []Node{freshVar.cloneTree(), joinedGroups})
 	} else {
-		var context Node = func() Node {
-			if (callee.isGetProp() || callee.isGetElem()) && !isFreeCall {
-				return callee.getFirstChild().cloneTree()
-			}
-			return this.astFactory_.createNull()
-		}()
+		var context Node
+		if (callee.isGetProp() || callee.isGetElem()) && !isFreeCall {
+			context = callee.getFirstChild().cloneTree()
+		} else {
+			context = this.astFactory_.createNull()
+		}
 		callToApply = this.astFactory_.createCall(this.astFactory_.createGetPropWithUnknownType(callee, "apply"), AstFactory_type_Node(spreadParent), []Node{context, joinedGroups})
 	}
 	callToApply.setColor(spreadParent.getColor())
@@ -200,12 +200,12 @@ func (this *Es6RewriteSpreadExpressions) visitNewWithSpread(spreadParent Node) {
 		baseArrayLit = this.astFactory_.createArraylit([]Node{})
 	}
 	baseArrayLit.addChildToFront(this.astFactory_.createNull())
-	var joinedGroups Node = func() Node {
-		if len(groups) == 0 {
-			return baseArrayLit
-		}
-		return this.astFactory_.createCall(this.astFactory_.createGetProp(baseArrayLit, "concat", Es6RewriteSpreadExpressions_concatFnType), Es6RewriteSpreadExpressions_arrayType, arrmap_(sliceView_(tc_Node, groups).toArray(arrmap_(make([]Node, 0), (Node).box_)), Node_of_))
-	}()
+	var joinedGroups Node
+	if len(groups) == 0 {
+		joinedGroups = baseArrayLit
+	} else {
+		joinedGroups = this.astFactory_.createCall(this.astFactory_.createGetProp(baseArrayLit, "concat", Es6RewriteSpreadExpressions_concatFnType), Es6RewriteSpreadExpressions_arrayType, arrmap_(sliceView_(tc_Node, groups).toArray(arrmap_(make([]Node, 0), (Node).box_)), Node_of_))
+	}
 	if FeatureSet_ES3.containsFeatureSet(this.compiler_.getOptions().getOutputFeatureSet()) {
 		TranspilationUtil_cannotConvert(this.compiler_, spreadParent, "\"...\" passed to a constructor (consider using --language_out=ES5)")
 	}

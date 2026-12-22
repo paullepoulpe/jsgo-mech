@@ -102,14 +102,12 @@ func Keywords_isKeyword(token TokenType) bool {
 }
 
 func Keywords_isStrictKeyword(token TokenType) bool {
-	return func() bool {
-		switch token {
-		case TokenType_IMPLEMENTS, TokenType_INTERFACE, TokenType_LET, TokenType_PACKAGE, TokenType_PRIVATE, TokenType_PROTECTED, TokenType_PUBLIC, TokenType_STATIC, TokenType_YIELD:
-			return true
-		default:
-			return false
-		}
-	}()
+	switch token {
+	case TokenType_IMPLEMENTS, TokenType_INTERFACE, TokenType_LET, TokenType_PACKAGE, TokenType_PRIVATE, TokenType_PROTECTED, TokenType_PUBLIC, TokenType_STATIC, TokenType_YIELD:
+		return true
+	default:
+		return false
+	}
 }
 
 func Keywords_getTokenType(value string) TokenType {

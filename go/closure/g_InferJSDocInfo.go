@@ -60,20 +60,18 @@ func (this *InferJSDocInfo) inferJSDocForName(n Node, parent Node) {
 	var inferredType *JSType
 	if NodeUtil_isNameDeclaration(parent) {
 		var nameInfo *JSDocInfo = n.getJSDocInfo()
-		typeDoc = func() *JSDocInfo {
-			if nameInfo != nil {
-				return nameInfo
-			}
-			return parent.getJSDocInfo()
-		}()
+		if nameInfo != nil {
+			typeDoc = nameInfo
+		} else {
+			typeDoc = parent.getJSDocInfo()
+		}
 		inferredType = n.getJSType()
 		var value Node = n.getFirstChild()
-		aliasedType = func() *JSType {
-			if (value != 0) && value.isQualifiedName() {
-				return value.getJSType()
-			}
-			return nil
-		}()
+		if (value != 0) && value.isQualifiedName() {
+			aliasedType = value.getJSType()
+		} else {
+			aliasedType = nil
+		}
 	} else if NodeUtil_isFunctionDeclaration(parent) || NodeUtil_isClassDeclaration(parent) {
 		typeDoc = parent.getJSDocInfo()
 		inferredType = parent.getJSType()
@@ -82,12 +80,11 @@ func (this *InferJSDocInfo) inferJSDocForName(n Node, parent Node) {
 		typeDoc = parent.getJSDocInfo()
 		inferredType = n.getJSType()
 		var value Node = n.getNext()
-		aliasedType = func() *JSType {
-			if value.isQualifiedName() {
-				return value.getJSType()
-			}
-			return nil
-		}()
+		if value.isQualifiedName() {
+			aliasedType = value.getJSType()
+		} else {
+			aliasedType = nil
+		}
 	} else {
 		return
 	}
@@ -145,12 +142,11 @@ func (this *InferJSDocInfo) inferJSDocForProperty(n Node, parent Node) {
 	if parent.isAssign() && n.isFirstChildOf(parent) {
 		typeDoc = parent.getJSDocInfo()
 		var rhs Node = n.getNext()
-		aliasedType = func() *JSType {
-			if rhs.isQualifiedName() {
-				return rhs.getJSType()
-			}
-			return nil
-		}()
+		if rhs.isQualifiedName() {
+			aliasedType = rhs.getJSType()
+		} else {
+			aliasedType = nil
+		}
 	} else if parent.isExprResult() {
 		typeDoc = n.getJSDocInfo()
 		aliasedType = nil
@@ -177,12 +173,10 @@ func (this *InferJSDocInfo) inferJSDocForProperty(n Node, parent Node) {
 }
 
 func InferJSDocInfo_dereferenced(type_ *JSType) *ObjectType {
-	return func() *ObjectType {
-		if type_ == nil {
-			return nil
-		}
-		return type_.dereference()
-	}()
+	if type_ == nil {
+		return nil
+	}
+	return type_.dereference()
 }
 
 func InferJSDocInfo_shouldAttachJSDocToNominalTypeOrShape(type_ *ObjectType, aliasedType *JSType) bool {

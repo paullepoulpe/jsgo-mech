@@ -261,12 +261,10 @@ func (this *MustBeReachingVariableDef) getDef(name string, useNode Node) *MustBe
 
 func (this *MustBeReachingVariableDef) getDefNode(name string, useNode Node) Node {
 	var def *MustBeReachingVariableDef_Definition = this.getDef(name, useNode)
-	return func() Node {
-		if def == nil {
-			return 0
-		}
-		return def.node_
-	}()
+	if def == nil {
+		return 0
+	}
+	return def.node_
 }
 
 func (this *MustBeReachingVariableDef) dependsOnOuterScopeVars(def *MustBeReachingVariableDef_Definition) bool {
@@ -287,12 +285,10 @@ func (this *MustBeReachingVariableDef) dependsOnOuterScopeVars(def *MustBeReachi
 }
 
 func (this *MustBeReachingVariableDef) createFlowJoiner_impl() DataFlowAnalysis_FlowJoiner[*MustBeReachingVariableDef_MustDef] {
-	return func() DataFlowAnalysis_FlowJoiner[*MustBeReachingVariableDef_MustDef] {
-		if v := this.createFlowJoiner_rMustDefJoin(); v != nil {
-			return v
-		}
-		return nil
-	}()
+	if v := this.createFlowJoiner_rMustDefJoin(); v != nil {
+		return v
+	}
+	return nil
 }
 
 type MustBeReachingVariableDef_Definition struct {

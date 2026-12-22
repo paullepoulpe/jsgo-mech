@@ -154,53 +154,49 @@ func (this *Denormalize) isCollapsableLogicalAssign(n Node) bool {
 }
 
 func (this *Denormalize) getAssignOpFromOp(n Node) Token_rhino {
-	return func() Token_rhino {
-		switch n.ns_().token {
-		case tokOrd1_BITOR:
-			return Token_rhino_ASSIGN_BITOR
-		case tokOrd1_BITXOR:
-			return Token_rhino_ASSIGN_BITXOR
-		case tokOrd1_BITAND:
-			return Token_rhino_ASSIGN_BITAND
-		case tokOrd1_LSH:
-			return Token_rhino_ASSIGN_LSH
-		case tokOrd1_RSH:
-			return Token_rhino_ASSIGN_RSH
-		case tokOrd1_URSH:
-			return Token_rhino_ASSIGN_URSH
-		case tokOrd1_ADD:
-			return Token_rhino_ASSIGN_ADD
-		case tokOrd1_SUB:
-			return Token_rhino_ASSIGN_SUB
-		case tokOrd1_MUL:
-			return Token_rhino_ASSIGN_MUL
-		case tokOrd1_EXPONENT:
-			return Token_rhino_ASSIGN_EXPONENT
-		case tokOrd1_DIV:
-			return Token_rhino_ASSIGN_DIV
-		case tokOrd1_MOD:
-			return Token_rhino_ASSIGN_MOD
-		case tokOrd1_OR:
-			return Token_rhino_ASSIGN_OR
-		case tokOrd1_AND:
-			return Token_rhino_ASSIGN_AND
-		case tokOrd1_COALESCE:
-			return Token_rhino_ASSIGN_COALESCE
-		default:
-			panic(new_IllegalStateException_String(("Unexpected operator: " + tostrH_(n))))
-		}
-	}()
+	switch n.ns_().token {
+	case tokOrd1_BITOR:
+		return Token_rhino_ASSIGN_BITOR
+	case tokOrd1_BITXOR:
+		return Token_rhino_ASSIGN_BITXOR
+	case tokOrd1_BITAND:
+		return Token_rhino_ASSIGN_BITAND
+	case tokOrd1_LSH:
+		return Token_rhino_ASSIGN_LSH
+	case tokOrd1_RSH:
+		return Token_rhino_ASSIGN_RSH
+	case tokOrd1_URSH:
+		return Token_rhino_ASSIGN_URSH
+	case tokOrd1_ADD:
+		return Token_rhino_ASSIGN_ADD
+	case tokOrd1_SUB:
+		return Token_rhino_ASSIGN_SUB
+	case tokOrd1_MUL:
+		return Token_rhino_ASSIGN_MUL
+	case tokOrd1_EXPONENT:
+		return Token_rhino_ASSIGN_EXPONENT
+	case tokOrd1_DIV:
+		return Token_rhino_ASSIGN_DIV
+	case tokOrd1_MOD:
+		return Token_rhino_ASSIGN_MOD
+	case tokOrd1_OR:
+		return Token_rhino_ASSIGN_OR
+	case tokOrd1_AND:
+		return Token_rhino_ASSIGN_AND
+	case tokOrd1_COALESCE:
+		return Token_rhino_ASSIGN_COALESCE
+	default:
+		panic(new_IllegalStateException_String(("Unexpected operator: " + tostrH_(n))))
+	}
 }
 
 func (this *Denormalize) hasCorrespondingAssignmentOp(n Node) bool {
-	return func() bool {
-		switch n.ns_().token {
-		case tokOrd1_BITOR, tokOrd1_BITXOR, tokOrd1_BITAND, tokOrd1_LSH, tokOrd1_RSH, tokOrd1_URSH, tokOrd1_ADD, tokOrd1_SUB, tokOrd1_MUL, tokOrd1_DIV, tokOrd1_MOD:
-			return true
-		default:
-			return false
-		}
-	}()
+	switch n.ns_().token {
+	case tokOrd1_BITOR, tokOrd1_BITXOR, tokOrd1_BITAND, tokOrd1_LSH, tokOrd1_RSH, tokOrd1_URSH, tokOrd1_ADD, tokOrd1_SUB, tokOrd1_MUL, tokOrd1_DIV, tokOrd1_MOD:
+		return true
+	default:
+		return false
+	}
 }
 
 func (this *Denormalize) beforeTraverseNode(p0 *NodeTraversal, p1 Node, p2 Node) {

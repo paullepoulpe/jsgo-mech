@@ -31,12 +31,10 @@ func (this *J2clSuppressWarningsGuard) level_impl(error_ *JSError) CheckLevel {
 	if DiagnosticGroups_DEPRECATED.matches(error_) && JString_contains_s(error_.description(), "forwardDeclare") {
 		return CheckLevel_OFF
 	}
-	return func() CheckLevel {
-		if J2clSuppressWarningsGuard_DEFAULT_J2CL_SUPRRESIONS.matches(error_) {
-			return CheckLevel_OFF
-		}
-		return 0
-	}()
+	if J2clSuppressWarningsGuard_DEFAULT_J2CL_SUPRRESIONS.matches(error_) {
+		return CheckLevel_OFF
+	}
+	return 0
 }
 
 func (this *J2clSuppressWarningsGuard) getPriority_impl() int32 {

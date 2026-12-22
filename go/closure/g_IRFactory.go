@@ -49,12 +49,11 @@ func (this *IRFactory) init_IRFactory(sourceFile StaticSourceFile, config *Confi
 	this.defaultTemplateNode = this.createTemplateNode()
 	this.templateNode = this.defaultTemplateNode
 	this.closureUnawareTemplateNode = this.createClosureUnawareTemplateNode()
-	this.sourceName_ = func() string {
-		if sourceFile == nil {
-			return nullstr_
-		}
-		return optstrOf_(sourceFile.getName())
-	}()
+	if sourceFile == nil {
+		this.sourceName_ = nullstr_
+	} else {
+		this.sourceName_ = optstrOf_(sourceFile.getName())
+	}
 	this.config = config
 	this.errorReporter = errorReporter
 	this.transformDispatcher = new_IRFactory_TransformDispatcher(this)
@@ -87,12 +86,12 @@ func (this *IRFactory) createClosureUnawareTemplateNode() Node {
 }
 
 func IRFactory_transformTree(tree *ProgramTree, sourceFile StaticSourceFile, config *Config, errorReporter ErrorReporter_rhino, file *SourceFile_parser) *IRFactory {
-	var jsDocSourceKind JsDocInfoParser_JsDocSourceKind = func() JsDocInfoParser_JsDocSourceKind {
-		if sourceFile.isTypeScriptSource() {
-			return JsDocInfoParser_JsDocSourceKind_TSICKLE
-		}
-		return JsDocInfoParser_JsDocSourceKind_NORMAL
-	}()
+	var jsDocSourceKind JsDocInfoParser_JsDocSourceKind
+	if sourceFile.isTypeScriptSource() {
+		jsDocSourceKind = JsDocInfoParser_JsDocSourceKind_TSICKLE
+	} else {
+		jsDocSourceKind = JsDocInfoParser_JsDocSourceKind_NORMAL
+	}
 	var irFactory *IRFactory = new_IRFactory(sourceFile, config, errorReporter, tree.sourceComments, file, jsDocSourceKind)
 	var n Node = irFactory.transformDispatcher.process(tree.up_ParseTree())
 	irFactory.setSourceInfo(n, tree.up_ParseTree())
@@ -325,25 +324,21 @@ func (this *IRFactory) validateBreakContinue(n Node) {
 }
 
 func IRFactory_isBreakTarget(n Node) bool {
-	return func() bool {
-		switch n.ns_().token {
-		case tokOrd1_FOR, tokOrd1_FOR_IN, tokOrd1_FOR_OF, tokOrd1_FOR_AWAIT_OF, tokOrd1_WHILE, tokOrd1_DO, tokOrd1_SWITCH:
-			return true
-		default:
-			return false
-		}
-	}()
+	switch n.ns_().token {
+	case tokOrd1_FOR, tokOrd1_FOR_IN, tokOrd1_FOR_OF, tokOrd1_FOR_AWAIT_OF, tokOrd1_WHILE, tokOrd1_DO, tokOrd1_SWITCH:
+		return true
+	default:
+		return false
+	}
 }
 
 func IRFactory_isContinueTarget(n Node) bool {
-	return func() bool {
-		switch n.ns_().token {
-		case tokOrd1_FOR, tokOrd1_FOR_IN, tokOrd1_FOR_OF, tokOrd1_FOR_AWAIT_OF, tokOrd1_WHILE, tokOrd1_DO:
-			return true
-		default:
-			return false
-		}
-	}()
+	switch n.ns_().token {
+	case tokOrd1_FOR, tokOrd1_FOR_IN, tokOrd1_FOR_OF, tokOrd1_FOR_AWAIT_OF, tokOrd1_WHILE, tokOrd1_DO:
+		return true
+	default:
+		return false
+	}
 }
 
 func IRFactory_labelsMatch(label Node, labelName Node) bool {
@@ -391,12 +386,12 @@ func (this *IRFactory) validateBlockScopedFunctions(n Node) {
 }
 
 func (this *IRFactory) setFileOverviewJsDoc(irNode Node) {
-	var fileoverview *JSDocInfo_Builder = func() *JSDocInfo_Builder {
-		if this.firstFileoverview == nil {
-			return JSDocInfo_builder()
-		}
-		return this.firstFileoverview.toBuilder()
-	}()
+	var fileoverview *JSDocInfo_Builder
+	if this.firstFileoverview == nil {
+		fileoverview = JSDocInfo_builder()
+	} else {
+		fileoverview = this.firstFileoverview.toBuilder()
+	}
 	if !this.licenseBuilder.IsEmpty() {
 		fileoverview.recordLicense(JString_join_s("", Iterable(this.licenseBuilder.asSet())))
 	}
@@ -408,12 +403,12 @@ func (this *IRFactory) transformBlock(node *ParseTree) Node {
 	if irNode.isBlock() {
 		return irNode
 	}
-	var newBlock Node = func() Node {
-		if irNode.isEmpty() {
-			return this.newNode(Token_rhino_BLOCK)
-		}
-		return this.newNode_2(Token_rhino_BLOCK, irNode)
-	}()
+	var newBlock Node
+	if irNode.isEmpty() {
+		newBlock = this.newNode(Token_rhino_BLOCK)
+	} else {
+		newBlock = this.newNode_2(Token_rhino_BLOCK, irNode)
+	}
 	this.setSourceInfoNode(newBlock, irNode)
 	newBlock.setIsAddedBlock(true)
 	return newBlock
@@ -506,12 +501,10 @@ func (this *IRFactory) parseInlineJSDocAt(pos SourcePosition_util) *JSDocInfo {
 		return nil
 	}
 	var comment *Comment = this.getJSDocCommentAt(pos)
-	return func() *JSDocInfo {
-		if (comment != nil) && !JString_contains_s(comment.value_, "@") {
-			return this.parseInlineTypeDoc(comment)
-		}
-		return this.parseJSDocInfoFrom(comment)
-	}()
+	if (comment != nil) && !JString_contains_s(comment.value_, "@") {
+		return this.parseInlineTypeDoc(comment)
+	}
+	return this.parseJSDocInfoFrom(comment)
 }
 
 func (this *IRFactory) hasAnyPendingCommentBefore(pos SourcePosition_util, withinClosureUnawareCodeRange bool) bool {
@@ -908,20 +901,18 @@ func (this *IRFactory) normalizeString(token *LiteralToken, templateLiteral bool
 		value = IRFactory_CR_OR_CRLF_PATTERN.matcher_s(value).replaceAll("\n")
 		valueU16 = utf16Of_(value)
 	}
-	var start int32 = func() int32 {
-		if templateLiteral {
-			return 0
-		}
-		return 1
-	}()
+	var start int32
+	if templateLiteral {
+		start = 0
+	} else {
+		start = 1
+	}
 	var cur int32 = valueU16.indexOf(92)
 	if cur == -1 {
-		return func() string {
-			if templateLiteral {
-				return value
-			}
-			return valueU16.substring(1, (valueU16.length() - 1))
-		}()
+		if templateLiteral {
+			return value
+		}
+		return valueU16.substring(1, (valueU16.length() - 1))
 	}
 	var result strBuilder_
 	for cur != -1 {
@@ -1031,74 +1022,72 @@ func (this *IRFactory) normalizeNumber(token *LiteralToken) float64 {
 	if valueU16.charAt(0) == '.' {
 		return Double_parseDouble(("0" + sstr_(value)))
 	} else if (valueU16.charAt(0) == '0') && (length > 1) {
-		return func() float64 {
-			switch valueU16.charAt(1) {
-			case '.', 'e', 'E':
-				return Double_parseDouble(value)
-			case 'b', 'B':
-				this.maybeWarnForFeatureToken(token.up_Token_parser(), FeatureSet_Feature_BINARY_LITERALS)
-				var v float64 = 0
-				var c int32 = 1
-				for {
-					c++
-					if c >= length {
-						break
-					}
-					v = ((v * 2) + float64(IRFactory_binarydigit(valueU16.charAt(c))))
+		switch valueU16.charAt(1) {
+		case '.', 'e', 'E':
+			return Double_parseDouble(value)
+		case 'b', 'B':
+			this.maybeWarnForFeatureToken(token.up_Token_parser(), FeatureSet_Feature_BINARY_LITERALS)
+			var v float64 = 0
+			var c int32 = 1
+			for {
+				c++
+				if c >= length {
+					break
 				}
-				return IRFactory_roundLargeRadixLiteral(v, valueU16.substring_int(2), 2)
-			case 'o', 'O':
-				this.maybeWarnForFeatureToken(token.up_Token_parser(), FeatureSet_Feature_OCTAL_LITERALS)
-				var v float64 = 0
-				var c int32 = 1
-				for {
-					c++
-					if c >= length {
-						break
-					}
-					v = ((v * 8) + float64(IRFactory_octaldigit(valueU16.charAt(c))))
-				}
-				return IRFactory_roundLargeRadixLiteral(v, valueU16.substring_int(2), 8)
-			case 'x', 'X':
-				var v float64 = 0
-				var c int32 = 1
-				for {
-					c++
-					if c >= length {
-						break
-					}
-					v = ((v * 16) + float64(IRFactory_hexdigit(valueU16.charAt(c))))
-				}
-				return IRFactory_roundLargeRadixLiteral(v, valueU16.substring_int(2), 16)
-			case '0', '1', '2', '3', '4', '5', '6', '7':
-				var v float64 = 0
-				var c int32 = 0
-				for {
-					c++
-					if c >= length {
-						break
-					}
-					var digit uint16 = valueU16.charAt(c)
-					if IRFactory_isOctalDigit(digit) {
-						v = ((v * 8) + float64(IRFactory_octaldigit(digit)))
-					} else {
-						this.errorReporter.error(IRFactory_INVALID_OCTAL_DIGIT, this.sourceName_, IRFactory_linenoSourcePosition(location.start_), IRFactory_charno(location.start_))
-						return 0
-					}
-				}
-				if this.inStrictContext() {
-					this.errorReporter.error(IRFactory_INVALID_ES5_STRICT_OCTAL, this.sourceName_, IRFactory_linenoSourcePosition(location.start_), IRFactory_charno(location.start_))
-				} else {
-					this.errorReporter.warning(IRFactory_INVALID_ES5_STRICT_OCTAL, this.sourceName_, IRFactory_linenoSourcePosition(location.start_), IRFactory_charno(location.start_))
-				}
-				return IRFactory_roundLargeRadixLiteral(v, valueU16.substring_int(1), 8)
-			case '8', '9':
-				this.errorReporter.error(IRFactory_INVALID_OCTAL_DIGIT, this.sourceName_, IRFactory_linenoSourcePosition(location.start_), IRFactory_charno(location.start_))
-				return 0
-			default:
-				panic(new_IllegalStateException_String(("Unexpected character in number literal: " + chrstr_(valueU16.charAt(1)))))
+				v = ((v * 2) + float64(IRFactory_binarydigit(valueU16.charAt(c))))
 			}
-		}()
+			return IRFactory_roundLargeRadixLiteral(v, valueU16.substring_int(2), 2)
+		case 'o', 'O':
+			this.maybeWarnForFeatureToken(token.up_Token_parser(), FeatureSet_Feature_OCTAL_LITERALS)
+			var v float64 = 0
+			var c int32 = 1
+			for {
+				c++
+				if c >= length {
+					break
+				}
+				v = ((v * 8) + float64(IRFactory_octaldigit(valueU16.charAt(c))))
+			}
+			return IRFactory_roundLargeRadixLiteral(v, valueU16.substring_int(2), 8)
+		case 'x', 'X':
+			var v float64 = 0
+			var c int32 = 1
+			for {
+				c++
+				if c >= length {
+					break
+				}
+				v = ((v * 16) + float64(IRFactory_hexdigit(valueU16.charAt(c))))
+			}
+			return IRFactory_roundLargeRadixLiteral(v, valueU16.substring_int(2), 16)
+		case '0', '1', '2', '3', '4', '5', '6', '7':
+			var v float64 = 0
+			var c int32 = 0
+			for {
+				c++
+				if c >= length {
+					break
+				}
+				var digit uint16 = valueU16.charAt(c)
+				if IRFactory_isOctalDigit(digit) {
+					v = ((v * 8) + float64(IRFactory_octaldigit(digit)))
+				} else {
+					this.errorReporter.error(IRFactory_INVALID_OCTAL_DIGIT, this.sourceName_, IRFactory_linenoSourcePosition(location.start_), IRFactory_charno(location.start_))
+					return 0
+				}
+			}
+			if this.inStrictContext() {
+				this.errorReporter.error(IRFactory_INVALID_ES5_STRICT_OCTAL, this.sourceName_, IRFactory_linenoSourcePosition(location.start_), IRFactory_charno(location.start_))
+			} else {
+				this.errorReporter.warning(IRFactory_INVALID_ES5_STRICT_OCTAL, this.sourceName_, IRFactory_linenoSourcePosition(location.start_), IRFactory_charno(location.start_))
+			}
+			return IRFactory_roundLargeRadixLiteral(v, valueU16.substring_int(1), 8)
+		case '8', '9':
+			this.errorReporter.error(IRFactory_INVALID_OCTAL_DIGIT, this.sourceName_, IRFactory_linenoSourcePosition(location.start_), IRFactory_charno(location.start_))
+			return 0
+		default:
+			panic(new_IllegalStateException_String(("Unexpected character in number literal: " + chrstr_(valueU16.charAt(1)))))
+		}
 	} else {
 		return Double_parseDouble(value)
 	}
@@ -1121,22 +1110,20 @@ func (this *IRFactory) normalizeBigInt(token *LiteralToken) *BigInteger {
 		panic(new_IllegalStateException_0())
 	}
 	if (byteAt_(value, 0) == '0') && (length > 1) {
-		return func() *BigInteger {
-			switch byteAt_(value, 1) {
-			case 'b', 'B':
-				this.maybeWarnForFeatureToken(token.up_Token_parser(), FeatureSet_Feature_BINARY_LITERALS)
-				return new_BigInteger(value[2:], 2)
-			case 'o', 'O':
-				this.maybeWarnForFeatureToken(token.up_Token_parser(), FeatureSet_Feature_OCTAL_LITERALS)
-				return new_BigInteger(value[2:], 8)
-			case 'x', 'X':
-				return new_BigInteger(value[2:], 16)
-			case '0', '1', '2', '3', '4', '5', '6', '7', '8', '9':
-				panic(new_IllegalStateException_String("Nonzero BigInts can't have a leading zero"))
-			default:
-				panic(new_IllegalStateException_String(("Unexpected character in bigint literal: " + chrstr_(valueU16.charAt(1)))))
-			}
-		}()
+		switch byteAt_(value, 1) {
+		case 'b', 'B':
+			this.maybeWarnForFeatureToken(token.up_Token_parser(), FeatureSet_Feature_BINARY_LITERALS)
+			return new_BigInteger(value[2:], 2)
+		case 'o', 'O':
+			this.maybeWarnForFeatureToken(token.up_Token_parser(), FeatureSet_Feature_OCTAL_LITERALS)
+			return new_BigInteger(value[2:], 8)
+		case 'x', 'X':
+			return new_BigInteger(value[2:], 16)
+		case '0', '1', '2', '3', '4', '5', '6', '7', '8', '9':
+			panic(new_IllegalStateException_String("Nonzero BigInts can't have a leading zero"))
+		default:
+			panic(new_IllegalStateException_String(("Unexpected character in bigint literal: " + chrstr_(valueU16.charAt(1)))))
+		}
 	} else {
 		return new_BigInteger_String(value)
 	}
@@ -1148,12 +1135,10 @@ func (this *IRFactory) removeNumericSeparators(value string, token *LiteralToken
 }
 
 func IRFactory_roundLargeRadixLiteral(v float64, digits string, radix int32) float64 {
-	return func() float64 {
-		if v < 9.007199254740992e15 {
-			return v
-		}
-		return new_BigInteger(digits, radix).doubleValue()
-	}()
+	if v < 9.007199254740992e15 {
+		return v
+	}
+	return new_BigInteger(digits, radix).doubleValue()
 }
 
 func IRFactory_binarydigit(c uint16) int32 {
@@ -1175,186 +1160,176 @@ func IRFactory_octaldigit(c uint16) int32 {
 }
 
 func IRFactory_hexdigit(c uint16) int32 {
-	return func() int32 {
-		switch c {
-		case '0':
-			return 0
-		case '1':
-			return 1
-		case '2':
-			return 2
-		case '3':
-			return 3
-		case '4':
-			return 4
-		case '5':
-			return 5
-		case '6':
-			return 6
-		case '7':
-			return 7
-		case '8':
-			return 8
-		case '9':
-			return 9
-		case 'a', 'A':
-			return 10
-		case 'b', 'B':
-			return 11
-		case 'c', 'C':
-			return 12
-		case 'd', 'D':
-			return 13
-		case 'e', 'E':
-			return 14
-		case 'f', 'F':
-			return 15
-		default:
-			panic(new_IllegalStateException_String(("unexpected: " + chrstr_(c))))
-		}
-	}()
+	switch c {
+	case '0':
+		return 0
+	case '1':
+		return 1
+	case '2':
+		return 2
+	case '3':
+		return 3
+	case '4':
+		return 4
+	case '5':
+		return 5
+	case '6':
+		return 6
+	case '7':
+		return 7
+	case '8':
+		return 8
+	case '9':
+		return 9
+	case 'a', 'A':
+		return 10
+	case 'b', 'B':
+		return 11
+	case 'c', 'C':
+		return 12
+	case 'd', 'D':
+		return 13
+	case 'e', 'E':
+		return 14
+	case 'f', 'F':
+		return 15
+	default:
+		panic(new_IllegalStateException_String(("unexpected: " + chrstr_(c))))
+	}
 }
 
 func IRFactory_transformBooleanTokenType(token TokenType) Token_rhino {
-	return func() Token_rhino {
-		switch token {
-		case TokenType_TRUE:
-			return Token_rhino_TRUE
-		case TokenType_FALSE:
-			return Token_rhino_FALSE
-		default:
-			panic(new_IllegalStateException_String(jtostr_(token)))
-		}
-	}()
+	switch token {
+	case TokenType_TRUE:
+		return Token_rhino_TRUE
+	case TokenType_FALSE:
+		return Token_rhino_FALSE
+	default:
+		panic(new_IllegalStateException_String(jtostr_(token)))
+	}
 }
 
 func IRFactory_transformUpdateTokenType(token TokenType) Token_rhino {
-	return func() Token_rhino {
-		switch token {
-		case TokenType_PLUS_PLUS:
-			return Token_rhino_INC
-		case TokenType_MINUS_MINUS:
-			return Token_rhino_DEC
-		default:
-			panic(new_IllegalStateException_String(jtostr_(token)))
-		}
-	}()
+	switch token {
+	case TokenType_PLUS_PLUS:
+		return Token_rhino_INC
+	case TokenType_MINUS_MINUS:
+		return Token_rhino_DEC
+	default:
+		panic(new_IllegalStateException_String(jtostr_(token)))
+	}
 }
 
 func IRFactory_transformUnaryTokenType(token TokenType) Token_rhino {
-	return func() Token_rhino {
-		switch token {
-		case TokenType_BANG:
-			return Token_rhino_NOT
-		case TokenType_TILDE:
-			return Token_rhino_BITNOT
-		case TokenType_PLUS:
-			return Token_rhino_POS
-		case TokenType_MINUS:
-			return Token_rhino_NEG
-		case TokenType_DELETE:
-			return Token_rhino_DELPROP
-		case TokenType_TYPEOF:
-			return Token_rhino_TYPEOF
-		case TokenType_VOID:
-			return Token_rhino_VOID
-		default:
-			panic(new_IllegalStateException_String(jtostr_(token)))
-		}
-	}()
+	switch token {
+	case TokenType_BANG:
+		return Token_rhino_NOT
+	case TokenType_TILDE:
+		return Token_rhino_BITNOT
+	case TokenType_PLUS:
+		return Token_rhino_POS
+	case TokenType_MINUS:
+		return Token_rhino_NEG
+	case TokenType_DELETE:
+		return Token_rhino_DELPROP
+	case TokenType_TYPEOF:
+		return Token_rhino_TYPEOF
+	case TokenType_VOID:
+		return Token_rhino_VOID
+	default:
+		panic(new_IllegalStateException_String(jtostr_(token)))
+	}
 }
 
 func IRFactory_transformBinaryTokenType(token TokenType) Token_rhino {
-	return func() Token_rhino {
-		switch token {
-		case TokenType_BAR:
-			return Token_rhino_BITOR
-		case TokenType_CARET:
-			return Token_rhino_BITXOR
-		case TokenType_AMPERSAND:
-			return Token_rhino_BITAND
-		case TokenType_EQUAL_EQUAL:
-			return Token_rhino_EQ
-		case TokenType_NOT_EQUAL:
-			return Token_rhino_NE
-		case TokenType_OPEN_ANGLE:
-			return Token_rhino_LT
-		case TokenType_LESS_EQUAL:
-			return Token_rhino_LE
-		case TokenType_CLOSE_ANGLE:
-			return Token_rhino_GT
-		case TokenType_GREATER_EQUAL:
-			return Token_rhino_GE
-		case TokenType_LEFT_SHIFT:
-			return Token_rhino_LSH
-		case TokenType_RIGHT_SHIFT:
-			return Token_rhino_RSH
-		case TokenType_UNSIGNED_RIGHT_SHIFT:
-			return Token_rhino_URSH
-		case TokenType_PLUS:
-			return Token_rhino_ADD
-		case TokenType_MINUS:
-			return Token_rhino_SUB
-		case TokenType_STAR:
-			return Token_rhino_MUL
-		case TokenType_SLASH:
-			return Token_rhino_DIV
-		case TokenType_PERCENT:
-			return Token_rhino_MOD
-		case TokenType_STAR_STAR:
-			return Token_rhino_EXPONENT
-		case TokenType_EQUAL_EQUAL_EQUAL:
-			return Token_rhino_SHEQ
-		case TokenType_NOT_EQUAL_EQUAL:
-			return Token_rhino_SHNE
-		case TokenType_IN:
-			return Token_rhino_IN
-		case TokenType_INSTANCEOF:
-			return Token_rhino_INSTANCEOF
-		case TokenType_COMMA:
-			return Token_rhino_COMMA
-		case TokenType_EQUAL:
-			return Token_rhino_ASSIGN
-		case TokenType_BAR_EQUAL:
-			return Token_rhino_ASSIGN_BITOR
-		case TokenType_CARET_EQUAL:
-			return Token_rhino_ASSIGN_BITXOR
-		case TokenType_AMPERSAND_EQUAL:
-			return Token_rhino_ASSIGN_BITAND
-		case TokenType_LEFT_SHIFT_EQUAL:
-			return Token_rhino_ASSIGN_LSH
-		case TokenType_RIGHT_SHIFT_EQUAL:
-			return Token_rhino_ASSIGN_RSH
-		case TokenType_UNSIGNED_RIGHT_SHIFT_EQUAL:
-			return Token_rhino_ASSIGN_URSH
-		case TokenType_PLUS_EQUAL:
-			return Token_rhino_ASSIGN_ADD
-		case TokenType_MINUS_EQUAL:
-			return Token_rhino_ASSIGN_SUB
-		case TokenType_STAR_EQUAL:
-			return Token_rhino_ASSIGN_MUL
-		case TokenType_STAR_STAR_EQUAL:
-			return Token_rhino_ASSIGN_EXPONENT
-		case TokenType_SLASH_EQUAL:
-			return Token_rhino_ASSIGN_DIV
-		case TokenType_PERCENT_EQUAL:
-			return Token_rhino_ASSIGN_MOD
-		case TokenType_OR:
-			return Token_rhino_OR
-		case TokenType_AND:
-			return Token_rhino_AND
-		case TokenType_QUESTION_QUESTION:
-			return Token_rhino_COALESCE
-		case TokenType_OR_EQUAL:
-			return Token_rhino_ASSIGN_OR
-		case TokenType_AND_EQUAL:
-			return Token_rhino_ASSIGN_AND
-		case TokenType_QUESTION_QUESTION_EQUAL:
-			return Token_rhino_ASSIGN_COALESCE
-		default:
-			panic(new_IllegalStateException_String(jtostr_(token)))
-		}
-	}()
+	switch token {
+	case TokenType_BAR:
+		return Token_rhino_BITOR
+	case TokenType_CARET:
+		return Token_rhino_BITXOR
+	case TokenType_AMPERSAND:
+		return Token_rhino_BITAND
+	case TokenType_EQUAL_EQUAL:
+		return Token_rhino_EQ
+	case TokenType_NOT_EQUAL:
+		return Token_rhino_NE
+	case TokenType_OPEN_ANGLE:
+		return Token_rhino_LT
+	case TokenType_LESS_EQUAL:
+		return Token_rhino_LE
+	case TokenType_CLOSE_ANGLE:
+		return Token_rhino_GT
+	case TokenType_GREATER_EQUAL:
+		return Token_rhino_GE
+	case TokenType_LEFT_SHIFT:
+		return Token_rhino_LSH
+	case TokenType_RIGHT_SHIFT:
+		return Token_rhino_RSH
+	case TokenType_UNSIGNED_RIGHT_SHIFT:
+		return Token_rhino_URSH
+	case TokenType_PLUS:
+		return Token_rhino_ADD
+	case TokenType_MINUS:
+		return Token_rhino_SUB
+	case TokenType_STAR:
+		return Token_rhino_MUL
+	case TokenType_SLASH:
+		return Token_rhino_DIV
+	case TokenType_PERCENT:
+		return Token_rhino_MOD
+	case TokenType_STAR_STAR:
+		return Token_rhino_EXPONENT
+	case TokenType_EQUAL_EQUAL_EQUAL:
+		return Token_rhino_SHEQ
+	case TokenType_NOT_EQUAL_EQUAL:
+		return Token_rhino_SHNE
+	case TokenType_IN:
+		return Token_rhino_IN
+	case TokenType_INSTANCEOF:
+		return Token_rhino_INSTANCEOF
+	case TokenType_COMMA:
+		return Token_rhino_COMMA
+	case TokenType_EQUAL:
+		return Token_rhino_ASSIGN
+	case TokenType_BAR_EQUAL:
+		return Token_rhino_ASSIGN_BITOR
+	case TokenType_CARET_EQUAL:
+		return Token_rhino_ASSIGN_BITXOR
+	case TokenType_AMPERSAND_EQUAL:
+		return Token_rhino_ASSIGN_BITAND
+	case TokenType_LEFT_SHIFT_EQUAL:
+		return Token_rhino_ASSIGN_LSH
+	case TokenType_RIGHT_SHIFT_EQUAL:
+		return Token_rhino_ASSIGN_RSH
+	case TokenType_UNSIGNED_RIGHT_SHIFT_EQUAL:
+		return Token_rhino_ASSIGN_URSH
+	case TokenType_PLUS_EQUAL:
+		return Token_rhino_ASSIGN_ADD
+	case TokenType_MINUS_EQUAL:
+		return Token_rhino_ASSIGN_SUB
+	case TokenType_STAR_EQUAL:
+		return Token_rhino_ASSIGN_MUL
+	case TokenType_STAR_STAR_EQUAL:
+		return Token_rhino_ASSIGN_EXPONENT
+	case TokenType_SLASH_EQUAL:
+		return Token_rhino_ASSIGN_DIV
+	case TokenType_PERCENT_EQUAL:
+		return Token_rhino_ASSIGN_MOD
+	case TokenType_OR:
+		return Token_rhino_OR
+	case TokenType_AND:
+		return Token_rhino_AND
+	case TokenType_QUESTION_QUESTION:
+		return Token_rhino_COALESCE
+	case TokenType_OR_EQUAL:
+		return Token_rhino_ASSIGN_OR
+	case TokenType_AND_EQUAL:
+		return Token_rhino_ASSIGN_AND
+	case TokenType_QUESTION_QUESTION_EQUAL:
+		return Token_rhino_ASSIGN_COALESCE
+	default:
+		panic(new_IllegalStateException_String(jtostr_(token)))
+	}
 }
 
 func (this *IRFactory) newNode(type_ Token_rhino) Node {
@@ -1538,12 +1513,10 @@ func new_IRFactory_CommentTracker(source *TList[*Comment], filter Predicate[*Com
 }
 
 func (this *IRFactory_CommentTracker) current() *Comment {
-	return func() *Comment {
-		if this.index_ >= this.source.size() {
-			return nil
-		}
-		return this.source.get(this.index_)
-	}()
+	if this.index_ >= this.source.size() {
+		return nil
+	}
+	return this.source.get(this.index_)
 }
 
 func (this *IRFactory_CommentTracker) advance() {
@@ -1620,16 +1593,15 @@ func (this *IRFactory_TransformDispatcher) processObjectLitKey(input *Token_pars
 	var literal *LiteralToken = input.asLiteral()
 	var jsDocInfo *JSDocInfo = this.outer_.parseJSDocInfoOnToken(literal.up_Token_parser())
 	var comment *NonJSDocComment = this.outer_.parseNonJSDocCommentAt(literal.getStart(), true)
-	var node Node = func() Node {
-		switch input.type__ {
-		case TokenType_NUMBER:
-			return this.outer_.newStringNode_2(output, DToA_numberToString(this.outer_.normalizeNumber(literal)))
-		case TokenType_BIGINT:
-			return this.outer_.newStringNode_2(output, tostrR_(this.outer_.normalizeBigInt(literal)))
-		default:
-			return this.outer_.newStringNode_2(output, this.outer_.normalizeString(literal, false))
-		}
-	}()
+	var node Node
+	switch input.type__ {
+	case TokenType_NUMBER:
+		node = this.outer_.newStringNode_2(output, DToA_numberToString(this.outer_.normalizeNumber(literal)))
+	case TokenType_BIGINT:
+		node = this.outer_.newStringNode_2(output, tostrR_(this.outer_.normalizeBigInt(literal)))
+	default:
+		node = this.outer_.newStringNode_2(output, this.outer_.normalizeString(literal, false))
+	}
 	if jsDocInfo != nil {
 		node.setJSDocInfo(jsDocInfo)
 	}
@@ -1681,25 +1653,23 @@ func (this *IRFactory_TransformDispatcher) processObjectPattern(tree *ObjectPatt
 }
 
 func (this *IRFactory_TransformDispatcher) processObjectPatternElement(child *ParseTree) Node {
-	return func() Node {
-		switch child.type__ {
-		case ParseTreeType_DEFAULT_PARAMETER:
-			return this.processObjectPatternShorthandWithDefault(child.asDefaultParameter())
-		case ParseTreeType_PROPERTY_NAME_ASSIGNMENT:
-			return this.processObjectPatternPropertyNameAssignment(child.asPropertyNameAssignment())
-		case ParseTreeType_COMPUTED_PROPERTY_DEFINITION:
-			var computedPropertyDefinition *ComputedPropertyDefinitionTree = child.asComputedPropertyDefinition()
-			return this.processObjectPatternComputedPropertyDefinition(computedPropertyDefinition)
-		case ParseTreeType_OBJECT_REST:
-			this.outer_.maybeWarnForFeature(child, FeatureSet_Feature_OBJECT_PATTERN_REST)
-			var target Node = this.outer_.transformNodeWithInlineComments(child.asObjectRest().assignmentTarget)
-			var rest Node = this.outer_.newNode_2(Token_rhino_OBJECT_REST, target)
-			this.outer_.setSourceInfo(rest, child)
-			return rest
-		default:
-			panic(new_IllegalStateException_String(("Unexpected object pattern element: " + objstr_(child.self()))))
-		}
-	}()
+	switch child.type__ {
+	case ParseTreeType_DEFAULT_PARAMETER:
+		return this.processObjectPatternShorthandWithDefault(child.asDefaultParameter())
+	case ParseTreeType_PROPERTY_NAME_ASSIGNMENT:
+		return this.processObjectPatternPropertyNameAssignment(child.asPropertyNameAssignment())
+	case ParseTreeType_COMPUTED_PROPERTY_DEFINITION:
+		var computedPropertyDefinition *ComputedPropertyDefinitionTree = child.asComputedPropertyDefinition()
+		return this.processObjectPatternComputedPropertyDefinition(computedPropertyDefinition)
+	case ParseTreeType_OBJECT_REST:
+		this.outer_.maybeWarnForFeature(child, FeatureSet_Feature_OBJECT_PATTERN_REST)
+		var target Node = this.outer_.transformNodeWithInlineComments(child.asObjectRest().assignmentTarget)
+		var rest Node = this.outer_.newNode_2(Token_rhino_OBJECT_REST, target)
+		this.outer_.setSourceInfo(rest, child)
+		return rest
+	default:
+		panic(new_IllegalStateException_String(("Unexpected object pattern element: " + objstr_(child.self()))))
+	}
 }
 
 func (this *IRFactory_TransformDispatcher) processObjectPatternShorthandWithDefault(defaultParameter *DefaultParameterTree) Node {
@@ -2042,12 +2012,12 @@ func (this *IRFactory_TransformDispatcher) processFunction(functionTree *Functio
 	var isAsync bool = functionTree.isAsync
 	var isGenerator bool = functionTree.isGenerator
 	var isSignature bool = (functionTree.functionBody.type__ == ParseTreeType_EMPTY_STATEMENT)
-	var identifierType IRFactory_TransformDispatcher_IdentifierType = func() IRFactory_TransformDispatcher_IdentifierType {
-		if functionTree.isClassMember {
-			return IRFactory_TransformDispatcher_IdentifierType_CAN_BE_PRIVATE
-		}
-		return IRFactory_TransformDispatcher_IdentifierType_STANDARD
-	}()
+	var identifierType IRFactory_TransformDispatcher_IdentifierType
+	if functionTree.isClassMember {
+		identifierType = IRFactory_TransformDispatcher_IdentifierType_CAN_BE_PRIVATE
+	} else {
+		identifierType = IRFactory_TransformDispatcher_IdentifierType_STANDARD
+	}
 	if isGenerator {
 		this.outer_.maybeWarnForFeature(functionTree.up_ParseTree(), FeatureSet_Feature_GENERATORS)
 	}
@@ -2129,12 +2099,12 @@ func (this *IRFactory_TransformDispatcher) processField(tree *FieldDeclarationTr
 func (this *IRFactory_TransformDispatcher) processComputedPropertyField(tree *ComputedPropertyFieldTree) Node {
 	this.outer_.maybeWarnForFeature(tree.up_ParseTree(), FeatureSet_Feature_PUBLIC_CLASS_FIELDS)
 	var key Node = this.outer_.transform(tree.property_)
-	var node Node = func() Node {
-		if tree.initializer != nil {
-			return this.outer_.newNode_3(Token_rhino_COMPUTED_FIELD_DEF, key, this.outer_.transform(tree.initializer))
-		}
-		return this.outer_.newNode_2(Token_rhino_COMPUTED_FIELD_DEF, key)
-	}()
+	var node Node
+	if tree.initializer != nil {
+		node = this.outer_.newNode_3(Token_rhino_COMPUTED_FIELD_DEF, key, this.outer_.transform(tree.initializer))
+	} else {
+		node = this.outer_.newNode_2(Token_rhino_COMPUTED_FIELD_DEF, key)
+	}
 	node.putBooleanProp(Node_STATIC_MEMBER, tree.isStatic)
 	return node
 }
@@ -2548,12 +2518,12 @@ func (this *IRFactory_TransformDispatcher) processPropertyGet(getNode *MemberExp
 	if propName == nil {
 		return leftChild
 	}
-	var identifierType IRFactory_TransformDispatcher_IdentifierType = func() IRFactory_TransformDispatcher_IdentifierType {
-		if leftChild.isSuper() {
-			return IRFactory_TransformDispatcher_IdentifierType_STANDARD
-		}
-		return IRFactory_TransformDispatcher_IdentifierType_CAN_BE_PRIVATE
-	}()
+	var identifierType IRFactory_TransformDispatcher_IdentifierType
+	if leftChild.isSuper() {
+		identifierType = IRFactory_TransformDispatcher_IdentifierType_STANDARD
+	} else {
+		identifierType = IRFactory_TransformDispatcher_IdentifierType_CAN_BE_PRIVATE
+	}
 	var getProp Node = this.outer_.maybeAddNonJsDocComment(this.newStringNodeFromIdentifier(Token_rhino_GETPROP, identifierType, propName), getNode.memberName.getStart())
 	getProp.addChildToBack(leftChild)
 	this.outer_.setSourceInfoToken(getProp, propName.up_Token_parser())
@@ -2568,12 +2538,12 @@ func (this *IRFactory_TransformDispatcher) processOptChainPropertyGet(getNode *O
 	if propName == nil {
 		return leftChild
 	}
-	var identifierType IRFactory_TransformDispatcher_IdentifierType = func() IRFactory_TransformDispatcher_IdentifierType {
-		if leftChild.isSuper() {
-			return IRFactory_TransformDispatcher_IdentifierType_STANDARD
-		}
-		return IRFactory_TransformDispatcher_IdentifierType_CAN_BE_PRIVATE
-	}()
+	var identifierType IRFactory_TransformDispatcher_IdentifierType
+	if leftChild.isSuper() {
+		identifierType = IRFactory_TransformDispatcher_IdentifierType_STANDARD
+	} else {
+		identifierType = IRFactory_TransformDispatcher_IdentifierType_CAN_BE_PRIVATE
+	}
 	var getProp Node = this.outer_.maybeAddNonJsDocComment(this.newStringNodeFromIdentifier(Token_rhino_OPTCHAIN_GETPROP, identifierType, propName), getNode.memberName.getStart())
 	getProp.addChildToBack(leftChild)
 	getProp.setIsOptionalChainStart(getNode.isStartOfOptionalChain)
@@ -2608,12 +2578,12 @@ func (this *IRFactory_TransformDispatcher) validateRegExpFlags(tree *LiteralExpr
 		switch flag {
 		case 'g', 'i', 'm':
 		case 'u', 'y':
-			var feature FeatureSet_Feature = func() FeatureSet_Feature {
-				if flag == 'u' {
-					return FeatureSet_Feature_REGEXP_FLAG_U
-				}
-				return FeatureSet_Feature_REGEXP_FLAG_Y
-			}()
+			var feature FeatureSet_Feature
+			if flag == 'u' {
+				feature = FeatureSet_Feature_REGEXP_FLAG_U
+			} else {
+				feature = FeatureSet_Feature_REGEXP_FLAG_Y
+			}
 			this.outer_.maybeWarnForFeature(tree.up_ParseTree(), feature)
 		case 's':
 			this.outer_.maybeWarnForFeature(tree.up_ParseTree(), FeatureSet_Feature_REGEXP_FLAG_S)
@@ -2642,12 +2612,12 @@ func (this *IRFactory_TransformDispatcher) processTemplateLiteral(tree *Template
 	this.outer_.maybeWarnForFeature(tree.up_ParseTree(), FeatureSet_Feature_TEMPLATE_LITERALS)
 	var templateLitNode Node = this.outer_.newNode(Token_rhino_TEMPLATELIT)
 	this.outer_.setSourceInfo(templateLitNode, tree.up_ParseTree())
-	var node Node = func() Node {
-		if tree.operand == nil {
-			return templateLitNode
-		}
-		return this.outer_.newNode_3(Token_rhino_TAGGED_TEMPLATELIT, this.outer_.transform(tree.operand), templateLitNode)
-	}()
+	var node Node
+	if tree.operand == nil {
+		node = templateLitNode
+	} else {
+		node = this.outer_.newNode_3(Token_rhino_TAGGED_TEMPLATELIT, this.outer_.transform(tree.operand), templateLitNode)
+	}
 	for child := range tree.elements_.All() {
 		templateLitNode.addChildToBack(this.outer_.transform(child))
 	}
@@ -2766,12 +2736,12 @@ func (this *IRFactory_TransformDispatcher) processUpdateExpression(updateExpr *U
 }
 
 func (this *IRFactory_TransformDispatcher) createUpdateNode(type_ Token_rhino, postfix bool, operand Node) Node {
-	var assignTarget Node = func() Node {
-		if operand.isCast() {
-			return operand.getFirstChild()
-		}
-		return operand
-	}()
+	var assignTarget Node
+	if operand.isCast() {
+		assignTarget = operand.getFirstChild()
+	} else {
+		assignTarget = operand
+	}
 	if !assignTarget.isValidAssignmentTarget() {
 		this.outer_.errorReporter.error(String_format("Invalid %s %s operand.", func() any {
 			if postfix {
@@ -2818,12 +2788,12 @@ func (this *IRFactory_TransformDispatcher) processVariableDeclarationList(decl *
 
 func (this *IRFactory_TransformDispatcher) processVariableDeclaration(decl *VariableDeclarationTree) Node {
 	var node Node = this.outer_.transformNodeWithInlineComments(decl.lvalue)
-	var lhs Node = func() Node {
-		if node.isDestructuringPattern() {
-			return this.outer_.newNode_2(Token_rhino_DESTRUCTURING_LHS, node)
-		}
-		return node
-	}()
+	var lhs Node
+	if node.isDestructuringPattern() {
+		lhs = this.outer_.newNode_2(Token_rhino_DESTRUCTURING_LHS, node)
+	} else {
+		lhs = node
+	}
 	if decl.initializer != nil {
 		var initializer Node = this.outer_.transform(decl.initializer)
 		lhs.addChildToBack(initializer)
@@ -2953,12 +2923,12 @@ func (this *IRFactory_TransformDispatcher) validatePrivatePropertyUsage(privateP
 	for len(visitStack) != 0 {
 		var node Node = slicePop_(tc_Node, &visitStack)
 		if (node.isPrivateIdentifier() && ((node.isGetProp() || node.isOptChainGetProp()) || ((node.isName() && node.hasParent()) && node.getParent().isIn()))) && !privatePropNames.Has(node.getString()) {
-			var propType string = func() string {
-				if node.getParent().isCall() {
-					return "methods"
-				}
-				return "fields"
-			}()
+			var propType string
+			if node.getParent().isCall() {
+				propType = "methods"
+			} else {
+				propType = "fields"
+			}
 			this.outer_.errorReporter.error(("Private " + sstr_(propType) + " must be declared in an enclosing class"), this.outer_.sourceName_, node.getLineno(), node.getCharno())
 		}
 		if node.isDelProp() {
@@ -3242,24 +3212,22 @@ func (this *IRFactory_TransformDispatcher) transformListOrEmpty(type_ Token_rhin
 }
 
 func (this *IRFactory_TransformDispatcher) processLiteralExpression(expr *LiteralExpressionTree) Node {
-	return func() Node {
-		switch expr.literalToken.type__ {
-		case TokenType_NUMBER:
-			return this.processNumberLiteral(expr)
-		case TokenType_STRING:
-			return this.processStringLiteral(expr)
-		case TokenType_BIGINT:
-			return this.processBigIntLiteral(expr)
-		case TokenType_FALSE, TokenType_TRUE:
-			return this.processBooleanLiteral(expr)
-		case TokenType_NULL:
-			return this.processNullLiteral(expr)
-		case TokenType_REGULAR_EXPRESSION:
-			return this.processRegExpLiteral(expr)
-		default:
-			panic(new_IllegalStateException_String(("Unexpected literal type: " + jtostr_(Object_getClass(expr.literalToken.self())) + " type: " + jtostr_(expr.literalToken.type__))))
-		}
-	}()
+	switch expr.literalToken.type__ {
+	case TokenType_NUMBER:
+		return this.processNumberLiteral(expr)
+	case TokenType_STRING:
+		return this.processStringLiteral(expr)
+	case TokenType_BIGINT:
+		return this.processBigIntLiteral(expr)
+	case TokenType_FALSE, TokenType_TRUE:
+		return this.processBooleanLiteral(expr)
+	case TokenType_NULL:
+		return this.processNullLiteral(expr)
+	case TokenType_REGULAR_EXPRESSION:
+		return this.processRegExpLiteral(expr)
+	default:
+		panic(new_IllegalStateException_String(("Unexpected literal type: " + jtostr_(Object_getClass(expr.literalToken.self())) + " type: " + jtostr_(expr.literalToken.type__))))
+	}
 }
 
 func (this *IRFactory_TransformDispatcher) process(node *ParseTree) Node {

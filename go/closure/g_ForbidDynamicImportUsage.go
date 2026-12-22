@@ -31,12 +31,10 @@ func (this *ForbidDynamicImportUsage) shouldTraverse(t *NodeTraversal, n Node, p
 
 func (this *ForbidDynamicImportUsage) getFeatureSetOfScript(n Node) *FeatureSet {
 	var featureSet *FeatureSet = NodeUtil_getFeatureSetOfScript(n)
-	return func() *FeatureSet {
-		if featureSet == nil {
-			return FeatureSet_BARE_MINIMUM
-		}
-		return featureSet
-	}()
+	if featureSet == nil {
+		return FeatureSet_BARE_MINIMUM
+	}
+	return featureSet
 }
 
 func (this *ForbidDynamicImportUsage) visit(t *NodeTraversal, n Node, parent Node) {

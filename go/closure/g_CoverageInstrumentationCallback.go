@@ -51,12 +51,12 @@ func (this *CoverageInstrumentationCallback) newArrayDeclarationNode(traversal *
 func (this *CoverageInstrumentationCallback) newHeaderNode(traversal *NodeTraversal, srcref Node) Node {
 	var fileName string = CoverageInstrumentationCallback_getFileName(traversal)
 	var arrayName string = this.createArrayName(traversal)
-	var data *FileInstrumentationData = func() *FileInstrumentationData {
-		if fileName != nullstr_ {
-			return this.instrumentationData[optstrGet_(fileName)]
-		}
-		return nil
-	}()
+	var data *FileInstrumentationData
+	if fileName != nullstr_ {
+		data = this.instrumentationData[optstrGet_(fileName)]
+	} else {
+		data = nil
+	}
 	if data == nil {
 		panic(new_NullPointerException_0())
 	}

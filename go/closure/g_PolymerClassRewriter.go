@@ -132,12 +132,12 @@ func (this *PolymerClassRewriter) insertGeneratedPropsAndBehaviorCode(enclosingN
 
 func (this *PolymerClassRewriter) rewritePolymerCall(cls *PolymerClassDefinition, traversal *NodeTraversal) {
 	var callParent Node = cls.definition.getParent()
-	var exprRoot Node = func() Node {
-		if callParent.isExprResult() {
-			return callParent
-		}
-		return callParent.getParent()
-	}()
+	var exprRoot Node
+	if callParent.isExprResult() {
+		exprRoot = callParent
+	} else {
+		exprRoot = callParent.getParent()
+	}
 	if ok_, a1_ := NodeUtil_isStatementParent(exprRoot.getParent()), exprRoot.getParent(); !ok_ {
 		panic(new_IllegalStateException_String(tostr_(a1_)))
 	}
@@ -800,12 +800,12 @@ func PolymerClassRewriter_isGoogRequireExpr(statement Node) bool {
 	if !NodeUtil_isNameDeclaration(statement) {
 		return false
 	}
-	var rhs Node = func() Node {
-		if statement.getFirstChild().isName() {
-			return statement.getFirstFirstChild()
-		}
-		return statement.getFirstChild().getSecondChild()
-	}()
+	var rhs Node
+	if statement.getFirstChild().isName() {
+		rhs = statement.getFirstFirstChild()
+	} else {
+		rhs = statement.getFirstChild().getSecondChild()
+	}
 	return ModuleImportResolver_isGoogModuleDependencyCall(rhs)
 }
 

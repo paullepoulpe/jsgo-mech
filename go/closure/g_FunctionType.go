@@ -97,12 +97,11 @@ func (this *FunctionType) init_FunctionType(builder *FunctionType_Builder) {
 	this.source = source
 	this.googModuleId = builder.googModuleId
 	this.kind_ = builder.kind_
-	this.constructorAmbiguity = func() FunctionType_ConstructorAmbiguity {
-		if builder.isKnownAmbiguous {
-			return FunctionType_ConstructorAmbiguity_IS_AMBIGUOUS_CONSTRUCTOR
-		}
-		return FunctionType_ConstructorAmbiguity_UNKNOWN
-	}()
+	if builder.isKnownAmbiguous {
+		this.constructorAmbiguity = FunctionType_ConstructorAmbiguity_IS_AMBIGUOUS_CONSTRUCTOR
+	} else {
+		this.constructorAmbiguity = FunctionType_ConstructorAmbiguity_UNKNOWN
+	}
 	if builder.typeOfThis != nil {
 		this.typeOfThis = builder.typeOfThis
 	} else {
@@ -187,48 +186,44 @@ func (this *FunctionType) makesStructs() bool {
 	if !this.hasInstanceType() || (this.propAccess == 0) {
 		return false
 	}
-	return func() bool {
-		switch this.propAccess {
-		case FunctionType_PropAccess_STRUCT:
+	switch this.propAccess {
+	case FunctionType_PropAccess_STRUCT:
+		return true
+	case FunctionType_PropAccess_DICT:
+		return false
+	case FunctionType_PropAccess_ANY_EXPLICIT:
+		return false
+	case FunctionType_PropAccess_ANY:
+		var superc *FunctionType = this.getSuperClassConstructor()
+		if (superc != nil) && superc.makesStructs() {
+			this.setStruct()
 			return true
-		case FunctionType_PropAccess_DICT:
-			return false
-		case FunctionType_PropAccess_ANY_EXPLICIT:
-			return false
-		case FunctionType_PropAccess_ANY:
-			var superc *FunctionType = this.getSuperClassConstructor()
-			if (superc != nil) && superc.makesStructs() {
-				this.setStruct()
-				return true
-			}
-			return false
 		}
-		panic(new_NullPointerException_0())
-	}()
+		return false
+	}
+	panic(new_NullPointerException_0())
 }
 
 func (this *FunctionType) makesDicts() bool {
 	if !this.isConstructor() || (this.propAccess == 0) {
 		return false
 	}
-	return func() bool {
-		switch this.propAccess {
-		case FunctionType_PropAccess_DICT:
+	switch this.propAccess {
+	case FunctionType_PropAccess_DICT:
+		return true
+	case FunctionType_PropAccess_STRUCT:
+		return false
+	case FunctionType_PropAccess_ANY_EXPLICIT:
+		return false
+	case FunctionType_PropAccess_ANY:
+		var superc *FunctionType = this.getSuperClassConstructor()
+		if (superc != nil) && superc.makesDicts() {
+			this.setDict()
 			return true
-		case FunctionType_PropAccess_STRUCT:
-			return false
-		case FunctionType_PropAccess_ANY_EXPLICIT:
-			return false
-		case FunctionType_PropAccess_ANY:
-			var superc *FunctionType = this.getSuperClassConstructor()
-			if (superc != nil) && superc.makesDicts() {
-				this.setDict()
-				return true
-			}
-			return false
 		}
-		panic(new_NullPointerException_0())
-	}()
+		return false
+	}
+	panic(new_NullPointerException_0())
 }
 
 func (this *FunctionType) setStruct() {
@@ -255,12 +250,12 @@ func (this *FunctionType) hasImplementedInterfaces() bool {
 	if !this.implementedInterfaces.isEmpty() {
 		return true
 	}
-	var superCtor *FunctionType = func() *FunctionType {
-		if this.isConstructor() {
-			return this.getSuperClassConstructor()
-		}
-		return nil
-	}()
+	var superCtor *FunctionType
+	if this.isConstructor() {
+		superCtor = this.getSuperClassConstructor()
+	} else {
+		superCtor = nil
+	}
 	if superCtor != nil {
 		return superCtor.hasImplementedInterfaces()
 	}
@@ -378,12 +373,12 @@ func (this *FunctionType) setPrototype(prototype *ObjectType, propertyNode Node)
 }
 
 func (this *FunctionType) setPrototypeNoCheck(prototype *ObjectType, propertyNode Node) bool {
-	var oldPrototype *ObjectType = func() *ObjectType {
-		if this.prototypeSlot == nil {
-			return nil
-		}
-		return to_ObjectType(this.prototypeSlot.getType().self())
-	}()
+	var oldPrototype *ObjectType
+	if this.prototypeSlot == nil {
+		oldPrototype = nil
+	} else {
+		oldPrototype = to_ObjectType(this.prototypeSlot.getType().self())
+	}
 	var replacedPrototype bool = (oldPrototype != nil)
 	this.prototypeSlot = new_Property("prototype", prototype.up_JSType(), true, func() Node {
 		if propertyNode == 0 {
@@ -435,12 +430,12 @@ func (this *FunctionType) getAncestorInterfaces() CollectionT[*ObjectType] {
 }
 
 func (this *FunctionType) getImplementedInterfaces() *TList[*ObjectType] {
-	var superCtor *FunctionType = func() *FunctionType {
-		if this.isConstructor() {
-			return this.getSuperClassConstructor()
-		}
-		return nil
-	}()
+	var superCtor *FunctionType
+	if this.isConstructor() {
+		superCtor = this.getSuperClassConstructor()
+	} else {
+		superCtor = nil
+	}
 	if superCtor == nil {
 		return this.implementedInterfaces
 	}
@@ -536,12 +531,12 @@ func (this *FunctionType) getCallOrBindSignature(isCall bool) *FunctionType {
 			params.set(i, optionalCopy)
 		}
 	} else if isCall {
-		var firstArg *FunctionType_Parameter = func() *FunctionType_Parameter {
-			if params.size() > 1 {
-				return params.get(1)
-			}
-			return nil
-		}()
+		var firstArg *FunctionType_Parameter
+		if params.size() > 1 {
+			firstArg = params.get(1)
+		} else {
+			firstArg = nil
+		}
 		if ((firstArg == nil) || firstArg.isOptional()) || firstArg.isVariadic() {
 			var optionalThisType *FunctionType_Parameter = FunctionType_Parameter_create(thisType.getJSType(), true, false)
 			params.set(0, optionalThisType)
@@ -578,19 +573,15 @@ func (this *FunctionType) supAndInfHelper(that *FunctionType, leastSuper bool) *
 		var isSubtypeOfThat bool = this.isSubtype(that.up_JSType())
 		var isSubtypeOfThis bool = that.isSubtype(this.up_JSType())
 		if isSubtypeOfThat && !isSubtypeOfThis {
-			return func() *FunctionType {
-				if leastSuper {
-					return that
-				}
-				return this
-			}()
-		} else if isSubtypeOfThis && !isSubtypeOfThat {
-			return func() *FunctionType {
-				if leastSuper {
-					return this
-				}
+			if leastSuper {
 				return that
-			}()
+			}
+			return this
+		} else if isSubtypeOfThis && !isSubtypeOfThat {
+			if leastSuper {
+				return this
+			}
+			return that
 		}
 		var merged *FunctionType = this.tryMergeFunctionPiecewise(that, leastSuper)
 		if merged != nil {
@@ -599,28 +590,22 @@ func (this *FunctionType) supAndInfHelper(that *FunctionType, leastSuper bool) *
 	}
 	var functionInstance *JSType = this.registry.getNativeType(JSTypeNative_FUNCTION_TYPE)
 	if functionInstance.equals_JSType(that.up_JSType()) {
-		return func() *FunctionType {
-			if leastSuper {
-				return that
-			}
-			return this
-		}()
-	} else if functionInstance.equals_JSType(this.up_JSType()) {
-		return func() *FunctionType {
-			if leastSuper {
-				return this
-			}
+		if leastSuper {
 			return that
-		}()
+		}
+		return this
+	} else if functionInstance.equals_JSType(this.up_JSType()) {
+		if leastSuper {
+			return this
+		}
+		return that
 	}
 	var greatestFn *FunctionType = this.registry.getNativeFunctionType(JSTypeNative_FUNCTION_TYPE)
 	var leastFn *FunctionType = this.registry.getNativeFunctionType(JSTypeNative_LEAST_FUNCTION_TYPE)
-	return func() *FunctionType {
-		if leastSuper {
-			return greatestFn
-		}
-		return leastFn
-	}()
+	if leastSuper {
+		return greatestFn
+	}
+	return leastFn
 }
 
 func (this *FunctionType) tryMergeFunctionPiecewise(other *FunctionType, leastSuper bool) *FunctionType {
@@ -630,22 +615,22 @@ func (this *FunctionType) tryMergeFunctionPiecewise(other *FunctionType, leastSu
 	} else {
 		return nil
 	}
-	var newReturnType *JSType = func() *JSType {
-		if leastSuper {
-			return this.call.getReturnType().getLeastSupertype(other.call.getReturnType())
-		}
-		return this.call.getReturnType().getGreatestSubtype(other.call.getReturnType())
-	}()
+	var newReturnType *JSType
+	if leastSuper {
+		newReturnType = this.call.getReturnType().getLeastSupertype(other.call.getReturnType())
+	} else {
+		newReturnType = this.call.getReturnType().getGreatestSubtype(other.call.getReturnType())
+	}
 	var newTypeOfThis *JSType = nil
 	if objequalsBy_(this.typeOfThis, other.typeOfThis.self(), (*JSType).equals) {
 		newTypeOfThis = this.typeOfThis
 	} else {
-		var maybeNewTypeOfThis *JSType = func() *JSType {
-			if leastSuper {
-				return this.typeOfThis.getLeastSupertype(other.typeOfThis)
-			}
-			return this.typeOfThis.getGreatestSubtype(other.typeOfThis)
-		}()
+		var maybeNewTypeOfThis *JSType
+		if leastSuper {
+			maybeNewTypeOfThis = this.typeOfThis.getLeastSupertype(other.typeOfThis)
+		} else {
+			maybeNewTypeOfThis = this.typeOfThis.getGreatestSubtype(other.typeOfThis)
+		}
 		newTypeOfThis = maybeNewTypeOfThis
 	}
 	var newReturnTypeInferred bool = (this.call.returnTypeInferred || other.call.returnTypeInferred)
@@ -665,19 +650,17 @@ func (this *FunctionType) getSuperClassConstructor_impl() *FunctionType {
 
 func (this *FunctionType) recursionUnsafeHashCode_impl() int32 {
 	var hc int32 = hashId_(this.kind_)
-	return func() int32 {
-		switch this.kind_ {
-		case FunctionType_Kind_CONSTRUCTOR, FunctionType_Kind_INTERFACE:
-			return ((31 * hc) + System_identityHashCode(this.self()))
-		case FunctionType_Kind_ORDINARY:
-			hc = ((31 * hc) + this.typeOfThis.hashCode())
-			hc = ((31 * hc) + this.call.hashCode())
-			hc = ((31 * hc) + objhashId_(this.getClosurePrimitive()))
-			return hc
-		default:
-			panic(new_AssertionError_0())
-		}
-	}()
+	switch this.kind_ {
+	case FunctionType_Kind_CONSTRUCTOR, FunctionType_Kind_INTERFACE:
+		return ((31 * hc) + System_identityHashCode(this.self()))
+	case FunctionType_Kind_ORDINARY:
+		hc = ((31 * hc) + this.typeOfThis.hashCode())
+		hc = ((31 * hc) + this.call.hashCode())
+		hc = ((31 * hc) + objhashId_(this.getClosurePrimitive()))
+		return hc
+	default:
+		panic(new_AssertionError_0())
+	}
 }
 
 func (this *FunctionType) hasEqualCallType(that *FunctionType) bool {
@@ -760,12 +743,10 @@ func (this *FunctionType) hasInstanceType() bool {
 }
 
 func (this *FunctionType) getTypeOfThis_impl() *JSType {
-	return func() *JSType {
-		if this.typeOfThis.isEmptyType() {
-			return this.registry.getNativeObjectType(JSTypeNative_UNKNOWN_TYPE).up_JSType()
-		}
-		return this.typeOfThis
-	}()
+	if this.typeOfThis.isEmptyType() {
+		return this.registry.getNativeObjectType(JSTypeNative_UNKNOWN_TYPE).up_JSType()
+	}
+	return this.typeOfThis
 }
 
 func (this *FunctionType) getSource() Node {
@@ -843,12 +824,10 @@ func (this *FunctionType) resolveTypeListHelper(list *TList[*ObjectType], report
 		resolvedList.add(resolved)
 		changed = bor_(changed, !(resolved == type_))
 	}
-	return func() *TList[*ObjectType] {
-		if changed {
-			return resolvedList.build()
-		}
-		return nil
-	}()
+	if changed {
+		return resolvedList.build()
+	}
+	return nil
 }
 
 func (this *FunctionType) hasAnyTemplateTypesInternal_impl() bool {

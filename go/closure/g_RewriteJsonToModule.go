@@ -116,12 +116,12 @@ func (this *RewriteJsonToModule) processBrowserFieldAdvancedUsage(dirName string
 			if strings.HasPrefix(path, ModuleLoader_DEFAULT_FILENAME_PREFIX) {
 				path = path[len(ModuleLoader_DEFAULT_FILENAME_PREFIX):]
 			}
-			var replacement string = func() string {
-				if value.isStringLit() {
-					return (sstr_(dirName) + sstr_(value.getString()))
-				}
-				return ModuleLoader_JSC_BROWSER_SKIPLISTED_MARKER
-			}()
+			var replacement string
+			if value.isStringLit() {
+				replacement = (sstr_(dirName) + sstr_(value.getString()))
+			} else {
+				replacement = ModuleLoader_JSC_BROWSER_SKIPLISTED_MARKER
+			}
 			this.packageJsonMainEntries.Put((sstr_(dirName) + sstr_(path)), replacement)
 		}
 	}

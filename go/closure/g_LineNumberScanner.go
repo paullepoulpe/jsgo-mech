@@ -78,12 +78,10 @@ func (this *LineNumberScanner) advanceLine() {
 }
 
 func LineNumberScanner_isLineTerminator(ch uint16) bool {
-	return func() bool {
-		switch ch {
-		case '\n', '\r', 0x2028, 0x2029:
-			return true
-		default:
-			return false
-		}
-	}()
+	switch ch {
+	case '\n', '\r', 0x2028, 0x2029:
+		return true
+	default:
+		return false
+	}
 }

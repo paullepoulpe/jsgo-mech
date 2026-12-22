@@ -34,12 +34,11 @@ func (this *TypedScope) init_TypedScope_TypedScope_Node_Set_Module(parent *Typed
 	this.parent = parent
 	this.depth = (parent.depth + 1)
 	this.isBottomField = false
-	this.reservedNames = func() *TSet[string] {
-		if reservedNames.IsEmpty() {
-			return tsetEmptyImm_(tc_string)
-		}
-		return tsetCopy_(tc_string, reservedNames)
-	}()
+	if reservedNames.IsEmpty() {
+		this.reservedNames = tsetEmptyImm_(tc_string)
+	} else {
+		this.reservedNames = tsetCopy_(tc_string, reservedNames)
+	}
 	this.module_ = module
 }
 
@@ -161,12 +160,10 @@ func (this *TypedScope) getImplicitVarType(var_ AbstractScope_ImplicitVar) *JSTy
 	switch var_ {
 	case AbstractScope_ImplicitVar_ARGUMENTS:
 		var globalArgs *TypedVar = this.getGlobalScope_rTypedScope().getVar_String_rTypedVar(Var_ARGUMENTS)
-		return func() *JSType {
-			if (globalArgs != nil) && globalArgs.isExtern() {
-				return globalArgs.getType()
-			}
-			return nil
-		}()
+		if (globalArgs != nil) && globalArgs.isExtern() {
+			return globalArgs.getType()
+		}
+		return nil
 	case AbstractScope_ImplicitVar_THIS:
 		return this.getTypeOfThis()
 	case AbstractScope_ImplicitVar_SUPER:
@@ -175,12 +172,10 @@ func (this *TypedScope) getImplicitVarType(var_ AbstractScope_ImplicitVar) *JSTy
 			return nil
 		} else if receiverType.isInstanceType() {
 			var superclassCtor *FunctionType = receiverType.getSuperClassConstructor()
-			return func() *JSType {
-				if superclassCtor == nil {
-					return nil
-				}
-				return superclassCtor.getInstanceType().up_JSType()
-			}()
+			if superclassCtor == nil {
+				return nil
+			}
+			return superclassCtor.getInstanceType().up_JSType()
 		} else {
 			return receiverType.getImplicitPrototype().up_JSType()
 		}
@@ -206,12 +201,12 @@ func (this *TypedScope) getVar_String_rTypedVar(name string) *TypedVar {
 		return nil
 	}
 	var dot int32 = int32(strings.IndexByte(name, '.'))
-	var rootName string = func() string {
-		if dot < 0 {
-			return name
-		}
-		return name[:dot]
-	}()
+	var rootName string
+	if dot < 0 {
+		rootName = name
+	} else {
+		rootName = name[:dot]
+	}
 	var rootVar *TypedVar = this.getVarSuper(rootName)
 	if dot < 0 {
 		return rootVar
@@ -234,12 +229,10 @@ func (this *TypedScope) getTypeThroughNamespace(moduleId string) *JSType {
 		return parentType.assertObjectType().getPropertyType(prop)
 	} else {
 		var var_ *TypedVar = this.getSlot_String_rAbstractVar_rTypedVar(moduleId)
-		return func() *JSType {
-			if var_ != nil {
-				return var_.getType()
-			}
-			return nil
-		}()
+		if var_ != nil {
+			return var_.getType()
+		}
+		return nil
 	}
 }
 

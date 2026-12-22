@@ -52,20 +52,18 @@ func new_Es6RelativizeImportPaths_Rewriter() *Es6RelativizeImportPaths_Rewriter 
 }
 
 func (this *Es6RelativizeImportPaths_Rewriter) shouldTraverse_impl(nodeTraversal *NodeTraversal, n Node, parent Node) bool {
-	return func() bool {
-		switch n.ns_().token {
-		case tokOrd1_ROOT, tokOrd1_MODULE_BODY, tokOrd1_SCRIPT:
-			return true
-		case tokOrd1_IMPORT:
-			this.visitImport(nodeTraversal, n)
-			return false
-		case tokOrd1_EXPORT:
-			this.visitExport(nodeTraversal, n)
-			return false
-		default:
-			return false
-		}
-	}()
+	switch n.ns_().token {
+	case tokOrd1_ROOT, tokOrd1_MODULE_BODY, tokOrd1_SCRIPT:
+		return true
+	case tokOrd1_IMPORT:
+		this.visitImport(nodeTraversal, n)
+		return false
+	case tokOrd1_EXPORT:
+		this.visitExport(nodeTraversal, n)
+		return false
+	default:
+		return false
+	}
 }
 
 func (this *Es6RelativizeImportPaths_Rewriter) visitImport(t *NodeTraversal, importDecl Node) {

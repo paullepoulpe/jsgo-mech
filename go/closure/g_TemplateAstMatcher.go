@@ -273,12 +273,12 @@ func (this *TemplateAstMatcher) matchesNode(template Node, ast Node) bool {
 			return (ast.getString() == sliceAt_(*this.localVarMatches, paramIndex))
 		} else {
 			var originalName string = ast.getOriginalName()
-			var name string = func() string {
-				if originalName != "" {
-					return originalName
-				}
-				return ast.getString()
-			}()
+			var name string
+			if originalName != "" {
+				name = originalName
+			} else {
+				name = ast.getString()
+			}
 			(*this.localVarMatches)[paramIndex] = name
 		}
 	} else if this.isTemplateParameterStringLiteralNode(template) {

@@ -135,26 +135,22 @@ func J2clEqualitySameRewriterPass_isSafeNumber(d any) bool {
 }
 
 func J2clEqualitySameRewriterPass_getKnownLiteralValue(n Node) J2clEqualitySameRewriterPass_NodeValue {
-	return func() J2clEqualitySameRewriterPass_NodeValue {
-		switch NodeUtil_getKnownValueType(n) {
-		case NodeUtil_ValueType_VOID:
-			return func() J2clEqualitySameRewriterPass_NodeValue {
-				if NodeUtil_canBeSideEffected_Node(n) {
-					return J2clEqualitySameRewriterPass_NodeValue_UNKNOWN
-				}
-				return J2clEqualitySameRewriterPass_NodeValue_NULL_OR_UNDEFINED
-			}()
-		case NodeUtil_ValueType_NULL:
-			return J2clEqualitySameRewriterPass_NodeValue_NULL_OR_UNDEFINED
-		case NodeUtil_ValueType_STRING, NodeUtil_ValueType_BOOLEAN, NodeUtil_ValueType_OBJECT, NodeUtil_ValueType_BIGINT:
-			return J2clEqualitySameRewriterPass_NodeValue_NON_NULL
-		case NodeUtil_ValueType_NUMBER:
-			return J2clEqualitySameRewriterPass_NodeValue_NUMBER
-		case NodeUtil_ValueType_UNDETERMINED:
+	switch NodeUtil_getKnownValueType(n) {
+	case NodeUtil_ValueType_VOID:
+		if NodeUtil_canBeSideEffected_Node(n) {
 			return J2clEqualitySameRewriterPass_NodeValue_UNKNOWN
 		}
-		panic(new_NullPointerException_0())
-	}()
+		return J2clEqualitySameRewriterPass_NodeValue_NULL_OR_UNDEFINED
+	case NodeUtil_ValueType_NULL:
+		return J2clEqualitySameRewriterPass_NodeValue_NULL_OR_UNDEFINED
+	case NodeUtil_ValueType_STRING, NodeUtil_ValueType_BOOLEAN, NodeUtil_ValueType_OBJECT, NodeUtil_ValueType_BIGINT:
+		return J2clEqualitySameRewriterPass_NodeValue_NON_NULL
+	case NodeUtil_ValueType_NUMBER:
+		return J2clEqualitySameRewriterPass_NodeValue_NUMBER
+	case NodeUtil_ValueType_UNDETERMINED:
+		return J2clEqualitySameRewriterPass_NodeValue_UNKNOWN
+	}
+	panic(new_NullPointerException_0())
 }
 
 func J2clEqualitySameRewriterPass_isEqualitySameCall(node Node) bool {

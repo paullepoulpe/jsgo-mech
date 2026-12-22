@@ -95,12 +95,12 @@ func (this *DataFlowAnalysis[N, L]) analyze() {
 		}
 		this.joinInputs(curNode)
 		if this.flow(curNode) {
-			var nextNodes ListOf[DiGraph_DiGraphNode[N, ControlFlowGraph_Branch]] = func() List {
-				if this.isForward() {
-					return List_un_(this.cfg.getDirectedSuccNodesDiGraphNode_DiGraphNode_rListOf_LinkedDiGraphNode(curNode))
-				}
-				return List_un_(this.cfg.getDirectedPredNodesDiGraphNode_DiGraphNode_rListOf_LinkedDiGraphNode(curNode))
-			}()
+			var nextNodes ListOf[DiGraph_DiGraphNode[N, ControlFlowGraph_Branch]]
+			if this.isForward() {
+				nextNodes = List_un_(this.cfg.getDirectedSuccNodesDiGraphNode_DiGraphNode_rListOf_LinkedDiGraphNode(curNode))
+			} else {
+				nextNodes = List_un_(this.cfg.getDirectedPredNodesDiGraphNode_DiGraphNode_rListOf_LinkedDiGraphNode(curNode))
+			}
 			for nextNode := range elemsAs_[DiGraph_DiGraphNode[N, ControlFlowGraph_Branch]](nextNodes) {
 				if nextNode != this.cfg.getImplicitReturn() {
 					this.workQueue.add(nextNode)
@@ -355,12 +355,11 @@ func (this *DataFlowAnalysis_UniqueQueue[T]) finit_DataFlowAnalysis_UniqueQueue(
 
 func (this *DataFlowAnalysis_UniqueQueue[T]) init_DataFlowAnalysis_UniqueQueue(priority Comparator[T]) {
 	this.finit_DataFlowAnalysis_UniqueQueue()
-	this.queue = func() QueueT[T] {
-		if priority == nil {
-			return newTDeque_(tcT_[T]()).asQueueT()
-		}
-		return queueAs_(tcT_[T](), Queue(newPriorityQueueT_(priority, junboxT_[T])))
-	}()
+	if priority == nil {
+		this.queue = newTDeque_(tcT_[T]()).asQueueT()
+	} else {
+		this.queue = queueAs_(tcT_[T](), Queue(newPriorityQueueT_(priority, junboxT_[T])))
+	}
 }
 
 func new_DataFlowAnalysis_UniqueQueue[T comparable](priority Comparator[T]) *DataFlowAnalysis_UniqueQueue[T] {

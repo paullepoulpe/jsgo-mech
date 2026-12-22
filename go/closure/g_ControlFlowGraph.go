@@ -91,24 +91,22 @@ func (this *ControlFlowGraph[N]) getOptionalNodeComparator_impl(isForward bool) 
 
 func ControlFlowGraph_isEnteringNewCfgNode(n Node) bool {
 	var parent Node = n.getParent()
-	return func() bool {
-		switch parent.ns_().token {
-		case tokOrd1_BLOCK, tokOrd1_ROOT, tokOrd1_SCRIPT, tokOrd1_TRY, tokOrd1_SWITCH_BODY:
-			return true
-		case tokOrd1_FUNCTION:
-			return (n != parent.getSecondChild())
-		case tokOrd1_WHILE, tokOrd1_DO, tokOrd1_IF:
-			return (NodeUtil_getConditionExpression(parent) != n)
-		case tokOrd1_FOR:
-			return (NodeUtil_getConditionExpression(parent) != n)
-		case tokOrd1_FOR_IN, tokOrd1_FOR_OF, tokOrd1_FOR_AWAIT_OF:
-			return (n != parent.getFirstChild())
-		case tokOrd1_CASE, tokOrd1_CATCH, tokOrd1_WITH:
-			return (n != parent.getFirstChild())
-		default:
-			return false
-		}
-	}()
+	switch parent.ns_().token {
+	case tokOrd1_BLOCK, tokOrd1_ROOT, tokOrd1_SCRIPT, tokOrd1_TRY, tokOrd1_SWITCH_BODY:
+		return true
+	case tokOrd1_FUNCTION:
+		return (n != parent.getSecondChild())
+	case tokOrd1_WHILE, tokOrd1_DO, tokOrd1_IF:
+		return (NodeUtil_getConditionExpression(parent) != n)
+	case tokOrd1_FOR:
+		return (NodeUtil_getConditionExpression(parent) != n)
+	case tokOrd1_FOR_IN, tokOrd1_FOR_OF, tokOrd1_FOR_AWAIT_OF:
+		return (n != parent.getFirstChild())
+	case tokOrd1_CASE, tokOrd1_CATCH, tokOrd1_WITH:
+		return (n != parent.getFirstChild())
+	default:
+		return false
+	}
 }
 
 func (this *ControlFlowGraph[N]) toString() string {

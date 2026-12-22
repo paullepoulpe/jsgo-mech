@@ -93,12 +93,12 @@ func (this *SortedDependencies[InputT]) getSortedWeakDependenciesOf(rootInputs L
 	for !worklist.isEmpty() {
 		var input InputT = worklist.popFirst_()
 		var isStrong bool = strongInputs.Has(input)
-		var edges IterableT[string] = func() IterableT[string] {
-			if isStrong {
-				return input.getTypeRequires()
-			}
-			return iterableAs_(tc_string, Iterables_concat(Iterable(List_un_(input.getRequiredSymbols())), Iterable(List_un_(input.getTypeRequires()))))
-		}()
+		var edges IterableT[string]
+		if isStrong {
+			edges = input.getTypeRequires()
+		} else {
+			edges = iterableAs_(tc_string, Iterables_concat(Iterable(List_un_(input.getRequiredSymbols())), Iterable(List_un_(input.getTypeRequires()))))
+		}
 		if !isStrong && !weakInputs.Add(input) {
 			continue
 		}

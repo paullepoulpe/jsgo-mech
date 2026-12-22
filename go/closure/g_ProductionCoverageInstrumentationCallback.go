@@ -37,12 +37,11 @@ func (this *ProductionCoverageInstrumentationCallback) shouldTraverse(t *NodeTra
 	}
 	if n.isFunction() {
 		var fnName string = NodeUtil_getBestLValueName(NodeUtil_getBestLValue(n))
-		fnName = func() string {
-			if fnName == nullstr_ {
-				return optstrOf_(ProductionCoverageInstrumentationCallback_ANONYMOUS_FUNCTION_NAME)
-			}
-			return fnName
-		}()
+		if fnName == nullstr_ {
+			fnName = optstrOf_(ProductionCoverageInstrumentationCallback_ANONYMOUS_FUNCTION_NAME)
+		} else {
+			fnName = fnName
+		}
 		*this.functionNameStack = append(*this.functionNameStack, fnName)
 	}
 	if len(*this.functionNameStack) == 0 {

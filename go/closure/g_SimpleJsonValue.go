@@ -84,12 +84,12 @@ func (this *SimpleJsonValue) asString() *Outcome_base[string] {
 }
 
 func (this *SimpleJsonValue) asInt() *Outcome_base[any] {
-	var parsed any = func() any {
-		if (this.tag == SimpleJsonValue_Kind_STRING) || (this.tag == SimpleJsonValue_Kind_NUMBER) {
-			return JSCompStrings_parseIntOrNull(optstrOf_(this.text))
-		}
-		return nil
-	}()
+	var parsed any
+	if (this.tag == SimpleJsonValue_Kind_STRING) || (this.tag == SimpleJsonValue_Kind_NUMBER) {
+		parsed = JSCompStrings_parseIntOrNull(optstrOf_(this.text))
+	} else {
+		parsed = nil
+	}
 	if (parsed == nil) && (this.tag == SimpleJsonValue_Kind_NUMBER) {
 		parsed = any(int32(SimpleJsonValue_wrapToInt(this.text)))
 	}
@@ -110,19 +110,17 @@ func SimpleJsonValue_wrapToInt(number string) int32 {
 		var negativeExponent bool = (numberU16.charAt((e + 1)) == '-')
 		for i := int32((e + 1)); (i < numberU16.length()) && (exponent < 1000000); i++ {
 			var digit int32 = (int32(numberU16.charAt(i)) - 48)
-			exponent = func() int64 {
-				if digit >= 0 {
-					return ((exponent * 10) + int64(digit))
-				}
-				return exponent
-			}()
-		}
-		exponent = func() int64 {
-			if negativeExponent {
-				return (-exponent)
+			if digit >= 0 {
+				exponent = ((exponent * 10) + int64(digit))
+			} else {
+				exponent = exponent
 			}
-			return exponent
-		}()
+		}
+		if negativeExponent {
+			exponent = (-exponent)
+		} else {
+			exponent = exponent
+		}
 	}
 	var digits string = numberU16.substring(func() int32 {
 		if negative {
@@ -138,12 +136,11 @@ func SimpleJsonValue_wrapToInt(number string) int32 {
 		}
 		return dot
 	}()) + exponent)
-	digits = func() string {
-		if dot < 0 {
-			return digits
-		}
-		return (sstr_(digitsU16.substring(0, dot)) + sstr_(digitsU16.substring_int((dot + 1))))
-	}()
+	if dot < 0 {
+		digits = digits
+	} else {
+		digits = (sstr_(digitsU16.substring(0, dot)) + sstr_(digitsU16.substring_int((dot + 1))))
+	}
 	digitsU16 = utf16Of_(digits)
 	var value int32 = 0
 	for i := int32(0); (int64(i) < integerDigits) && (i < (digitsU16.length() + 32)); i++ {
@@ -154,12 +151,10 @@ func SimpleJsonValue_wrapToInt(number string) int32 {
 			return 0
 		}())
 	}
-	return func() int32 {
-		if negative {
-			return (-value)
-		}
-		return value
-	}()
+	if negative {
+		return (-value)
+	}
+	return value
 }
 
 func (this *SimpleJsonValue) writeTo(writer *SimpleJsonWriter) {

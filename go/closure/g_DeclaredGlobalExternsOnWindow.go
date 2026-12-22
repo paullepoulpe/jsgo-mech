@@ -51,12 +51,12 @@ func (this *DeclaredGlobalExternsOnWindow) addWindowProperties() {
 func DeclaredGlobalExternsOnWindow_addExtern(node Node, defineOnWindow bool) {
 	var name string = node.getString()
 	var oldJSDocInfo *JSDocInfo = NodeUtil_getBestJSDocInfo(node)
-	var globalRef Node = func() Node {
-		if defineOnWindow {
-			return IR_name(DeclaredGlobalExternsOnWindow_WINDOW_NAME)
-		}
-		return IR_thisNode()
-	}()
+	var globalRef Node
+	if defineOnWindow {
+		globalRef = IR_name(DeclaredGlobalExternsOnWindow_WINDOW_NAME)
+	} else {
+		globalRef = IR_thisNode()
+	}
 	var getprop Node = IR_getprop_Node_String(globalRef, name)
 	var newNode Node = getprop
 	if oldJSDocInfo != nil {

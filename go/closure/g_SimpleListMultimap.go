@@ -78,12 +78,10 @@ func (this *SimpleListMultimap[K, V]) replaceValues(key K, values IterableT[V]) 
 
 func (this *SimpleListMultimap[K, V]) get(key K) ListT[V] {
 	var values ListT[V] = this.map__.Get(key)
-	return func() ListT[V] {
-		if values == nil {
-			return tlistEmptyImm_(tcT_[V]()).asListT()
-		}
-		return values
-	}()
+	if values == nil {
+		return tlistEmptyImm_(tcT_[V]()).asListT()
+	}
+	return values
 }
 
 func (this *SimpleListMultimap[K, V]) containsKey(key K) bool {
@@ -109,12 +107,10 @@ func (this *SimpleListMultimap[K, V]) removeAll(key K) ListT[V] {
 		panic(new_IllegalStateException_String(objstr_("immutable")))
 	}
 	var values ListT[V] = this.map__.Delete(key)
-	return func() ListT[V] {
-		if values == nil {
-			return tlistEmptyImm_(tcT_[V]()).asListT()
-		}
-		return values
-	}()
+	if values == nil {
+		return tlistEmptyImm_(tcT_[V]()).asListT()
+	}
+	return values
 }
 
 func (this *SimpleListMultimap[K, V]) keySet() SetT[K] {

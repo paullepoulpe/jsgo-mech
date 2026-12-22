@@ -299,19 +299,15 @@ func (this *TypedAstSerializer) kindTranslator(n Node) NodeKind {
 	case tokOrd1_URSH:
 		return NodeKind_UNSIGNED_RIGHT_SHIFT
 	case tokOrd1_INC:
-		return func() NodeKind {
-			if n.getBooleanProp(Node_INCRDECR_PROP) {
-				return NodeKind_POST_INCREMENT
-			}
-			return NodeKind_PRE_INCREMENT
-		}()
+		if n.getBooleanProp(Node_INCRDECR_PROP) {
+			return NodeKind_POST_INCREMENT
+		}
+		return NodeKind_PRE_INCREMENT
 	case tokOrd1_DEC:
-		return func() NodeKind {
-			if n.getBooleanProp(Node_INCRDECR_PROP) {
-				return NodeKind_POST_DECREMENT
-			}
-			return NodeKind_PRE_DECREMENT
-		}()
+		if n.getBooleanProp(Node_INCRDECR_PROP) {
+			return NodeKind_POST_DECREMENT
+		}
+		return NodeKind_PRE_DECREMENT
 	case tokOrd1_ASSIGN_ADD:
 		return NodeKind_ASSIGN_ADD
 	case tokOrd1_ASSIGN_SUB:
@@ -437,12 +433,10 @@ func (this *TypedAstSerializer) kindTranslator(n Node) NodeKind {
 	case tokOrd1_PARAM_LIST:
 		return NodeKind_PARAMETER_LIST
 	case tokOrd1_STRING_KEY:
-		return func() NodeKind {
-			if n.isQuotedStringKey() {
-				return NodeKind_QUOTED_STRING_KEY
-			}
-			return NodeKind_RENAMABLE_STRING_KEY
-		}()
+		if n.isQuotedStringKey() {
+			return NodeKind_QUOTED_STRING_KEY
+		}
+		return NodeKind_RENAMABLE_STRING_KEY
 	case tokOrd1_CASE:
 		return NodeKind_CASE
 	case tokOrd1_DEFAULT_CASE:
@@ -460,19 +454,15 @@ func (this *TypedAstSerializer) kindTranslator(n Node) NodeKind {
 	case tokOrd1_DEFAULT_VALUE:
 		return NodeKind_DEFAULT_VALUE
 	case tokOrd1_GETTER_DEF:
-		return func() NodeKind {
-			if n.isQuotedStringKey() {
-				return NodeKind_QUOTED_GETTER_DEF
-			}
-			return NodeKind_RENAMABLE_GETTER_DEF
-		}()
+		if n.isQuotedStringKey() {
+			return NodeKind_QUOTED_GETTER_DEF
+		}
+		return NodeKind_RENAMABLE_GETTER_DEF
 	case tokOrd1_SETTER_DEF:
-		return func() NodeKind {
-			if n.isQuotedStringKey() {
-				return NodeKind_QUOTED_SETTER_DEF
-			}
-			return NodeKind_RENAMABLE_SETTER_DEF
-		}()
+		if n.isQuotedStringKey() {
+			return NodeKind_QUOTED_SETTER_DEF
+		}
+		return NodeKind_RENAMABLE_SETTER_DEF
 	case tokOrd1_IMPORT_SPECS:
 		return NodeKind_IMPORT_SPECS
 	case tokOrd1_IMPORT_SPEC:

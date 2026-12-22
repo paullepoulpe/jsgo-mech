@@ -18,13 +18,14 @@ type FunctionInjector struct {
 
 func (this *FunctionInjector) finit_FunctionInjector() {
 	this.knownConstantFunctions = tsetEmptyImm_(tc_string)
-	this.throwawayNameSupplier = func() Supplier[string] {
+	{
 		v_ := new_FunctionInjector_1(this)
 		if v_ == nil {
-			return nil
+			this.throwawayNameSupplier = nil
+		} else {
+			this.throwawayNameSupplier = v_.get
 		}
-		return v_.get
-	}()
+	}
 	this.referencesEvalCache = map[Node]any{}
 	this.innerFunctionCache = map[Node]Node{}
 }
@@ -35,13 +36,14 @@ func (this *FunctionInjector) init_FunctionInjector(builder *FunctionInjector_Bu
 		panic(new_NullPointerException_0())
 	}
 	this.compiler_ = builder.compiler_
-	this.safeNameIdSupplier_ = func() Supplier[string] {
+	{
 		f_ := builder.safeNameIdSupplierField
 		if f_ == nil {
 			panic(new_NullPointerException_0())
+		} else {
+			this.safeNameIdSupplier_ = f_
 		}
-		return f_
-	}()
+	}
 	this.assumeStrictThis_ = builder.assumeStrictThisField
 	this.allowDecomposition_ = builder.allowDecompositionField
 	if builder.functionArgumentInjectorField == nil {
@@ -281,12 +283,12 @@ func (this *FunctionInjector) inlineFunction(ref *FunctionInjector_Reference, fn
 
 func FunctionInjector_removeConstantVarAnnotation(scope *Scope, name string) {
 	var var_ *Var = scope.getVar_String_rVar(name)
-	var nameNode Node = func() Node {
-		if var_ == nil {
-			return 0
-		}
-		return var_.getNameNode()
-	}()
+	var nameNode Node
+	if var_ == nil {
+		nameNode = 0
+	} else {
+		nameNode = var_.getNameNode()
+	}
 	if nameNode == 0 {
 		return
 	}
@@ -359,16 +361,14 @@ func (this *FunctionInjector) innerFunctionOf(containerFn Node) Node {
 			innerFns = append(innerFns, n)
 		}
 	}})
-	cached = func() Node {
-		switch int32(len(innerFns)) {
-		case 0:
-			return FunctionInjector_NO_FUNCTIONS
-		case 1:
-			return sliceAt_(innerFns, 0)
-		default:
-			return FunctionInjector_MULTIPLE_FUNCTIONS
-		}
-	}()
+	switch int32(len(innerFns)) {
+	case 0:
+		cached = FunctionInjector_NO_FUNCTIONS
+	case 1:
+		cached = sliceAt_(innerFns, 0)
+	default:
+		cached = FunctionInjector_MULTIPLE_FUNCTIONS
+	}
 	this.innerFunctionCache[containerFn] = cached
 	return cached
 }
@@ -511,12 +511,12 @@ func FunctionInjector_estimateCallCost(fnNode Node, referencesThis bool) int32 {
 
 func FunctionInjector_inlineCostDelta(fnNode Node, namesToAlias *TSet[string], mode FunctionInjector_InliningMode) int32 {
 	var paramCount int32 = NodeUtil_getFunctionParameters(fnNode).getChildCount()
-	var commaCount int32 = func() int32 {
-		if paramCount > 1 {
-			return (paramCount - 1)
-		}
-		return 0
-	}()
+	var commaCount int32
+	if paramCount > 1 {
+		commaCount = (paramCount - 1)
+	} else {
+		commaCount = 0
+	}
 	var costDeltaFunctionOverhead int32 = ((15 + commaCount) + (paramCount * InlineCostEstimator_ESTIMATED_IDENTIFIER_COST))
 	var block Node = fnNode.getLastChild()
 	if !block.hasChildren() {
@@ -537,18 +537,18 @@ func FunctionInjector_inlineCostDelta(fnNode Node, namesToAlias *TSet[string], m
 			}
 			return v_.apply
 		}())
-		var resultCount int32 = func() int32 {
-			if returnCount > 0 {
-				return (returnCount - 1)
-			}
-			return 0
-		}()
-		var baseOverhead int32 = func() int32 {
-			if returnCount > 0 {
-				return inlineBlockOverhead
-			}
-			return 0
-		}()
+		var resultCount int32
+		if returnCount > 0 {
+			resultCount = (returnCount - 1)
+		} else {
+			resultCount = 0
+		}
+		var baseOverhead int32
+		if returnCount > 0 {
+			baseOverhead = inlineBlockOverhead
+		} else {
+			baseOverhead = 0
+		}
 		var overhead int32 = (((baseOverhead + (returnCount * perReturnOverhead)) + (resultCount * perReturnResultOverhead)) + (aliasCount * perAliasOverhead))
 		return (overhead - costDeltaFunctionOverhead)
 	}
@@ -611,13 +611,14 @@ func new_FunctionInjector_Builder(compiler *AbstractCompiler) *FunctionInjector_
 }
 
 func (this *FunctionInjector_Builder) safeNameIdSupplier(safeNameIdSupplier Supplier[string]) *FunctionInjector_Builder {
-	this.safeNameIdSupplierField = func() Supplier[string] {
+	{
 		f_ := safeNameIdSupplier
 		if f_ == nil {
 			panic(new_NullPointerException_0())
+		} else {
+			this.safeNameIdSupplierField = f_
 		}
-		return f_
-	}()
+	}
 	return this
 }
 

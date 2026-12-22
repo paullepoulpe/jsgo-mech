@@ -71,12 +71,10 @@ func (this *Var) getSymbol_rAbstractVar_rVar() *Var {
 }
 
 func (this *Var) getDeclaration_rAbstractVar_rVar() *Var {
-	return func() *Var {
-		if this.getNode() == 0 {
-			return nil
-		}
-		return this
-	}()
+	if this.getNode() == 0 {
+		return nil
+	}
+	return this
 }
 
 func (this *Var) getScope_rAbstractScope_rScope() *Scope {

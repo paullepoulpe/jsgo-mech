@@ -53,18 +53,16 @@ func InferConsts_isInferredConst(v *Var, refCollection *ReferenceCollection) boo
 		return false
 	}
 	var declarationType Token_rhino = v.declarationType()
-	return func() bool {
-		switch declarationType {
-		case Token_rhino_LET:
-			return (!nameNode.getParent().isLet() || nameNode.hasChildren())
-		case Token_rhino_CONST, Token_rhino_CATCH, Token_rhino_CLASS, Token_rhino_PARAM_LIST, Token_rhino_FUNCTION:
-			return true
-		case Token_rhino_IMPORT:
-			return false
-		case Token_rhino_VAR:
-			return (refCollection.firstReferenceIsAssigningDeclaration() && refCollection.isWellDefined())
-		default:
-			panic(new_IllegalStateException_String(("Unrecognized declaration type " + jtostr_(declarationType))))
-		}
-	}()
+	switch declarationType {
+	case Token_rhino_LET:
+		return (!nameNode.getParent().isLet() || nameNode.hasChildren())
+	case Token_rhino_CONST, Token_rhino_CATCH, Token_rhino_CLASS, Token_rhino_PARAM_LIST, Token_rhino_FUNCTION:
+		return true
+	case Token_rhino_IMPORT:
+		return false
+	case Token_rhino_VAR:
+		return (refCollection.firstReferenceIsAssigningDeclaration() && refCollection.isWellDefined())
+	default:
+		panic(new_IllegalStateException_String(("Unrecognized declaration type " + jtostr_(declarationType))))
+	}
 }

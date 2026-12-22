@@ -40,44 +40,42 @@ func (this *ErrorToFixMapper) getFixesForJsError(error_ *JSError) *TList[*Sugges
 }
 
 func (this *ErrorToFixMapper) getFixForJsError(error_ *JSError) *SuggestedFix {
-	return func() *SuggestedFix {
-		switch error_.type_().key_ {
-		case "JSC_REDECLARED_VARIABLE":
-			return this.getFixForRedeclaration(error_)
-		case "JSC_REFERENCE_BEFORE_DECLARE":
-			return this.getFixForEarlyReference(error_)
-		case "JSC_MISSING_SEMICOLON":
-			return this.getFixForMissingSemicolon(error_)
-		case "JSC_REQUIRES_NOT_SORTED":
-			return this.getFixForUnsortedRequires(error_)
-		case "JSC_PROVIDES_NOT_SORTED":
-			return this.getFixForUnsortedProvides(error_)
-		case "JSC_DEBUGGER_STATEMENT_PRESENT":
-			return new_SuggestedFix_Builder().attachMatchedNodeInfo(error_.node(), this.compiler_).setDescription("Remove debugger statement").delete(error_.node()).build()
-		case "JSC_USELESS_EMPTY_STATEMENT":
-			return this.removeEmptyStatement(error_)
-		case "JSC_INEXISTENT_PROPERTY_WITH_SUGGESTION", "JSC_STRICT_INEXISTENT_PROPERTY_WITH_SUGGESTION":
-			return this.getFixForInexistentProperty(error_)
-		case "JSC_MISSING_CALL_TO_SUPER":
-			return this.getFixForMissingSuper(error_)
-		case "JSC_INVALID_SUPER_CALL_WITH_SUGGESTION":
-			return this.getFixForInvalidSuper(error_)
-		case "JSC_MISSING_REQUIRE", "JSC_MISSING_REQUIRE_IN_PROVIDES_FILE":
-			return this.getFixForMissingRequire(error_, SuggestedFix_ImportType_REQUIRE)
-		case "JSC_MISSING_REQUIRE_TYPE", "JSC_MISSING_REQUIRE_TYPE_IN_PROVIDES_FILE":
-			return this.getFixForMissingRequire(error_, SuggestedFix_ImportType_REQUIRE_TYPE)
-		case "JSC_EXTRA_REQUIRE_WARNING":
-			return this.getFixForExtraRequire(error_)
-		case "JSC_REFERENCE_TO_SHORT_IMPORT_BY_LONG_NAME_INCLUDING_SHORT_NAME", "JSC_REFERENCE_TO_FULLY_QUALIFIED_IMPORT_NAME":
-			return this.getFixForReferenceToShortImportByLongName(error_)
-		case "JSC_REDUNDANT_NULLABILITY_MODIFIER_JSDOC":
-			return this.getFixForRedundantNullabilityModifierJsDoc(error_)
-		case "JSC_MISSING_CONST_ON_CONSTANT_CASE":
-			return this.getFixForConstantCaseErrors(error_)
-		default:
-			return nil
-		}
-	}()
+	switch error_.type_().key_ {
+	case "JSC_REDECLARED_VARIABLE":
+		return this.getFixForRedeclaration(error_)
+	case "JSC_REFERENCE_BEFORE_DECLARE":
+		return this.getFixForEarlyReference(error_)
+	case "JSC_MISSING_SEMICOLON":
+		return this.getFixForMissingSemicolon(error_)
+	case "JSC_REQUIRES_NOT_SORTED":
+		return this.getFixForUnsortedRequires(error_)
+	case "JSC_PROVIDES_NOT_SORTED":
+		return this.getFixForUnsortedProvides(error_)
+	case "JSC_DEBUGGER_STATEMENT_PRESENT":
+		return new_SuggestedFix_Builder().attachMatchedNodeInfo(error_.node(), this.compiler_).setDescription("Remove debugger statement").delete(error_.node()).build()
+	case "JSC_USELESS_EMPTY_STATEMENT":
+		return this.removeEmptyStatement(error_)
+	case "JSC_INEXISTENT_PROPERTY_WITH_SUGGESTION", "JSC_STRICT_INEXISTENT_PROPERTY_WITH_SUGGESTION":
+		return this.getFixForInexistentProperty(error_)
+	case "JSC_MISSING_CALL_TO_SUPER":
+		return this.getFixForMissingSuper(error_)
+	case "JSC_INVALID_SUPER_CALL_WITH_SUGGESTION":
+		return this.getFixForInvalidSuper(error_)
+	case "JSC_MISSING_REQUIRE", "JSC_MISSING_REQUIRE_IN_PROVIDES_FILE":
+		return this.getFixForMissingRequire(error_, SuggestedFix_ImportType_REQUIRE)
+	case "JSC_MISSING_REQUIRE_TYPE", "JSC_MISSING_REQUIRE_TYPE_IN_PROVIDES_FILE":
+		return this.getFixForMissingRequire(error_, SuggestedFix_ImportType_REQUIRE_TYPE)
+	case "JSC_EXTRA_REQUIRE_WARNING":
+		return this.getFixForExtraRequire(error_)
+	case "JSC_REFERENCE_TO_SHORT_IMPORT_BY_LONG_NAME_INCLUDING_SHORT_NAME", "JSC_REFERENCE_TO_FULLY_QUALIFIED_IMPORT_NAME":
+		return this.getFixForReferenceToShortImportByLongName(error_)
+	case "JSC_REDUNDANT_NULLABILITY_MODIFIER_JSDOC":
+		return this.getFixForRedundantNullabilityModifierJsDoc(error_)
+	case "JSC_MISSING_CONST_ON_CONSTANT_CASE":
+		return this.getFixForConstantCaseErrors(error_)
+	default:
+		return nil
+	}
 }
 
 func (this *ErrorToFixMapper) getFixForRedeclaration(error_ *JSError) *SuggestedFix {
@@ -91,12 +89,12 @@ func (this *ErrorToFixMapper) getFixForRedeclaration(error_ *JSError) *Suggested
 	}
 	var fix *SuggestedFix_Builder = new_SuggestedFix_Builder().attachMatchedNodeInfo(name, this.compiler_)
 	if !name.hasChildren() {
-		var nodeToDelete Node = func() Node {
-			if parent.hasOneChild() {
-				return parent
-			}
-			return error_.node()
-		}()
+		var nodeToDelete Node
+		if parent.hasOneChild() {
+			nodeToDelete = parent
+		} else {
+			nodeToDelete = error_.node()
+		}
 		return fix.setDescription("Remove redundant declaration").delete(nodeToDelete).build()
 	}
 	fix.setDescription("Convert redundant declaration to assignment")
@@ -162,14 +160,14 @@ func (this *ErrorToFixMapper) getFixForReferenceToShortImportByLongName(error_ *
 		fix.addGoogRequire(match, fullName, scriptMetadata)
 		shortName = scriptMetadata.getAlias(fullName)
 	}
-	var oldName string = func() string {
-		if error_.node().isQualifiedName() {
-			return optstrFilter_(optstrOf_(error_.node().getQualifiedName()), func(s string) bool {
-				return s != ""
-			})
-		}
-		return optstrOf_(error_.node().getString())
-	}()
+	var oldName string
+	if error_.node().isQualifiedName() {
+		oldName = optstrFilter_(optstrOf_(error_.node().getQualifiedName()), func(s string) bool {
+			return s != ""
+		})
+	} else {
+		oldName = optstrOf_(error_.node().getString())
+	}
 	return fix.replace(error_.node(), NodeUtil_newQName_AbstractCompiler_String(this.compiler_, JString_replace_s(optstrGet_(oldName), fullName, optstrGet_(shortName))), this.compiler_).build()
 }
 
@@ -179,20 +177,18 @@ func (this *ErrorToFixMapper) getFixesForImplicitNullabilityErrors(error_ *JSErr
 	}
 	var qmark *SuggestedFix = new_SuggestedFix_Builder().attachMatchedNodeInfo(error_.node(), this.compiler_).insertBefore(error_.node(), "?").setDescription("Make nullability explicit").build()
 	var bang *SuggestedFix = new_SuggestedFix_Builder().attachMatchedNodeInfo(error_.node(), this.compiler_).insertBefore(error_.node(), "!").setDescription("Make type non-nullable").build()
-	return func() ListT[*SuggestedFix] {
-		switch error_.type_().key_ {
-		case "JSC_NULL_MISSING_NULLABILITY_MODIFIER_JSDOC":
-			return immutableListOf_[*SuggestedFix](tc_p_SuggestedFix, qmark).asListT()
-		case "JSC_MISSING_NULLABILITY_MODIFIER_JSDOC":
-			return immutableListOf_[*SuggestedFix](tc_p_SuggestedFix, bang, qmark).asListT()
-		case "JSC_IMPLICITLY_NULLABLE_JSDOC":
-			return immutableListOf_[*SuggestedFix](tc_p_SuggestedFix, qmark, bang).asListT()
-		case "JSC_IMPLICITLY_NONNULL_JSDOC":
-			return immutableListOf_[*SuggestedFix](tc_p_SuggestedFix, bang).asListT()
-		default:
-			panic(new_IllegalArgumentException_String(("Unexpected JSError Type: " + sstr_(error_.type_().key_))))
-		}
-	}()
+	switch error_.type_().key_ {
+	case "JSC_NULL_MISSING_NULLABILITY_MODIFIER_JSDOC":
+		return immutableListOf_[*SuggestedFix](tc_p_SuggestedFix, qmark).asListT()
+	case "JSC_MISSING_NULLABILITY_MODIFIER_JSDOC":
+		return immutableListOf_[*SuggestedFix](tc_p_SuggestedFix, bang, qmark).asListT()
+	case "JSC_IMPLICITLY_NULLABLE_JSDOC":
+		return immutableListOf_[*SuggestedFix](tc_p_SuggestedFix, qmark, bang).asListT()
+	case "JSC_IMPLICITLY_NONNULL_JSDOC":
+		return immutableListOf_[*SuggestedFix](tc_p_SuggestedFix, bang).asListT()
+	default:
+		panic(new_IllegalArgumentException_String(("Unexpected JSError Type: " + sstr_(error_.type_().key_))))
+	}
 }
 
 func (this *ErrorToFixMapper) removeEmptyStatement(error_ *JSError) *SuggestedFix {
@@ -233,14 +229,14 @@ func (this *ErrorToFixMapper) getFixForMissingRequire(error_ *JSError, importTyp
 		panic(new_IllegalStateException_String(Strings_lenientFormat("Unexpected error description: %s", a1_)))
 	}
 	var namespaceToRequire string = regexMatcher.group(1)
-	var qName string = func() string {
-		if error_.node().isQualifiedName() {
-			return optstrFilter_(optstrOf_(error_.node().getQualifiedName()), func(s string) bool {
-				return s != ""
-			})
-		}
-		return optstrOf_(error_.node().getString())
-	}()
+	var qName string
+	if error_.node().isQualifiedName() {
+		qName = optstrFilter_(optstrOf_(error_.node().getQualifiedName()), func(s string) bool {
+			return s != ""
+		})
+	} else {
+		qName = optstrOf_(error_.node().getString())
+	}
 	if ok_, a1_, a2_ := strings.HasPrefix(optstrGet_(qName), namespaceToRequire), error_.node(), namespaceToRequire; !ok_ {
 		panic(new_IllegalStateException_String(Strings_lenientFormat("Expected error location %s to start with namespace <%s>", a1_.box_(), a2_)))
 	}

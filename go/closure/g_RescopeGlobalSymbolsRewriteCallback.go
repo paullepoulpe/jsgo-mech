@@ -372,12 +372,12 @@ func (this *RescopeGlobalSymbolsRewriteCallback) declareLocalAliasesAndWrappers(
 	if this.optimizeLocalAccess.shouldWrapReassignableSymbols() && !this.symbolInfo.wrappedCrossChunkNames().IsEmpty() {
 		for name := range this.symbolInfo.wrappedCrossChunkNames().All() {
 			var chunksRequiringWrapper SetT[*JSChunk] = mapGetOr_(this.chunksRequiringWrapperInitialization, name, tsetEmptyImm_(tc_p_JSChunk).asSetT())
-			var wrapperAssignmentChunk *JSChunk = func() *JSChunk {
-				if chunksRequiringWrapper.isEmpty() {
-					return defaultRootChunk
-				}
-				return chunkGraph.getDeepestCommonDependencyInclusive(chunksRequiringWrapper)
-			}()
+			var wrapperAssignmentChunk *JSChunk
+			if chunksRequiringWrapper.isEmpty() {
+				wrapperAssignmentChunk = defaultRootChunk
+			} else {
+				wrapperAssignmentChunk = chunkGraph.getDeepestCommonDependencyInclusive(chunksRequiringWrapper)
+			}
 			wrapperAssignmentChunks[name] = wrapperAssignmentChunk
 		}
 	}
@@ -410,12 +410,12 @@ func (this *RescopeGlobalSymbolsRewriteCallback) declareCleanupHelper(cleanupHel
 		}
 		return "a"
 	}()
-	var loopVar string = func() string {
-		if !(paramName == "b") && !(globalSymbolNamespace == "b") {
-			return "b"
-		}
-		return "c"
-	}()
+	var loopVar string
+	if !(paramName == "b") && !(globalSymbolNamespace == "b") {
+		loopVar = "b"
+	} else {
+		loopVar = "c"
+	}
 	var splitCall Node = IR_call(IR_getprop_Node_String(IR_name(paramName), "split"), []Node{IR_string(",")})
 	var deleteStmt Node = IR_exprResult(IR_delprop(IR_getelem(IR_name(globalSymbolNamespace), IR_name(loopVar))))
 	var forOf Node = new_Node_Token_Node_Node_Node(Token_rhino_FOR_OF, IR_let_Node(IR_name(loopVar)), splitCall, IR_block_Node(deleteStmt))

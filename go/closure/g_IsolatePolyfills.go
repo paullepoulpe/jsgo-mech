@@ -34,12 +34,11 @@ func (this *IsolatePolyfills) init_IsolatePolyfills_AbstractCompiler_Polyfills(c
 	this.compiler_ = compiler
 	this.polyfills = polyfills
 	var hasPropertyCollapsingRun bool = eqR_(compiler.getOptions().getPropertyCollapseLevel(), CompilerOptions_PropertyCollapseLevel_ALL)
-	this.jscompPolyfillsObject = func() Node {
-		if hasPropertyCollapsingRun {
-			return IsolatePolyfills_createCollapsedName()
-		}
-		return IsolatePolyfills_createJSCompPolyfillsAccess()
-	}()
+	if hasPropertyCollapsingRun {
+		this.jscompPolyfillsObject = IsolatePolyfills_createCollapsedName()
+	} else {
+		this.jscompPolyfillsObject = IsolatePolyfills_createJSCompPolyfillsAccess()
+	}
 }
 
 func new_IsolatePolyfills_AbstractCompiler_Polyfills(compiler *AbstractCompiler, polyfills PolyfillUsageFinder_Polyfills) *IsolatePolyfills {
@@ -87,12 +86,12 @@ func (this *IsolatePolyfills) isJSCompPolyfillCall(call Node) bool {
 	if !call.isCall() {
 		return false
 	}
-	var jscompPolyfillName string = func() string {
-		if eqR_(this.compiler_.getOptions().getPropertyCollapseLevel(), CompilerOptions_PropertyCollapseLevel_ALL) {
-			return "$jscomp$polyfill"
-		}
-		return "$jscomp.polyfill"
-	}()
+	var jscompPolyfillName string
+	if eqR_(this.compiler_.getOptions().getPropertyCollapseLevel(), CompilerOptions_PropertyCollapseLevel_ALL) {
+		jscompPolyfillName = "$jscomp$polyfill"
+	} else {
+		jscompPolyfillName = "$jscomp.polyfill"
+	}
 	return call.getFirstChild().matchesQualifiedName(jscompPolyfillName)
 }
 

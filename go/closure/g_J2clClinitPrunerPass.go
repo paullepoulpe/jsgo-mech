@@ -72,17 +72,15 @@ func (this *J2clClinitPrunerPass) resolveReplacement(node Node) Node {
 		return 0
 	}
 	var clinitName string = J2clClinitPrunerPass_getClinitMethodName(node)
-	return func() Node {
-		if clinitName != nullstr_ && this.emptiedClinitMethods.Has(optstrGet_(clinitName)) {
-			return this.resolveReplacement(func() Node {
-				if clinitName != nullstr_ {
-					return this.emptiedClinitMethods.Get(optstrGet_(clinitName))
-				}
-				return 0
-			}())
-		}
-		return node
-	}()
+	if clinitName != nullstr_ && this.emptiedClinitMethods.Has(optstrGet_(clinitName)) {
+		return this.resolveReplacement(func() Node {
+			if clinitName != nullstr_ {
+				return this.emptiedClinitMethods.Get(optstrGet_(clinitName))
+			}
+			return 0
+		}())
+	}
+	return node
 }
 
 func (this *J2clClinitPrunerPass) collectClinitReferences(root Node) *SimpleSetMultimap[string, Node] {
@@ -116,12 +114,10 @@ func (this *J2clClinitPrunerPass) cleanEmptyClinitReferences(clinitReferences *S
 }
 
 func J2clClinitPrunerPass_getNonNestedParentScopeNodes(changedScopeNodes ListT[Node]) *TList[Node] {
-	return func() *TList[Node] {
-		if changedScopeNodes == nil {
-			return nil
-		}
-		return NodeUtil_removeNestedChangeScopeNodes(NodeUtil_getParentChangeScopeNodes(changedScopeNodes))
-	}()
+	if changedScopeNodes == nil {
+		return nil
+	}
+	return NodeUtil_removeNestedChangeScopeNodes(NodeUtil_getParentChangeScopeNodes(changedScopeNodes))
 }
 
 func J2clClinitPrunerPass_isClinitMethod(node Node) bool {
@@ -131,12 +127,10 @@ func J2clClinitPrunerPass_isClinitMethod(node Node) bool {
 func J2clClinitPrunerPass_getClinitMethodName(node Node) string {
 	if node.isCall() {
 		var fnName string = NodeUtil_getBestLValueName(node.getFirstChild())
-		return func() string {
-			if J2clClinitPrunerPass_isClinitMethodName(fnName) {
-				return fnName
-			}
-			return nullstr_
-		}()
+		if J2clClinitPrunerPass_isClinitMethodName(fnName) {
+			return fnName
+		}
+		return nullstr_
 	}
 	return nullstr_
 }
@@ -167,12 +161,11 @@ func (this *J2clClinitPrunerPass_RedundantClinitPruner) finit_J2clClinitPrunerPa
 
 func (this *J2clClinitPrunerPass_RedundantClinitPruner) init_J2clClinitPrunerPass_RedundantClinitPruner(roots IterableT[Node]) {
 	this.finit_J2clClinitPrunerPass_RedundantClinitPruner()
-	this.roots = func() *TSet[Node] {
-		if roots == nil {
-			return tsetEmptyImm_(tc_Node)
-		}
-		return immutableSetCopyOf_(tc_Node, Iterable_un_(roots))
-	}()
+	if roots == nil {
+		this.roots = tsetEmptyImm_(tc_Node)
+	} else {
+		this.roots = immutableSetCopyOf_(tc_Node, Iterable_un_(roots))
+	}
 }
 
 func new_J2clClinitPrunerPass_RedundantClinitPruner(outer_ *J2clClinitPrunerPass, roots IterableT[Node]) *J2clClinitPrunerPass_RedundantClinitPruner {
@@ -299,23 +292,19 @@ func (this *J2clClinitPrunerPass_LookAheadRedundantClinitPruner) getCallOrNewNod
 	if n == 0 {
 		return 0
 	}
-	return func() Node {
-		switch n.ns_().token {
-		case tokOrd1_EXPR_RESULT, tokOrd1_RETURN:
-			return this.getCallOrNewNode(n.getFirstChild())
-		case tokOrd1_CALL, tokOrd1_NEW:
-			return n
-		case tokOrd1_CONST, tokOrd1_LET, tokOrd1_VAR:
-			return func() Node {
-				if n.hasOneChild() {
-					return this.getCallOrNewNode(n.getFirstFirstChild())
-				}
-				return 0
-			}()
-		default:
-			return 0
+	switch n.ns_().token {
+	case tokOrd1_EXPR_RESULT, tokOrd1_RETURN:
+		return this.getCallOrNewNode(n.getFirstChild())
+	case tokOrd1_CALL, tokOrd1_NEW:
+		return n
+	case tokOrd1_CONST, tokOrd1_LET, tokOrd1_VAR:
+		if n.hasOneChild() {
+			return this.getCallOrNewNode(n.getFirstFirstChild())
 		}
-	}()
+		return 0
+	default:
+		return 0
+	}
 }
 
 func (this *J2clClinitPrunerPass_LookAheadRedundantClinitPruner) callsClinit(fnNode Node, clinitName string) bool {

@@ -22,12 +22,12 @@ func new_ClosureRequireProcessor(nameDeclaration Node, requireKind Binding_Creat
 }
 
 func ClosureRequireProcessor_getAllRequires(nameDeclaration Node) *TList[*ClosureRequireProcessor_Require] {
-	var rhs Node = func() Node {
-		if nameDeclaration.getFirstChild().isDestructuringLhs() {
-			return nameDeclaration.getFirstChild().getSecondChild()
-		}
-		return nameDeclaration.getFirstFirstChild()
-	}()
+	var rhs Node
+	if nameDeclaration.getFirstChild().isDestructuringLhs() {
+		rhs = nameDeclaration.getFirstChild().getSecondChild()
+	} else {
+		rhs = nameDeclaration.getFirstFirstChild()
+	}
 	var requireKind Binding_CreatedBy = ClosureRequireProcessor_getModuleDependencyTypeFromRhs(rhs)
 	if requireKind == 0 {
 		return tlistEmptyImm_(tc_p_ClosureRequireProcessor_Require)
@@ -51,12 +51,12 @@ func ClosureRequireProcessor_getModuleDependencyTypeFromRhs(value Node) Binding_
 }
 
 func (this *ClosureRequireProcessor) getAllRequiresInDeclaration() *TList[*ClosureRequireProcessor_Require] {
-	var rhs Node = func() Node {
-		if this.nameDeclaration.getFirstChild().isDestructuringLhs() {
-			return this.nameDeclaration.getFirstChild().getSecondChild()
-		}
-		return this.nameDeclaration.getFirstFirstChild()
-	}()
+	var rhs Node
+	if this.nameDeclaration.getFirstChild().isDestructuringLhs() {
+		rhs = this.nameDeclaration.getFirstChild().getSecondChild()
+	} else {
+		rhs = this.nameDeclaration.getFirstFirstChild()
+	}
 	var namespace string = rhs.getSecondChild().getString()
 	if this.nameDeclaration.getFirstChild().isName() {
 		var lhs Node = this.nameDeclaration.getFirstChild()

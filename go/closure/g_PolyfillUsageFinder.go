@@ -21,12 +21,11 @@ func (this *PolyfillUsageFinder) init_PolyfillUsageFinder(compiler *AbstractComp
 	this.polyfills = polyfills
 	this.compiler_ = compiler
 	this.disambiguateProperties_ = disambiguateProperties
-	this.registry = func() *ColorRegistry {
-		if compiler.hasOptimizationColors() {
-			return compiler.getColorRegistry()
-		}
-		return nil
-	}()
+	if compiler.hasOptimizationColors() {
+		this.registry = compiler.getColorRegistry()
+	} else {
+		this.registry = nil
+	}
 }
 
 func new_PolyfillUsageFinder(compiler *AbstractCompiler, polyfills PolyfillUsageFinder_Polyfills, disambiguateProperties bool) *PolyfillUsageFinder {
@@ -504,17 +503,15 @@ func (this PolyfillUsageFinder_Guard) self() any {
 }
 
 func (this PolyfillUsageFinder_Guard) shouldInclude(isGuarded bool) bool {
-	return func() bool {
-		switch this {
-		case PolyfillUsageFinder_Guard_ALL:
-			return true
-		case PolyfillUsageFinder_Guard_ONLY_GUARDED:
-			return isGuarded
-		case PolyfillUsageFinder_Guard_ONLY_UNGUARDED:
-			return !isGuarded
-		}
-		panic(new_NullPointerException_0())
-	}()
+	switch this {
+	case PolyfillUsageFinder_Guard_ALL:
+		return true
+	case PolyfillUsageFinder_Guard_ONLY_GUARDED:
+		return isGuarded
+	case PolyfillUsageFinder_Guard_ONLY_UNGUARDED:
+		return !isGuarded
+	}
+	panic(new_NullPointerException_0())
 }
 
 func PolyfillUsageFinder_Guard_values() []PolyfillUsageFinder_Guard {

@@ -97,12 +97,10 @@ func (this *HamtPMap[K, V]) keys() IterableT[K] {
 }
 
 func (this *HamtPMap[K, V]) get(key K) V {
-	return func() V {
-		if !this.isEmpty() {
-			return this.get_2(key, HamtPMap_hashOf_(key))
-		}
-		return jnull_[V]()
-	}()
+	if !this.isEmpty() {
+		return this.get_2(key, HamtPMap_hashOf_(key))
+	}
+	return jnull_[V]()
 }
 
 func (this *HamtPMap[K, V]) get_2(key K, hash int32) V {
@@ -111,34 +109,28 @@ func (this *HamtPMap[K, V]) get_2(key K, hash int32) V {
 	}
 	var bucket int32 = HamtPMap_bucket(hash)
 	var bucketMask int32 = (int32(1) << (uint32(bucket) & 31))
-	return func() V {
-		if (this.mask & bucketMask) != 0 {
-			return this.children_[this.index(bucketMask)].get_2(key, HamtPMap_shift(hash))
-		}
-		return jnull_[V]()
-	}()
+	if (this.mask & bucketMask) != 0 {
+		return this.children_[this.index(bucketMask)].get_2(key, HamtPMap_shift(hash))
+	}
+	return jnull_[V]()
 }
 
 func (this *HamtPMap[K, V]) plus_Object_Object_rHamtPMap(key K, value V) *HamtPMap[K, V] {
 	if boxT_(value) == nil {
 		panic(new_NullPointerException_0())
 	}
-	return func() *HamtPMap[K, V] {
-		if !this.isEmpty() {
-			return this.plus_3(key, HamtPMap_hashOf_(key), value)
-		}
-		return new_HamtPMap[K, V](key, HamtPMap_hashOf_(key), value, 0, HamtPMap_emptyChildren[K, V]())
-	}()
+	if !this.isEmpty() {
+		return this.plus_3(key, HamtPMap_hashOf_(key), value)
+	}
+	return new_HamtPMap[K, V](key, HamtPMap_hashOf_(key), value, 0, HamtPMap_emptyChildren[K, V]())
 }
 
 func (this *HamtPMap[K, V]) plus_3(key K, hash int32, value V) *HamtPMap[K, V] {
 	if (hash == this.hashField) && equalsTT_(key, this.key_) {
-		return func() *HamtPMap[K, V] {
-			if equalsTT_(value, this.value_) {
-				return this
-			}
-			return new_HamtPMap[K, V](key, hash, value, this.mask, this.children_)
-		}()
+		if equalsTT_(value, this.value_) {
+			return this
+		}
+		return new_HamtPMap[K, V](key, hash, value, this.mask, this.children_)
 	}
 	if HamtPMap_compareUnsigned(hash, this.hashField) < 0 {
 		return this.replaceRoot(key, hash, value)
@@ -150,12 +142,10 @@ func (this *HamtPMap[K, V]) plus_3(key K, hash int32, value V) *HamtPMap[K, V] {
 	if (this.mask & bucketMask) != 0 {
 		var child *HamtPMap[K, V] = this.children_[index]
 		var newChild *HamtPMap[K, V] = child.plus_3(key, hash, value)
-		return func() *HamtPMap[K, V] {
-			if child == newChild {
-				return this
-			}
-			return this.withChildren(this.mask, HamtPMap_replaceChild[K, V](this.children_, index, newChild))
-		}()
+		if child == newChild {
+			return this
+		}
+		return this.withChildren(this.mask, HamtPMap_replaceChild[K, V](this.children_, index, newChild))
 	} else {
 		var newChild *HamtPMap[K, V] = new_HamtPMap[K, V](key, hash, value, 0, HamtPMap_emptyChildren[K, V]())
 		return this.withChildren((this.mask | bucketMask), HamtPMap_insertChild[K, V](this.children_, index, newChild))
@@ -178,12 +168,10 @@ func (this *HamtPMap[K, V]) replaceRoot(key K, hash int32, value V) *HamtPMap[K,
 }
 
 func (this *HamtPMap[K, V]) minus_Object_rHamtPMap(key K) *HamtPMap[K, V] {
-	return func() *HamtPMap[K, V] {
-		if !this.isEmpty() {
-			return this.minus_3(key, HamtPMap_hashOf_(key), nil)
-		}
-		return this
-	}()
+	if !this.isEmpty() {
+		return this.minus_3(key, HamtPMap_hashOf_(key), nil)
+	}
+	return this
 }
 
 func (this *HamtPMap[K, V]) minus_3(key K, hash int32, value []V) *HamtPMap[K, V] {
@@ -192,12 +180,10 @@ func (this *HamtPMap[K, V]) minus_3(key K, hash int32, value []V) *HamtPMap[K, V
 		if value != nil {
 			value[0] = this.value_
 		}
-		return func() *HamtPMap[K, V] {
-			if result != nil {
-				return result
-			}
-			return HamtPMap_empty[K, V]()
-		}()
+		if result != nil {
+			return result
+		}
+		return HamtPMap_empty[K, V]()
 	}
 	var bucket int32 = HamtPMap_bucket(hash)
 	var bucketMask int32 = (int32(1) << (uint32(bucket) & 31))
@@ -235,12 +221,10 @@ func (this *HamtPMap[K, V]) reconcile_PMap_Reconciler_rHamtPMap(that PMap[K, V],
 		}
 		return junboxT_[V](nn_)
 	}})
-	return func() *HamtPMap[K, V] {
-		if result != nil {
-			return result
-		}
-		return HamtPMap_empty[K, V]()
-	}()
+	if result != nil {
+		return result
+	}
+	return HamtPMap_empty[K, V]()
 }
 
 func HamtPMap_reconcile[K comparable, V comparable](t1 *HamtPMap[K, V], t2 *HamtPMap[K, V], joiner PMap_Reconciler[K, V]) *HamtPMap[K, V] {
@@ -252,24 +236,20 @@ func HamtPMap_reconcile[K comparable, V comparable](t1 *HamtPMap[K, V], t2 *Hamt
 		for i := int32(0); i < int32(len(newChildren)); i++ {
 			newChildren[i] = HamtPMap_reconcile[K, V](nil, newChildren[i], joiner)
 		}
-		return func() *HamtPMap[K, V] {
-			if !jisnull_(newValue) {
-				return new_HamtPMap[K, V](t2.key_, t2.hashField, newValue, t2.mask, newChildren)
-			}
-			return HamtPMap_deleteRoot[K, V](t2.mask, newChildren)
-		}()
+		if !jisnull_(newValue) {
+			return new_HamtPMap[K, V](t2.key_, t2.hashField, newValue, t2.mask, newChildren)
+		}
+		return HamtPMap_deleteRoot[K, V](t2.mask, newChildren)
 	} else if t2 == nil {
 		var newValue V = joiner.merge(t1.key_, t1.value_, jnull_[V]())
 		var newChildren []*HamtPMap[K, V] = arrcopyOf_(t1.children_, int32(len(t1.children_)))
 		for i := int32(0); i < int32(len(newChildren)); i++ {
 			newChildren[i] = HamtPMap_reconcile[K, V](newChildren[i], nil, joiner)
 		}
-		return func() *HamtPMap[K, V] {
-			if !jisnull_(newValue) {
-				return new_HamtPMap[K, V](t1.key_, t1.hashField, newValue, t1.mask, newChildren)
-			}
-			return HamtPMap_deleteRoot[K, V](t1.mask, newChildren)
-		}()
+		if !jisnull_(newValue) {
+			return new_HamtPMap[K, V](t1.key_, t1.hashField, newValue, t1.mask, newChildren)
+		}
+		return HamtPMap_deleteRoot[K, V](t1.mask, newChildren)
 	}
 	var sameChildrenAs1 bool = true
 	var sameChildrenAs2 bool = true
@@ -288,26 +268,26 @@ func HamtPMap_reconcile[K comparable, V comparable](t1 *HamtPMap[K, V], t2 *Hamt
 		t2 = t2.pivot(t1.key_, t1.hashField)
 		sameChildrenAs2 = false
 	}
-	var newValue V = func() V {
-		if objequalsTT_(t1.value_, t2.value_) {
-			return t1.value_
-		}
-		return joiner.merge(func() K {
+	var newValue V
+	if objequalsTT_(t1.value_, t2.value_) {
+		newValue = t1.value_
+	} else {
+		newValue = joiner.merge(func() K {
 			if !jisnull_(t1.key_) {
 				return t1.key_
 			}
 			return t2.key_
 		}(), t1.value_, t2.value_)
-	}()
+	}
 	var newMask int32 = (t1.mask | t2.mask)
 	sameChildrenAs1 = band_(sameChildrenAs1, (newMask == t1.mask))
 	sameChildrenAs2 = band_(sameChildrenAs2, (newMask == t2.mask))
-	var newChildren []*HamtPMap[K, V] = func() []*HamtPMap[K, V] {
-		if newMask != 0 {
-			return make([]*HamtPMap[K, V], Integer_bitCount(newMask))
-		}
-		return HamtPMap_emptyChildren[K, V]()
-	}()
+	var newChildren []*HamtPMap[K, V]
+	if newMask != 0 {
+		newChildren = make([]*HamtPMap[K, V], Integer_bitCount(newMask))
+	} else {
+		newChildren = HamtPMap_emptyChildren[K, V]()
+	}
 	var mask int32 = newMask
 	var index int32 = 0
 	for mask != 0 {
@@ -381,12 +361,10 @@ func (this *HamtPMap[K, V]) index(bit int32) int32 {
 }
 
 func (this *HamtPMap[K, V]) getChild(bit int32) *HamtPMap[K, V] {
-	return func() *HamtPMap[K, V] {
-		if (this.mask & bit) != 0 {
-			return this.children_[this.index(bit)]
-		}
-		return nil
-	}()
+	if (this.mask & bit) != 0 {
+		return this.children_[this.index(bit)]
+	}
+	return nil
 }
 
 func HamtPMap_hash(key any) int32 {
@@ -412,12 +390,10 @@ func HamtPMap_unshift(hash int32, bucket int32) int32 {
 
 func HamtPMap_compareUnsigned(left int32, right int32) int32 {
 	var diff int32 = (int32(uint32(left)>>2) - int32(uint32(right)>>2))
-	return func() int32 {
-		if diff != 0 {
-			return diff
-		}
-		return ((left & 3) - (right & 3))
-	}()
+	if diff != 0 {
+		return diff
+	}
+	return ((left & 3) - (right & 3))
 }
 
 func (this *HamtPMap[K, V]) pivot(key K, hash int32) *HamtPMap[K, V] {
@@ -465,12 +441,10 @@ func (this *HamtPMap[K, V]) pivot_4(key K, hash int32, parent *HamtPMap[K, V], r
 			}
 		}
 	}
-	return func() *HamtPMap[K, V] {
-		if parent != nil {
-			return new_HamtPMap[K, V](parent.key_, HamtPMap_shift(parent.hashField), parent.value_, newMask, newChildren)
-		}
-		return new_HamtPMap[K, V](key, hash, result[0], newMask, newChildren)
-	}()
+	if parent != nil {
+		return new_HamtPMap[K, V](parent.key_, HamtPMap_shift(parent.hashField), parent.value_, newMask, newChildren)
+	}
+	return new_HamtPMap[K, V](key, hash, result[0], newMask, newChildren)
 }
 
 func (this *HamtPMap[K, V]) vacateRoot() *HamtPMap[K, V] {
@@ -486,12 +460,10 @@ func (this *HamtPMap[K, V]) vacateRoot() *HamtPMap[K, V] {
 }
 
 func (this *HamtPMap[K, V]) withChildren(mask int32, children []*HamtPMap[K, V]) *HamtPMap[K, V] {
-	return func() *HamtPMap[K, V] {
-		if (mask == this.mask) && samearr_(children, this.children_) {
-			return this
-		}
-		return new_HamtPMap[K, V](this.key_, this.hashField, this.value_, mask, children)
-	}()
+	if (mask == this.mask) && samearr_(children, this.children_) {
+		return this
+	}
+	return new_HamtPMap[K, V](this.key_, this.hashField, this.value_, mask, children)
 }
 
 func HamtPMap_deleteRoot[K comparable, V comparable](mask int32, children []*HamtPMap[K, V]) *HamtPMap[K, V] {
@@ -550,30 +522,24 @@ func (this *HamtPMap[K, V]) assertCorrectStructure() *HamtPMap[K, V] {
 }
 
 func (this *HamtPMap[K, V]) plus_Object_Object(p0 K, p1 V) PMap[K, V] {
-	return func() PMap[K, V] {
-		if v := this.plus_Object_Object_rHamtPMap(p0, p1); v != nil {
-			return v
-		}
-		return nil
-	}()
+	if v := this.plus_Object_Object_rHamtPMap(p0, p1); v != nil {
+		return v
+	}
+	return nil
 }
 
 func (this *HamtPMap[K, V]) minus_Object(p0 K) PMap[K, V] {
-	return func() PMap[K, V] {
-		if v := this.minus_Object_rHamtPMap(p0); v != nil {
-			return v
-		}
-		return nil
-	}()
+	if v := this.minus_Object_rHamtPMap(p0); v != nil {
+		return v
+	}
+	return nil
 }
 
 func (this *HamtPMap[K, V]) reconcile_PMap_Reconciler(p0 PMap[K, V], p1 PMap_Reconciler[K, V]) PMap[K, V] {
-	return func() PMap[K, V] {
-		if v := this.reconcile_PMap_Reconciler_rHamtPMap(p0, p1); v != nil {
-			return v
-		}
-		return nil
-	}()
+	if v := this.reconcile_PMap_Reconciler_rHamtPMap(p0, p1); v != nil {
+		return v
+	}
+	return nil
 }
 
 func HamtPMap_EMPTY[K comparable, V comparable]() *HamtPMap[K, V] {

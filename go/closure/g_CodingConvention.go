@@ -243,12 +243,10 @@ func CodingConvention_AssertionFunctionSpec_forMatchesReturn() *CodingConvention
 }
 
 func (this *CodingConvention_AssertionFunctionSpec) getId() any {
-	return func() any {
-		if this.getClosurePrimitive() != 0 {
-			return obj_(this.getClosurePrimitive())
-		}
-		return strobj_(this.getFunctionName())
-	}()
+	if this.getClosurePrimitive() != 0 {
+		return obj_(this.getClosurePrimitive())
+	}
+	return strobj_(this.getFunctionName())
 }
 
 func (this *CodingConvention_AssertionFunctionSpec) getAssertedArg(firstArg Node) Node {

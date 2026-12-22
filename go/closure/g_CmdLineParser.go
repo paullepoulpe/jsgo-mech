@@ -73,12 +73,12 @@ func (this *CmdLineParser) printUsage(out *strBuilder_, filter Predicate[*CmdLin
 	var w *strBuilder_ = out
 	var len_ int32 = 0
 	for option := range sliceAll_(this.sortedOptions()) {
-		var curLen int32 = func() int32 {
-			if len(option.usageField) == 0 {
-				return 0
-			}
-			return String_length(option.getNameAndMeta())
-		}()
+		var curLen int32
+		if len(option.usageField) == 0 {
+			curLen = 0
+		} else {
+			curLen = String_length(option.getNameAndMeta())
+		}
 		len_ = Math_max(len_, curLen)
 	}
 	for option := range sliceAll_(this.sortedOptions()) {
@@ -102,18 +102,18 @@ func (this *CmdLineParser) printOption(out *strBuilder_, option *CmdLineParser_O
 			}
 			return sliceAt_(namesAndMetas, i)
 		}()
-		var usage string = func() string {
-			if i >= int32(len(usages)) {
-				return ""
-			}
-			return sliceAt_(usages, i)
-		}()
-		var separator string = func() string {
-			if (len(nameAndMeta) != 0) && (i == 0) {
-				return " : "
-			}
-			return "   "
-		}()
+		var usage string
+		if i >= int32(len(usages)) {
+			usage = ""
+		} else {
+			usage = sliceAt_(usages, i)
+		}
+		var separator string
+		if (len(nameAndMeta) != 0) && (i == 0) {
+			separator = " : "
+		} else {
+			separator = "   "
+		}
 		out.append((" " + sstr_(Strings_padEnd(nameAndMeta, widthMetadata, ' ')) + sstr_(separator) + sstr_(Strings_padEnd(usage, 1, ' ')))).append(System_lineSeparator())
 	}
 }
@@ -164,12 +164,11 @@ func (this *CmdLineParser) parseArgument(args []string) *Outcome_base[any] {
 		var arg string = cmdLine.getCurrentToken()
 		if strings.HasPrefix(arg, "-") {
 			var isKeyValuePair bool = (JString_contains_s(arg, " ") || (strings.Contains(arg, "=")))
-			this.currentOption = func() *CmdLineParser_Option {
-				if isKeyValuePair {
-					return this.findOptionOfKeyValuePair(arg)
-				}
-				return this.findOptionByName(arg)
-			}()
+			if isKeyValuePair {
+				this.currentOption = this.findOptionOfKeyValuePair(arg)
+			} else {
+				this.currentOption = this.findOptionByName(arg)
+			}
 			if this.currentOption == nil {
 				return Outcome_base_err[any](new_CmdLineException_CmdLineParser_String(this, ("\"" + sstr_(arg) + "\" is not a valid option")).up_Throwable())
 			}

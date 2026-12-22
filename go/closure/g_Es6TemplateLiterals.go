@@ -112,12 +112,12 @@ func (this *Es6TemplateLiterals) createRawStringArray(n Node) Node {
 }
 
 func (this *Es6TemplateLiterals) createCookedStringArray(n Node) Node {
-	var templateArrayType *Color = func() *Color {
-		if this.astFactory_.isAddingColors() {
-			return this.compiler_.getColorRegistry().get(StandardColors_I_TEMPLATE_ARRAY_ID)
-		}
-		return nil
-	}()
+	var templateArrayType *Color
+	if this.astFactory_.isAddingColors() {
+		templateArrayType = this.compiler_.getColorRegistry().get(StandardColors_I_TEMPLATE_ARRAY_ID)
+	} else {
+		templateArrayType = nil
+	}
 	var array Node = this.astFactory_.createArraylit([]Node{}).setColor(templateArrayType)
 	{
 		var child Node = n.getFirstChild()

@@ -87,23 +87,19 @@ func (this *ColorFindPropertyReferences) handleClass(t *NodeTraversal, classNode
 			return classType
 		} else if m.isMemberFieldDef() {
 			var classInstanceType *TSet[*Color] = classType.getInstanceColors()
-			return func() *Color {
-				if classInstanceType.IsEmpty() {
-					return StandardColors_UNKNOWN
-				}
-				return Color_createUnion(classInstanceType)
-			}()
+			if classInstanceType.IsEmpty() {
+				return StandardColors_UNKNOWN
+			}
+			return Color_createUnion(classInstanceType)
 		} else {
 			if !((m.isMemberFunctionDef() || m.isGetterDef()) || m.isSetterDef()) {
 				panic(new_IllegalStateException_String(tostr_(m)))
 			}
 			var classPrototypeType *TSet[*Color] = classType.getPrototypes()
-			return func() *Color {
-				if classPrototypeType.IsEmpty() {
-					return StandardColors_UNKNOWN
-				}
-				return Color_createUnion(classPrototypeType)
-			}()
+			if classPrototypeType.IsEmpty() {
+				return StandardColors_UNKNOWN
+			}
+			return Color_createUnion(classPrototypeType)
 		}
 	}))
 	this.colorGraphNodeFactory.createNode(classType)
@@ -129,12 +125,12 @@ func (this *ColorFindPropertyReferences) handlePropertyReflectorCall(t *NodeTrav
 		return
 	}
 	var obj Node = name.getNext()
-	var objColor *Color = func() *Color {
-		if obj == 0 {
-			return nil
-		}
-		return obj.getColor()
-	}()
+	var objColor *Color
+	if obj == 0 {
+		objColor = nil
+	} else {
+		objColor = obj.getColor()
+	}
 	this.registerPropertyUse(t, name, objColor)
 }
 

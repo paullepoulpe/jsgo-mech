@@ -535,20 +535,18 @@ func (this *PotentialDeclaration_DefineDeclaration) simplify_impl(compiler *Abst
 }
 
 func PotentialDeclaration_DefineDeclaration_from(callNode Node) *PotentialDeclaration_DefineDeclaration {
-	return func() *PotentialDeclaration_DefineDeclaration {
-		switch callNode.getParent().ns_().token {
-		case tokOrd1_EXPR_RESULT:
-			return new_PotentialDeclaration_DefineDeclaration(callNode.getSecondChild().getString(), callNode, callNode.getLastChild())
-		case tokOrd1_ASSIGN:
-			var previous Node = callNode.getPrevious()
-			return new_PotentialDeclaration_DefineDeclaration(previous.getQualifiedName(), previous, callNode.getLastChild())
-		case tokOrd1_NAME:
-			var parent Node = callNode.getParent()
-			return new_PotentialDeclaration_DefineDeclaration(parent.getString(), parent, callNode.getLastChild())
-		default:
-			panic(new_IllegalStateException_String(("Unexpected parent: " + jtostr_(callNode.getParent().getToken()))))
-		}
-	}()
+	switch callNode.getParent().ns_().token {
+	case tokOrd1_EXPR_RESULT:
+		return new_PotentialDeclaration_DefineDeclaration(callNode.getSecondChild().getString(), callNode, callNode.getLastChild())
+	case tokOrd1_ASSIGN:
+		var previous Node = callNode.getPrevious()
+		return new_PotentialDeclaration_DefineDeclaration(previous.getQualifiedName(), previous, callNode.getLastChild())
+	case tokOrd1_NAME:
+		var parent Node = callNode.getParent()
+		return new_PotentialDeclaration_DefineDeclaration(parent.getString(), parent, callNode.getLastChild())
+	default:
+		panic(new_IllegalStateException_String(("Unexpected parent: " + jtostr_(callNode.getParent().getToken()))))
+	}
 }
 
 func PotentialDeclaration_DefineDeclaration_makeEmptyValueNode(type_ *JSTypeExpression) Node {
@@ -556,23 +554,21 @@ func PotentialDeclaration_DefineDeclaration_makeEmptyValueNode(type_ *JSTypeExpr
 	for ((n != 0) && !n.isStringLit()) && !n.isName() {
 		n = n.getFirstChild()
 	}
-	return func() Node {
-		switch func() string {
-			if n != 0 {
-				return n.getString()
-			}
-			return ""
-		}() {
-		case "boolean":
-			return new_Node_Token(Token_rhino_FALSE)
-		case "number":
-			return Node_newNumber(0)
-		case "string":
-			return Node_newString_String("")
-		default:
-			return 0
+	switch func() string {
+		if n != 0 {
+			return n.getString()
 		}
-	}()
+		return ""
+	}() {
+	case "boolean":
+		return new_Node_Token(Token_rhino_FALSE)
+	case "number":
+		return Node_newNumber(0)
+	case "string":
+		return Node_newString_String("")
+	default:
+		return 0
+	}
 }
 
 type PotentialDeclaration_MethodDeclaration struct {

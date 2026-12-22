@@ -36,12 +36,10 @@ func (this *ContainsUpperBoundSuperTypeVisitor) caseDefault_impl(type_ *JSType) 
 	if this.target == nil {
 		return ContainsUpperBoundSuperTypeVisitor_Result_ABSENT
 	}
-	return func() ContainsUpperBoundSuperTypeVisitor_Result {
-		if type_ == this.target {
-			return ContainsUpperBoundSuperTypeVisitor_Result_PRESENT
-		}
-		return ContainsUpperBoundSuperTypeVisitor_Result_ABSENT
-	}()
+	if type_ == this.target {
+		return ContainsUpperBoundSuperTypeVisitor_Result_PRESENT
+	}
+	return ContainsUpperBoundSuperTypeVisitor_Result_ABSENT
 }
 
 func (this *ContainsUpperBoundSuperTypeVisitor) caseTemplateType_impl(type_ *TemplateType) ContainsUpperBoundSuperTypeVisitor_Result {
