@@ -1127,3 +1127,5 @@ d0732d460 run t constbits && f
 7df486cd8 patch 587-7df486cd8-manual.patch
 # 588. postflip (runtime and manual): port of the Java preps 23 to 26 (no graphs for functions without branches, inlining analyses only functions with a candidate, object literal names, define locations), method for method; the next flip translates them instead
 911fb2a92 patch 588-911fb2a92-manual.patch
+# 589. postflip (runtime and manual): a source range holds its file once, 32 bytes for 48: a token is 56 bytes for 72
+dddb27548 patch 589-dddb27548-manual.patch
