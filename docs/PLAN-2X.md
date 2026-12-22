@@ -222,7 +222,7 @@ needs a change to what a step may do (phase D, or passes restructured by hand), 
 Still open in Phase S: S2, S4 (the rest), S5, S6. The stop condition of section 6 (compiled code in CHECKS
 under 13 s) is not reached; it has to be measured again on one host, both trees in the same rounds.
 
-## 4b. Progress, steps 587 to 601: not creating the objects (2026-12-22)
+## 4b. Progress, steps 587 to 602: not creating the objects (2026-12-22)
 
 Phase D as agreed: a Java prep patch that passes gate 0 (all JUnit suites, four byte comparisons), then its
 port to Go, method for method, as a recorded step; the next flip translates the patch itself.
@@ -247,6 +247,8 @@ port to Go, method for method, as a recorded step; the next flip translates the 
     600       a source position is a file and an offset, 16 bytes (was 24)
     601       scopes and their variables come from blocks that their root scope owns; a node of a
               persistent map is 32 bytes (was 48); the edges of a graph are read without a list
+    602       a scope chains its variables and has no table up to 8 of them; a scope and a variable are
+              64 bytes; what InlineVariables remembers as Boolean is a bool
 
 Allocated in all three stages, 1,800 files:
 
@@ -256,6 +258,7 @@ Allocated in all three stages, 1,800 files:
     after step 599        68.8 M             8.93 GB
     after step 600        66.1 M             8.40 GB
     after step 601        54.1 M             8.08 GB
+    after step 602        53.6 M             7.65 GB
 
 Time against the binary before it, 1,800 files, interleaved, median of the per-round ratios:
 
@@ -266,6 +269,8 @@ Time against the binary before it, 1,800 files, interleaved, median of the per-r
                                                      (timed before the spilled edge list became one object)
     step 600 against 599     wall 0.93   CPU 0.92    3 rounds, faster in each (2 more overlapped a test run)
     step 601 against 600     wall 1.00   CPU 0.99    5 rounds, 0.94 to 1.05: 18% fewer objects, no measured gain
+    step 602 against 601     wall 0.94   CPU 0.93    5 rounds: 0.90 to 0.96 in four, 1.17 in the last one, for
+                                                     which there is no explanation; OPTIMIZATIONS 0.87
 
 Milestone after step 599, 5 rounds with Java on a quiet host, wall s (medians):
 
