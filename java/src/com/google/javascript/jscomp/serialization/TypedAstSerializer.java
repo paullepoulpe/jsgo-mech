@@ -49,6 +49,8 @@ final class TypedAstSerializer {
   private final ArrayDeque<SourceFile> subtreeSourceFiles = new ArrayDeque<>();
   private final LinkedHashMap<SourceFile, Integer> sourceFilePointers = new LinkedHashMap<>();
 
+  private final AstNodeWriter writer = new AstNodeWriter();
+
   private @Nullable TypeSerializer typeSerializer = null;
 
   TypedAstSerializer(AbstractCompiler compiler, SerializationOptions serializationMode) {
@@ -119,13 +121,14 @@ final class TypedAstSerializer {
     previousLine = 0;
 
     int sourceFile = getSourceFilePointer(script);
-    AstNode scriptProto = visit(script);
+    writer.clear();
+    visit(script);
     this.subtreeSourceFiles.clear();
 
     Optional<String> encodedSourceMap = compiler.getBase64SourceMapContents(Optional.of(script.getSourceFileName()).filter(s -> !s.isEmpty()));
 
     LazyAst.Builder lazyAstBuilder =
-        LazyAst.newBuilder().setScript(scriptProto.toByteString()).setSourceFile(sourceFile);
+        LazyAst.newBuilder().setScript(writer.toByteString()).setSourceFile(sourceFile);
 
     if (encodedSourceMap.isPresent()) {
       // This is the encoded source map taken from the inline sourcemap comment. It does not include
@@ -138,35 +141,39 @@ final class TypedAstSerializer {
     return lazyAstBuilder.build();
   }
 
-  private AstNode.Builder createWithPositionInfo(Node n) {
+  /** What a node has for a pointer that is not set. */
+  private static final int NO_POINTER = -1;
+
+  /**
+   * Writes a node as an AstNode message. No AstNode is made for it.
+   *
+   * <p>The fields are written in the order of their numbers, as a message writes them: the kind, the
+   * children, then all the others. They are computed before the children are visited, except for the
+   * original name, since pointers are given out in that order.
+   */
+  private void visit(Node n) {
     checkState(n.getLength() >= 0);
     int currentLine = n.getLineno();
     int currentColumn = n.getCharno();
-    AstNode.Builder builder =
-        AstNode.newBuilder()
-            .setRelativeLine(currentLine - previousLine)
-            .setRelativeColumn(currentColumn - previousColumn);
+    int relativeLine = currentLine - previousLine;
+    int relativeColumn = currentColumn - previousColumn;
     previousLine = currentLine;
     previousColumn = currentColumn;
-    return builder;
-  }
 
-  private AstNode visit(Node n) {
-    AstNode.Builder builder = createWithPositionInfo(n);
-    addType(n, builder);
+    int type = typeSerializer.getTypeForNode(n);
     OptimizationJsdoc serializedJsdoc =
         JSDocSerializer.serializeJsdoc(n.getJSDocInfo(), stringPool);
-    if (serializedJsdoc != null) {
-      builder.setJsdoc(serializedJsdoc);
-    }
-    builder.setKind(kindTranslator(n));
-    valueTranslator(builder, n);
-    builder.setBooleanProperties(n.serializeProperties());
+    NodeKind kind = kindTranslator(n);
+    int stringValuePointer = getStringValuePointer(n);
+    TemplateStringValue templateStringValue = getTemplateStringValue(n);
+    long booleanProperties = n.serializeProperties();
     int sourceFile = getSourceFilePointer(n);
-    builder.setSourceFile(sourceFile);
 
+    if (kind.getNumber() != 0) {
+      writer.writeVarint(AstNode.KIND_FIELD_NUMBER, kind.getNumber());
+    }
     for (Node child = n.getFirstChild(); child != null; child = child.getNext()) {
-      builder.addChild(visit(child));
+      visitChild(child);
     }
     Node shadowedCode = n.getClosureUnawareShadow();
     if (shadowedCode != null) {
@@ -179,15 +186,58 @@ final class TypedAstSerializer {
       // is all synthetic code that would unnecessarily bloat the TypedAST and is instead recreated
       // upon deserialization.
       // The child ASTNode is just the FUNCTION.
-      builder.addChild(visit(shadowedCode.getFirstFirstChild().getFirstChild()));
+      visitChild(shadowedCode.getFirstFirstChild().getFirstChild());
     }
 
     if (sourceFile != 0) {
       subtreeSourceFiles.removeLast();
     }
-    setOriginalName(builder, n);
+    String originalName = n.getOriginalName();
+    int originalNamePointer = originalName.isEmpty() ? 0 : stringPool.put(originalName);
 
-    return builder.build();
+    if (stringValuePointer != NO_POINTER) {
+      writer.writeVarint(
+          AstNode.STRING_VALUE_POINTER_FIELD_NUMBER, Integer.toUnsignedLong(stringValuePointer));
+    }
+    if (n.isNumber()) {
+      writer.writeDouble(AstNode.DOUBLE_VALUE_FIELD_NUMBER, n.getDouble());
+    }
+    if (relativeLine != 0) {
+      writer.writeVarint(
+          AstNode.RELATIVE_LINE_FIELD_NUMBER, AstNodeWriter.encodeZigZag(relativeLine));
+    }
+    if (relativeColumn != 0) {
+      writer.writeVarint(
+          AstNode.RELATIVE_COLUMN_FIELD_NUMBER, AstNodeWriter.encodeZigZag(relativeColumn));
+    }
+    if (serializedJsdoc != null) {
+      writer.writeBytes(AstNode.JSDOC_FIELD_NUMBER, serializedJsdoc.toByteArray());
+    }
+    if (templateStringValue != null) {
+      writer.writeBytes(
+          AstNode.TEMPLATE_STRING_VALUE_FIELD_NUMBER, templateStringValue.toByteArray());
+    }
+    if (originalNamePointer != 0) {
+      writer.writeVarint(
+          AstNode.ORIGINAL_NAME_POINTER_FIELD_NUMBER, Integer.toUnsignedLong(originalNamePointer));
+    }
+    if (booleanProperties != 0) {
+      writer.writeVarint(AstNode.BOOLEAN_PROPERTIES_FIELD_NUMBER, booleanProperties);
+    }
+    if (type != NO_POINTER) {
+      writer.writeVarint(AstNode.TYPE_FIELD_NUMBER, type);
+    }
+    if (sourceFile != 0) {
+      writer.writeVarint(AstNode.SOURCE_FILE_FIELD_NUMBER, Integer.toUnsignedLong(sourceFile));
+    }
+  }
+
+  private void visitChild(Node child) {
+    // Most nodes without children take less than 128 bytes, most others less than 16384.
+    int lengthSize = child.hasChildren() ? 2 : 1;
+    int start = writer.startMessage(AstNode.CHILD_FIELD_NUMBER, lengthSize);
+    visit(child);
+    writer.endMessage(start, lengthSize);
   }
 
   private int getSourceFilePointer(Node n) {
@@ -213,11 +263,7 @@ final class TypedAstSerializer {
         sourceFile, (f) -> 1 + this.sourceFilePointers.size());
   }
 
-  private void addType(Node n, AstNode.Builder builder) {
-    typeSerializer.addTypeForNode(n, builder);
-  }
-
-  private void valueTranslator(AstNode.Builder builder, Node n) {
+  private int getStringValuePointer(Node n) {
     switch (n.getToken()) {
       case GETPROP,
           OPTCHAIN_GETPROP,
@@ -230,41 +276,26 @@ final class TypedAstSerializer {
           SETTER_DEF,
           LABEL_NAME,
           IMPORT_STAR -> {
-        builder.setStringValuePointer(this.stringPool.put(n.getString()));
-        return;
-      }
-      case TEMPLATELIT_STRING -> {
-        builder.setTemplateStringValue(
-            TemplateStringValue.newBuilder()
-                .setRawStringPointer(this.stringPool.put(n.getRawString()))
-                .setCookedStringPointer(
-                    n.getCookedString().isEmpty() ? -1 : this.stringPool.put(n.getCookedString().get()))
-                .build());
-        return;
-      }
-      case NUMBER -> {
-        builder.setDoubleValue(n.getDouble());
-        return;
+        return this.stringPool.put(n.getString());
       }
       case BIGINT -> {
-        builder.setStringValuePointer(this.stringPool.put(n.getBigInt().toString()));
-        return;
+        return this.stringPool.put(n.getBigInt().toString());
       }
       default -> {
-        // No value
-        return;
+        return NO_POINTER;
       }
     }
   }
 
-  private void setOriginalName(AstNode.Builder builder, Node n) {
-    String originalName = n.getOriginalName();
-    if (originalName.isEmpty()) {
-      builder.setOriginalNamePointer(0); // equivalent to 'not set'
-      return;
+  private @Nullable TemplateStringValue getTemplateStringValue(Node n) {
+    if (!n.isTemplateLitString()) {
+      return null;
     }
-
-    builder.setOriginalNamePointer(stringPool.put(originalName));
+    return TemplateStringValue.newBuilder()
+        .setRawStringPointer(this.stringPool.put(n.getRawString()))
+        .setCookedStringPointer(
+            n.getCookedString().isEmpty() ? -1 : this.stringPool.put(n.getCookedString().get()))
+        .build();
   }
 
   private NodeKind kindTranslator(Node n) {
@@ -734,10 +765,10 @@ final class TypedAstSerializer {
 
   /** Used to provide TypePointers for serializing Nodes and to generate the TypePool. */
   interface TypeSerializer {
-    /** If appropriate for `node` add a `Integer` to `astNodeBuilder` */
-    void addTypeForNode(Node node, AstNode.Builder astNodeBuilder);
+    /** Returns the pointer to the type of `node`, or `NO_POINTER` if it has none */
+    int getTypeForNode(Node node);
 
-    /** Returns a `TypePool` containing the types used by `addTypeForNode()` */
+    /** Returns a `TypePool` containing the types used by `getTypeForNode()` */
     TypePool generateTypePool();
   }
 
@@ -745,8 +776,8 @@ final class TypedAstSerializer {
   private static class NoOpTypeSerializer implements TypeSerializer {
 
     @Override
-    public void addTypeForNode(Node node, AstNode.Builder astNodeBuilder) {
-      // Do nothing.
+    public int getTypeForNode(Node node) {
+      return NO_POINTER;
     }
 
     @Override
@@ -781,12 +812,12 @@ final class TypedAstSerializer {
     }
 
     @Override
-    public void addTypeForNode(Node node, AstNode.Builder astNodeBuilder) {
+    public int getTypeForNode(Node node) {
       JSType type = node.getJSType();
-      if (type != null) {
-        astNodeBuilder.setType(
-            checkNotNull(typesToPointers.get(type), "cannot find pointer for %s", type));
+      if (type == null) {
+        return NO_POINTER;
       }
+      return checkNotNull(typesToPointers.get(type), "cannot find pointer for %s", type);
     }
 
     @Override
@@ -860,11 +891,9 @@ final class TypedAstSerializer {
     }
 
     @Override
-    public void addTypeForNode(Node node, AstNode.Builder astNodeBuilder) {
+    public int getTypeForNode(Node node) {
       Color color = node.getColor();
-      if (color != null) {
-        astNodeBuilder.setType(colorSerializer.addColor(color));
-      }
+      return color == null ? NO_POINTER : colorSerializer.addColor(color);
     }
 
     @Override
