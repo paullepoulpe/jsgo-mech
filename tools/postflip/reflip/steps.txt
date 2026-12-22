@@ -1101,3 +1101,5 @@ d0732d460 tools d0732d460
 d0732d460 run t constbits && f
 # 577. postflip (runtime and manual): the second empty immutable map of a value type is found on its key type, without the lock
 7f179ab51 patch 577-7f179ab51-manual.patch
+# 578. postflip (runtime and manual): fewer objects: a JSDoc builder makes its map at first use, AST messages and their child arrays come from blocks, a map reconciler is a function, work lists read the edges, string keys are reused
+2542a5631 patch 578-2542a5631-manual.patch
