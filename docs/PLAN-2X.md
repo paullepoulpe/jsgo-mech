@@ -1,0 +1,130 @@
+# Plan: 2x Java on googleapis-bench, in incremental gated steps
+
+Status 2026-12-22: **not reached.** This file says why it looks reachable, what has to go, in what
+order, and when to stop and change course.
+
+## 1. Target
+
+Wall time of the three stages, one compiler thread, output byte-identical, Java measured in the same
+interleaved rounds. Goal: Java/Go >= 2.0 on 3,500 files, then on the full benchmark.
+Java's time varies a lot between rounds in the 4-core container (79, 87 and 97 s on the same 3,500
+files), so a milestone needs at least 5 interleaved rounds and the median of the per-round ratios;
+the figures below are single rounds unless they say otherwise.
+
+"Java" is the pre-flip tree. Report stock v20261104 beside it: a prep patch that speeds Java up
+must not hide in the ratio.
+
+## 2. Where we are, and what is possible on this machine
+
+    1,800 files, one round (s)        CHECKS   OPT    FIN    total   CPU     Java/Go
+    pre-flip Java                      21.5    22.3    6.5    50.4   122.6
+    this tree (6492a6bbd)              22.3    18.5    4.1    44.8    52.9    1.13
+    hand port, 1 thread, caches off     9.4     7.8    1.2    18.4    19.3    2.74
+
+    3,500 files, one round (s)
+    pre-flip Java                      43.3    42.3   11.0    96.6   195.6
+    this tree                          45.5    37.5    8.5    91.4   108.0    1.06  (0.91 in another round)
+    hand port, 1 thread, caches off    20.3    17.9    3.0    41.1    42.9    2.35
+
+All outputs are identical. The hand port is origin/main f152f61a of jsgo, built with -pgo=off, run with
+JSGO_PROPINDEX=0 JSGO_RUC_INCR=0 JSGO_INLINE_FN_CACHE=0 JSGO_AST_COMPACT=0; its code sets no GC knob.
+So 2x needs neither parallel passes, nor PGO, nor a GC setting. It is still not a pure control: its
+traversal filters, pooled graphs and early exits have no switch and are in these numbers. How much of
+2.74 they are is not measured here (step 0).
+
+What differs, CHECKS on 1,800 files:
+
+                              this tree     hand port
+    objects allocated         99.9 M        5.2 M
+    bytes allocated           6.9 GB        1.25 GB
+    collections               31            16
+    live heap at the last GC  662 MB        328 MB
+
+What does not differ: the node store's accessors and the traversal loop compile from nearly the
+same code in both. The AST is not where the time is.
+
+## 3. The gap by pass (ms, 1,800 files, tracer, one run each)
+
+    CHECKS                  this   hand   Java  |  OPTIMIZATIONS                 this   hand   Java
+    inferTypes              9359   3656   7021  |  removeUnusedCode              2782   1170   2813
+    parseInputs             3757   1538   4480  |  deserializeCompilerState      1791    640   1750
+    checkControlFlow        1694    149    994  |  inlineAndCollapseProperties   2249   1144   2040
+    checkTypes              2042   1075   1558  |  inlineVariables               1780    831   1357
+    serializeTypedAst       1806   1061   1850  |  flowSensitiveInlineVariables   907     44    662
+    processDefines           604    288    630  |  inlineFunctions               1424    683   1870
+    all passes             22747   9793  21804  |  all passes                   19171   8029  20403
+
+2x on this input is 25.2 s: 19.6 of the 26.4 s between this tree and the hand port. inferTypes,
+parseInputs, checkControlFlow and checkTypes are 10.4 s of it, the six OPT passes above 6.4 s.
+
+## 4. Steps
+
+Each step is one commit: a tool run (or gated Java prep patch), its test, its line in steps.txt, and
+its numbers against the previous binary. Allocation counts repeat closely from run to run and
+time does not, so allocation decides a small step and time decides a batch. Targets are budgets taken from
+sections 2 and 3, not predictions.
+
+**Step 0. A control.** Turn off the hand port's traversal filters, graph reuse and early exits in a
+scratch copy, one at a time. This gives the structure-only ceiling per pass, and says which
+passes phase D is needed for. jsgo's own ablation (Apple M2, full benchmark, 4-thread Java) puts its
+structure-only build at 1.56x with one thread, where HEAD's serial extras are off.
+
+**Phase A. Allocation, post-flip tools (no new flip).** 100 M + 92 M objects in the two large
+stages; 99 and 86 functions make 80% of them, so tools by pattern rather than by site:
+
+ A1  Throwaway views and boxes: tlistView_.boxed, splitPieces_, toSlice_, strobj_, mapAs_, entryOut_,
+     getDirectedSuccNodes building a list to loop over it once. A result that only feeds a loop
+     becomes the loop.
+ A2  Iterators and their closures: Iterables_*.func1, iterator_t, AncestorIterable, cursor.
+ A3  Functions passed down and called at once (LinkedFlowScope_join, HamtPMap reconcile: about 6.5 M
+     closures and results a stage): the callee specialised by the literal, as iife does in place.
+ A4  Collections that stay empty or hold 1-2 elements: the header by value (inlinefld), storage on
+     first add (newTSet_, newTMapN_, initTListN_, ImmutableList_Builder).
+ A5  Objects that never leave a method (NodeTraversal_Builder, FunctionType_Builder, SimpleSetMultimap,
+     verifiers without state): on the stack, once A3 no longer makes them escape.
+ A6  iife for conditions (37 left) and for captured variables; self().(X) assertions (157).
+ Budget: under 60 M objects in total.
+
+**Phase B. Translator and runtime.**
+ B1  Strings: strBuilderCap_/getQualifiedName (6.4 M objects): build in one buffer, intern once.
+ B2  Protobuf messages (6.3 M objects in OPT): messages of one parent in one block, since they die
+     together. deserialize is 1.8 s against 0.64.
+ B3  JSDocInfo's TreeMap (3.2 M): a small sorted slice behind the same interface, as a gated Java
+     prep patch.
+ B4  Maps of identity keys: an interface key whose classes all lack equals is hashed by address.
+
+**Phase C. Flip again** with the prep patches B3 and D that passed, replaying steps.txt.
+
+**Phase D. Less work, only as gated Java prep patches.** checkControlFlow (149 ms against 1694) and
+flowSensitiveInlineVariables (44 against 907) are faster in the hand port because it does less: it
+leaves functions with nothing to find early, and reuses one graph between passes. This cannot be
+translated from today's Java. Each such patch changes an algorithm, so each needs the owner's
+agreement; none is written in Go.
+
+## 5. Gates
+
+ - every step: type check, the tool's golden test (reviewed output, compiles, second run changes
+   nothing), output hash of the 800-file run
+ - every batch: go test ./closure, the four byte comparisons against the stock release, and a
+   replay of the new steps that gives the committed go/ exactly
+ - every prep patch: Java's own tests, the byte comparisons, and no slower than before in Java
+ - a step that does not lower allocation or time is taken back and listed in LEAN.md
+
+## 6. Milestones and stop conditions
+
+    M1  A1-A3    <= 120 M objects             expected to beat Java on 3,500 files in every round
+    M2  A4-B2    <= 60 M objects              Java/Go >= 1.4
+    M3  C        after the flip               Java/Go >= 1.6
+    M4  D        if agreed                    Java/Go >= 2.0, then the full benchmark
+
+If M1 halves nothing measurable in inferTypes, allocation is not the cause: go back to step 0 before
+writing more tools. If step 0 shows a structure-only ceiling under 2.0, the goal depends on phase D,
+and that is the owner's decision before more is spent.
+
+## 7. Ruled out by measurement
+
+ - Upstream's changes since the pin: 11 of the 14 performance changes tried stack cleanly on stock
+   (union types without reallocation, interned types, compact scopes, ...). Java, 1,800 files, 2 rounds: 50.40 s
+   with them, 50.53 without; same output. Not worth a flip for speed.
+ - Slabs for all bulk classes: a third more memory, no faster (LEAN.md).
+ - Collecting a quarter as often (diagnosis only): 7% of CHECKS. The collector alone is not the gap.
