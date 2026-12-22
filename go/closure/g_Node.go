@@ -5,6 +5,7 @@ package closure
 import (
 	"strconv"
 	"strings"
+	"unsafe"
 )
 
 type Node uint32
@@ -1818,11 +1819,7 @@ func (this Node) getQualifiedName() string {
 		}
 		return name
 	case Token_rhino_GETPROP:
-		var builder *strBuilder_ = this.getQualifiedNameForGetProp(0)
-		if builder != nil {
-			return builder.toString()
-		}
-		return ""
+		return this.qualifiedNameOfGetProp_()
 	case Token_rhino_THIS:
 		return "this"
 	case Token_rhino_SUPER:
@@ -1839,25 +1836,29 @@ func (this Node) getQualifiedNameObject() *QualifiedName {
 	return nil
 }
 
-func (this Node) getQualifiedNameForGetProp(reserve int32) *strBuilder_ {
-	var propName string = this.getString()
-	reserve += (1 + int32(len(propName)))
-	var builder *strBuilder_
-	if this.ns_().first.isGetProp() {
-		builder = this.ns_().first.getQualifiedNameForGetProp(reserve)
-		if builder == nil {
-			return nil
-		}
-	} else {
-		var left string = this.ns_().first.getQualifiedName()
-		if left == "" {
-			return nil
-		}
-		builder = strBuilderCap_((int32(len(left)) + reserve))
-		builder.append(left)
+// qualifiedNameOfGetProp_ is getQualifiedNameForGetProp(0).toString(), or "" for its null: it
+// measures the name and then fills one string of that size from its end (post-flip).
+func (this Node) qualifiedNameOfGetProp_() string {
+	n, x := 0, this
+	for x.isGetProp() {
+		n += 1 + len(x.getString())
+		x = x.ns_().first
 	}
-	builder.append_char('.').append(propName)
-	return builder
+	left := x.getQualifiedName()
+	if left == "" {
+		return ""
+	}
+	name := make([]byte, len(left)+n)
+	n = len(name)
+	for x = this; x.isGetProp(); x = x.ns_().first {
+		prop := x.getString()
+		n -= len(prop)
+		copy(name[n:], prop)
+		n--
+		name[n] = '.'
+	}
+	copy(name, left)
+	return unsafe.String(&name[0], len(name))
 }
 
 func (this Node) getOriginalQualifiedName() string {

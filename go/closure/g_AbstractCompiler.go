@@ -5,7 +5,8 @@ package closure
 import "strings"
 
 type AbstractCompiler struct {
-	self_ AbstractCompiler_I
+	scopeCreator_ *SyntacticScopeCreator // the default one of its traversals; it never changes (post-flip)
+	self_         AbstractCompiler_I
 }
 
 // AbstractCompiler_I holds the methods the dispatchers of AbstractCompiler's hierarchy call on the most derived

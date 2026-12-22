@@ -15,6 +15,7 @@ import (
 	"compress/flate"
 	"compress/gzip"
 	"encoding/base64"
+	"encoding/binary"
 	"io"
 	"os"
 	"os/signal"
@@ -281,11 +282,17 @@ func Io_gunzip(gzipped []int8) *Outcome_base[[]int8] {
 		return ioErr_[[]int8]("Malformed gzip data")
 	}
 	r.Multistream(false) // bytes after the member are not looked at
-	data, err := io.ReadAll(r)
-	if err != nil {
+	// The last four bytes are the length of the content (mod 2^32); a hint only: the format allows
+	// bytes after the member. No content is more than 1032 times its compressed size.
+	var hint int
+	if n := len(gzipped); n >= 4 {
+		hint = min(int(binary.LittleEndian.Uint32(u8_(gzipped[n-4:]))), 1032*n)
+	}
+	data := bytes.NewBuffer(make([]byte, 0, hint+bytes.MinRead))
+	if _, err := data.ReadFrom(r); err != nil {
 		return ioErr_[[]int8]("Malformed gzip data")
 	}
-	return Outcome_base_ok_Object(i8_(data))
+	return Outcome_base_ok_Object(i8_(data.Bytes()))
 }
 
 func Io_base64Encode(bytes []int8) string { return base64.StdEncoding.EncodeToString(u8_(bytes)) }

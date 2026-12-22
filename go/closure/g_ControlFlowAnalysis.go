@@ -14,6 +14,7 @@ type ControlFlowAnalysis struct {
 	root                    Node
 	shouldTraverseFunctions bool
 	edgeAnnotations         bool
+	exceptionHandler_       []Node // what exceptionHandler points to (post-flip)
 }
 
 func (this *ControlFlowAnalysis) finit_ControlFlowAnalysis() {
@@ -24,7 +25,7 @@ func (this *ControlFlowAnalysis) finit_ControlFlowAnalysis() {
 		}
 		return unbox_[int32](nn_)
 	}))
-	this.exceptionHandler = &[]Node{}
+	this.exceptionHandler = &this.exceptionHandler_
 	this.finallyMap = SimpleSetMultimap_createInsertionOrdered[Node, Node]()
 }
 

@@ -4065,14 +4065,16 @@ func NodeUtil_getInvocationArgsAsIterable(invocation Node) IterableT[Node] {
 	if invocation.hasOneChild() {
 		return tlistEmptyImm_(tc_Node).asIterable()
 	}
-	var list *ImmutableList_Builder[Node] = immutableListBuilder_(tc_Node)
-	{
-		var arg Node = invocation.getSecondChild()
-		for ; arg != 0; arg = arg.getNext() {
-			list.add(arg)
-		}
+	var n int32
+	for arg := invocation.getSecondChild(); arg != 0; arg = arg.getNext() {
+		n++
 	}
-	return list.build().asIterable()
+	list := newTListN_(tc_Node, n) // at its size, instead of a builder's array and a copy (post-flip)
+	for arg := invocation.getSecondChild(); arg != 0; arg = arg.getNext() {
+		list.items = append(list.items, arg)
+	}
+	list.imm = true
+	return list.asIterable()
 }
 
 func NodeUtil_getInvocationArgsCount(invocation Node) int32 {

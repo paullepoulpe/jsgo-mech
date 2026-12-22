@@ -58,11 +58,8 @@ func (this *ObjectType) getPropertyMap_impl() *PropertyMap {
 }
 
 func (this *ObjectType) getSlot_impl(name Property_Key) *Property {
-	var property *Property_OwnedProperty = this.getPropertyMap().findClosest(name)
-	if property == nil {
-		return nil
-	}
-	return property.getValue()
+	_, property := this.getPropertyMap().findClosestIn_(name)
+	return property
 }
 
 func (this *ObjectType) getSlotString(name string) *Property {
@@ -181,11 +178,8 @@ func (this *ObjectType) getSuperClassConstructor_impl() *FunctionType {
 }
 
 func (this *ObjectType) getClosestDefiningType(propertyName string) *ObjectType {
-	var property *Property_OwnedProperty = this.getPropertyMap().findClosest(Property_Key(new_Property_StringKey(propertyName)))
-	if property == nil {
-		return nil
-	}
-	return property.getOwner()
+	owner, _ := this.getPropertyMap().findClosestIn_(Property_Key(new_Property_StringKey(propertyName)))
+	return owner
 }
 
 func (this *ObjectType) findClosestDefinitionString(propertyName string) *Property_OwnedProperty {

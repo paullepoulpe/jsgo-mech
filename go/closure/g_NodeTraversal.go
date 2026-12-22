@@ -44,7 +44,10 @@ func (this *NodeTraversal) init_NodeTraversal(builder *NodeTraversal_Builder) {
 		this.scopeCallback = nil
 	}
 	if builder.scopeCreator == nil {
-		this.scopeCreator = ScopeCreator(new_SyntacticScopeCreator_AbstractCompiler(this.compiler_))
+		if this.compiler_.scopeCreator_ == nil {
+			this.compiler_.scopeCreator_ = new_SyntacticScopeCreator_AbstractCompiler(this.compiler_)
+		}
+		this.scopeCreator = ScopeCreator(this.compiler_.scopeCreator_)
 	} else {
 		this.scopeCreator = builder.scopeCreator
 	}
@@ -177,7 +180,8 @@ func (this *NodeTraversal) traverseAtScope(s *AbstractScope) {
 	var n Node = s.getRootNode()
 	this.initTraversal(n)
 	this.currentNode = n
-	var parentScopes []*AbstractScope = []*AbstractScope{}
+	var room [16]*AbstractScope
+	var parentScopes []*AbstractScope = room[:0]
 	var temp *AbstractScope = s.getParent()
 	for temp != nil {
 		parentScopes = append(parentScopes, temp)

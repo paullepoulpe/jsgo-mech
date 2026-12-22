@@ -242,7 +242,7 @@ func (this *PeepholeRemoveDeadCode) tryFoldExpr(subtree Node) Node {
 }
 
 func (this *PeepholeRemoveDeadCode) trySimplifyUnusedResult(expression Node) Node {
-	var sideEffectRoots *TDeque[Node] = newTDeque_(tc_Node)
+	var sideEffectRoots *TDeque[Node] = newTDequeRoom_(tc_Node)
 	var atFixedPoint bool = this.trySimplifyUnusedResultInternal(expression, sideEffectRoots)
 	if atFixedPoint {
 		return expression

@@ -586,12 +586,16 @@ func (this *TreeRangeSet) toString() string { return objstr_(this.asRanges()) }
 // ---- Interners
 
 type interner_ struct {
-	m *LinkedHashMap
+	m    *LinkedHashMap // the samples that are not strings
+	strs *TSet[string]
 }
 
 func (this *interner_) intern(v any) any {
 	if v == nil {
 		throwNPE_("null")
+	}
+	if s, ok := v.(string); ok {
+		return strobj_(Interner_intern_s(this, s))
 	}
 	if c := this.m.get(v); c != nil {
 		return c
@@ -604,15 +608,19 @@ func (this *interner_) intern(v any) any {
 // boxing s.
 func Interner_intern_s(in Interner, s string) string {
 	if x, ok := in.(*interner_); ok && s != nullstr_ {
-		if i := x.m.t.findStr(s); i >= 0 {
-			return x.m.t.vals[i].(string)
+		if i := x.strs.find(s); i >= 0 {
+			return x.strs.keys[i]
 		}
+		x.strs.Add(s)
+		return s
 	}
 	return str_(in.intern(strobj_(s)))
 }
 
 // The interner holds its samples strongly (nothing observes the difference).
-func Interners_newWeakInterner() Interner { return &interner_{m: new_LinkedHashMap()} }
+func Interners_newWeakInterner() Interner {
+	return &interner_{m: new_LinkedHashMap(), strs: newTSet_(tc_string)}
+}
 
 // ---- MultimapBuilder
 

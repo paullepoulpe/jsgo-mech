@@ -53,6 +53,7 @@ func new_DefaultNameGenerator_Set_String_Set_Set(reservedNames SetT[string], pre
 
 func (this *DefaultNameGenerator) init_DefaultNameGenerator_Set_String_Set_Set_Map(reservedNames *TSet[string], prefix string, reservedFirstCharacters *TSet[any], reservedNonFirstCharacters *TSet[any], priorityLookupMap *TMap[any, *DefaultNameGenerator_CharPriority]) {
 	this.priorityLookupMap = newTMapN_(tc_Character, tc_p_DefaultNameGenerator_CharPriority, int32(len(DefaultNameGenerator_NONFIRST_CHAR)))
+	this.priorityLookupMap.room(len(DefaultNameGenerator_NONFIRST_CHAR))
 	it_1 := priorityLookupMap.eachEntry()
 	for it_1.next() {
 		var entry *TEntry[any, *DefaultNameGenerator_CharPriority] = it_1.entry()
@@ -70,6 +71,7 @@ func new_DefaultNameGenerator_Set_String_Set_Set_Map(reservedNames *TSet[string]
 
 func (this *DefaultNameGenerator) buildPriorityLookupMap() {
 	this.priorityLookupMap = newTMapN_(tc_Character, tc_p_DefaultNameGenerator_CharPriority, int32(len(DefaultNameGenerator_NONFIRST_CHAR)))
+	this.priorityLookupMap.room(len(DefaultNameGenerator_NONFIRST_CHAR))
 	var order int32 = 0
 	priorities := make([]DefaultNameGenerator_CharPriority, len(DefaultNameGenerator_NONFIRST_CHAR))
 	for _, c := range DefaultNameGenerator_NONFIRST_CHAR {

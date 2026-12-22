@@ -683,7 +683,7 @@ func (this *MakeDeclaredNamesUnique_ContextualRenamer) getReplacementName(oldNam
 	if !this.declarations.Has(oldName) {
 		return nullstr_
 	}
-	return optstrUnbox_(this.declarations.Get(oldName).box_())
+	return optstr_(this.declarations.Get(oldName))
 }
 
 func MakeDeclaredNamesUnique_ContextualRenamer_getUniqueName(name string, id int32) string {

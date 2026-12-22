@@ -1,6 +1,8 @@
 package closure
 
 import (
+	"bytes"
+	"compress/gzip"
 	"strings"
 	"testing"
 	"unsafe"
@@ -133,6 +135,51 @@ func TestBitSetWords(t *testing.T) {
 		c.set(n + 300)
 		if !c.get(n) || b.get(n+300) || !b.get(n) {
 			t.Error(n)
+		}
+	}
+}
+
+func TestInternerAndGunzip(t *testing.T) {
+	in := Interners_newWeakInterner()
+	a := Interner_intern_s(in, strings.Repeat("a", 3))
+	if b := in.intern(strings.Repeat("a", 3)).(string); b != a || unsafe.StringData(a) != unsafe.StringData(Interner_intern_s(in, "aaa")) {
+		t.Error("one string, two samples")
+	}
+	if in.intern(int32(5)) != any(int32(5)) {
+		t.Error("not a string")
+	}
+	for _, n := range []int{0, 1, 100, 1 << 20} {
+		var z bytes.Buffer
+		w := gzip.NewWriter(&z)
+		w.Write(bytes.Repeat([]byte("x"), n))
+		w.Close()
+		for _, tail := range []string{"", "\x00\x00\x00\x00", "\xff\xff\xff\xff"} { // bytes after the member spoil the hint only
+			got := Io_gunzip(i8_(append(bytes.Clone(z.Bytes()), tail...)))
+			if got.isErr() || len(got.get()) != n {
+				t.Error(n, len(tail), "wrong content")
+			}
+		}
+	}
+	if !Io_gunzip(i8_([]byte("no gzip"))).isErr() {
+		t.Error("no error")
+	}
+}
+
+func TestQualifiedNames(t *testing.T) {
+	name := func(n Node, props ...string) Node {
+		for _, p := range props {
+			n = IR_getprop_Node_String(n, p)
+		}
+		return n
+	}
+	for want, n := range map[string]Node{
+		"a.b.c.\u00e9": name(IR_name("a"), "b", "c", "\u00e9"),
+		"this.x":       name(IR_thisNode(), "x"),
+		"a":            IR_name("a"),
+		"":             name(IR_number(1), "x", "y"),
+	} {
+		if got := n.getQualifiedName(); got != want {
+			t.Errorf("%q, want %q", got, want)
 		}
 	}
 }

@@ -3073,7 +3073,7 @@ func (this *Compiler) deserializeCompilerState(state []int8) {
 		stateProto = JSCompilerStateProto_parseFrom(in)
 		in.popLimit(stateLimit)
 	}
-	var typedAsts []int8 = Arrays_copyOfRange(state, in.getTotalBytesRead(), int32(len(state)))
+	var typedAsts []int8 = state[in.getTotalBytesRead():len(state):len(state)] // no one writes to either (post-flip)
 	if this.chunkGraph == nil {
 		panic(new_NullPointerException_String("Did you forget to call .init or .initChunks before restoreState?"))
 	}

@@ -22,6 +22,16 @@ func newTDeque_[T any](c *tconv_[T]) *TDeque[T] {
 	return d
 }
 
+// newTDequeRoom_ is newTDeque_ for a deque of a few elements, made with the room for them.
+func newTDequeRoom_[T any](c *tconv_[T]) *TDeque[T] {
+	d := &struct {
+		TDeque[T]
+		a [4]T
+	}{}
+	d.c, d.items = c, d.a[:0]
+	return &d.TDeque
+}
+
 // newTDequeN_ is new ArrayDeque<>(n): the capacity is not used.
 func newTDequeN_[T any](c *tconv_[T], n int32) *TDeque[T] { return newTDeque_(c) }
 

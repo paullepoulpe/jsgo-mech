@@ -1720,7 +1720,12 @@ type RemoveUnusedCode_RemovableBuilder struct {
 }
 
 func (this *RemoveUnusedCode_RemovableBuilder) finit_RemoveUnusedCode_RemovableBuilder() {
-	this.continuations = &[]*RemoveUnusedCode_Continuation{}
+	list := &struct { // made with room for the usual one or two (post-flip)
+		s []*RemoveUnusedCode_Continuation
+		a [2]*RemoveUnusedCode_Continuation
+	}{}
+	list.s = list.a[:0]
+	this.continuations = &list.s
 	this.propertyName_ = nullstr_
 	this.isPrototypeDotPropertyReference_ = false
 	this.isThisDotPropertyReference_ = false
@@ -2867,6 +2872,8 @@ type RemoveUnusedCode_RealVarInfo struct {
 	hasNonLocalOrNonLiteralValue        bool
 	hasFunctionOrClassLiteralValueField bool
 	requiresLocalLiteralValueForRemoval bool
+	removables_                         []*RemoveUnusedCode_Removable // what removables points to, and its first room (post-flip)
+	room_                               [2]*RemoveUnusedCode_Removable
 }
 
 func (this *RemoveUnusedCode_RealVarInfo) zero_RemoveUnusedCode_RealVarInfo() {
@@ -2874,7 +2881,8 @@ func (this *RemoveUnusedCode_RealVarInfo) zero_RemoveUnusedCode_RealVarInfo() {
 }
 
 func (this *RemoveUnusedCode_RealVarInfo) finit_RemoveUnusedCode_RealVarInfo() {
-	this.removables = &[]*RemoveUnusedCode_Removable{}
+	this.removables_ = this.room_[:0]
+	this.removables = &this.removables_
 	this.isEntirelyRemovable = true
 	this.hasNonLocalOrNonLiteralValue = false
 	this.hasFunctionOrClassLiteralValueField = false

@@ -139,6 +139,7 @@ func GuardedCallback_clinit() {
 
 type GuardedCallback_Context struct {
 	linked      *GuardedCallback_Context
+	other_      *GuardedCallback_Context // what propagate made: the same but for safe (post-flip)
 	conditional Node
 	safe        bool
 }
@@ -168,7 +169,10 @@ func (this *GuardedCallback_Context) propagate(newSafe bool) *GuardedCallback_Co
 	if newSafe == this.safe {
 		return this
 	}
-	return new_GuardedCallback_Context(this.conditional, newSafe, this.linked)
+	if this.other_ == nil {
+		this.other_ = new_GuardedCallback_Context(this.conditional, newSafe, this.linked)
+	}
+	return this.other_
 }
 
 func (this *GuardedCallback_Context) descend(compiler *AbstractCompiler, parent Node, child Node) *GuardedCallback_Context {

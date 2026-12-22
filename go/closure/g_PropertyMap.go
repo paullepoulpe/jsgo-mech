@@ -82,7 +82,7 @@ func (this *PropertyMap) findClosestString(name string) *Property_OwnedProperty 
 	return this.findClosest(Property_Key(new_Property_StringKey(name)))
 }
 
-// findClosest is inlined into its callers, which drop the result: it stays on their stack (post-flip).
+// findClosest makes an object of what findClosestIn_ finds; callers that need one of the two ask that (post-flip).
 func (this *PropertyMap) findClosest(name Property_Key) *Property_OwnedProperty {
 	owner, prop := this.findClosestIn_(name)
 	if prop == nil {
