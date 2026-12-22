@@ -1083,3 +1083,9 @@ c34609109 run t inlinefld -objs && f
 # 571. postflip step: slabs: objects made in bulk that die together (a graph's nodes and edges, a map's entries, the parser's tokens and trees) come from blocks
 #: 12 classes. With all 36 bulk classes the optimization stage kept a third more memory and was no faster (b6cfa839f, taken back)
 a2f486ecb run t slabs && f
+# 572. postflip step: soleimpl: an interface that one class implements becomes that class
+#: DiGraphNode and DiGraphEdge: 133 types, 41 casts gone, 4 loops typed; values that go to another interface go as self()
+5bed5db7a tools 5bed5db7a
+5bed5db7a run t soleimpl && f
+# 573. postflip (runtime and manual, 2 files): TPQueue keeps typed elements; the two work lists use it; the data-flow analysis reads typed edge lists
+0f6183ab4 patch 573-0f6183ab4-manual.patch

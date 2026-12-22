@@ -1,0 +1,275 @@
+diff --git a/go/closure/g_ControlFlowAnalysis.go b/go/closure/g_ControlFlowAnalysis.go
+index 7dc513af5..29e6e5639 100644
+--- a/go/closure/g_ControlFlowAnalysis.go
++++ b/go/closure/g_ControlFlowAnalysis.go
+@@ -85,7 +85,7 @@ func (this *ControlFlowAnalysis) computeCfg(root Node) {
+ }
+ 
+ func (this *ControlFlowAnalysis) prioritizeFromEntryNode(entry *LinkedDirectedGraph_LinkedDiGraphNode[Node, ControlFlowGraph_Branch]) {
+-	var worklist QueueT[*LinkedDirectedGraph_LinkedDiGraphNode[Node, ControlFlowGraph_Branch]] = queueAs_(tc_p_LinkedDirectedGraph_LinkedDiGraphNode_N__E_[Node, ControlFlowGraph_Branch](), Queue(newPriorityQueueT_(this.priorityComparator, to_LinkedDirectedGraph_LinkedDiGraphNode[Node, ControlFlowGraph_Branch])))
++	worklist := newTPQueue_(this.priorityComparator)
+ 	worklist.add_t(entry)
+ 	for !worklist.isEmpty() {
+ 		var current *LinkedDirectedGraph_LinkedDiGraphNode[Node, ControlFlowGraph_Branch] = worklist.remove_0_t()
+@@ -94,8 +94,9 @@ func (this *ControlFlowAnalysis) prioritizeFromEntryNode(entry *LinkedDirectedGr
+ 		}
+ 		this.priorityCounter++
+ 		current.setPriority(this.priorityCounter)
+-		var successors ListT[*LinkedDirectedGraph_LinkedDiGraphNode[Node, ControlFlowGraph_Branch]] = this.cfg.getDirectedSuccNodesDiGraphNode_DiGraphNode_rListOf_LinkedDiGraphNode(current)
+-		worklist.addAll(Collection(List_un_(successors)))
++		for successor := range elemsT_(this.cfg.getDirectedSuccNodesDiGraphNode_DiGraphNode_rListOf_LinkedDiGraphNode(current)) {
++			worklist.add_t(successor)
++		}
+ 	}
+ }
+ 
+diff --git a/go/closure/g_DataFlowAnalysis.go b/go/closure/g_DataFlowAnalysis.go
+index 63f993ab9..d2e3cd477 100644
+--- a/go/closure/g_DataFlowAnalysis.go
++++ b/go/closure/g_DataFlowAnalysis.go
+@@ -95,13 +95,13 @@ func (this *DataFlowAnalysis[N, L]) analyze() {
+ 		}
+ 		this.joinInputs(curNode)
+ 		if this.flow(curNode) {
+-			var nextNodes ListOf[*LinkedDirectedGraph_LinkedDiGraphNode[N, ControlFlowGraph_Branch]]
++			var nextNodes ListT[*LinkedDirectedGraph_LinkedDiGraphNode[N, ControlFlowGraph_Branch]]
+ 			if this.isForward() {
+-				nextNodes = List_un_(this.cfg.getDirectedSuccNodesDiGraphNode_DiGraphNode_rListOf_LinkedDiGraphNode(curNode))
++				nextNodes = this.cfg.getDirectedSuccNodesDiGraphNode_DiGraphNode_rListOf_LinkedDiGraphNode(curNode)
+ 			} else {
+-				nextNodes = List_un_(this.cfg.getDirectedPredNodesDiGraphNode_DiGraphNode_rListOf_LinkedDiGraphNode(curNode))
++				nextNodes = this.cfg.getDirectedPredNodesDiGraphNode_DiGraphNode_rListOf_LinkedDiGraphNode(curNode)
+ 			}
+-			for nextNode := range elemsAs_[*LinkedDirectedGraph_LinkedDiGraphNode[N, ControlFlowGraph_Branch]](nextNodes) {
++			for nextNode := range elemsT_(nextNodes) {
+ 				if nextNode != this.cfg.getImplicitReturn() {
+ 					this.workQueue.add(nextNode)
+ 				}
+@@ -113,14 +113,6 @@ func (this *DataFlowAnalysis[N, L]) analyze() {
+ 	}
+ }
+ 
+-// cfgEdge_ is an element of the edge list of a control-flow graph's node as the edge it is. The
+-// graph is a LinkedDirectedGraph, whose edges are LinkedDiGraphEdges: the analysis reads them
+-// as that class (post-flip manual step: in generic code the cast of each element to the
+-// interface DiGraphEdge<N> is a lookup in the runtime's table).
+-func cfgEdge_[N comparable](e any) *LinkedDirectedGraph_LinkedDiGraphEdge[N, ControlFlowGraph_Branch] {
+-	return to_LinkedDirectedGraph_LinkedDiGraphEdge[N, ControlFlowGraph_Branch](e)
+-}
+-
+ func (this *DataFlowAnalysis[N, L]) initialize() {
+ 	this.workQueue.clear()
+ 	for el_1 := range elemsT_(this.cfg.getNodes_rCollectionOf_DiGraphNode_rCollectionOf_LinkedDiGraphNode()) {
+@@ -146,8 +138,7 @@ func (this *DataFlowAnalysis[N, L]) flow(node *LinkedDirectedGraph_LinkedDiGraph
+ 		var changed bool = !equalsTT_(outBefore, state.getOut())
+ 		if this.isBranched() {
+ 			var brancher DataFlowAnalysis_FlowBrancher[L] = this.createFlowBrancher(node.getValue(), state.getOut())
+-			for _, e := range toSlice_(node.getOutEdges()) {
+-				outEdge := cfgEdge_[N](e)
++			for outEdge := range elemsT_(node.getOutEdges_rListOf_LinkedDiGraphEdge()) {
+ 				var outBranchBefore L = junboxT_[L](outEdge.getAnnotationUntyped())
+ 				outEdge.setAnnotation(icast_Annotation_graph(boxT_(brancher.branchFlow(outEdge.value_))))
+ 				if !changed {
+@@ -169,22 +160,22 @@ func (this *DataFlowAnalysis[N, L]) joinInputs(node *LinkedDirectedGraph_LinkedD
+ 		state.setIn(this.createEntryLattice())
+ 		return
+ 	}
+-	var inEdges []any = toSlice_(func() List {
+-		if this.isForward() {
+-			return node.getInEdges()
+-		}
+-		return node.getOutEdges()
+-	}())
++	var inEdges ListT[*LinkedDirectedGraph_LinkedDiGraphEdge[N, ControlFlowGraph_Branch]]
++	if this.isForward() {
++		inEdges = node.getInEdges_rListOf_LinkedDiGraphEdge()
++	} else {
++		inEdges = node.getOutEdges_rListOf_LinkedDiGraphEdge()
++	}
+ 	var result L
+-	switch len(inEdges) {
++	switch inEdges.size() {
+ 	case 0:
+ 		return
+ 	case 1:
+-		result = this.getInputFromEdge(cfgEdge_[N](inEdges[0]))
++		result = this.getInputFromEdge(inEdges.get_t(0))
+ 	default:
+ 		var joiner DataFlowAnalysis_FlowJoiner[L] = this.createFlowJoiner()
+-		for _, inEdge := range inEdges {
+-			joiner.joinFlow(this.getInputFromEdge(cfgEdge_[N](inEdge)))
++		for inEdge := range elemsT_(inEdges) {
++			joiner.joinFlow(this.getInputFromEdge(inEdge))
+ 		}
+ 		result = joiner.finish()
+ 	}
+@@ -344,7 +335,7 @@ func (this *DataFlowAnalysis_LinearFlowState[L]) toString() string {
+ 
+ type DataFlowAnalysis_UniqueQueue[T comparable] struct {
+ 	seenSet TSet[T]
+-	queue   QueueT[T]
++	queue   workQueue_[T]
+ }
+ 
+ func (this *DataFlowAnalysis_UniqueQueue[T]) isa_DataFlowAnalysis_UniqueQueue_() {}
+@@ -358,7 +349,7 @@ func (this *DataFlowAnalysis_UniqueQueue[T]) init_DataFlowAnalysis_UniqueQueue(p
+ 	if priority == nil {
+ 		this.queue = newTDeque_(tcT_[T]()).asQueueT()
+ 	} else {
+-		this.queue = queueAs_(tcT_[T](), Queue(newPriorityQueueT_(priority, junboxT_[T])))
++		this.queue = newTPQueue_(priority)
+ 	}
+ }
+ 
+diff --git a/go/closure/rt_tpq.go b/go/closure/rt_tpq.go
+new file mode 100644
+index 000000000..dccfc87d5
+--- /dev/null
++++ b/go/closure/rt_tpq.go
+@@ -0,0 +1,83 @@
++package closure
++
++// TPQueue is java.util.PriorityQueue<T> with its elements kept as T: no element is boxed and the
++// comparator is called with the elements themselves. The heap moves are java.util.PriorityQueue's
++// (siftUpUsingComparator, siftDownUsingComparator), so equal elements leave in the same order.
++type TPQueue[T comparable] struct {
++	es  []T
++	cmp Comparator[T]
++}
++
++func newTPQueue_[T comparable](cmp Comparator[T]) *TPQueue[T] { return &TPQueue[T]{cmp: cmp} }
++
++func (q *TPQueue[T]) isEmpty() bool { return len(q.es) == 0 }
++
++func (q *TPQueue[T]) add_t(x T) bool {
++	var zero T
++	if x == zero {
++		panic(new_NullPointerException_0().self())
++	}
++	q.es = append(q.es, x)
++	k, es := len(q.es)-1, q.es
++	for k > 0 {
++		parent := (k - 1) >> 1
++		e := es[parent]
++		if q.cmp(x, e) >= 0 {
++			break
++		}
++		es[k] = e
++		k = parent
++	}
++	es[k] = x
++	return true
++}
++
++// poll_t is poll(): the least element, or null when there is none.
++func (q *TPQueue[T]) poll_t() T {
++	var zero T
++	n := len(q.es) - 1
++	if n < 0 {
++		return zero
++	}
++	r, x := q.es[0], q.es[n]
++	q.es[n] = zero
++	q.es = q.es[:n]
++	if n > 0 {
++		es, k := q.es, 0
++		for half := n >> 1; k < half; {
++			child := 2*k + 1
++			v := es[child]
++			if right := child + 1; right < n && q.cmp(v, es[right]) > 0 {
++				child, v = right, es[right]
++			}
++			if q.cmp(x, v) <= 0 {
++				break
++			}
++			es[k] = v
++			k = child
++		}
++		es[k] = x
++	}
++	return r
++}
++
++// remove_0_t is remove(): poll, or NoSuchElementException when there is none.
++func (q *TPQueue[T]) remove_0_t() T {
++	if len(q.es) == 0 {
++		panic(new_NoSuchElementException_0().self())
++	}
++	return q.poll_t()
++}
++
++func (q *TPQueue[T]) clear() {
++	clear(q.es)
++	q.es = q.es[:0]
++}
++
++// workQueue_ is what a work list needs of its queue: a TPQueue, or a TDeque seen as a queue.
++type workQueue_[T any] interface {
++	isEmpty() bool
++	add_t(T) bool
++	poll_t() T
++	clear()
++}
+diff --git a/go/closure/rt_tpq_test.go b/go/closure/rt_tpq_test.go
+new file mode 100644
+index 000000000..c4c23d0f3
+--- /dev/null
++++ b/go/closure/rt_tpq_test.go
+@@ -0,0 +1,57 @@
++package closure
++
++import (
++	"math/rand"
++	"testing"
++)
++
++type tpqEl_ struct{ p, id int32 }
++
++// A TPQueue gives its elements in the order of a PriorityQueue, equal ones included.
++func TestTPQueueOrder(t *testing.T) {
++	cmp := Comparator[*tpqEl_](func(a, b *tpqEl_) int32 { return a.p - b.p })
++	r := rand.New(rand.NewSource(1))
++	for round := 0; round < 300; round++ {
++		q := newTPQueue_(cmp)
++		old := newPriorityQueueT_(cmp, func(v any) *tpqEl_ { return v.(*tpqEl_) })
++		for k := int32(0); k < 200; k++ {
++			switch {
++			case r.Intn(5) < 3:
++				e := &tpqEl_{int32(r.Intn(12)), k}
++				q.add_t(e)
++				old.add(e)
++			case r.Intn(40) == 0:
++				q.clear()
++				old.clear()
++			default:
++				want, _ := old.poll().(*tpqEl_)
++				if got := q.poll_t(); got != want {
++					t.Fatalf("round %d step %d: %v, want %v", round, k, got, want)
++				}
++			}
++			if q.isEmpty() != old.isEmpty() {
++				t.Fatal("isEmpty")
++			}
++		}
++	}
++}
++
++func TestTPQueueThrows(t *testing.T) {
++	q := newTPQueue_(Comparator[*tpqEl_](func(a, b *tpqEl_) int32 { return 0 }))
++	for name, f := range map[string]func(){
++		"add(null)":         func() { q.add_t(nil) },
++		"remove() of empty": func() { q.remove_0_t() },
++	} {
++		func() {
++			defer func() {
++				if recover() == nil {
++					t.Error(name + " does not throw")
++				}
++			}()
++			f()
++		}()
++	}
++	if q.poll_t() != nil {
++		t.Error("poll() of empty")
++	}
++}
