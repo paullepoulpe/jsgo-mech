@@ -1,0 +1,440 @@
+diff --git a/go/closure/g_0casts.go b/go/closure/g_0casts.go
+index 515ab7abc..469095475 100644
+--- a/go/closure/g_0casts.go
++++ b/go/closure/g_0casts.go
+@@ -3737,7 +3737,7 @@ func init() {
+ 		(*HamtPMap[*TypedScope, *LinkedFlowScope_OverlayScope])(nil),
+ 		(*HamtPMap[*Var, *HamtPMap[Node, Node]])(nil),
+ 		(*HamtPMap[Node, Node])(nil),
+-		(*HamtPMap[string, *LinkedFlowScope_OverlaySlot])(nil),
++		(*HamtPMap[strId_, *LinkedFlowScope_OverlaySlot])(nil),
+ 		(*HamtPMap[string, *TemplateType])(nil),
+ 		(*LinkedDirectedGraph_LinkedDiGraphEdge[*ColorGraphNode, any])(nil),
+ 		(*LinkedDirectedGraph_LinkedDiGraphEdge[Node, ControlFlowGraph_Branch])(nil),
+diff --git a/go/closure/g_LinkedFlowScope.go b/go/closure/g_LinkedFlowScope.go
+index 6eb6b90f5..87cfd4175 100644
+--- a/go/closure/g_LinkedFlowScope.go
++++ b/go/closure/g_LinkedFlowScope.go
+@@ -60,7 +60,8 @@ func LinkedFlowScope_createEntryLattice(inputProvider CompilerInputProvider, sco
+ 	}(), scope, scope)
+ }
+ 
+-func (this *LinkedFlowScope) inferSlotType_String_JSType_rLinkedFlowScope(symbol string, type_ *JSType) *LinkedFlowScope {
++func (this *LinkedFlowScope) inferSlotType_String_JSType_rLinkedFlowScope(name string, type_ *JSType) *LinkedFlowScope {
++	symbol := strId_(strid_(name))
+ 	var scope *LinkedFlowScope_OverlayScope = this.getOverlayScopeForName(symbol, true)
+ 	var newScope *LinkedFlowScope_OverlayScope = scope.infer(symbol, type_)
+ 	var newScopes *HamtPMap[*TypedScope, *LinkedFlowScope_OverlayScope] = func() *HamtPMap[*TypedScope, *LinkedFlowScope_OverlayScope] {
+@@ -121,7 +122,12 @@ func (this *LinkedFlowScope) getParentScope_rStaticTypedScope() StaticTypedScope
+ }
+ 
+ func (this *LinkedFlowScope) getSlot_String_rStaticTypedSlot(name string) StaticTypedSlot {
+-	var var_ *TypedVar = this.syntacticScope.getVar_String_rTypedVar(name)
++	id := strId_(strid_(name))
++	return this.getSlotId_(id, this.syntacticScope.getTypedVarId_(id))
++}
++
++// getSlotId_ is getSlot of the name with this id, whose variable in the syntactic scope is var_.
++func (this *LinkedFlowScope) getSlotId_(name strId_, var_ *TypedVar) StaticTypedSlot {
+ 	var scope *LinkedFlowScope_OverlayScope = func() *LinkedFlowScope_OverlayScope {
+ 		if var_ == nil {
+ 			return this.getOverlayScopeForName(name, false)
+@@ -142,8 +148,8 @@ func LinkedFlowScope_getRootOfQualifiedName(name string) string {
+ 	return name[:index]
+ }
+ 
+-func (this *LinkedFlowScope) getOverlayScopeForName(name string, create bool) *LinkedFlowScope_OverlayScope {
+-	var rootVar *TypedVar = this.syntacticScope.getVar_String_rTypedVar(LinkedFlowScope_getRootOfQualifiedName(name))
++func (this *LinkedFlowScope) getOverlayScopeForName(name strId_, create bool) *LinkedFlowScope_OverlayScope {
++	var rootVar *TypedVar = this.syntacticScope.getTypedVarId_(strRootId_(name))
+ 	var scope *TypedScope = func() *TypedScope {
+ 		if rootVar != nil {
+ 			return rootVar.getScope_rAbstractScope_rTypedScope()
+@@ -220,13 +226,13 @@ func (this *LinkedFlowScope) hashCode() int32 {
+ 
+ func LinkedFlowScope_join(linkedA *LinkedFlowScope, linkedB *LinkedFlowScope, commonParent *TypedScope) *HamtPMap[*TypedScope, *LinkedFlowScope_OverlayScope] {
+ 	return linkedA.trimScopes(commonParent).reconcile_PMap_Reconciler(linkedB.trimScopes(commonParent), PMap_Reconciler[*TypedScope, *LinkedFlowScope_OverlayScope](func(scopeKey *TypedScope, scopeA *LinkedFlowScope_OverlayScope, scopeB *LinkedFlowScope_OverlayScope) *LinkedFlowScope_OverlayScope {
+-		var slotsA *HamtPMap[string, *LinkedFlowScope_OverlaySlot]
++		var slotsA *HamtPMap[strId_, *LinkedFlowScope_OverlaySlot]
+ 		if scopeA != nil {
+ 			slotsA = scopeA.slots
+ 		} else {
+ 			slotsA = LinkedFlowScope_EMPTY_SLOTS
+ 		}
+-		var slotsB *HamtPMap[string, *LinkedFlowScope_OverlaySlot]
++		var slotsB *HamtPMap[strId_, *LinkedFlowScope_OverlaySlot]
+ 		if scopeB != nil {
+ 			slotsB = scopeB.slots
+ 		} else {
+@@ -267,17 +273,12 @@ func LinkedFlowScope_join(linkedA *LinkedFlowScope, linkedB *LinkedFlowScope, co
+ 				}
+ 			}
+ 		}
+-		return new_LinkedFlowScope_OverlayScope_TypedScope_PMap(bestScope, slotsA.reconcile_PMap_Reconciler(slotsB, PMap_Reconciler[string, *LinkedFlowScope_OverlaySlot](func(slotKey string, slotA *LinkedFlowScope_OverlaySlot, slotB *LinkedFlowScope_OverlaySlot) *LinkedFlowScope_OverlaySlot {
+-			var name string = func() string {
+-				if slotA != nil {
+-					return slotA.getName()
+-				}
+-				return slotB.getName()
+-			}()
++		return new_LinkedFlowScope_OverlayScope_TypedScope_PMap(bestScope, slotsA.reconcile_PMap_Reconciler(slotsB, PMap_Reconciler[strId_, *LinkedFlowScope_OverlaySlot](func(slotKey strId_, slotA *LinkedFlowScope_OverlaySlot, slotB *LinkedFlowScope_OverlaySlot) *LinkedFlowScope_OverlaySlot {
++			var name strId_ = slotKey // the slot is kept under its name
+ 			if (slotB == nil) || (slotB.getType() == nil) {
+ 				var fnSlot *TypedVar = func() *TypedVar {
+ 					if typedScopeB != nil {
+-						return typedScopeB.getSlot_String_rAbstractVar_rTypedVar(name)
++						return typedScopeB.getTypedVarId_(name)
+ 					}
+ 					return nil
+ 				}()
+@@ -299,7 +300,7 @@ func LinkedFlowScope_join(linkedA *LinkedFlowScope, linkedB *LinkedFlowScope, co
+ 			} else if (slotA == nil) || (slotA.getType() == nil) {
+ 				var fnSlot *TypedVar = func() *TypedVar {
+ 					if typedScopeA != nil {
+-						return typedScopeA.getSlot_String_rAbstractVar_rTypedVar(name)
++						return typedScopeA.getTypedVarId_(name)
+ 					}
+ 					return nil
+ 				}()
+@@ -363,7 +364,7 @@ func (this *LinkedFlowScope) getOwnSlot_String(p0 string) StaticSlot {
+ 	return StaticSlot(this.getOwnSlot_String_rStaticTypedSlot(p0))
+ }
+ 
+-var LinkedFlowScope_EMPTY_SLOTS *HamtPMap[string, *LinkedFlowScope_OverlaySlot]
++var LinkedFlowScope_EMPTY_SLOTS *HamtPMap[strId_, *LinkedFlowScope_OverlaySlot]
+ 
+ var LinkedFlowScope_clinit_done bool
+ 
+@@ -372,8 +373,8 @@ func LinkedFlowScope_clinit() {
+ 		return
+ 	}
+ 	LinkedFlowScope_clinit_done = true
+-	LinkedFlowScope_EMPTY_SLOTS = func() *HamtPMap[string, *LinkedFlowScope_OverlaySlot] {
+-		if v := HamtPMap_empty[string, *LinkedFlowScope_OverlaySlot](); v != nil {
++	LinkedFlowScope_EMPTY_SLOTS = func() *HamtPMap[strId_, *LinkedFlowScope_OverlaySlot] {
++		if v := HamtPMap_empty[strId_, *LinkedFlowScope_OverlaySlot](); v != nil {
+ 			return v
+ 		}
+ 		return nil
+@@ -424,7 +425,7 @@ func (this *LinkedFlowScope_FlowScopeJoinOp) finish() FlowScope {
+ 
+ type LinkedFlowScope_OverlayScope struct {
+ 	scope_ *TypedScope
+-	slots  *HamtPMap[string, *LinkedFlowScope_OverlaySlot]
++	slots  *HamtPMap[strId_, *LinkedFlowScope_OverlaySlot]
+ }
+ 
+ func (this *LinkedFlowScope_OverlayScope) init_LinkedFlowScope_OverlayScope_TypedScope(scope *TypedScope) {
+@@ -441,7 +442,7 @@ func new_LinkedFlowScope_OverlayScope_TypedScope(scope *TypedScope) *LinkedFlowS
+ 	return this
+ }
+ 
+-func (this *LinkedFlowScope_OverlayScope) init_LinkedFlowScope_OverlayScope_TypedScope_PMap(scope *TypedScope, slots *HamtPMap[string, *LinkedFlowScope_OverlaySlot]) {
++func (this *LinkedFlowScope_OverlayScope) init_LinkedFlowScope_OverlayScope_TypedScope_PMap(scope *TypedScope, slots *HamtPMap[strId_, *LinkedFlowScope_OverlaySlot]) {
+ 	if scope == nil {
+ 		panic(new_NullPointerException_0())
+ 	}
+@@ -449,13 +450,13 @@ func (this *LinkedFlowScope_OverlayScope) init_LinkedFlowScope_OverlayScope_Type
+ 	this.slots = slots
+ }
+ 
+-func new_LinkedFlowScope_OverlayScope_TypedScope_PMap(scope *TypedScope, slots *HamtPMap[string, *LinkedFlowScope_OverlaySlot]) *LinkedFlowScope_OverlayScope {
++func new_LinkedFlowScope_OverlayScope_TypedScope_PMap(scope *TypedScope, slots *HamtPMap[strId_, *LinkedFlowScope_OverlaySlot]) *LinkedFlowScope_OverlayScope {
+ 	this := &LinkedFlowScope_OverlayScope{}
+ 	this.init_LinkedFlowScope_OverlayScope_TypedScope_PMap(scope, slots)
+ 	return this
+ }
+ 
+-func (this *LinkedFlowScope_OverlayScope) infer(name string, type_ *JSType) *LinkedFlowScope_OverlayScope {
++func (this *LinkedFlowScope_OverlayScope) infer(name strId_, type_ *JSType) *LinkedFlowScope_OverlayScope {
+ 	var slot *LinkedFlowScope_OverlaySlot = this.slots.get(name)
+ 	if (slot != nil) && (type_ == slot.type__) {
+ 		return this
+@@ -463,37 +464,32 @@ func (this *LinkedFlowScope_OverlayScope) infer(name string, type_ *JSType) *Lin
+ 	return new_LinkedFlowScope_OverlayScope_TypedScope_PMap(this.scope_, this.slots.plus_Object_Object(name, new_LinkedFlowScope_OverlaySlot(name, type_)))
+ }
+ 
+-func (this *LinkedFlowScope_OverlayScope) getSlot(name string) StaticTypedSlot {
++func (this *LinkedFlowScope_OverlayScope) getSlot(name strId_) StaticTypedSlot {
+ 	var slot *LinkedFlowScope_OverlaySlot = this.slots.get(name)
+ 	if slot != nil {
+ 		return LinkedFlowScope_OverlaySlot_as_StaticTypedSlot(slot)
+ 	}
+-	return iup_StaticTypedSlot(this.scope_.getSlot_String_rAbstractVar_rTypedVar(name))
++	return iup_StaticTypedSlot(this.scope_.getTypedVarId_(name))
+ }
+ 
+ type LinkedFlowScope_OverlaySlot struct {
+-	name_  string
++	name_  strId_
+ 	type__ *JSType
+ }
+ 
+-func (this *LinkedFlowScope_OverlaySlot) zero_LinkedFlowScope_OverlaySlot() {
+-	this.name_ = nullstr_
+-}
+-
+-func (this *LinkedFlowScope_OverlaySlot) init_LinkedFlowScope_OverlaySlot(name string, type_ *JSType) {
++func (this *LinkedFlowScope_OverlaySlot) init_LinkedFlowScope_OverlaySlot(name strId_, type_ *JSType) {
+ 	this.name_ = name
+ 	this.type__ = type_
+ }
+ 
+-func new_LinkedFlowScope_OverlaySlot(name string, type_ *JSType) *LinkedFlowScope_OverlaySlot {
++func new_LinkedFlowScope_OverlaySlot(name strId_, type_ *JSType) *LinkedFlowScope_OverlaySlot {
+ 	this := &LinkedFlowScope_OverlaySlot{}
+-	this.zero_LinkedFlowScope_OverlaySlot()
+ 	this.init_LinkedFlowScope_OverlaySlot(name, type_)
+ 	return this
+ }
+ 
+ func (this *LinkedFlowScope_OverlaySlot) getName() string {
+-	return this.name_
++	return strid_str_(uint32(this.name_))
+ }
+ 
+ func (this *LinkedFlowScope_OverlaySlot) getType() *JSType {
+diff --git a/go/closure/g_TypeInference.go b/go/closure/g_TypeInference.go
+index 89094a074..60962bcce 100644
+--- a/go/closure/g_TypeInference.go
++++ b/go/closure/g_TypeInference.go
+@@ -873,7 +873,6 @@ func (this *TypeInference) traverseDestructuringPatternHelper(pattern Node, scop
+ }
+ 
+ func (this *TypeInference) traverseName(n Node, scope FlowScope) FlowScope {
+-	var varName string = n.getString()
+ 	var value Node = n.getFirstChild()
+ 	var type_ *JSType = n.getJSType()
+ 	if value != 0 {
+@@ -893,13 +892,14 @@ func (this *TypeInference) traverseName(n Node, scope FlowScope) FlowScope {
+ 		scope = this.updateScopeForAssignment(scope, n, resultType, TypeInference_AssignmentType_DECLARATION)
+ 		type_ = resultType
+ 	} else {
+-		var var_ StaticTypedSlot = scope.getSlot_String_rStaticTypedSlot(varName)
++		nameId := strId_(n.getStringId_())
++		var_, declaredVar := TypeInference_getSlots_(scope, nameId)
+ 		if var_ != nil {
+ 			var isInferred bool = var_.isTypeInferred()
+-			var unflowable bool = (isInferred && this.isUnflowable(TypeInference_getDeclaredVar(scope, varName)))
++			var unflowable bool = (isInferred && this.isUnflowable(declaredVar))
+ 			var maybeOuterVar *TypedVar
+ 			if isInferred && this.containerScope.isLocal() {
+-				maybeOuterVar = this.containerScope.getParent_rTypedScope().getVar_String_rTypedVar(varName)
++				maybeOuterVar = this.containerScope.getParent_rTypedScope().getTypedVarId_(nameId)
+ 			} else {
+ 				maybeOuterVar = nil
+ 			}
+@@ -1735,10 +1735,12 @@ func (this *TypeInference) tightenTypeAfterDereference(n Node, scope FlowScope)
+ func (this *TypeInference) getPropertyType(objType *JSType, propName string, n Node, scope FlowScope) *JSType {
+ 	var propertyType *JSType = nil
+ 	var isLocallyInferred bool = false
+-	var qualifiedName string = n.getQualifiedName()
++	nameId := strId_(n.getQualifiedNameId_())
++	var qualifiedName string = strid_str_(uint32(nameId))
+ 	var var_ StaticTypedSlot
++	var declaredVar *TypedVar
+ 	if qualifiedName != "" {
+-		var_ = scope.getSlot_String_rStaticTypedSlot(qualifiedName)
++		var_, declaredVar = TypeInference_getSlots_(scope, nameId)
+ 	} else {
+ 		var_ = nil
+ 	}
+@@ -1746,7 +1748,7 @@ func (this *TypeInference) getPropertyType(objType *JSType, propName string, n N
+ 		var varType *JSType = var_.getType()
+ 		if varType != nil {
+ 			var isDeclared bool = !var_.isTypeInferred()
+-			isLocallyInferred = (var_ != obj_(TypeInference_getDeclaredVar(scope, qualifiedName)))
++			isLocallyInferred = (var_ != obj_(declaredVar))
+ 			if isDeclared || isLocallyInferred {
+ 				propertyType = varType
+ 			}
+@@ -1933,6 +1935,17 @@ func (this *TypeInference) getNativeType(typeId JSTypeNative) *JSType {
+ 	return this.registry.getNativeType(typeId)
+ }
+ 
++// TypeInference_getSlots_ is scope.getSlot(name) and getDeclaredVar(scope, name) of the name with this
++// id (post-flip): the second is what the first looks up to begin with.
++func TypeInference_getSlots_(scope FlowScope, id strId_) (StaticTypedSlot, *TypedVar) {
++	if s, ok := scope.(*LinkedFlowScope); ok {
++		declared := s.syntacticScope.getTypedVarId_(id)
++		return s.getSlotId_(id, declared), declared
++	}
++	name := strid_str_(uint32(id))
++	return scope.getSlot_String_rStaticTypedSlot(name), TypeInference_getDeclaredVar(scope, name)
++}
++
+ func TypeInference_getDeclaredVar(scope FlowScope, name string) *TypedVar {
+ 	return scope.getDeclarationScope().(*TypedScope).getVar_String_rTypedVar(name)
+ }
+diff --git a/go/closure/g_TypedScope.go b/go/closure/g_TypedScope.go
+index fd1003627..1762ded46 100644
+--- a/go/closure/g_TypedScope.go
++++ b/go/closure/g_TypedScope.go
+@@ -205,16 +205,15 @@ func (this *TypedScope) getTypedVarId_(id strId_) *TypedVar {
+ 	} else if this.getParent_rTypedScope() == nil {
+ 		return nil
+ 	}
+-	var name string = strid_str_(uint32(id))
+-	var dot int32 = int32(strings.IndexByte(name, '.'))
+-	if dot < 0 {
++	root := strRootId_(id)
++	if root == id {
+ 		return this.getParent_rTypedScope().getVarSuperId_(id)
+ 	}
+-	var rootVar *TypedVar = this.getVarSuper(name[:dot])
++	var rootVar *TypedVar = this.getVarSuperId_(root)
+ 	if rootVar == nil {
+-		return this.getParent_rTypedScope().getGlobalScope_rTypedScope().getOwnSlot_String_rAbstractVar_rTypedVar(name)
++		return this.getParent_rTypedScope().getGlobalScope_rTypedScope().getOwnSlotId_(id)
+ 	} else {
+-		return rootVar.getScope_rAbstractScope_rTypedScope().getOwnSlot_String_rAbstractVar_rTypedVar(name)
++		return rootVar.getScope_rAbstractScope_rTypedScope().getOwnSlotId_(id)
+ 	}
+ }
+ 
+diff --git a/go/closure/rt_flowid_test.go b/go/closure/rt_flowid_test.go
+new file mode 100644
+index 000000000..870a5f436
+--- /dev/null
++++ b/go/closure/rt_flowid_test.go
+@@ -0,0 +1,44 @@
++package closure
++
++import "testing"
++
++func TestNameRootAndHash(t *testing.T) {
++	for _, s := range []string{"a", "a.b.c", "é.x", "this.y"} {
++		id := strId_(strid_(s))
++		root := LinkedFlowScope_getRootOfQualifiedName(s)
++		if g := strid_str_(uint32(strRootId_(id))); g != root {
++			t.Errorf("root of %q = %q, want %q", s, g, root)
++		}
++		if strHashId_(id) != String_hashCode(s) || hashCodeT_(id) != String_hashCode(s) {
++			t.Errorf("hash of %q", s)
++		}
++	}
++}
++
++func TestQualifiedNameIds(t *testing.T) {
++	a, b := strid_("qa"), strid_("qb")
++	for range 2 {
++		if g := strid_str_(qnameOf_(qnameOf_(a, b), a)); g != "qa.qb.qa" {
++			t.Errorf("qnameOf_ = %q", g)
++		}
++	}
++}
++
++func TestPMapOfIds(t *testing.T) {
++	m := HamtPMap_empty[strId_, *LinkedFlowScope_OverlaySlot]()
++	if !m.isEmpty() {
++		t.Fatal("the empty map is not empty")
++	}
++	id := strId_(strid_("pm"))
++	slot := new_LinkedFlowScope_OverlaySlot(id, nil)
++	n := m.plus_Object_Object(id, slot)
++	if n.isEmpty() || n.get(id) != slot || m.reconcile_PMap_Reconciler(m, nil) != m {
++		t.Error("a map of one slot")
++	}
++	n.reconcile_PMap_Reconciler(m, PMap_Reconciler[strId_, *LinkedFlowScope_OverlaySlot](func(k strId_, a, b *LinkedFlowScope_OverlaySlot) *LinkedFlowScope_OverlaySlot {
++		if k != id || a != slot || b != nil {
++			t.Errorf("merge(%v, %v, %v)", k, a, b)
++		}
++		return a
++	}))
++}
+diff --git a/go/closure/rt_generic.go b/go/closure/rt_generic.go
+index 5eeb53ab1..ba0db47f3 100644
+--- a/go/closure/rt_generic.go
++++ b/go/closure/rt_generic.go
+@@ -30,6 +30,14 @@ func jisnull_[T any](v T) bool {
+ 		return *p == nullstr_
+ 	case *Node:
+ 		return *p == 0
++	case *strId_: // no string
++		return *p == 0
++	case **LinkedFlowScope_OverlaySlot:
++		return *p == nil
++	case **LinkedFlowScope_OverlayScope:
++		return *p == nil
++	case **TypedScope:
++		return *p == nil
+ 	}
+ 	x := any(v)
+ 	if x == nil {
+@@ -162,6 +170,12 @@ func hashCodeT_[T any](v T) int32 {
+ 		return String_hashCode(*p)
+ 	case *Node:
+ 		return Object_hashCode(p.box_())
++	case *strId_:
++		return strHashId_(*p)
++	case **TypedScope: // identityHash_ of a pointer
++		if *p != nil {
++			return int32((uint64(uintptr(unsafe.Pointer(*p)))>>3*0x9E3779B97F4A7C15)>>33) & 0x7fffffff
++		}
+ 	}
+ 	return Object_hashCode(boxT_(v))
+ }
+@@ -186,6 +200,16 @@ func equalsTT_[T any](a, b T) bool {
+ 		}
+ 		return *p == *any(&b).(*string)
+ 	}
++	switch p := any(&a).(type) { // classes without an equals of their own
++	case *strId_:
++		return *p == *any(&b).(*strId_)
++	case **TypedScope:
++		return *p == *any(&b).(**TypedScope)
++	case **LinkedFlowScope_OverlayScope:
++		return *p == *any(&b).(**LinkedFlowScope_OverlayScope)
++	case **LinkedFlowScope_OverlaySlot:
++		return *p == *any(&b).(**LinkedFlowScope_OverlaySlot)
++	}
+ 	if sameObj_(a, b) {
+ 		return true
+ 	}
+diff --git a/go/closure/rt_scopeid.go b/go/closure/rt_scopeid.go
+index 47dfa1675..74345872c 100644
+--- a/go/closure/rt_scopeid.go
++++ b/go/closure/rt_scopeid.go
+@@ -1,5 +1,7 @@
+ package closure
+ 
++import "strings"
++
+ // Scopes find their variables by the id of the name (post-flip): a name is a string of a node, whose
+ // id the node holds, so a lookup compares numbers and neither hashes nor reads the name. The name is
+ // turned into its id once, not for each scope up to the variable's.
+@@ -12,6 +14,34 @@ var tc_strId = &tconv_[strId_]{
+ 	unbox: func(v any) strId_ { return strId_(strid_(str_(v))) },
+ }
+ 
++// strMeta_ holds what the scopes ask of a name again and again, by its id: the id of its root (the
++// part before the first dot, or all of it) and its Java hash code. An entry is made on first use.
++var strMeta_ []strMetaEnt_
++
++type strMetaEnt_ struct {
++	root strId_ // 0: no entry yet
++	hash int32
++}
++
++func strMetaOf_(id strId_) *strMetaEnt_ {
++	if int(id) >= len(strMeta_) {
++		strMeta_ = append(strMeta_, make([]strMetaEnt_, max(int(strTab_.n), 2*len(strMeta_))-len(strMeta_))...)
++	}
++	e := &strMeta_[id]
++	if e.root == 0 {
++		s := strid_str_(uint32(id))
++		root := id
++		if dot := strings.IndexByte(s, '.'); dot >= 0 {
++			root = strId_(strid_(s[:dot]))
++		}
++		*e = strMetaEnt_{root, String_hashCode(s)}
++	}
++	return e
++}
++
++func strRootId_(id strId_) strId_ { return strMetaOf_(id).root }
++func strHashId_(id strId_) int32  { return strMetaOf_(id).hash }
++
+ // implicitVarNames_ are the names of the implicit variables in the order of AbstractScope_ImplicitVar:
+ // their ids are the first ones after the empty string's.
+ var implicitVarNames_ = [...]string{"arguments", "exports", "super", "this"}
