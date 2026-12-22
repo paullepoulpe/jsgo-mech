@@ -168,6 +168,18 @@ background collection 9.0 s, which mostly runs beside the main thread. If every 
 were free, the compiled code alone would still take 44 s, against 61 s for Java: at most about 1.4x. 2x is
 30 s. So at least 14 s of compiled code has to go as well, and steps 572-578 took it down by a few percent.
 
+**No large pattern is left** (self time by line, profile after step 577, CHECKS + OPTIMIZATIONS, 59.5 s of CPU):
+
+    reading a node from its store (Node.ns_)            3.2 s   mostly memory access; the hand port reads
+                                                                its nodes through a chunk table too
+    reading a string by its id (idTable_.at)            0.9 s   the same
+    JSType.toObjectType, the largest class test         0.4 s   CHECKS; a class bit can answer it (S3)
+    everything else                                     at most 0.3 s a line
+
+The largest pattern a tool could still remove is worth under 1%. The stop condition of section 6 therefore
+applies: more steps of this kind are worth taking for their own sake, but they do not lead to 2x. That
+needs a change to what a step may do (phase D, or passes restructured by hand), which is the owner's decision.
+
 Still open in Phase S: S2, S4 (the rest), S5, S6. The stop condition of section 6 (compiled code in CHECKS
 under 13 s) is not reached; it has to be measured again on one host, both trees in the same rounds.
 
