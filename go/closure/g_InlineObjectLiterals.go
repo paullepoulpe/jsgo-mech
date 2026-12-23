@@ -150,7 +150,7 @@ func (this *InlineObjectLiterals_InliningBehavior) isVarInlineForbidden(var_ *Va
 	return ((((var_.isGlobal() || var_.isExtern()) || this.outer_.compiler_.getCodingConvention().isExported_2(var_.getName(), true)) || this.outer_.compiler_.getCodingConvention().isPropertyRenameFunction(var_.getNameNode())) || has_(this.staleVars, vkey_(var_)))
 }
 
-func (this *InlineObjectLiterals_InliningBehavior) isInlinableObject(refs *TList[*Reference]) bool {
+func (this *InlineObjectLiterals_InliningBehavior) isInlinableObject(refs *refs_) bool {
 	var ret bool = false
 	var validProperties map[string]struct{} = map[string]struct{}{}
 	for i_1 := 0; i_1 < len(refs.items); i_1++ {

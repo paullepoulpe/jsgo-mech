@@ -4,15 +4,10 @@ package closure
 
 type AbstractVar struct {
 	ScopedName
-	input                         *CompilerInput
-	nameId_                       strId_ // the name (post-flip)
-	nameNode_                     Node
-	index_                        int32
-	implicitGoogNamespaceStrength StaticSourceFile_SourceKind
-	// of a TypedVar, in what is left of the word (post-flip)
-	markedEscaped             bool
-	markedAssignedExactlyOnce bool
-	typeInferred              bool
+	nameId_   strId_ // the name (post-flip)
+	nameNode_ Node
+	index_    int32
+	input     *CompilerInput // after the words, that nothing is left between them
 }
 
 // AbstractVar_as is implemented by AbstractVar and the classes that extend it: a cast to AbstractVar asserts to it
@@ -283,4 +278,21 @@ func (this *AbstractVar) getName() string {
 		return this.getName_impl()
 	}
 	return this.real_().getName_impl()
+}
+
+// varFlags_ are the booleans of a TypedVar (post-flip).
+type varFlags_ uint8
+
+const (
+	markedEscaped_ varFlags_ = 1 << iota
+	markedAssignedExactlyOnce_
+	typeInferred_
+)
+
+func (f varFlags_) has(b varFlags_) bool { return f&b != 0 }
+
+func (f *varFlags_) set(b varFlags_, on bool) {
+	if *f &^= b; on {
+		*f |= b
+	}
 }

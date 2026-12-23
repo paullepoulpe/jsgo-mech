@@ -7,6 +7,8 @@ type LinkedDirectedGraph[N comparable, E comparable] struct {
 	nodes_                           TMap[N, *LinkedDirectedGraph_LinkedDiGraphNode[N, E]]
 	useNodeAnnotations               bool
 	useEdgeAnnotations               bool
+	slab_LinkedDiGraphEdge_          slab_[LinkedDirectedGraph_LinkedDiGraphEdge[N, E]] // of a graph without annotations
+	slab_LinkedDiGraphNode_          slab_[LinkedDirectedGraph_LinkedDiGraphNode[N, E]]
 	slab_AnnotatedLinkedDiGraphEdge_ rslab_[LinkedDirectedGraph_AnnotatedLinkedDiGraphEdge[N, E]]
 	slab_AnnotatedLinkedDiGraphNode_ rslab_[LinkedDirectedGraph_AnnotatedLinkedDiGraphNode[N, E]]
 	keys8_                           [8]N // the first room of nodes_ (post-flip)
@@ -98,7 +100,7 @@ func (this *LinkedDirectedGraph[N, E]) connect_impl(srcValue N, edgeValue E, des
 	if this.useEdgeAnnotations {
 		edge = place_new_LinkedDirectedGraph_AnnotatedLinkedDiGraphEdge[N, E](this.slab_AnnotatedLinkedDiGraphEdge_.next(), src, edgeValue, dest).up_LinkedDirectedGraph_LinkedDiGraphEdge()
 	} else {
-		edge = new_LinkedDirectedGraph_LinkedDiGraphEdge[N, E](src, edgeValue, dest)
+		edge = place_new_LinkedDirectedGraph_LinkedDiGraphEdge[N, E](this.slab_LinkedDiGraphEdge_.next(), src, edgeValue, dest)
 	}
 	src.getOutEdges_rListOf_LinkedDiGraphEdge().add(edge)
 	dest.getInEdges_rListOf_LinkedDiGraphEdge().add(edge)
@@ -111,7 +113,7 @@ func (this *LinkedDirectedGraph[N, E]) connectDiGraphNode(src *LinkedDirectedGra
 	if this.useEdgeAnnotations {
 		edge = place_new_LinkedDirectedGraph_AnnotatedLinkedDiGraphEdge[N, E](this.slab_AnnotatedLinkedDiGraphEdge_.next(), lSrc, edgeValue, lDest).up_LinkedDirectedGraph_LinkedDiGraphEdge()
 	} else {
-		edge = new_LinkedDirectedGraph_LinkedDiGraphEdge[N, E](lSrc, edgeValue, lDest)
+		edge = place_new_LinkedDirectedGraph_LinkedDiGraphEdge[N, E](this.slab_LinkedDiGraphEdge_.next(), lSrc, edgeValue, lDest)
 	}
 	lSrc.getOutEdges_rListOf_LinkedDiGraphEdge().add(edge)
 	lDest.getInEdges_rListOf_LinkedDiGraphEdge().add(edge)
@@ -189,7 +191,7 @@ func (this *LinkedDirectedGraph[N, E]) createNode_Object_rDiGraphNode_rLinkedDiG
 		if this.useNodeAnnotations {
 			return place_new_LinkedDirectedGraph_AnnotatedLinkedDiGraphNode[N, E](this.slab_AnnotatedLinkedDiGraphNode_.next(), k).up_LinkedDirectedGraph_LinkedDiGraphNode()
 		}
-		return new_LinkedDirectedGraph_LinkedDiGraphNode[N, E](k)
+		return place_new_LinkedDirectedGraph_LinkedDiGraphNode[N, E](this.slab_LinkedDiGraphNode_.next(), k)
 	}))
 }
 
@@ -491,8 +493,7 @@ func (this *LinkedDirectedGraph_LinkedDiGraphNode[N, E]) init_LinkedDirectedGrap
 	this.value_ = nodeValue
 }
 
-func new_LinkedDirectedGraph_LinkedDiGraphNode[N comparable, E comparable](nodeValue N) *LinkedDirectedGraph_LinkedDiGraphNode[N, E] {
-	this := &LinkedDirectedGraph_LinkedDiGraphNode[N, E]{}
+func place_new_LinkedDirectedGraph_LinkedDiGraphNode[N comparable, E comparable](this *LinkedDirectedGraph_LinkedDiGraphNode[N, E], nodeValue N) *LinkedDirectedGraph_LinkedDiGraphNode[N, E] {
 	this.self_ = this
 	this.zero_LinkedDirectedGraph_LinkedDiGraphNode()
 	this.init_LinkedDirectedGraph_LinkedDiGraphNode(nodeValue)
@@ -683,8 +684,7 @@ func (this *LinkedDirectedGraph_LinkedDiGraphEdge[N, E]) init_LinkedDirectedGrap
 	this.destNode = destNode
 }
 
-func new_LinkedDirectedGraph_LinkedDiGraphEdge[N comparable, E comparable](sourceNode *LinkedDirectedGraph_LinkedDiGraphNode[N, E], edgeValue E, destNode *LinkedDirectedGraph_LinkedDiGraphNode[N, E]) *LinkedDirectedGraph_LinkedDiGraphEdge[N, E] {
-	this := &LinkedDirectedGraph_LinkedDiGraphEdge[N, E]{}
+func place_new_LinkedDirectedGraph_LinkedDiGraphEdge[N comparable, E comparable](this *LinkedDirectedGraph_LinkedDiGraphEdge[N, E], sourceNode *LinkedDirectedGraph_LinkedDiGraphNode[N, E], edgeValue E, destNode *LinkedDirectedGraph_LinkedDiGraphNode[N, E]) *LinkedDirectedGraph_LinkedDiGraphEdge[N, E] {
 	this.self_ = this
 	this.zero_LinkedDirectedGraph_LinkedDiGraphEdge()
 	this.init_LinkedDirectedGraph_LinkedDiGraphEdge(sourceNode, edgeValue, destNode)

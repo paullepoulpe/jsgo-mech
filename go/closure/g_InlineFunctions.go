@@ -809,16 +809,10 @@ func (this *InlineFunctions_FunctionState) hasInnerClosures() bool {
 }
 
 func (this *InlineFunctions_FunctionState) removeBlockInliningReferences() {
-	var i IteratorT[Map_EntryT[Node, *InlineFunctions_Reference]]
-	{
-		i = this.getReferencesInternal().entrySetT().iterator_t()
-		for i.hasNext() {
-			var entry Map_EntryT[Node, *InlineFunctions_Reference] = i.next_t()
-			if entry.getValue_t().mode_ == FunctionInjector_InliningMode_BLOCK {
-				Iterator_remove(Iterator_un_(i))
-			}
-		}
-	}
+	refs := this.getReferencesInternal()
+	refs.removeIf_(func(_ Node, ref *InlineFunctions_Reference) bool {
+		return ref.mode_ == FunctionInjector_InliningMode_BLOCK
+	})
 }
 
 func (this *InlineFunctions_FunctionState) hasBlockInliningReferences() bool {

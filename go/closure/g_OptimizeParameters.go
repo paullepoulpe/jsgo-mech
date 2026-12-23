@@ -291,7 +291,8 @@ func (this *OptimizeParameters) tryEliminateOptionalArgs(refs ListT[Node]) {
 			}
 		}
 	}
-	for fn := range OptimizeCalls_ReferenceMap_getFunctionNodes(refs).values_ {
+	var room [4]Node
+	for _, fn := range functionNodesOf_(room[:0], refs) {
 		this.eliminateParamsAfterInt(fn, maxArgs)
 	}
 }
@@ -301,11 +302,12 @@ func (this *OptimizeParameters) tryEliminateConstantArgs(refs ListT[Node]) {
 	if parameters == nil {
 		return
 	}
-	var fns *SimpleListMultimap[Node, Node] = OptimizeCalls_ReferenceMap_getFunctionNodes(refs)
-	if fns.size() > 1 {
+	var room [4]Node
+	fns := functionNodesOf_(room[:0], refs)
+	if len(fns) > 1 {
 		return
 	}
-	var fn Node = Iterables_getOnlyElementT_[Node](fns.values())
+	var fn Node = fns[0]
 	var continueLooking bool = OptimizeParameters_adjustForConstraints(fn, parameters)
 	if !continueLooking {
 		return
@@ -710,14 +712,15 @@ func new_OptimizeParameters_UnusedParameterOptimizer(outer_ *OptimizeParameters)
 }
 
 func (this *OptimizeParameters_UnusedParameterOptimizer) tryEliminateUnusedArgs(refs ListT[Node]) {
-	var fns *SimpleListMultimap[Node, Node] = OptimizeCalls_ReferenceMap_getFunctionNodes(refs)
-	if fns.isEmpty() {
+	var room [4]Node
+	fns := functionNodesOf_(room[:0], refs)
+	if len(fns) == 0 {
 		panic(new_IllegalStateException_0())
 	}
 	var maxFormalsCount int32 = 0
 	var lowestUsedRest int32 = int32(2147483647)
 	var used *BitSet = new_BitSet()
-	for fn := range fns.values_ {
+	for _, fn := range fns {
 		var paramList Node = NodeUtil_getFunctionParameters(fn)
 		var index int32 = -1
 		{
@@ -785,7 +788,7 @@ func (this *OptimizeParameters_UnusedParameterOptimizer) tryEliminateUnusedArgs(
 			this.recordRemovalCallArguments(lowestUsedRest, removeAllAfterIndex, unused, unremovable, arg, 0)
 		}
 	}
-	for fn := range fns.values_ {
+	for _, fn := range fns {
 		var paramList Node = NodeUtil_getFunctionParameters(fn)
 		var param Node = paramList.getFirstChild()
 		this.removeUnusedFunctionParameters(unremovable, param, 0)

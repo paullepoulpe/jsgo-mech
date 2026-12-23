@@ -404,7 +404,7 @@ func (this *InlineVariables_InliningBehavior) inline(decl *Reference, init_ *Ref
 	}
 }
 
-func (this *InlineVariables_InliningBehavior) inlineWellDefinedVariable(v *Var, value Node, refSet *TList[*Reference]) {
+func (this *InlineVariables_InliningBehavior) inlineWellDefinedVariable(v *Var, value Node, refSet *refs_) {
 	for r := range refSet.All() {
 		if r.getNode() == v.getNameNode() {
 			this.removeDeclaration(r)

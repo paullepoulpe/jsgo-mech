@@ -7,7 +7,8 @@ import "unsafe"
 type AbstractScope struct {
 	rootNode_ Node
 	class_    uint8 // the most derived class: see real_ (post-flip)
-	depth     int32 // of both kinds of scopes, beside the node (post-flip)
+	depthHi_  uint8 // see getDepth_ (post-flip)
+	depthLo_  uint16
 }
 
 // The classes of AbstractScope, as class_ tells them (post-flip).
@@ -416,4 +417,15 @@ func AbstractScope_ImplicitVar_clinit() {
 	AbstractScope_ImplicitVar_values_ = []AbstractScope_ImplicitVar{AbstractScope_ImplicitVar_ARGUMENTS, AbstractScope_ImplicitVar_EXPORTS, AbstractScope_ImplicitVar_SUPER, AbstractScope_ImplicitVar_THIS}
 	registerEnum_("com.google.javascript.jscomp.AbstractScope.ImplicitVar", enumValues_(AbstractScope_ImplicitVar_values_))
 
+}
+
+// The depth of either kind of scope has 24 bits beside the class: the node, the class and the
+// depth are one word (post-flip).
+func (this *AbstractScope) depth_() int32 { return int32(this.depthHi_)<<16 | int32(this.depthLo_) }
+
+func (this *AbstractScope) setDepth_(depth int32) {
+	if uint32(depth) >= 1<<24 {
+		panic("scopes nested too deep")
+	}
+	this.depthHi_, this.depthLo_ = uint8(depth>>16), uint16(depth)
 }

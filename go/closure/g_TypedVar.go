@@ -29,8 +29,8 @@ func (this *TypedVar) zero_TypedVar() {
 }
 
 func (this *TypedVar) finit_TypedVar() {
-	this.markedEscaped = false
-	this.markedAssignedExactlyOnce = false
+	this.varFlags_.set(markedEscaped_, false)
+	this.varFlags_.set(markedAssignedExactlyOnce_, false)
 }
 
 func (this *TypedVar) init_TypedVar(inferred bool, name string, nameNode Node, type_ *JSType, scope *TypedScope, index int32, input *CompilerInput) {
@@ -43,7 +43,7 @@ func (this *TypedVar) init_TypedVar(inferred bool, name string, nameNode Node, t
 		}
 	}
 	this.type__ = type_
-	this.typeInferred = inferred
+	this.varFlags_.set(typeInferred_, inferred)
 }
 
 func new_TypedVar(inferred bool, name string, nameNode Node, type_ *JSType, scope *TypedScope, index int32, input *CompilerInput) *TypedVar {
@@ -69,7 +69,7 @@ func (this *TypedVar) resolveType(errorReporter ErrorReporter_rhino) {
 }
 
 func (this *TypedVar) isTypeInferred() bool {
-	return this.typeInferred
+	return this.varFlags_.has(typeInferred_)
 }
 
 func (this *TypedVar) getInputName() string {
@@ -84,19 +84,19 @@ func (this *TypedVar) toString() string {
 }
 
 func (this *TypedVar) markEscaped() {
-	this.markedEscaped = true
+	this.varFlags_.set(markedEscaped_, true)
 }
 
 func (this *TypedVar) isMarkedEscaped() bool {
-	return this.markedEscaped
+	return this.varFlags_.has(markedEscaped_)
 }
 
 func (this *TypedVar) markAssignedExactlyOnce() {
-	this.markedAssignedExactlyOnce = true
+	this.varFlags_.set(markedAssignedExactlyOnce_, true)
 }
 
 func (this *TypedVar) isMarkedAssignedExactlyOnce() bool {
-	return this.markedAssignedExactlyOnce
+	return this.varFlags_.has(markedAssignedExactlyOnce_)
 }
 
 func (this *TypedVar) getScopeRoot_impl() Node {

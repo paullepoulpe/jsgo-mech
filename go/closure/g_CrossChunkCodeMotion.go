@@ -3,6 +3,7 @@
 package closure
 
 type CrossChunkCodeMotion struct {
+	immovable_                                 *BitSet // of moveDeclarationStatements (post-flip)
 	cccmLog                                    *LogFile
 	compiler_                                  *AbstractCompiler
 	graph                                      *JSChunkGraph
@@ -48,7 +49,7 @@ func (this *CrossChunkCodeMotion) process_2(externs Node, root Node) {
 
 func (this *CrossChunkCodeMotion) addInstanceofGuards(globalSymbols CollectionT[*CrossChunkCodeMotion_GlobalSymbol]) {
 	for globalSymbol := range elemsT_(globalSymbols) {
-		for instanceofReference := range sliceAllRev_(globalSymbol.instanceofReferencesToGuard) {
+		for instanceofReference := range sliceAllRev_(&globalSymbol.instanceofReferencesToGuard) {
 			if !globalSymbol.declarationsCoverChunk(instanceofReference.getChunk()) {
 				this.addGuardToInstanceofReference(instanceofReference.getReference().getNode())
 			}
@@ -176,7 +177,7 @@ func (this *CrossChunkCodeMotion_GlobalSymbolCollector) processImmovableReferenc
 			return
 		} else if this.outer_.isUnguardedInstanceofReference(n) {
 			var instanceofReference *CrossChunkCodeMotion_ImmovableInstanceofReference = new_CrossChunkCodeMotion_ImmovableInstanceofReference(chunk, ref)
-			*globalSymbol.instanceofReferencesToGuard = append(*globalSymbol.instanceofReferencesToGuard, CrossChunkCodeMotion_ImmovableInstanceofReference_as_CrossChunkCodeMotion_InstanceofReference(instanceofReference))
+			globalSymbol.instanceofReferencesToGuard = append(globalSymbol.instanceofReferencesToGuard, CrossChunkCodeMotion_ImmovableInstanceofReference_as_CrossChunkCodeMotion_InstanceofReference(instanceofReference))
 			return
 		}
 	}
@@ -201,7 +202,7 @@ func (this *CrossChunkCodeMotion_GlobalSymbolCollector) processDeclarationStatem
 				continue
 			} else if this.outer_.isUnguardedInstanceofReference(n) {
 				var instanceofReference *CrossChunkCodeMotion_MovableInstanceofReference = new_CrossChunkCodeMotion_MovableInstanceofReference(dsg, ref)
-				*refSymbol.instanceofReferencesToGuard = append(*refSymbol.instanceofReferencesToGuard, CrossChunkCodeMotion_MovableInstanceofReference_as_CrossChunkCodeMotion_InstanceofReference(instanceofReference))
+				refSymbol.instanceofReferencesToGuard = append(refSymbol.instanceofReferencesToGuard, CrossChunkCodeMotion_MovableInstanceofReference_as_CrossChunkCodeMotion_InstanceofReference(instanceofReference))
 				continue
 			}
 		}
@@ -223,10 +224,10 @@ func (this *CrossChunkCodeMotion_GlobalSymbolCollector) getGlobalSymbol(var_ *Va
 type CrossChunkCodeMotion_GlobalSymbol struct {
 	outer_                                       *CrossChunkCodeMotion
 	var_                                         *Var
-	dsgStack                                     *TDeque[*CrossChunkCodeMotion_DeclarationStatementGroup]
-	chunksWithImmovableReferences                *BitSet
+	dsgStack                                     TDeque[*CrossChunkCodeMotion_DeclarationStatementGroup]
+	chunksWithImmovableReferences                BitSet // its words are made with the first (post-flip)
 	referencingGlobalSymbols                     TSet[*CrossChunkCodeMotion_GlobalSymbol]
-	instanceofReferencesToGuard                  *[]CrossChunkCodeMotion_InstanceofReference
+	instanceofReferencesToGuard                  []CrossChunkCodeMotion_InstanceofReference
 	preorderNumber                               int32
 	hasBeenAssignedToAStronglyConnectedComponent bool
 	isMoveDeclarationStatementsDone              bool
@@ -235,10 +236,8 @@ type CrossChunkCodeMotion_GlobalSymbol struct {
 var CrossChunkCodeMotion_GlobalSymbol_slab_ gslab_[CrossChunkCodeMotion_GlobalSymbol]
 
 func (this *CrossChunkCodeMotion_GlobalSymbol) finit_CrossChunkCodeMotion_GlobalSymbol() {
-	this.dsgStack = newTDeque_(tc_p_CrossChunkCodeMotion_DeclarationStatementGroup)
-	this.chunksWithImmovableReferences = new_BitSet_int(this.outer_.graph.getChunkCount())
+	this.dsgStack.c = tc_p_CrossChunkCodeMotion_DeclarationStatementGroup
 	initTSet_(&this.referencingGlobalSymbols, tc_p_CrossChunkCodeMotion_GlobalSymbol)
-	this.instanceofReferencesToGuard = &[]CrossChunkCodeMotion_InstanceofReference{}
 	this.preorderNumber = -1
 	this.hasBeenAssignedToAStronglyConnectedComponent = false
 	this.isMoveDeclarationStatementsDone = false
@@ -261,6 +260,9 @@ func (this *CrossChunkCodeMotion_GlobalSymbol) toString() string {
 }
 
 func (this *CrossChunkCodeMotion_GlobalSymbol) addImmovableReference(chunk *JSChunk) {
+	if this.chunksWithImmovableReferences.w == nil {
+		this.chunksWithImmovableReferences.w = make([]uint64, 0, (this.outer_.graph.getChunkCount()+63)/64)
+	}
 	this.chunksWithImmovableReferences.set(chunk.getIndex())
 }
 
@@ -329,11 +331,16 @@ func (this *CrossChunkCodeMotion_GlobalSymbolCycle) moveDeclarationStatements() 
 			panic(new_IllegalStateException_String(Strings_lenientFormat("duplicate attempt to move %s", symbol)))
 		}
 	}
-	var chunksWithImmovableReferences *BitSet = new_BitSet_int(this.outer_.graph.getChunkCount())
+	// of this method alone, so one serves all the cycles (post-flip)
+	if this.outer_.immovable_ == nil {
+		this.outer_.immovable_ = new_BitSet_int(this.outer_.graph.getChunkCount())
+	}
+	var chunksWithImmovableReferences *BitSet = this.outer_.immovable_
+	chunksWithImmovableReferences.clear()
 	var cyclesLatestFirst []*CrossChunkCodeMotion_DeclarationStatementGroupCycle = this.getDsgCyclesLatestFirst()
 	for _, dsgCycle := range cyclesLatestFirst {
 		for _, symbol := range this.symbols {
-			chunksWithImmovableReferences.or(symbol.chunksWithImmovableReferences)
+			chunksWithImmovableReferences.or(&symbol.chunksWithImmovableReferences)
 		}
 		dsgCycle.moveToPreferredChunk(chunksWithImmovableReferences)
 	}
@@ -353,16 +360,19 @@ func (this *CrossChunkCodeMotion_GlobalSymbolCycle) getDsgCyclesLatestFirst() []
 			cycle = new_CrossChunkCodeMotion_DeclarationStatementGroupCycle(this.outer_, dsg.currentChunk)
 			cyclesLatestFirst = append(cyclesLatestFirst, cycle)
 		}
-		*cycle.dsgs = append(*cycle.dsgs, dsg)
+		cycle.dsgs = append(cycle.dsgs, dsg)
 	}
 	return cyclesLatestFirst
 }
 
 func (this *CrossChunkCodeMotion_GlobalSymbolCycle) getDsgsLatestFirst() *TDeque[*CrossChunkCodeMotion_DeclarationStatementGroup] {
+	if len(this.symbols) == 1 {
+		return &this.symbols[0].dsgStack // only read
+	}
 	var resultStack *TDeque[*CrossChunkCodeMotion_DeclarationStatementGroup] = newTDeque_(tc_p_CrossChunkCodeMotion_DeclarationStatementGroup)
 	for symbol := range sliceAll_(&this.symbols) {
 		var stack1 *TDeque[*CrossChunkCodeMotion_DeclarationStatementGroup] = resultStack
-		var stack2 *TDeque[*CrossChunkCodeMotion_DeclarationStatementGroup] = tdequeCopy_(tc_p_CrossChunkCodeMotion_DeclarationStatementGroup, symbol.dsgStack)
+		var stack2 *TDeque[*CrossChunkCodeMotion_DeclarationStatementGroup] = tdequeCopy_(tc_p_CrossChunkCodeMotion_DeclarationStatementGroup, &symbol.dsgStack)
 		resultStack = newTDequeN_(tc_p_CrossChunkCodeMotion_DeclarationStatementGroup, (stack1.size() + stack2.size()))
 		for {
 			if stack1.isEmpty() {
@@ -395,14 +405,14 @@ type CrossChunkCodeMotion_DeclarationStatementGroup struct {
 	declaredGlobalSymbol    *CrossChunkCodeMotion_GlobalSymbol
 	referencedGlobalSymbols TSet[*CrossChunkCodeMotion_GlobalSymbol]
 	currentChunk            *JSChunk
-	statementStack          *TDeque[*CrossChunkReferenceCollector_TopLevelStatement]
+	statementStack          TDeque[*CrossChunkReferenceCollector_TopLevelStatement]
 }
 
 var CrossChunkCodeMotion_DeclarationStatementGroup_slab_ gslab_[CrossChunkCodeMotion_DeclarationStatementGroup]
 
 func (this *CrossChunkCodeMotion_DeclarationStatementGroup) finit_CrossChunkCodeMotion_DeclarationStatementGroup() {
 	initTSet_(&this.referencedGlobalSymbols, tc_p_CrossChunkCodeMotion_GlobalSymbol)
-	this.statementStack = newTDeque_(tc_p_CrossChunkReferenceCollector_TopLevelStatement)
+	this.statementStack.c = tc_p_CrossChunkReferenceCollector_TopLevelStatement
 }
 
 func (this *CrossChunkCodeMotion_DeclarationStatementGroup) init_CrossChunkCodeMotion_DeclarationStatementGroup(declaredGlobalSymbol *CrossChunkCodeMotion_GlobalSymbol, currentChunk *JSChunk) {
@@ -514,14 +524,15 @@ func (this *CrossChunkCodeMotion_OrderAndCombineGlobalSymbols) processGlobalSymb
 type CrossChunkCodeMotion_DeclarationStatementGroupCycle struct {
 	outer_       *CrossChunkCodeMotion
 	currentChunk *JSChunk
-	dsgs         *[]*CrossChunkCodeMotion_DeclarationStatementGroup
+	dsgs         []*CrossChunkCodeMotion_DeclarationStatementGroup
+	room_        [2]*CrossChunkCodeMotion_DeclarationStatementGroup // the first of dsgs (post-flip)
 }
 
 var CrossChunkCodeMotion_DeclarationStatementGroupCycle_slab_ gslab_[CrossChunkCodeMotion_DeclarationStatementGroupCycle]
 
 func (this *CrossChunkCodeMotion_DeclarationStatementGroupCycle) init_CrossChunkCodeMotion_DeclarationStatementGroupCycle(currentChunk *JSChunk) {
 	this.currentChunk = currentChunk
-	this.dsgs = &[]*CrossChunkCodeMotion_DeclarationStatementGroup{}
+	this.dsgs = this.room_[:0]
 }
 
 func new_CrossChunkCodeMotion_DeclarationStatementGroupCycle(outer_ *CrossChunkCodeMotion, currentChunk *JSChunk) *CrossChunkCodeMotion_DeclarationStatementGroupCycle {
@@ -544,7 +555,7 @@ func (this *CrossChunkCodeMotion_DeclarationStatementGroupCycle) moveToPreferred
 		}
 		this.moveStatementsToChunk(preferredChunk)
 	}
-	for dsg := range sliceAll_(this.dsgs) {
+	for dsg := range sliceAll_(&this.dsgs) {
 		dsg.currentChunk = preferredChunk
 		dsg.makeReferencesImmovable()
 	}
@@ -552,7 +563,7 @@ func (this *CrossChunkCodeMotion_DeclarationStatementGroupCycle) moveToPreferred
 
 func (this *CrossChunkCodeMotion_DeclarationStatementGroupCycle) getGlobalSymbolNames() *TList[string] {
 	var builder *ImmutableList_Builder[string] = immutableListBuilder_(tc_string)
-	for dsg := range sliceAll_(this.dsgs) {
+	for dsg := range sliceAll_(&this.dsgs) {
 		builder.add(dsg.declaredGlobalSymbol.var_.getName())
 	}
 	return builder.build()
@@ -575,9 +586,12 @@ func (this *CrossChunkCodeMotion_DeclarationStatementGroupCycle) moveStatementsT
 }
 
 func (this *CrossChunkCodeMotion_DeclarationStatementGroupCycle) getStatementsLastFirst() *TDeque[*CrossChunkReferenceCollector_TopLevelStatement] {
+	if len(this.dsgs) == 1 {
+		return &this.dsgs[0].statementStack // only read
+	}
 	var result *TDeque[*CrossChunkReferenceCollector_TopLevelStatement] = newTDeque_(tc_p_CrossChunkReferenceCollector_TopLevelStatement)
-	for dsg := range sliceAll_(this.dsgs) {
-		var stack1 *TDeque[*CrossChunkReferenceCollector_TopLevelStatement] = tdequeCopy_(tc_p_CrossChunkReferenceCollector_TopLevelStatement, dsg.statementStack)
+	for dsg := range sliceAll_(&this.dsgs) {
+		var stack1 *TDeque[*CrossChunkReferenceCollector_TopLevelStatement] = tdequeCopy_(tc_p_CrossChunkReferenceCollector_TopLevelStatement, &dsg.statementStack)
 		var stack2 *TDeque[*CrossChunkReferenceCollector_TopLevelStatement] = result
 		result = newTDequeN_(tc_p_CrossChunkReferenceCollector_TopLevelStatement, (stack1.size() + stack2.size()))
 		for {
@@ -618,7 +632,7 @@ func (this *CrossChunkCodeMotion_DeclarationStatementGroupCycle) getPreferredChu
 }
 
 func (this *CrossChunkCodeMotion_DeclarationStatementGroupCycle) allStatementsCanMove() bool {
-	for dsg := range sliceAll_(this.dsgs) {
+	for dsg := range sliceAll_(&this.dsgs) {
 		if !dsg.allStatementsCanMove() {
 			return false
 		}

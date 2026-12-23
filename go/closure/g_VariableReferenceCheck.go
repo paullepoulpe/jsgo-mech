@@ -28,7 +28,7 @@ func (this *VariableReferenceCheck) process_2(externs Node, root Node) {
 	new_ReferenceCollector_AbstractCompiler_Behavior_ScopeCreator(this.compiler_, ReferenceCollector_Behavior(new_VariableReferenceCheck_ReferenceCheckingBehavior(this)), ScopeCreator(new_SyntacticScopeCreator_AbstractCompiler(this.compiler_))).process_2(externs, root)
 }
 
-func (this *VariableReferenceCheck) lookForHoistedFunction(references *TList[*Reference]) *Reference {
+func (this *VariableReferenceCheck) lookForHoistedFunction(references *refs_) *Reference {
 	for i_1 := 0; i_1 < len(references.items); i_1++ {
 		var reference *Reference = references.items[i_1]
 		if reference.isHoistedFunction() {
@@ -250,7 +250,7 @@ func (this *VariableReferenceCheck_ReferenceCheckingBehavior) checkDefaultParam(
 	NodeTraversal_traverse(this.outer_.compiler_, param.getParentNode().getSecondChild(), NodeTraversal_Callback(new_VariableReferenceCheck_ReferenceCheckingBehavior_1(this, varsInFunctionBody, scope)))
 }
 
-func (this *VariableReferenceCheck_ReferenceCheckingBehavior) checkShadowParam(v *Var, functionScope *Scope, references *TList[*Reference]) {
+func (this *VariableReferenceCheck_ReferenceCheckingBehavior) checkShadowParam(v *Var, functionScope *Scope, references *refs_) {
 	var maybeParam *Var = functionScope.getVar_String_rVar(v.getName())
 	if ((maybeParam != nil) && maybeParam.isParam()) && (maybeParam.getScope_rAbstractScope_rScope() == functionScope) {
 		for r := range references.All() {
@@ -274,7 +274,7 @@ func (this *VariableReferenceCheck_ReferenceCheckingBehavior) checkGoogModuleExp
 	}
 }
 
-func (this *VariableReferenceCheck_ReferenceCheckingBehavior) checkVar(v *Var, references *TList[*Reference]) {
+func (this *VariableReferenceCheck_ReferenceCheckingBehavior) checkVar(v *Var, references *refs_) {
 	this.outer_.blocksWithDeclarations.Clear()
 	var hasSeenDeclaration bool = false
 	var hasErrors bool = false

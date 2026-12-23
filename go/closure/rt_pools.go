@@ -9,7 +9,7 @@ import "unsafe"
 // tpools_ are the blocks for collections of one element type. A dead collection keeps what its
 // elements reach while a neighbour in its block lives, so blocks are for elements that reach
 // nothing (strings, numbers, handles) or nothing that dies before the stage does (types, colors)
-// or before the parse of a file does (trees); see init. The rest are objects of their own.
+// or before the parse of a file (trees) or the pass (its records) does; see init. The rest are objects of their own.
 type tpools_[T any] struct {
 	on     bool
 	lists  slab_[TList[T]]
@@ -25,6 +25,16 @@ var pools_ = []interface{ drop_() }{
 	&tc_p_TemplateType.pools, &tch_p_TemplateType.pools, &tc_p_FunctionType_Parameter.pools,
 	&tc_p_Property.pools, &tc_p_Color.pools, &tch_p_Color.pools,
 	&tc_p_ParseTree.pools, &tc_p_Comment.pools,
+	// what a pass finds and keeps until its end
+	&tc_p_GlobalNamespace_Ref.pools, &tc_p_GlobalNamespace_Name.pools, &tc_p_InlineFunctions_Reference.pools,
+	&tc_p_InlineFunctions_FunctionState.pools, &tc_p_Reference.pools, &tc_p_Var.pools,
+	&tc_p_ReferenceCollection.pools, &tc_p_RemoveUnusedCode_Removable.pools, &tc_p_PureFunctionIdentifier_AmbiguatedFunctionSummary.pools,
+	&tc_p_ColorGraphNode.pools, &tc_p_PropertyClustering.pools, &tc_p_FunctionArgumentInjector_ParamArgPair.pools,
+	&tc_p_CrossChunkCodeMotion_GlobalSymbol.pools, &tc_p_CrossChunkCodeMotion_DeclarationStatementGroup.pools, &tc_p_CrossChunkReferenceCollector_TopLevelStatement.pools,
+	&tc_p_DeadPropertyAssignmentElimination_PropertyWrite.pools, &tc_p_DeadPropertyAssignmentElimination_Property.pools, &tc_p_JSChunk.pools,
+	&tc_p_CompilerInput.pools, &tc_p_JSTypeReconserializer_SeenTypeRecord.pools, &tc_p_ColorId.pools,
+	&tc_p_DependencyInfo_Require.pools, &tc_p_ModuleMetadataMap_ModuleMetadata.pools, &tch_p_Var.pools,
+	&tch_p_ColorId.pools, &tch_p_DependencyInfo_Require.pools, &tch_p_ModuleMetadataMap_ModuleMetadata.pools,
 }
 
 func (p *tpools_[T]) drop_() { *p = tpools_[T]{on: true} }

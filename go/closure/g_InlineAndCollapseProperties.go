@@ -1308,6 +1308,9 @@ func (this *InlineAndCollapseProperties_CollapseProperties) updateGlobalNameDecl
 }
 
 func (this *InlineAndCollapseProperties_CollapseProperties) logDeclarationAction(name *GlobalNamespace_Name, declarationNode Node, message string) {
+	if !this.outer_.decisionsLog.isLogging() {
+		return
+	}
 	this.logDecisionForNameSupplier(name, Supplier[string](func() string {
 		return (objstr_(declarationNode.box_()) + ": " + sstr_(message))
 	}))

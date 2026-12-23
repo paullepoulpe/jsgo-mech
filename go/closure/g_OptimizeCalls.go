@@ -201,90 +201,104 @@ func (this *OptimizeCalls_ReferenceMap) getPropReferences() *TMap[strId_, ListT[
 
 func OptimizeCalls_ReferenceMap_getFunctionNodes(definitionSites ListT[Node]) *SimpleListMultimap[Node, Node] {
 	var result *SimpleListMultimap[Node, Node] = SimpleListMultimap_create[Node, Node]()
+	var room [4]Node
 	for def := range elemsT_(definitionSites) {
-		result.putAll(def, OptimizeCalls_ReferenceMap_definitionFunctionNodesFor(def).asIterable())
+		if fns := OptimizeCalls_ReferenceMap_definitionFunctionNodesFor(room[:0], def); len(fns) != 0 {
+			for _, fn := range fns {
+				result.put(def, fn)
+			}
+		}
 	}
 	result.frozen = true // nobody else has it: not copied (post-flip)
 	return result
 }
 
-func OptimizeCalls_ReferenceMap_definitionFunctionNodesFor(definitionSite Node) *TList[Node] {
+// functionNodesOf_ is the values of getFunctionNodes, added to fns (post-flip).
+func functionNodesOf_(fns []Node, definitionSites ListT[Node]) []Node {
+	for def := range elemsT_(definitionSites) {
+		fns = OptimizeCalls_ReferenceMap_definitionFunctionNodesFor(fns, def)
+	}
+	return fns
+}
+
+// definitionFunctionNodesFor adds the functions to fns (post-flip: a list of its own in Java).
+func OptimizeCalls_ReferenceMap_definitionFunctionNodesFor(fns []Node, definitionSite Node) []Node {
 	if definitionSite.isGetterDef() || definitionSite.isSetterDef() {
-		return tlistEmptyImm_(tc_Node)
+		return fns
 	}
 	var parent Node = definitionSite.getParent()
 	if parent == 0 {
-		return tlistEmptyImm_(tc_Node)
+		return fns
 	}
 	switch parent.ns_().token {
 	case tokOrd1_CLASS, tokOrd1_FUNCTION, tokOrd1_CLASS_MEMBERS, tokOrd1_OBJECTLIT, tokOrd1_ASSIGN, tokOrd1_CONST, tokOrd1_LET, tokOrd1_VAR:
 	default:
-		return tlistEmptyImm_(tc_Node) // (post-flip)
+		return fns // (post-flip)
 	}
-	var fns *ImmutableList_Builder[Node] = immutableListBuilder_(tc_Node)
 	switch parent.ns_().token {
 	case tokOrd1_CLASS:
 		if definitionSite.isFirstChildOf(parent) {
 			var constructorFnDef Node = NodeUtil_getEs6ClassConstructorMemberFunctionDef(parent)
 			if constructorFnDef != 0 {
-				fns.add(constructorFnDef.getOnlyChild())
+				fns = append(fns, constructorFnDef.getOnlyChild())
 			}
 		}
 	case tokOrd1_FUNCTION:
-		fns.add(parent)
+		fns = append(fns, parent)
 	case tokOrd1_CLASS_MEMBERS:
 		if definitionSite.isMemberFunctionDef() {
-			fns.add(definitionSite.getLastChild())
+			fns = append(fns, definitionSite.getLastChild())
 		} else {
 			if !definitionSite.isMemberFieldDef() {
 				panic(new_IllegalArgumentException_String(tostr_(definitionSite)))
 			}
 			var value Node = definitionSite.getFirstChild()
 			if value != 0 {
-				OptimizeCalls_ReferenceMap_addValueFunctionNodes(fns, value)
+				fns = OptimizeCalls_ReferenceMap_addValueFunctionNodes(fns, value)
 			}
 		}
 	case tokOrd1_OBJECTLIT:
 		if !definitionSite.isStringKey() && !definitionSite.isMemberFunctionDef() {
 			panic(new_IllegalArgumentException_String(tostr_(definitionSite)))
 		}
-		OptimizeCalls_ReferenceMap_addValueFunctionNodes(fns, definitionSite.getLastChild())
+		fns = OptimizeCalls_ReferenceMap_addValueFunctionNodes(fns, definitionSite.getLastChild())
 	case tokOrd1_ASSIGN:
 		var target Node = parent.getFirstChild()
 		var value Node = parent.getLastChild()
 		if definitionSite == target {
-			OptimizeCalls_ReferenceMap_addValueFunctionNodes(fns, value)
+			fns = OptimizeCalls_ReferenceMap_addValueFunctionNodes(fns, value)
 		}
 	case tokOrd1_CONST, tokOrd1_LET, tokOrd1_VAR:
 		if definitionSite.isName() && definitionSite.hasChildren() {
-			OptimizeCalls_ReferenceMap_addValueFunctionNodes(fns, definitionSite.getFirstChild())
+			fns = OptimizeCalls_ReferenceMap_addValueFunctionNodes(fns, definitionSite.getFirstChild())
 		}
 	default:
 	}
-	return fns.build()
+	return fns
 }
 
-func OptimizeCalls_ReferenceMap_addValueFunctionNodes(fns *ImmutableList_Builder[Node], n Node) {
+func OptimizeCalls_ReferenceMap_addValueFunctionNodes(fns []Node, n Node) []Node {
 	switch n.ns_().token {
 	case tokOrd1_CLASS:
 		{
 			var constructorFnDef Node = NodeUtil_getEs6ClassConstructorMemberFunctionDef(n)
 			if constructorFnDef != 0 {
-				fns.add(constructorFnDef.getOnlyChild())
+				fns = append(fns, constructorFnDef.getOnlyChild())
 			}
 		}
 	case tokOrd1_FUNCTION:
-		fns.add(n)
+		fns = append(fns, n)
 	case tokOrd1_HOOK:
-		OptimizeCalls_ReferenceMap_addValueFunctionNodes(fns, n.getSecondChild())
-		OptimizeCalls_ReferenceMap_addValueFunctionNodes(fns, n.getLastChild())
+		fns = OptimizeCalls_ReferenceMap_addValueFunctionNodes(fns, n.getSecondChild())
+		fns = OptimizeCalls_ReferenceMap_addValueFunctionNodes(fns, n.getLastChild())
 	case tokOrd1_OR, tokOrd1_AND, tokOrd1_COALESCE:
-		OptimizeCalls_ReferenceMap_addValueFunctionNodes(fns, n.getFirstChild())
-		OptimizeCalls_ReferenceMap_addValueFunctionNodes(fns, n.getLastChild())
+		fns = OptimizeCalls_ReferenceMap_addValueFunctionNodes(fns, n.getFirstChild())
+		fns = OptimizeCalls_ReferenceMap_addValueFunctionNodes(fns, n.getLastChild())
 	case tokOrd1_CAST, tokOrd1_COMMA:
-		OptimizeCalls_ReferenceMap_addValueFunctionNodes(fns, n.getLastChild())
+		fns = OptimizeCalls_ReferenceMap_addValueFunctionNodes(fns, n.getLastChild())
 	default:
 	}
+	return fns
 }
 
 func OptimizeCalls_ReferenceMap_isNormalOrOptChainCallOrNewTarget(n Node) bool {

@@ -3,6 +3,7 @@
 package closure
 
 type JSChunkGraph struct {
+	candidates_            *BitSet // of getSmallestCoveringSubtree (post-flip)
 	chunks                 []*JSChunk
 	selfPlusTransitiveDeps []*BitSet
 	subtreeSize            []int32
@@ -235,7 +236,10 @@ func (this *JSChunkGraph) getSmallestCoveringSubtree(parentTree *JSChunk, depend
 		panic(new_IllegalStateException_0())
 	}
 	var minDependentChunkIndex int32 = int32(len(this.chunks))
-	var candidates *BitSet = new_BitSet_int(int32(len(this.chunks)))
+	if this.candidates_ == nil {
+		this.candidates_ = new_BitSet_int(int32(len(this.chunks)))
+	}
+	var candidates *BitSet = this.candidates_
 	candidates.set_int_int_boolean(0, int32(len(this.chunks)), true)
 	for dependentIndex := int32(dependentChunks.nextSetBit(0)); dependentIndex >= 0; dependentIndex = dependentChunks.nextSetBit((dependentIndex + 1)) {
 		minDependentChunkIndex = Math_min(minDependentChunkIndex, dependentIndex)

@@ -25,7 +25,7 @@ func (this *Scope) init_Scope_Scope_Node(parent *Scope, rootNode Node) {
 	this.finit_Scope()
 	this.checkChildScope(parent)
 	this.parent = parent
-	this.depth = (parent.getDepth() + 1)
+	this.setDepth_((parent.getDepth() + 1))
 }
 
 func new_Scope_Scope_Node(parent *Scope, rootNode Node) *Scope {
@@ -40,7 +40,7 @@ func (this *Scope) init_Scope_Node(rootNode Node) {
 	this.finit_Scope()
 	this.checkRootScope()
 	this.parent = nil
-	this.depth = 0
+	this.setDepth_(0)
 }
 
 func new_Scope_Node(rootNode Node) *Scope {
@@ -69,7 +69,7 @@ func (this *Scope) untyped_impl() *Scope {
 }
 
 func (this *Scope) getDepth_impl() int32 {
-	return this.depth
+	return this.depth_()
 }
 
 func (this *Scope) getParent_rScope() *Scope {

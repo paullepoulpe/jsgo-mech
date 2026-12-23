@@ -463,6 +463,21 @@ func (m *TMap[K, V]) Delete(k K) V {
 	return m.removeAt(i)
 }
 
+// removeIf_ is a loop over entrySet().iterator() that removes the entries drop accepts: without the
+// iterator and its entries.
+func (m *TMap[K, V]) removeIf_(drop func(K, V) bool) {
+	var room [8]K
+	keys := room[:0]
+	for k, v := range m.All() {
+		if drop(k, v) {
+			keys = append(keys, k)
+		}
+	}
+	for _, k := range keys {
+		m.Delete(k)
+	}
+}
+
 func (m *TMap[K, V]) removeAt(i int32) V {
 	if m.imm {
 		// (through a view of an immutable map that typed code holds: valuesT, rt_lg.go)

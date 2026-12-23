@@ -7,7 +7,10 @@ import "unsafe"
 type ScopedName struct {
 	hashMemo_ int32 // hashCode, once computed, when it is not 0 (post-flip step hashmemo)
 	class_    uint8 // the most derived class: see real_ (post-flip)
-	place_    int32 // of a Var: see tconv_.place (post-flip)
+	// of an AbstractVar, in what is left of the word (post-flip)
+	implicitGoogNamespaceStrength StaticSourceFile_SourceKind
+	varFlags_                     varFlags_
+	place_                        int32 // of a Var: see tconv_.place (post-flip)
 }
 
 // The classes of ScopedName, as class_ tells them (post-flip).

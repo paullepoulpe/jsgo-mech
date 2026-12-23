@@ -3,12 +3,12 @@
 package closure
 
 type ReferenceCollection struct {
-	references TList[*Reference]
+	references refs_         // no list header (post-flip)
 	first_     [4]*Reference // the room of the first of them (post-flip)
 }
 
 func (this *ReferenceCollection) finit_ReferenceCollection() {
-	initTListIn_(&this.references, tc_p_Reference, this.first_[:0])
+	this.references.items = this.first_[:0]
 }
 
 func (this *ReferenceCollection) init_ReferenceCollection() {
@@ -28,7 +28,7 @@ func place_new_ReferenceCollection(this *ReferenceCollection) *ReferenceCollecti
 }
 
 func (this *ReferenceCollection) iterator_t() IteratorT[*Reference] {
-	return this.references.iterator_t()
+	return this.references.view_().iterator_t()
 }
 
 func (this *ReferenceCollection) iterator() Iterator {
@@ -226,5 +226,5 @@ func (this *ReferenceCollection) firstReferenceIsAssigningDeclaration() bool {
 }
 
 func (this *ReferenceCollection) toString() string {
-	return tostrR_(MoreObjects_toStringHelper(this).add("initRef", obj_(this.getInitializingReference())).add("references", this.references.asList()).add_String_boolean("wellDefined", this.isWellDefined()).add_String_boolean("assignedOnce", this.isAssignedOnceInLifetime()))
+	return tostrR_(MoreObjects_toStringHelper(this).add("initRef", obj_(this.getInitializingReference())).add("references", sliceViewP_(tc_p_Reference, &this.references.items)).add_String_boolean("wellDefined", this.isWellDefined()).add_String_boolean("assignedOnce", this.isAssignedOnceInLifetime()))
 }

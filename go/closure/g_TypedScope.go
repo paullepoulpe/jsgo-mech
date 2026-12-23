@@ -33,7 +33,7 @@ func (this *TypedScope) init_TypedScope_TypedScope_Node_Set_Module(parent *Typed
 	this.finit_TypedScope()
 	this.checkChildScope(parent)
 	this.parent = parent
-	this.depth = (parent.depth + 1)
+	this.setDepth_((parent.depth_() + 1))
 	this.isBottomField = false
 	this.reservedNames.copyOf_(reservedNames)
 	this.module_ = module
@@ -51,7 +51,7 @@ func (this *TypedScope) init_TypedScope_Node_boolean(rootNode Node, isBottom boo
 	this.finit_TypedScope()
 	this.checkRootScope()
 	this.parent = nil
-	this.depth = 0
+	this.setDepth_(0)
 	this.isBottomField = isBottom
 	this.reservedNames = reservedNames_{}
 	this.module_ = nil
@@ -96,7 +96,7 @@ func (this *TypedScope) getModule() *Module {
 }
 
 func (this *TypedScope) getDepth_impl() int32 {
-	return this.depth
+	return this.depth_()
 }
 
 func (this *TypedScope) getParent_rTypedScope() *TypedScope {

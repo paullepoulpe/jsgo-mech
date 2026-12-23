@@ -106,6 +106,9 @@ func (this *RenameLabels_ProcessLabels) shouldTraverse(nodeTraversal *NodeTraver
 		if has_(current.renameMap, name) {
 			panic(new_IllegalStateException_0())
 		}
+		if current.renameMap == nil {
+			current.renameMap = map[string]*RenameLabels_LabelInfo{}
+		}
 		current.renameMap[name] = li
 		if int32(len(this.names_)) < currentDepth {
 			this.names_ = append(this.names_, this.outer_.nameSupplier.get())
@@ -209,7 +212,7 @@ type RenameLabels_LabelNamespace struct {
 var RenameLabels_LabelNamespace_slab_ gslab_[RenameLabels_LabelNamespace]
 
 func (this *RenameLabels_LabelNamespace) finit_RenameLabels_LabelNamespace() {
-	this.renameMap = map[string]*RenameLabels_LabelInfo{}
+	this.renameMap = nil // made with the first label (post-flip)
 }
 
 func (this *RenameLabels_LabelNamespace) init_RenameLabels_LabelNamespace() {
