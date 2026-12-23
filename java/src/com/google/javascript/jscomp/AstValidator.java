@@ -20,7 +20,6 @@ import static com.google.common.base.Preconditions.checkArgument;
 import static com.google.common.base.Preconditions.checkNotNull;
 import static com.google.common.base.Preconditions.checkState;
 
-import com.google.common.collect.ImmutableSet;
 import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import com.google.javascript.jscomp.base.Tri;
 import com.google.javascript.jscomp.parsing.parser.FeatureSet;
@@ -406,6 +405,15 @@ public final class AstValidator implements CompilerPass {
     }
   }
 
+  private static boolean isAmong(Token token, Token[] tokens) {
+    for (Token t : tokens) {
+      if (t == token) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   /**
    * Validate an expression or expresison-like construct.
    *
@@ -419,16 +427,18 @@ public final class AstValidator implements CompilerPass {
    * unless its token is in this set.
    */
   private void validatePseudoExpression(Node n, Token... allowedPseudoexpressions) {
-    ImmutableSet<Token> allowedTokensSet = ImmutableSet.copyOf(allowedPseudoexpressions);
     switch (n.getToken()) {
       case EMPTY -> {
-        checkArgument(allowedTokensSet.contains(Token.EMPTY), "Unexpected pseudoexpression %s", n);
+        checkArgument(
+            isAmong(Token.EMPTY, allowedPseudoexpressions), "Unexpected pseudoexpression %s", n);
         validateProperties(n);
         validateChildless(n);
       }
       case ITER_SPREAD -> {
         checkArgument(
-            allowedTokensSet.contains(Token.ITER_SPREAD), "Unexpected pseudoexpression %s", n);
+            isAmong(Token.ITER_SPREAD, allowedPseudoexpressions),
+            "Unexpected pseudoexpression %s",
+            n);
         validateProperties(n);
         validateChildCount(n);
         validateFeature(Feature.SPREAD_EXPRESSIONS, n);

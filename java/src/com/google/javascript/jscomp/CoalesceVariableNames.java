@@ -646,15 +646,19 @@ class CoalesceVariableNames extends NodeTraversal.AbstractCfgCallback implements
     }
 
     void visit(Node n, Node parent) {
-      for (int iVar = 0; iVar < orderedVariables.length; iVar++) {
-        if (isAssignTo(orderedVariables[iVar], n, parent)) {
-          isAssignToList.add(iVar);
+      String assignedName = nameAssignedTo(n, parent);
+      if (assignedName != null) {
+        for (int iVar = 0; iVar < orderedVariables.length; iVar++) {
+          if (orderedVariables[iVar].getName().equals(assignedName)) {
+            isAssignToList.add(iVar);
+          }
         }
       }
       if (!isAssignToList.isEmpty()) {
+        String readName = nameReadFrom(n);
         for (int iVar = 0; iVar < orderedVariables.length; iVar++) {
           boolean varOutLive = state.getOut().isLive(iVar);
-          if (varOutLive || isReadFrom(orderedVariables[iVar], n)) {
+          if (varOutLive || orderedVariables[iVar].getName().equals(readName)) {
             isReadFromList.add(iVar);
           }
         }
@@ -675,30 +679,32 @@ class CoalesceVariableNames extends NodeTraversal.AbstractCfgCallback implements
       return (n.isName() || (n.hasChildren() && n.getFirstChild().isName()));
     }
 
-    static boolean isAssignTo(Var var, Node n, Node parent) {
+    /** The name of the variable that the node assigns, or null. */
+    private static @Nullable String nameAssignedTo(Node n, Node parent) {
       if (n.isName()) {
         if (parent.isParamList()) {
           // In a function declaration, the formal parameters are assigned.
-          return var.getName().equals(n.getString());
+          return n.getString();
         } else if (NodeUtil.isNameDeclaration(parent) && n.hasChildren()) {
           // If this is a VAR declaration, if the name node has a child, we are
           // assigning to that name.
-          return var.getName().equals(n.getString());
+          return n.getString();
         } else if (NodeUtil.isLhsByDestructuring(n)) {
-          return var.getName().equals(n.getString());
+          return n.getString();
         }
       } else if (NodeUtil.isAssignmentOp(n)) {
         // Lastly, any assignmentOP is also an assign.
         Node name = n.getFirstChild();
-        return name.isName() && var.getName().equals(name.getString());
+        return name.isName() ? name.getString() : null;
       }
-      return false; // Definitely a read.
+      return null; // Definitely a read.
     }
 
-    static boolean isReadFrom(Var var, Node name) {
-      return name.isName()
-          && var.getName().equals(name.getString())
-          && !NodeUtil.isNameDeclOrSimpleAssignLhs(name, name.getParent());
+    /** The name of the variable that the node reads, or null. */
+    private static @Nullable String nameReadFrom(Node name) {
+      return name.isName() && !NodeUtil.isNameDeclOrSimpleAssignLhs(name, name.getParent())
+          ? name.getString()
+          : null;
     }
   }
 }

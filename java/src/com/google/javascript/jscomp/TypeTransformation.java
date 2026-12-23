@@ -99,13 +99,76 @@ class TypeTransformation {
    * A helper class for holding the information about the type variables
    * and the name variables in maprecord expressions
    */
+  /**
+   * The variables of an expression: those given to {@link #eval}, or one or two more than those of
+   * an outer expression.
+   */
   private static class NameResolver {
-    final ImmutableMap<String, JSType> typeVars;
-    final ImmutableMap<String, String> nameVars;
+    private final @Nullable NameResolver outer;
+    // Without an outer resolver:
+    private final @Nullable ImmutableMap<String, JSType> typeVars;
+    private final @Nullable ImmutableMap<String, String> nameVars;
+    // With one:
+    private final @Nullable String typeVar;
+    private final @Nullable JSType type;
+    private final @Nullable String nameVar;
+    private final @Nullable String name;
 
     NameResolver(ImmutableMap<String, JSType> typeVars, ImmutableMap<String, String> nameVars) {
+      this.outer = null;
       this.typeVars = typeVars;
       this.nameVars = nameVars;
+      this.typeVar = null;
+      this.type = null;
+      this.nameVar = null;
+      this.name = null;
+    }
+
+    private NameResolver(
+        NameResolver outer,
+        String typeVar,
+        JSType type,
+        @Nullable String nameVar,
+        @Nullable String name) {
+      this.outer = outer;
+      this.typeVars = null;
+      this.nameVars = null;
+      this.typeVar = typeVar;
+      this.type = Preconditions.checkNotNull(type);
+      this.nameVar = nameVar;
+      this.name = name;
+    }
+
+    /** This with one more type variable, which it does not have yet. */
+    NameResolver withType(String typeVar, JSType type) {
+      return new NameResolver(this, typeVar, type, null, null);
+    }
+
+    /** This with one more type variable and one more name variable, which it does not have yet. */
+    NameResolver withTypeAndName(String typeVar, JSType type, String nameVar, String name) {
+      return new NameResolver(this, typeVar, type, nameVar, name);
+    }
+
+    /** The type that the variable stands for, or null. */
+    @Nullable JSType getType(String typeVar) {
+      NameResolver resolver = this;
+      for (; resolver.outer != null; resolver = resolver.outer) {
+        if (resolver.typeVar.equals(typeVar)) {
+          return resolver.type;
+        }
+      }
+      return resolver.typeVars.get(typeVar);
+    }
+
+    /** The name that the variable stands for, or null. */
+    @Nullable String getName(String nameVar) {
+      NameResolver resolver = this;
+      for (; resolver.outer != null; resolver = resolver.outer) {
+        if (nameVar.equals(resolver.nameVar)) {
+          return resolver.name;
+        }
+      }
+      return resolver.nameVars.get(nameVar);
     }
   }
 
@@ -180,11 +243,6 @@ class TypeTransformation {
 
   private void reportWarning(Node n, DiagnosticType msg, String... param) {
     compiler.report(JSError.make(n, msg, param));
-  }
-
-  private <T> ImmutableMap<String, T> addNewEntry(
-      ImmutableMap<String, T> map, String name, T type) {
-    return new ImmutableMap.Builder<String, T>().putAll(map).put(name, type).buildOrThrow();
   }
 
   private String getFunctionParameter(Node n, int i) {
@@ -334,7 +392,7 @@ class TypeTransformation {
 
   private JSType evalTypeVar(Node ttlAst, NameResolver nameResolver) {
     String typeVar = ttlAst.getString();
-    JSType resultingType = nameResolver.typeVars.get(typeVar);
+    JSType resultingType = nameResolver.getType(typeVar);
     // If the type variable is not defined then return UNKNOWN and report a warning
     if (resultingType == null) {
       reportWarning(ttlAst, UNKNOWN_TYPEVAR, typeVar);
@@ -368,11 +426,12 @@ class TypeTransformation {
   private String evalString(Node ttlAst, NameResolver nameResolver) {
     if (ttlAst.isName()) {
       // Return the empty string if the name variable cannot be resolved
-      if (!nameResolver.nameVars.containsKey(ttlAst.getString())) {
+      String name = nameResolver.getName(ttlAst.getString());
+      if (name == null) {
         reportWarning(ttlAst, UNKNOWN_STRVAR, ttlAst.getString());
         return "";
       }
-      return nameResolver.nameVars.get(ttlAst.getString());
+      return name;
     }
     return ttlAst.getString();
   }
@@ -427,7 +486,7 @@ class TypeTransformation {
     String name = getCallName(ttlAst);
     Keywords keyword = nameToKeyword(name);
     return switch (keyword) {
-      case ISDEFINED -> nameResolver.typeVars.containsKey(getCallArgument(ttlAst, 0).getString());
+      case ISDEFINED -> nameResolver.getType(getCallArgument(ttlAst, 0).getString()) != null;
       default ->
           throw new IllegalStateException("Invalid typevar predicate in the type transformation");
     };
@@ -479,7 +538,7 @@ class TypeTransformation {
     String paramName = getFunctionParameter(mapFunction, 0);
 
     // The mapunion variable must not be defined in the environment
-    if (nameResolver.typeVars.containsKey(paramName)) {
+    if (nameResolver.getType(paramName) != null) {
       reportWarning(ttlAst, DUPLICATE_VARIABLE, paramName);
       return getUnknownType();
     }
@@ -489,9 +548,7 @@ class TypeTransformation {
     // If the first parameter does not correspond to a union type then
     // consider it as a union with a single type and evaluate
     if (!unionType.isUnionType()) {
-      NameResolver newNameResolver = new NameResolver(
-          addNewEntry(nameResolver.typeVars, paramName, unionType),
-          nameResolver.nameVars);
+      NameResolver newNameResolver = nameResolver.withType(paramName, unionType);
       return evalInternal(mapFunctionBody, newNameResolver);
     }
 
@@ -503,9 +560,7 @@ class TypeTransformation {
     JSType[] newUnionElms = new JSType[unionSize];
     int i = 0;
     for (JSType elm : unionElms) {
-      NameResolver newNameResolver = new NameResolver(
-          addNewEntry(nameResolver.typeVars, paramName, elm),
-          nameResolver.nameVars);
+      NameResolver newNameResolver = nameResolver.withType(paramName, elm);
       newUnionElms[i] = evalInternal(mapFunctionBody, newNameResolver);
       i++;
     }
@@ -547,13 +602,13 @@ class TypeTransformation {
       if (propNode.isComputedProp()) {
         String compPropName = getComputedPropName(propNode);
         // If the name does not exist then report a warning
-        if (!nameResolver.nameVars.containsKey(compPropName)) {
+        if (nameResolver.getName(compPropName) == null) {
           reportWarning(record, UNKNOWN_NAMEVAR, compPropName);
           return getUnknownType();
         }
         // Otherwise add the property
         Node propValue = getComputedPropValue(propNode);
-        String resolvedName = nameResolver.nameVars.get(compPropName);
+        String resolvedName = nameResolver.getName(compPropName);
         JSType resultingType = evalInternal(propValue, nameResolver);
         props.put(resolvedName, resultingType);
       } else {
@@ -660,11 +715,11 @@ class TypeTransformation {
     String paramValue = getFunctionParameter(mapFunction, 1);
 
     // The maprecord variables must not be defined in the environment
-    if (nameResolver.nameVars.containsKey(paramKey)) {
+    if (nameResolver.getName(paramKey) != null) {
       reportWarning(ttlAst, DUPLICATE_VARIABLE, paramKey);
       return getUnknownType();
     }
-    if (nameResolver.typeVars.containsKey(paramValue)) {
+    if (nameResolver.getType(paramValue) != null) {
       reportWarning(ttlAst, DUPLICATE_VARIABLE, paramValue);
       return getUnknownType();
     }
@@ -678,9 +733,8 @@ class TypeTransformation {
 
       // Evaluate the map function body with paramValue and paramKey replaced
       // by the values of the current property
-      NameResolver newNameResolver = new NameResolver(
-          addNewEntry(nameResolver.typeVars, paramValue, propValue),
-          addNewEntry(nameResolver.nameVars, paramKey, propName));
+      NameResolver newNameResolver =
+          nameResolver.withTypeAndName(paramValue, propValue, paramKey, propName);
       JSType body = evalInternal(mapFnBody, newNameResolver);
 
       // If the body returns unknown then the whole expression returns unknown

@@ -2087,19 +2087,17 @@ public class JSDocInfo implements Serializable {
 
     public void recordSuppressions(ImmutableSet<String> suppressions, String description) {
       populated = true;
-      ImmutableMap.Builder<ImmutableSet<String>, String> mapBuilder = ImmutableMap.builder();
       ImmutableMap<ImmutableSet<String>, String> current = getProp(SUPPRESSIONS);
-      if (current == null && description.isEmpty()) {
-        setProp(SUPPRESSIONS, suppressionsOf(suppressions));
+      if (current == null) {
+        setProp(SUPPRESSIONS, suppressionsOf(suppressions, description));
         return;
       }
-      if (current != null) {
-        if (current.containsKey(suppressions)) {
-          // Exact @suppress warning exists already. Return without recording.
-          return;
-        }
-        mapBuilder.putAll(current);
+      if (current.containsKey(suppressions)) {
+        // Exact @suppress warning exists already. Return without recording.
+        return;
       }
+      ImmutableMap.Builder<ImmutableSet<String>, String> mapBuilder = ImmutableMap.builder();
+      mapBuilder.putAll(current);
       mapBuilder.put(internSet(suppressions), description);
       ImmutableMap<ImmutableSet<String>, String> suppressionsMap = mapBuilder.buildOrThrow();
       setProp(SUPPRESSIONS, suppressionsMap);
@@ -2986,13 +2984,14 @@ public class JSDocInfo implements Serializable {
   }
 
   /**
-   * The map of one set of suppressions without a description: one map for all comments with the same
-   * names in the same order.
+   * The map of one set of suppressions: one map for all comments with the same names in the same
+   * order and the same description.
    */
   private static ImmutableMap<ImmutableSet<String>, String> suppressionsOf(
-      ImmutableSet<String> suppressions) {
+      ImmutableSet<String> suppressions, String description) {
     return suppressionMaps.computeIfAbsent(
-        suppressions.asList(), (names) -> ImmutableMap.of(internSet(suppressions), ""));
+        ImmutableList.<String>builder().add(description).addAll(suppressions).build(),
+        (key) -> ImmutableMap.of(internSet(suppressions), description));
   }
 
   private static final ConcurrentHashMap<
