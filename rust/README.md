@@ -14,7 +14,8 @@ The output has to stay the same, byte for byte, as with the Go version.
 | types (`types/`) | port of `rhino.jstype` and `TypedScope`: a type is a number, its fields are in a few arrays |
 | typed scopes (`consts.rs`, `typed/`) | port of `InferConsts`, `TypedScopeCreator`, `FunctionTypeBuilder`, `ModuleMapCreator` |
 | type inference (`cfg.rs`, `typed/infer.rs`, `flow.rs`, `reverse.rs`, `calls.rs`) | port of `ControlFlowAnalysis`, `DataFlowAnalysis`, `TypeInference`, the reverse interpreters, `TypeTransformation`; a flow state is two numbers |
-| checks, optimizations | to be ported; oxc's own make other choices |
+| type check (`typed/check.rs`, `validate.rs`) | port of `TypeCheck`, `TypeValidator`, `TypeMismatch`, `InferJSDocInfo`, in one walk |
+| other checks, optimizations | to be ported; oxc's own make other choices |
 
 ## State
 
@@ -46,8 +47,12 @@ and what `==`, `!=` and `!==` leave of both sides. All answers and all warnings 
 
 `check/typed_scopes.sh JAR FLAGFILE WORK` compares what `TypedScopeCreator` makes of the files together with the
 built-in externs: each scope with its variables, the type of every variable, node, typedef and property of a class
-or namespace, constants, and the warnings. Then the same again after `TypeInference`. Both are the same for the
-benchmark (202,728 scopes, 1,006,130 lines, then 3,149,400) and for `check/typed`, which has the rarer things.
+or namespace, constants, and the warnings. Then the same again after `TypeInference`, and after `TypeCheck` with
+the comments it attaches to types and properties, the mismatches it keeps for disambiguation, and how many
+expressions have a type. All warnings are compared, also those that are off by default. All three are the same for the
+benchmark (202,728 scopes; 1,006,130, 3,149,400 and 3,162,640 lines; 49 warnings) and for `check/typed`, wrong
+programs with 600 warnings: each one that the two classes can give, but `JSC_INTERFACE_EXTENDS_LOOP`, which Java
+did not give for a loop either, since it reports the cycle before.
 
 `parsebench FLAGFILE ROUNDS`, one thread, 4,319 files, 43.3 MB, and the same work in Java v20261104 (serial
 collector, 8 GB heap), one after the other on the same machine, 23 December:
@@ -91,17 +96,23 @@ This is the smallest difference so far, about 2.5 times, and random pairs are no
 The Rust version gets slower with the rounds, because nothing frees the types that a join makes: a round makes 520,000 of
 them, 75 bytes each. In type inference most joins are the same few, see below.
 
-Typed scopes and type inference of the benchmark with the built-in externs (`typed_scopes FLAGFILE ROUNDS EXTERNS
-infer`; Java: `DumpTypedScopes` with the same arguments), 23 December:
+Types of the benchmark with the built-in externs (`typed_scopes FLAGFILE ROUNDS EXTERNS check`; Java:
+`DumpTypedScopes` with the same arguments), 23 December. Java with its default collector, which has threads of its
+own, and 10 GB; and with the serial one and 8 GB, as above:
 
-| | Rust, every round | Java, first round | Java, after 1 round |
-|---|---|---|---|
-| `InferConsts` | **0.07 to 0.09 s** | 0.54 s | 0.24 to 0.43 s |
-| typed scopes | **0.66 to 0.75 s** | 4.5 s | 3.8 to 4.0 s |
-| type inference | **0.72 to 0.78 s** | 6.3 s | 4.7 to 4.9 s |
+| | Rust, all rounds | Java, first round | Java, after 1 round | Java, serial, after 1 round |
+|---|---|---|---|---|
+| `InferConsts` | **0.06 to 0.08 s** | 0.46 s | 0.24 to 0.43 s | 0.22 to 0.40 s |
+| typed scopes | **0.59 to 0.77 s** | 3.3 s | 1.9 to 2.8 s | 1.6 to 4.1 s |
+| type inference | **0.62 to 0.99 s** | 4.7 s | 2.8 to 3.4 s | 4.2 to 6.5 s |
+| type check | **0.23 to 0.33 s**, once 0.55 s | 1.9 s | 0.93 to 1.2 s | 1.3 to 4.6 s |
 
-The 291,352 types with their scopes have 54 MB. The time goes to cache misses in many small look-ups, first those
-that look for a property or a name.
+The times of both vary with what else the machine does. The first runs of this table had only the serial collector and
+so made Java look slower than it can be.
+
+The 304,847 types with their scopes have 54 MB. The time goes to cache misses in many small look-ups, first those
+that look for a property or a name. The check asks at each property whether the object can be null: its class says so
+almost always, without a question to the subtype relation. That made the check a quarter faster.
 
 A flow state is two numbers, 8 bytes: the scope, and the block with the types that differ from the declared ones.
 Blocks have eight places, 32 bytes, and never change, so states share them, and equal numbers are equal states without
@@ -117,7 +128,7 @@ object say which names it can not have.
 
 1. Features, errors and the other warnings of `Parser` and `IRFactory`. oxc's messages are not Closure's: a file that
    oxc rejects needs Closure's message. A few things oxc accepts and Closure does not (`export {a as "b"}`).
-2. `TypeCheck` and `TypeValidator`; then the other passes
-   in the order of the compiler, each compared with Java after it runs.
+2. The other passes in the order of the compiler, each compared with Java after it runs: next the checks. A warning
+   that no option asks for should not get a text; `Checked::all_warnings` is the switch for it.
 3. The rest of the printer: pretty printing, licenses, source maps.
 4. `@closureUnaware`, and the errors in the text of a `@template T := ... =:`.

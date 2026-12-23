@@ -323,6 +323,31 @@ impl Types {
 
     // --- subtypes
 
+    /// Whether a type that is not unknown is a subtype of null|undefined. Its class mostly says so.
+    pub fn is_null_or_undefined(&mut self, t: Type) -> bool {
+        if self.is_more_than_null(t) {
+            return false;
+        }
+        if self.class(t) == Class::Union {
+            let l = self.alternates(t);
+            if (0..l.len()).any(|i| self.is_more_than_null(self.at(l, i))) {
+                return false;
+            }
+        }
+        self.is_subtype(t, self.native(Native::NullVoid))
+    }
+    fn is_more_than_null(&self, t: Type) -> bool {
+        use Class::*;
+        matches!(
+            self.class(t),
+            Instance | Prototype | Function | Record | Enum | Number | String | Boolean | BigInt | Symbol | KnownSymbol
+        )
+    }
+    /// Equal to the unknown type.
+    pub fn is_plain_unknown(&mut self, t: Type) -> bool {
+        let unknown = self.native(Native::Unknown);
+        t == unknown || (!self.is_more_than_null(t) && self.equal(t, unknown))
+    }
     pub fn is_subtype(&mut self, a: Type, b: Type) -> bool {
         self.subtype_by(a, b, true, false)
     }

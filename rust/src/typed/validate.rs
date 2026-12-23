@@ -261,7 +261,7 @@ impl Typed {
     pub(super) fn expect_not_null(&mut self, n: Node, ty: Type, msg: &str, required: Native) -> bool {
         if self.t.is_no_type(ty)
             || self.t.is_unknown(ty)
-            || !self.t.is_subtype(ty, self.t.native(Native::NullVoid))
+            || !self.t.is_null_or_undefined(ty)
             || self.has_unresolved(ty)
             || (self.t.ast.token(n) == GETPROP && self.t.is_null_type(ty) && !self.is_global_here())
         {

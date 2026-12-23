@@ -831,7 +831,7 @@ impl Typed {
                             (If you already declared the property, make sure to give it a type.)";
                 self.t.warn("JSC_ILLEGAL_PROPERTY_CREATION", target, text.into());
             }
-        } else if !self.t.is_subtype(of, self.t.native(Native::NullVoid)) {
+        } else if !self.t.is_null_or_undefined(of) {
             self.missing_property(object, of, target, kind, true);
         }
     }
@@ -1388,13 +1388,12 @@ impl Typed {
     }
     /// checkPropertyAccess.
     fn check_access(&mut self, of: Type, n: Node, ty: Type, object: Node) {
-        let unknown = self.t.native(Native::Unknown);
-        if ty == unknown || self.t.equal(ty, unknown) {
+        if self.t.is_plain_unknown(ty) {
             let of = self.t.autobox(of);
             let o = self.t.to_object(of);
             if o.is_null() {
                 self.check_loose_access(of, n, object, false);
-            } else if !self.t.has_property(o, self.t.ast.string(n).into()) || self.t.equal(o, unknown) {
+            } else if !self.t.has_property(o, self.t.ast.string(n).into()) || self.t.is_plain_unknown(o) {
                 if self.t.class(o) == Class::Enum {
                     let text = format!("element {} does not exist on this enum", self.t.ast.names.text(self.t.ast.string(n)));
                     self.t.warn("JSC_INEXISTENT_ENUM_ELEMENT", n, text);
