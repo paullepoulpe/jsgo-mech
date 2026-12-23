@@ -13,7 +13,7 @@ package closure
 
 // getStringId_ is the string id of getString().
 func (this Node) getStringId_() uint32 {
-	c := Node_payload_c_chunks_[this>>handleShift_][uint16(this)]
+	c := this.cs_().payload
 	if c&1 == 0 {
 		noString_(this)
 	}

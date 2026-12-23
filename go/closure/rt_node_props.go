@@ -6,8 +6,8 @@ import "fmt"
 // and the Node methods marked runtime there).
 //
 // Java keeps a node's properties as an immutable linked list of PropListItem, the most recently
-// put first, which clonePropsFrom and cloneNode share between nodes. Here a node keeps them in 16
-// pointer-free bytes of its record, Node_props_:
+// put first, which clonePropsFrom and cloneNode share between nodes. Here a node has a 4-byte
+// number in its record, Node_propsId_, for 16 pointer-free bytes, Node_props_:
 //
 //	bits  bit p set: Prop p holds the int 1, which is what every boolean property holds; the top
 //	      bits, which no Prop uses, hold two small-int properties: CONSTANT_VAR_FLAGS (bits 57-58)
@@ -22,6 +22,12 @@ import "fmt"
 //	      SOURCE_FILE's object (other ints, other objects), or, for a list this form cannot hold
 //	      (one naming a property twice or holding the int 0, which only a list built by hand can do),
 //	      the list itself.
+//
+// The nodes of a file have few different Node_props_, so each different one without a side entry is kept
+// once, in nodePropShapes_, and never changes; the number is its index there, 0 for a node without
+// properties. One with a side entry belongs to its node and is in the entry; the number is the entry's
+// index with the top bit set. A method that changes properties works on a copy (props_) and
+// gives it back (setProps_).
 //
 // So getBooleanProp, getIntProp, getProp, putIntProp, putProp and removeProp (written here) read
 // and write bits for the common case and allocate nothing; the order of the list, which a few
@@ -82,7 +88,8 @@ type nodePropVal_ struct {
 }
 
 type nodePropExt_ struct {
-	order []uint8 // the properties of the list, tail (least recently put) first
+	props Node_props_ // of the node whose entry this is
+	order []uint8     // the properties of the list, tail (least recently put) first
 	vals  []nodePropVal_
 	raw   *Node_PropListItem
 }
@@ -103,6 +110,72 @@ var (
 	nodePropOrderRoom_ room_[uint8]
 	nodePropValRoom_   room_[nodePropVal_]
 )
+
+// Node_propsId_ is the number of a node's properties.
+type Node_propsId_ uint32
+
+const nodePropOwn_ = 1 << 31
+
+var (
+	nodePropShapes_  idTable_[Node_props_]
+	nodePropShapes0_ = nodePropShapes_.reserve0()
+	nodePropShapeId_ = map[Node_props_]Node_propsId_{}
+	// nodePropLast_ holds shapes asked for last, by a hash: most changes give one of the same few.
+	nodePropLast_ [1 << nodePropLastBits_]struct {
+		p  Node_props_
+		id Node_propsId_
+	}
+)
+
+const nodePropLastBits_ = 11
+
+// at is what the number stands for. Only for reading.
+func (id Node_propsId_) at() *Node_props_ {
+	if id&nodePropOwn_ != 0 {
+		return &nodePropExts_.ptr(uint32(id &^ nodePropOwn_)).props
+	}
+	return nodePropShapes_.ptr(uint32(id))
+}
+
+// id is the number of p, which is a node's own if it has a side entry.
+func (p Node_props_) id() Node_propsId_ {
+	if p.aux&1 != 0 {
+		nodePropExts_.ptr(p.aux >> 1).props = p
+		return Node_propsId_(p.aux>>1 | nodePropOwn_)
+	}
+	if p == (Node_props_{}) {
+		return 0
+	}
+	f := &nodePropLast_[((p.bits^uint64(p.src)<<20^uint64(p.aux)<<40)*0x9E3779B97F4A7C15)>>(64-nodePropLastBits_)]
+	if f.p == p {
+		return f.id
+	}
+	id, ok := nodePropShapeId_[p]
+	if !ok {
+		n := nodePropShapes_.add(p)
+		if n >= nodePropOwn_ {
+			panic(new_RuntimeException_String("node properties: more than 2^31 combinations").self())
+		}
+		id = Node_propsId_(n)
+		nodePropShapeId_[p] = id
+	}
+	f.p, f.id = p, id
+	return id
+}
+
+// props_ is a copy of the node's properties, to change and give back with setProps_.
+func (this Node) props_() Node_props_ { return *this.cs_().propListHead.at() }
+
+// setProps_ makes p the node's properties. JSDoc and the input id are only ever in a side entry, and nearly
+// every visit of a node asks for its JSDoc: a node that has got a side entry is marked in the record that
+// holds its token, so one without the mark answers from the record the visit has read already. The mark is
+// never taken back: a marked node looks at its list.
+func (this Node) setProps_(p Node_props_) {
+	this.cs_().propListHead = p.id()
+	if p.aux&1 != 0 {
+		this.ns_().ext_ = 1
+	}
+}
 
 func (e *nodePropExt_) add(v nodePropVal_) {
 	if e.vals == nil {
@@ -148,8 +221,8 @@ func init() {
 				raw++
 			}
 		}
-		return fmt.Sprintf("node property side entries: %d, %d free, %d order bytes, %d value slots, %d raw lists; %d shared lists\n",
-			nodePropExts_.n-1, len(nodePropFree_), order, vals, raw, len(nodePropLists_))
+		return fmt.Sprintf("node property side entries: %d, %d free, %d order bytes, %d value slots, %d raw lists; %d shared lists; %d combinations\n",
+			nodePropExts_.n-1, len(nodePropFree_), order, vals, raw, len(nodePropLists_), nodePropShapes_.n-1)
 	})
 }
 
@@ -323,15 +396,6 @@ func (r *Node_props_) setRaw(l *Node_PropListItem) {
 
 // ---------------------------------------------------------------- Node's methods
 
-// noteExt_ marks a node that has got a side entry in the record that holds its token: JSDoc and the input id
-// are only ever in a side entry, and nearly every visit of a node asks for its JSDoc, so a node without the mark
-// answers from the record the visit has read already. The mark is never taken back: a marked node looks at its list.
-func (this Node) noteExt_(r *Node_props_) {
-	if r.aux&1 != 0 {
-		this.ns_().ext_ = 1
-	}
-}
-
 func (this Node) getIntProp(propType *Node_Prop) int32 {
 	r := this.propListHead_p_()
 	o := uint8(propType.ordinal_)
@@ -396,22 +460,23 @@ func (this Node) getProp(propType *Node_Prop) any {
 }
 
 func (this Node) putIntProp(prop *Node_Prop, value int32) {
-	r := this.propListHead_p_()
+	p := this.props_()
+	r := &p
 	if raw := r.rawList(); raw != nil {
 		l := Node_rebuildListWithoutProp(raw, prop)
 		if value != 0 {
 			l = new_Node_IntPropListItem(int8(prop.ordinal()), value, l).up_Node_PropListItem()
 		}
 		r.setRaw(l)
+		this.setProps_(p)
 		return
 	}
 	o := uint8(prop.ordinal_)
 	r.remove(o)
-	if value == 0 {
-		return
+	if value != 0 {
+		r.putInt(o, value)
 	}
-	r.putInt(o, value)
-	this.noteExt_(r)
+	this.setProps_(p)
 }
 
 // putInt puts int property o (absent) at the head of the list.
@@ -432,22 +497,23 @@ func (r *Node_props_) putInt(o uint8, value int32) {
 }
 
 func (this Node) putProp(prop *Node_Prop, value any) {
-	r := this.propListHead_p_()
+	p := this.props_()
+	r := &p
 	if raw := r.rawList(); raw != nil {
 		l := Node_rebuildListWithoutProp(raw, prop)
 		if value != nil {
 			l = new_Node_ObjectPropListItem(int8(prop.ordinal()), value, l).up_Node_PropListItem()
 		}
 		r.setRaw(l)
+		this.setProps_(p)
 		return
 	}
 	o := uint8(prop.ordinal_)
 	r.remove(o)
-	if value == nil {
-		return
+	if value != nil {
+		r.putObj(o, value)
 	}
-	r.putObj(o, value)
-	this.noteExt_(r)
+	this.setProps_(p)
 }
 
 // putObj puts object property o (absent) at the head of the list.
@@ -462,18 +528,21 @@ func (r *Node_props_) putObj(o uint8, value any) {
 }
 
 func (this Node) removeProp(prop *Node_Prop) {
-	r := this.propListHead_p_()
+	p := this.props_()
+	r := &p
 	if raw := r.rawList(); raw != nil {
 		r.setRaw(Node_rebuildListWithoutProp(raw, prop))
+		this.setProps_(p)
 		return
 	}
 	r.remove(uint8(prop.ordinal_))
+	this.setProps_(p)
 }
 
 // ---------------------------------------------------------------- the field as Java sees it
 
 func (this Node) propListHead_isnull_() bool {
-	return *this.propListHead_p_() == Node_props_{}
+	return this.cs_().propListHead == 0
 }
 
 // propListHead_copy_ gives this node the list of o (Java shares the immutable list).
@@ -481,20 +550,25 @@ func (this Node) propListHead_copy_(o Node) {
 	if this == o {
 		return
 	}
-	r, from := this.propListHead_p_(), *o.propListHead_p_()
+	id := o.cs_().propListHead
+	if (this.cs_().propListHead|id)&nodePropOwn_ == 0 {
+		this.cs_().propListHead = id
+		return
+	}
+	r := this.props_()
 	if r.aux&1 != 0 {
 		r.free()
 	}
-	*r = from
-	if from.aux&1 != 0 {
-		fe := *from.ext()
+	r = *id.at()
+	if r.aux&1 != 0 {
+		fe := *r.ext()
 		r.aux = 0
 		e := r.toExt()
 		e.order = append(e.order[:0], fe.order...)
 		e.vals = append(e.vals[:0], fe.vals...)
 		e.raw = fe.raw
-		this.noteExt_(r)
 	}
+	this.setProps_(r)
 }
 
 func (r *Node_props_) free() {
@@ -547,7 +621,8 @@ func (r *Node_props_) item(o uint8, next *Node_PropListItem) *Node_PropListItem 
 
 // propListHead_set_ makes l the list.
 func (this Node) propListHead_set_(l *Node_PropListItem) {
-	r := this.propListHead_p_()
+	p := this.props_()
+	r := &p
 	if r.aux&1 != 0 {
 		r.free()
 	}
@@ -569,7 +644,7 @@ func (this Node) propListHead_set_(l *Node_PropListItem) {
 	if dup {
 		r.toExt()
 		r.setRaw(l)
-		this.noteExt_(r)
+		this.setProps_(p)
 		return
 	}
 	for i := len(items) - 1; i >= 0; i-- {
@@ -582,17 +657,19 @@ func (this Node) propListHead_set_(l *Node_PropListItem) {
 			r.putObj(o, it.objectValue)
 		}
 	}
-	this.noteExt_(r)
+	this.setProps_(p)
 }
 
 // pushIntProp_ is propListHead_set_(new IntPropListItem(prop, value, propListHead_get_())): it puts an
 // int property before the others, whether or not the list has it.
 func (this Node) pushIntProp_(prop *Node_Prop, value int32) {
-	r, o := this.propListHead_p_(), uint8(prop.ordinal_)
+	o := uint8(prop.ordinal_)
+	p := this.props_()
+	r := &p
 	if r.rawList() == nil && value != 0 {
 		if kind, _, _ := r.lookup(o); kind == 0 {
 			r.putInt(o, value)
-			this.noteExt_(r)
+			this.setProps_(p)
 			return
 		}
 	}
@@ -643,11 +720,13 @@ func (this Node) sourceFileAtTail_() (uint32, bool) {
 // takeSourceFile_ makes the source file with this handle the only property of a node that has no
 // other property.
 func (this Node) takeSourceFile_(src uint32) bool {
-	r := this.propListHead_p_()
+	p := this.props_()
+	r := &p
 	if r.aux&1 != 0 || r.bits != 0 || r.inlineCount() > 1 || r.inlineCount() == 1 && r.src == 0 {
 		return false
 	}
 	*r = Node_props_{src: src}
 	r.pushFront(nodePropSource_, false)
+	this.setProps_(p)
 	return true
 }

@@ -26,13 +26,14 @@ func (this Node) ns_() *Node_ns_ {
 }
 
 type Node_cs_ struct {
-	propListHead  Node_props_
+	propListHead  Node_propsId_ // (rt_node_props.go)
 	self_         uint32
 	previous      Node
 	linenoCharno  int32
 	length_       int32
 	jstypeOrColor uint32
 	originalName  uint32
+	payload       uint32
 }
 
 var Node_cs_chunks_ [handleChunks_]*[handleChunkSize_]Node_cs_
@@ -41,10 +42,8 @@ func (this Node) cs_() *Node_cs_ {
 	return &Node_cs_chunks_[this>>handleShift_][uint16(this)]
 }
 
-var Node_payload_c_chunks_ [handleChunks_]*[handleChunkSize_]uint32
-
 func (this Node) payload_c_() *uint32 {
-	return &Node_payload_c_chunks_[this>>handleShift_][uint16(this)]
+	return &this.cs_().payload
 }
 
 func (this Node) payload_get_() any {
@@ -92,7 +91,7 @@ func (this Node) payload_copy_(o Node) {
 }
 
 func (this Node) propListHead_p_() *Node_props_ {
-	return &this.cs_().propListHead
+	return this.cs_().propListHead.at() // only to read
 }
 
 func (this Node) jstypeOrColor_get_() any {
@@ -111,7 +110,6 @@ func Node_alloc_() Node {
 		handleGrow_(h)
 		Node_ns_chunks_[h>>handleShift_] = new([handleChunkSize_]Node_ns_)
 		Node_cs_chunks_[h>>handleShift_] = new([handleChunkSize_]Node_cs_)
-		Node_payload_c_chunks_[h>>handleShift_] = new([handleChunkSize_]uint32)
 	}
 	Node_count_ = h + 1
 	Node(h).cs_().self_ = h
@@ -139,7 +137,7 @@ func Node_of_(v any) Node {
 }
 
 func init() {
-	handleColumns_ = append(handleColumns_, handleColumn_{"Node", "Node_ns_", Node_ns_{}}, handleColumn_{"Node", "Node_cs_", Node_cs_{}}, handleColumn_{"Node", "payload column", *new(uint32)})
+	handleColumns_ = append(handleColumns_, handleColumn_{"Node", "Node_ns_", Node_ns_{}}, handleColumn_{"Node", "Node_cs_", Node_cs_{}})
 }
 
 func init() {
@@ -158,7 +156,7 @@ func init() {
 			if !(h.ns_().token == 0) {
 				c[3]++
 			}
-			if !(h.cs_().propListHead == *new(Node_props_)) {
+			if !(h.cs_().propListHead == 0) {
 				c[4]++
 			}
 			if !(h.cs_().previous == 0) {
