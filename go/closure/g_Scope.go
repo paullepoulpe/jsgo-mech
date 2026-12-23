@@ -8,7 +8,6 @@ type Scope struct {
 	last_  *Var        // the variable declared last; its next_ is the first one (post-flip)
 	names_ scopeNames_ // of the ids of the variables
 	x_     *scopeExt_  // what most scopes never need; nil until then
-	pool_  *scopePool_ // of the root scope
 }
 
 func (this *Scope) up_AbstractScope() *AbstractScope {
@@ -30,8 +29,7 @@ func (this *Scope) init_Scope_Scope_Node(parent *Scope, rootNode Node) {
 }
 
 func new_Scope_Scope_Node(parent *Scope, rootNode Node) *Scope {
-	this := parent.pool_.scopes.next()
-	this.pool_ = parent.pool_
+	this := parent.poolOf_().scopes.next()
 	this.class_ = AbstractScope_class_Scope
 	this.init_Scope_Scope_Node(parent, rootNode)
 	return this
@@ -48,10 +46,11 @@ func (this *Scope) init_Scope_Node(rootNode Node) {
 func new_Scope_Node(rootNode Node) *Scope {
 	o := &struct {
 		Scope
+		ext  scopeExt_
 		pool scopePool_
 	}{}
 	this := &o.Scope
-	this.pool_ = &o.pool
+	this.x_, o.ext.pool = &o.ext, &o.pool
 	this.class_ = AbstractScope_class_Scope
 	this.init_Scope_Node(rootNode)
 	return this

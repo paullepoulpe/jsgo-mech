@@ -13,6 +13,15 @@ type scopePool_ struct {
 type scopeExt_ struct {
 	implicit [5]*Var             // by AbstractScope_ImplicitVar
 	table    *TMap[strId_, *Var] // of all the variables, once there are more than scopeSmall_
+	pool     *scopePool_         // of a root scope
+}
+
+// poolOf_ is the pool of the root scope: it is a few parents away, and in use.
+func (this *Scope) poolOf_() *scopePool_ {
+	for this.parent != nil {
+		this = this.parent
+	}
+	return this.x_.pool
 }
 
 // scopeSmall_ is how many variables a scope has without a table: they are a ring, the last one's
@@ -21,7 +30,7 @@ const scopeSmall_ = 8
 
 func (this *Scope) ext_() *scopeExt_ {
 	if this.x_ == nil {
-		this.x_ = this.pool_.exts.next()
+		this.x_ = this.poolOf_().exts.next()
 	}
 	return this.x_
 }

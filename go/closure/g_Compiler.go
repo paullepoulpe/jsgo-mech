@@ -3,6 +3,7 @@
 package closure
 
 import (
+	"slices"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -3030,17 +3031,16 @@ func (this *Compiler) saveState() []int8 {
 		this.stopTracer(tracer, "serializeTypedAst")
 		var typedAsts []int8 = Iterables_getOnlyElementT_[[]int8](typedAstList)
 		var stateSize int32 = stateProto.getSerializedSize()
-		var uncompressed []int8 = make([]int8, ((CodedOutputStream_computeUInt32SizeNoTag(stateSize) + stateSize) + int32(len(typedAsts))))
-		var out *CodedOutputStream = CodedOutputStream_newInstance(uncompressed)
+		var head []int8 = make([]int8, CodedOutputStream_computeUInt32SizeNoTag(stateSize)+stateSize)
+		var out *CodedOutputStream = CodedOutputStream_newInstance(head)
 		out.writeUInt32NoTag(stateSize)
 		stateProto.writeTo(out)
-		out.writeRawBytes(typedAsts)
 		out.flush()
 		var wrapper Function[[]int8, []int8] = this.options_.getStateCompressionWrapper()
 		if wrapper != nil {
-			return wrapper.apply(uncompressed)
+			return wrapper.apply(slices.Concat(head, typedAsts))
 		}
-		return Io_gzip(uncompressed)
+		return ioGzipParts_(head, typedAsts) // not copied behind the head first (post-flip)
 	})
 }
 

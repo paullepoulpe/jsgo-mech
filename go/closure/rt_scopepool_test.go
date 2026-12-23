@@ -8,8 +8,8 @@ import (
 )
 
 func TestScopeSize(t *testing.T) {
-	if s, v, w := unsafe.Sizeof(Scope{}), unsafe.Sizeof(Var{}), unsafe.Sizeof(TypedVar{}); s != 64 || v != 64 || w != 64 {
-		t.Errorf("a Scope has %d bytes, a Var %d, a TypedVar %d, want 64", s, v, w)
+	if s, v, w := unsafe.Sizeof(Scope{}), unsafe.Sizeof(Var{}), unsafe.Sizeof(TypedVar{}); s != 48 || v != 56 || w != 56 {
+		t.Errorf("a Scope has %d bytes, a Var %d, a TypedVar %d, want 48, 56 and 56", s, v, w)
 	}
 }
 

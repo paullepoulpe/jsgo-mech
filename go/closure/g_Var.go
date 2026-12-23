@@ -39,7 +39,7 @@ func (this *Var) init_Var(name strId_, nameNode Node, scope *Scope, index int32,
 }
 
 func new_Var(name strId_, nameNode Node, scope *Scope, index int32, input *CompilerInput, implicitGoogNamespaceDefinition Node) *Var {
-	this := scope.pool_.vars.next()
+	this := scope.poolOf_().vars.next()
 	this.class_ = ScopedName_class_Var
 	this.zero_Var()
 	this.init_Var(name, nameNode, scope, index, input, implicitGoogNamespaceDefinition)

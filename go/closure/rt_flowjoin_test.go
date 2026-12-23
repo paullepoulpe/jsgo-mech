@@ -94,7 +94,7 @@ func TestScopePool(t *testing.T) {
 	parent := root
 	for i := 0; i < 100; i++ {
 		s := Scope_createChildScope(parent, new_Node_Token(Token_rhino_FOR))
-		if s.pool_ != root.pool_ || s.getDepth() != int32(i+1) || s.getVarCount() != 0 || s.getParent_rScope() != parent {
+		if s.poolOf_() != root.poolOf_() || s.getDepth() != int32(i+1) || s.getVarCount() != 0 || s.getParent_rScope() != parent {
 			t.Fatalf("scope %d is not as new", i)
 		}
 		for j := 0; j < 7; j++ {

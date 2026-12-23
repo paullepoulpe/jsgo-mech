@@ -268,10 +268,15 @@ func Io_inflate(deflated []int8) *Outcome_base[[]int8] {
 }
 
 // Io_gzip does not produce the bytes Java's zlib does; the contract leaves them to the platform.
-func Io_gzip(data []int8) []int8 {
+func Io_gzip(data []int8) []int8 { return ioGzipParts_(data) }
+
+// ioGzipParts_ is Io_gzip of the parts one after the other, without an array of them all.
+func ioGzipParts_(parts ...[]int8) []int8 {
 	var out bytes.Buffer
 	w, _ := gzip.NewWriterLevel(&out, gzip.BestSpeed)
-	w.Write(u8_(data))
+	for _, p := range parts {
+		w.Write(u8_(p))
+	}
 	w.Close()
 	return i8_(out.Bytes())
 }
