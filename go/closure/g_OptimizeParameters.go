@@ -974,13 +974,15 @@ type OptimizeParameters_Parameter struct {
 	mayBeUndefined         bool
 }
 
+var OptimizeParameters_Parameter_slab_ gslab_[OptimizeParameters_Parameter]
+
 func (this *OptimizeParameters_Parameter) init_OptimizeParameters_Parameter(arg Node, shouldRemove bool) {
 	this.shouldRemoveField = shouldRemove
 	this.arg_ = arg
 }
 
 func new_OptimizeParameters_Parameter(arg Node, shouldRemove bool) *OptimizeParameters_Parameter {
-	this := &OptimizeParameters_Parameter{}
+	this := OptimizeParameters_Parameter_slab_.next()
 	this.init_OptimizeParameters_Parameter(arg, shouldRemove)
 	return this
 }

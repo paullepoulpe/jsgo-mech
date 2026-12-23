@@ -324,6 +324,8 @@ type CrossChunkReferenceCollector_TopLevelStatement struct {
 	declaredValueNode        Node
 }
 
+var CrossChunkReferenceCollector_TopLevelStatement_slab_ gslab_[CrossChunkReferenceCollector_TopLevelStatement]
+
 func (this *CrossChunkReferenceCollector_TopLevelStatement) init_CrossChunkReferenceCollector_TopLevelStatement(draft *CrossChunkReferenceCollector_TopLevelStatementDraft) {
 	this.originalOrder = draft.originalOrder
 	this.chunk_ = draft.chunk_
@@ -334,7 +336,7 @@ func (this *CrossChunkReferenceCollector_TopLevelStatement) init_CrossChunkRefer
 }
 
 func new_CrossChunkReferenceCollector_TopLevelStatement(outer_ *CrossChunkReferenceCollector, draft *CrossChunkReferenceCollector_TopLevelStatementDraft) *CrossChunkReferenceCollector_TopLevelStatement {
-	this := &CrossChunkReferenceCollector_TopLevelStatement{}
+	this := CrossChunkReferenceCollector_TopLevelStatement_slab_.next()
 	this.outer_ = outer_
 	this.init_CrossChunkReferenceCollector_TopLevelStatement(draft)
 	return this

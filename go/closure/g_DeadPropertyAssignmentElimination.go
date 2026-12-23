@@ -197,6 +197,8 @@ type DeadPropertyAssignmentElimination_FindCandidateAssignmentTraversal struct {
 	skiplistedPropNames SetT[string]
 }
 
+var DeadPropertyAssignmentElimination_FindCandidateAssignmentTraversal_slab_ gslab_[DeadPropertyAssignmentElimination_FindCandidateAssignmentTraversal]
+
 func (this *DeadPropertyAssignmentElimination_FindCandidateAssignmentTraversal) finit_DeadPropertyAssignmentElimination_FindCandidateAssignmentTraversal() {
 	initTMap_(&this.propertyMap, tc_string, tc_p_DeadPropertyAssignmentElimination_Property)
 }
@@ -207,7 +209,7 @@ func (this *DeadPropertyAssignmentElimination_FindCandidateAssignmentTraversal) 
 }
 
 func new_DeadPropertyAssignmentElimination_FindCandidateAssignmentTraversal(skiplistedPropNames SetT[string]) *DeadPropertyAssignmentElimination_FindCandidateAssignmentTraversal {
-	this := &DeadPropertyAssignmentElimination_FindCandidateAssignmentTraversal{}
+	this := DeadPropertyAssignmentElimination_FindCandidateAssignmentTraversal_slab_.next()
 	this.init_DeadPropertyAssignmentElimination_FindCandidateAssignmentTraversal(skiplistedPropNames)
 	return this
 }
