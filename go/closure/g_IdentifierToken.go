@@ -6,7 +6,6 @@ import "strings"
 
 type IdentifierToken struct {
 	Token_parser
-	value_ string
 }
 
 var IdentifierToken_slab_ gslab_[IdentifierToken]
@@ -19,12 +18,11 @@ func (this *IdentifierToken) up_Token_parser() *Token_parser {
 }
 
 func (this *IdentifierToken) zero_IdentifierToken() {
-	this.value_ = nullstr_
 }
 
 func (this *IdentifierToken) init_IdentifierToken(location SourceRange, value string) {
 	this.Token_parser.init_Token_parser(TokenType_IDENTIFIER, location)
-	this.value_ = value
+	this.nameId_ = strId_(strid_(value))
 	this.privateIdentifier = strings.HasPrefix(value, "#")
 }
 
@@ -37,26 +35,26 @@ func new_IdentifierToken(location SourceRange, value string) *IdentifierToken {
 }
 
 func (this *IdentifierToken) toString_impl() string {
-	return this.value_
+	return strid_str_(uint32(this.nameId_))
 }
 
 func (this *IdentifierToken) isKeyword() bool {
-	return Keywords_isKeywordString(this.value_)
+	return Keywords_isKeywordString(this.getMaybePrivateValue())
 }
 
 func (this *IdentifierToken) valueEquals(str string) bool {
-	return (this.value_ == str)
+	return (this.getMaybePrivateValue() == str)
 }
 
 func (this *IdentifierToken) getValue() string {
 	if this.privateIdentifier {
 		panic(new_IllegalStateException_0())
 	}
-	return this.value_
+	return strid_str_(uint32(this.nameId_))
 }
 
 func (this *IdentifierToken) getMaybePrivateValue() string {
-	return this.value_
+	return strid_str_(uint32(this.nameId_))
 }
 
 func (this *IdentifierToken) isPrivateIdentifier() bool {

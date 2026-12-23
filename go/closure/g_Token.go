@@ -5,8 +5,9 @@ package closure
 type Token_parser struct {
 	location_         SourceRange
 	type__            TokenType
-	class_            uint8 // see tokenSelf_ (post-flip)
-	privateIdentifier bool  // of an IdentifierToken (post-flip)
+	class_            uint8  // see tokenSelf_ (post-flip)
+	privateIdentifier bool   // of an IdentifierToken (post-flip)
+	nameId_           strId_ // the value of an IdentifierToken, in what is left of the word (post-flip)
 }
 
 var Token_parser_slab_ gslab_[Token_parser]

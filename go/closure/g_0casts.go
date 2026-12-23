@@ -2839,22 +2839,6 @@ var tc_p_LinkedDirectedGraph_LinkedDiGraphNode_Node__p_ControlFlowGraph_Branch_ 
 	},
 }
 
-var tc_p_LinkedIdentityHashMap_Entry_K__V__single_ singles_
-
-func tc_p_LinkedIdentityHashMap_Entry_K__V_[K comparable, V comparable]() *tconv_[*LinkedIdentityHashMap_Entry[K, V]] {
-	return single_(&tc_p_LinkedIdentityHashMap_Entry_K__V__single_, func() *tconv_[*LinkedIdentityHashMap_Entry[K, V]] {
-		return &tconv_[*LinkedIdentityHashMap_Entry[K, V]]{
-			box: func(v *LinkedIdentityHashMap_Entry[K, V]) any {
-				if v == nil {
-					return nil
-				}
-				return obj_(v)
-			},
-			unbox: cast_[*LinkedIdentityHashMap_Entry[K, V]],
-		}
-	})
-}
-
 var tc_p_LinkedUndirectedGraph_LinkedUndirectedGraphNode_N__E__single_ singles_
 
 func tc_p_LinkedUndirectedGraph_LinkedUndirectedGraphNode_N__E_[N comparable, E comparable]() *tconv_[*LinkedUndirectedGraph_LinkedUndirectedGraphNode[N, E]] {

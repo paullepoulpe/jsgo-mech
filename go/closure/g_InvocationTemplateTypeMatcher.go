@@ -153,13 +153,13 @@ func (this *InvocationTemplateTypeMatcher) recordTemplateMatch(template *Templat
 }
 
 func (this *InvocationTemplateTypeMatcher) copyMatchedTypes() *TMap[*TemplateType, *JSType] {
-	n := this.matchedTypes.iterationOrder.items
+	n := this.matchedTypes.innerMap.keys
 	if len(n) == 0 {
 		return tmapEmptyImm_(tch_p_TemplateType, tc_p_JSType)
 	}
 	copied := newTMapN_(tch_p_TemplateType, tc_p_JSType, int32(len(n)))
-	for _, e := range n {
-		copied.Put(e.key_, e.value_)
+	for i, key := range n {
+		copied.Put(key, this.matchedTypes.innerMap.vals[i])
 	}
 	if int(copied.Len()) == len(n) { // else two are equal, which the builder refuses (post-flip)
 		copied.imm = true

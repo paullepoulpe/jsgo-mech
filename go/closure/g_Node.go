@@ -320,6 +320,13 @@ func Node_newString_Token_String(token Token_rhino, str string) Node {
 	return n
 }
 
+// Node_newString_Id_ is Node_newString_Token_String of the string with this id (post-flip).
+func Node_newString_Id_(token Token_rhino, str strId_) Node {
+	var n Node = new_Node_Token(token)
+	(*n.payload_c_()) = uint32(str)<<1 | 1
+	return n
+}
+
 func Node_newString_Token_LazyInternedStringList_int(token Token_rhino, stringPool RhinoStringPool_LazyInternedStringList, offset int32) Node {
 	var n Node = new_Node_Token(token)
 	(*n.payload_c_()) = stringPool.getId_(offset)<<1 | 1

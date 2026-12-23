@@ -1571,18 +1571,14 @@ func (this *IRFactory_TransformDispatcher) newStringNodeFromIdentifier(type_ Tok
 	if !this.classScope.inScope() {
 		identifierType = IRFactory_TransformDispatcher_IdentifierType_STANDARD
 	}
-	var value string
 	if identifierToken.isPrivateIdentifier() {
 		if identifierType == IRFactory_TransformDispatcher_IdentifierType_CAN_BE_PRIVATE {
 			this.outer_.maybeWarnForFeatureToken(identifierToken.up_Token_parser(), FeatureSet_Feature_PRIVATE_ELEMENTS)
 		} else {
 			this.outer_.errorReporter.error("Private identifiers may not be used in this context", this.outer_.sourceName_, IRFactory_linenoToken(identifierToken.up_Token_parser()), IRFactory_charnoToken(identifierToken.up_Token_parser()))
 		}
-		value = identifierToken.getMaybePrivateValue()
-	} else {
-		value = identifierToken.getValue()
 	}
-	var node Node = this.outer_.newStringNode_2(type_, value)
+	var node Node = Node_newString_Id_(type_, identifierToken.nameId_).clonePropsFrom(this.outer_.templateNode)
 	if (identifierType == IRFactory_TransformDispatcher_IdentifierType_CAN_BE_PRIVATE) && identifierToken.isPrivateIdentifier() {
 		node.setPrivateIdentifier()
 	}

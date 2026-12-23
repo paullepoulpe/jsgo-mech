@@ -2,21 +2,19 @@
 
 package closure
 
+// The entries are a typed map, which keeps its keys in the order they came in: no object for an entry
+// and no list of them beside it (post-flip). A key is never removed.
 type LinkedIdentityHashMap[K comparable, V comparable] struct {
-	innerMap       TMap[K, *LinkedIdentityHashMap_Entry[K, V]]
-	iterationOrder TList[*LinkedIdentityHashMap_Entry[K, V]]
-	slab_Entry_    slab_[LinkedIdentityHashMap_Entry[K, V]]
-	keys8_         [8]K // the first room of innerMap and of iterationOrder (post-flip)
-	vals8_         [8]*LinkedIdentityHashMap_Entry[K, V]
-	order8_        [8]*LinkedIdentityHashMap_Entry[K, V]
+	innerMap TMap[K, V]
+	keys8_   [8]K // the first room of innerMap (post-flip)
+	vals8_   [8]V
 }
 
 func (this *LinkedIdentityHashMap[K, V]) isa_LinkedIdentityHashMap_() {}
 
 func (this *LinkedIdentityHashMap[K, V]) finit_LinkedIdentityHashMap() {
-	initTMap_(&this.innerMap, tconvIdT_[K](), tconvT_[*LinkedIdentityHashMap_Entry[K, V]]())
+	initTMap_(&this.innerMap, tconvIdT_[K](), tconvT_[V]())
 	this.innerMap.keys, this.innerMap.vals = this.keys8_[:0], this.vals8_[:0]
-	initTListIn_(&this.iterationOrder, tc_p_LinkedIdentityHashMap_Entry_K__V_[K, V](), this.order8_[:0])
 }
 
 func (this *LinkedIdentityHashMap[K, V]) init_LinkedIdentityHashMap() {
@@ -33,38 +31,30 @@ func place_new_LinkedIdentityHashMap[K comparable, V comparable](this *LinkedIde
 	this.init_LinkedIdentityHashMap()
 }
 
-// reset_ makes the map new, in the room it has; nothing may have its entries (post-flip).
+// reset_ makes the map new, in the room it has (post-flip).
 func (this *LinkedIdentityHashMap[K, V]) reset_() {
 	if this.innerMap.kc == nil {
 		place_new_LinkedIdentityHashMap(this)
 		return
 	}
 	this.innerMap.Clear()
-	this.iterationOrder.clear()
-	clear(this.slab_Entry_.block)
-	this.slab_Entry_.n = 0
 }
 
 func (this *LinkedIdentityHashMap[K, V]) get(key K) V {
-	var entry *LinkedIdentityHashMap_Entry[K, V] = this.innerMap.Get(key)
-	if entry == nil {
-		return jnull_[V]()
+	if i := this.innerMap.find(key); i >= 0 {
+		return this.innerMap.vals[i]
 	}
-	return entry.value_
+	return jnull_[V]()
 }
 
 func (this *LinkedIdentityHashMap[K, V]) put(key K, value V) V {
-	var entry *LinkedIdentityHashMap_Entry[K, V] = this.innerMap.Get(key)
-	if entry == nil {
-		entry = place_new_LinkedIdentityHashMap_Entry[K, V](this.slab_Entry_.next(), key, value)
-		this.innerMap.Put(key, entry)
-		this.iterationOrder.add(entry)
-		return jnull_[V]()
-	} else {
-		var oldValue V = entry.value_
-		entry.value_ = value
+	if i := this.innerMap.find(key); i >= 0 {
+		var oldValue V = this.innerMap.vals[i]
+		this.innerMap.vals[i] = value
 		return oldValue
 	}
+	this.innerMap.insert_(key, value)
+	return jnull_[V]()
 }
 
 func (this *LinkedIdentityHashMap[K, V]) computeIfAbsent(key K, fn Function[K, V]) V {
@@ -89,38 +79,7 @@ func (this *LinkedIdentityHashMap[K, V]) merge(key K, value V, fn BiFunction[V, 
 }
 
 func (this *LinkedIdentityHashMap[K, V]) forEach(fn BiConsumer[K, V]) {
-	for entry := range this.iterationOrder.All() {
-		fn.accept(entry.key_, entry.value_)
+	for i, key := range this.innerMap.keys {
+		fn.accept(key, this.innerMap.vals[i])
 	}
-}
-
-type LinkedIdentityHashMap_Entry[K comparable, V comparable] struct {
-	key_   K
-	value_ V
-}
-
-func (this *LinkedIdentityHashMap_Entry[K, V]) isa_LinkedIdentityHashMap_Entry_() {}
-
-func (this *LinkedIdentityHashMap_Entry[K, V]) zero_LinkedIdentityHashMap_Entry() {
-	this.key_ = jnull_[K]()
-	this.value_ = jnull_[V]()
-}
-
-func (this *LinkedIdentityHashMap_Entry[K, V]) init_LinkedIdentityHashMap_Entry(key K, value V) {
-	this.key_ = key
-	this.value_ = value
-}
-
-func new_LinkedIdentityHashMap_Entry[K comparable, V comparable](key K, value V) *LinkedIdentityHashMap_Entry[K, V] {
-	this := &LinkedIdentityHashMap_Entry[K, V]{}
-	this.zero_LinkedIdentityHashMap_Entry()
-	this.init_LinkedIdentityHashMap_Entry(key, value)
-	return this
-}
-
-// place_new_LinkedIdentityHashMap_Entry is new_LinkedIdentityHashMap_Entry on memory that nothing has used; it returns it.
-func place_new_LinkedIdentityHashMap_Entry[K comparable, V comparable](this *LinkedIdentityHashMap_Entry[K, V], key K, value V) *LinkedIdentityHashMap_Entry[K, V] {
-	this.zero_LinkedIdentityHashMap_Entry()
-	this.init_LinkedIdentityHashMap_Entry(key, value)
-	return this
 }
