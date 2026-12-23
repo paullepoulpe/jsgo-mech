@@ -1101,3 +1101,12 @@ func pairs_[K comparable, V any](m MapT[K, V]) iter.Seq2[K, V] {
 		}
 	}
 }
+
+// tsetFreeze_ is ImmutableSet.copyOf(s) for a set that nothing changes or holds afterwards: s itself.
+func tsetFreeze_[K comparable](s *TSet[K]) *ImmutableSet[K] {
+	if s.Len() == 0 || s.imm || s.sorted() || s.kc.hash != nil {
+		return immutableSetCopyOfT_(s.kc, s)
+	}
+	s.imm = true
+	return s
+}

@@ -579,12 +579,19 @@ func (this *JSDocInfo) getSuppressions() *TSet[string] {
 			return tsetImm_(tc_string, only)
 		}
 	}
+	if all, ok := JSDocInfo_allSuppressions[obj_(suppressions)]; ok {
+		return all
+	}
 	var names *TSet[string] = newTSet_(tc_string)
 	for _, el_1 := range immElems_(nameSets) {
 		var nameSet SetT[string] = setAs_(tc_string, icast_Set(el_1))
 		tsetAddAllOfT_(names, Collection(Set_un_(nameSet)))
 	}
-	return immutableSetCopyOfT_(tc_string, names)
+	all := immutableSetCopyOfT_(tc_string, names)
+	if _, shared := JSDocInfo_moreSuppressions[obj_(suppressions)]; shared {
+		JSDocInfo_allSuppressions[obj_(suppressions)] = all
+	}
+	return all
 }
 
 func (this *JSDocInfo) getSuppressionsAndTheirDescription() ImmutableMapOf[SetT[string], string] {
@@ -786,13 +793,7 @@ var jsdocValues_ gslab_[any]
 // all comments with the same names in the same order.
 func JSDocInfo_suppressionsOf(suppressions *TSet[string], description string) any {
 	var room [64]byte
-	key := room[:0]
-	for s := range suppressions.All() {
-		key = binary.LittleEndian.AppendUint32(key, strid_(s))
-	}
-	if description != "" { // behind a zero, which is no id of a name
-		key = append(binary.LittleEndian.AppendUint32(key, 0), description...)
-	}
+	key := JSDocInfo_suppressionsKey_(room[:0], suppressions, description)
 	if m, ok := JSDocInfo_suppressionMaps[string(key)]; ok {
 		return m
 	}
@@ -800,8 +801,26 @@ func JSDocInfo_suppressionsOf(suppressions *TSet[string], description string) an
 	mapBuilder.put(JSDocInfo_internSet(suppressions).asSet(), strobj_(description))
 	m := obj_(ImmutableMapOf[SetT[string], string](mapBuilder.buildOrThrow()))
 	JSDocInfo_suppressionMaps[string(key)] = m
+	JSDocInfo_moreSuppressions[m] = nil
 	return m
 }
+
+func JSDocInfo_suppressionsKey_(key []byte, suppressions *TSet[string], description string) []byte {
+	for s := range suppressions.All() {
+		key = binary.LittleEndian.AppendUint32(key, strid_(s))
+	}
+	if description != "" { // behind a zero, which is no id of a name
+		key = append(binary.LittleEndian.AppendUint32(key, 0), description...)
+	}
+	return key
+}
+
+// JSDocInfo_moreSuppressions has, for each shared map of suppressions, the shared maps that one more
+// set with a description made of it (post-flip).
+var JSDocInfo_moreSuppressions = map[any]map[string]any{}
+
+// JSDocInfo_allSuppressions has the names in all sets of a shared map (post-flip).
+var JSDocInfo_allSuppressions = map[any]*TSet[string]{}
 
 var JSDocInfo_suppressionMaps = map[string]any{}
 
@@ -2408,13 +2427,33 @@ func (this *JSDocInfo_Builder) recordSuppressions_2(suppressions *TSet[string], 
 		this.setProp(JSDocInfo_SUPPRESSIONS.JSDocInfo_Property, JSDocInfo_suppressionsOf(suppressions, description))
 		return
 	}
+	var room [64]byte
+	key := JSDocInfo_suppressionsKey_(room[:0], suppressions, description)
+	more, shared := JSDocInfo_moreSuppressions[obj_(current)]
+	if m, ok := more[string(key)]; ok {
+		if m != obj_(current) {
+			this.setProp(JSDocInfo_SUPPRESSIONS.JSDocInfo_Property, m)
+		}
+		return
+	}
+	if shared && more == nil {
+		more = map[string]any{}
+		JSDocInfo_moreSuppressions[obj_(current)] = more
+	}
 	if current.containsKey(suppressions.asSet()) {
+		if shared {
+			more[string(key)] = obj_(current)
+		}
 		return
 	}
 	var mapBuilder ImmutableMap_BuilderOf[SetT[string], string] = ImmutableMap_builder()
 	mapBuilder.putAll(ImmutableMap_as_Map(current))
 	mapBuilder.put(JSDocInfo_internSet(suppressions).asSet(), strobj_(description))
 	var suppressionsMap ImmutableMapOf[SetT[string], string] = mapBuilder.buildOrThrow()
+	if shared {
+		more[string(key)] = obj_(suppressionsMap)
+		JSDocInfo_moreSuppressions[obj_(suppressionsMap)] = nil
+	}
 	this.setProp(JSDocInfo_SUPPRESSIONS.JSDocInfo_Property, obj_(suppressionsMap))
 }
 

@@ -2,6 +2,8 @@
 
 package closure
 
+import "slices"
+
 type JSTypeReconserializer struct {
 	// of reconcileObjectTypes (post-flip)
 	instancePointers_, prototypePointers_, ownProperties_ i32set_
@@ -187,16 +189,16 @@ func (this *JSTypeReconserializer) getOrCreateRecord(id *ColorId, jstype *JSType
 }
 
 func (this *JSTypeReconserializer) reconcileUnionTypes(seen *JSTypeReconserializer_SeenTypeRecord) *TypeProto {
-	return TypeProto_newBuilder().setUnion(UnionTypeProto_newBuilder().addAllUnionMember(Iterable(JSTypeReconserializer_sortedPointersOf(seen.unionMembers.asCollT()).asList())).buildLastT_()).buildLastT_()
+	return TypeProto_newBuilder().setUnion(UnionTypeProto_newBuilder().addUnionMembers_(JSTypeReconserializer_sortedPointersOf(seen.unionMembers)).buildLastT_()).buildLastT_()
 }
 
-func JSTypeReconserializer_sortedPointersOf(records CollectionT[*JSTypeReconserializer_SeenTypeRecord]) *TList[any] {
-	var result *TList[any] = newTList_(tc_Integer)
-	for r := range elemsT_(records) {
-		result.add(int32(r.pointer))
+func JSTypeReconserializer_sortedPointersOf(records *TSet[*JSTypeReconserializer_SeenTypeRecord]) []int32 { // (post-flip: no boxed numbers)
+	result := make([]int32, 0, records.Len())
+	for r := range records.All() {
+		result = append(result, r.pointer)
 	}
-	Collections_sortT_[any](result.asListT())
-	return immutableListCopyOfT_(tc_Integer, result)
+	slices.Sort(result)
+	return result
 }
 
 func (this *JSTypeReconserializer) serializeInvolvedTypes(types CollectionT[*JSType]) *TList[any] {

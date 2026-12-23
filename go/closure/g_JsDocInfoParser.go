@@ -1055,7 +1055,7 @@ func (this *JsDocInfoParser) parseSuppressTag(token JsDocToken) JsDocToken {
 		if this.jsdocBuilder.shouldParseDocumentation() && !this.lookAheadForAnnotation() {
 			var suppressDescriptionInfo JsDocInfoParser_ExtractionInfo = this.extractMultilineTextualBlock(token)
 			var suppressDescription string = suppressDescriptionInfo.string_
-			this.jsdocBuilder.recordSuppressions_2(immutableSetCopyOfT_(tc_string, suppressions), suppressDescription)
+			this.jsdocBuilder.recordSuppressions_2(tsetFreeze_(suppressions), suppressDescription)
 			token = suppressDescriptionInfo.token
 		} else {
 			token = this.eatUntilEOLIfNotAnnotation_1(this.next())

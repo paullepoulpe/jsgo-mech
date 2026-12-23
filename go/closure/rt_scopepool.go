@@ -28,6 +28,9 @@ func (this *Scope) poolOf_() *scopePool_ {
 // next_ being the first, in the order they were declared in.
 const scopeSmall_ = 8
 
+// globalVars_ is the number of variables of the global scope filled last.
+var globalVars_ int32
+
 func (this *Scope) ext_() *scopeExt_ {
 	if this.x_ == nil {
 		this.x_ = this.poolOf_().exts.next()
@@ -76,9 +79,14 @@ func (this *Scope) link_(v *Var) {
 	}
 	this.last_ = v
 	if x := this.x_; x != nil && x.table != nil {
-		x.table.insert_(v.nameId_, v)
+		if x.table.insert_(v.nameId_, v); this.isGlobal() {
+			globalVars_ = x.table.Len()
+		}
 	} else if this.varCount_() > scopeSmall_ {
 		t := newTMapN_(tc_strId, tc_p_Var, 2*scopeSmall_)
+		if this.isGlobal() { // as large as the global scope made before
+			t.presize_(globalVars_)
+		}
 		for w := v.next_; ; w = w.next_ {
 			if t.insert_(w.nameId_, w); w == v {
 				break

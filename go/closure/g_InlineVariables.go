@@ -245,7 +245,11 @@ type InlineVariables_InliningBehavior struct {
 	outer_                            *InlineVariables
 	currentScopeHandledVarAnalysesMap map[varKey_]*InlineVariables_InlineVarAnalysis
 	varToAliasRetryHandlersMap        *SimpleSetMultimap[*Var, *InlineVariables_InliningBehavior_AliasInlineRetryHandler]
-	slab_StandardVarExpert_           slab_[InlineVariables_InliningBehavior_StandardVarExpert]
+	// the experts of one scope, used again for the next one unless one of them waits for the variable of an
+	// outer scope (post-flip)
+	slab_StandardVarExpert_ rslab_[InlineVariables_InliningBehavior_StandardVarExpert]
+	expertsWait_            bool
+	initData_               InlineVariables_InliningBehavior_VarExpertInitData
 }
 
 func (this *InlineVariables_InliningBehavior) finit_InlineVariables_InliningBehavior() {
@@ -273,6 +277,11 @@ func (this *InlineVariables_InliningBehavior) doInlinesForScope(t *NodeTraversal
 	if t.isScopeEmpty() {
 		return
 	}
+	if this.expertsWait_ {
+		this.slab_StandardVarExpert_, this.expertsWait_ = rslab_[InlineVariables_InliningBehavior_StandardVarExpert]{}, false
+	} else {
+		this.slab_StandardVarExpert_.reset()
+	}
 	var mayBeAParameterModifiedViaArguments bool = this.varsInThisScopeMayBeModifiedUsingArguments(t.getScope(), referenceMap)
 	for v := range elemsT_(t.getScope().getVarIterable_rIterableOf_Var()) {
 		var referenceInfo *ReferenceCollection = referenceMap.getReferences_Var(v)
@@ -286,6 +295,7 @@ func (this *InlineVariables_InliningBehavior) doInlinesForScope(t *NodeTraversal
 				retryHandler.handleAliasedVarCompletion(aliasedVar, aliasedVarAnalysis)
 			} else {
 				this.varToAliasRetryHandlersMap.put(aliasedVar, retryHandler)
+				this.expertsWait_ = true
 			}
 		} else {
 			if analysis.shouldInline() {
@@ -337,7 +347,7 @@ func (this *InlineVariables_InliningBehavior) createVarExpert(v *Var, referenceI
 	if this.outer_.compiler_.getCodingConvention().isPropertyRenameFunction(v.getNameNode()) {
 		return InlineVariables_NO_INLINE_SELF_ALIASES_OK_EXPERT
 	}
-	var initData *InlineVariables_InliningBehavior_VarExpertInitData = new_InlineVariables_InliningBehavior_VarExpertInitData()
+	var initData *InlineVariables_InliningBehavior_VarExpertInitData = &this.initData_ // the expert copies it
 	initData.v = v
 	initData.referenceInfo = referenceInfo
 	initData.isDeclaredOrInferredConstant = isDeclaredOrInferredConstant

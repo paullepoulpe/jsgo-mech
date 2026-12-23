@@ -139,7 +139,7 @@ func FunctionArgumentInjector_getUniqueAnonymousParameterName(safeNameIdSupplier
 
 func (this *FunctionArgumentInjector) findModifiedParameters(fnNode Node) *TSet[string] {
 	var names *TSet[string] = FunctionArgumentInjector_getFunctionParameterSet(fnNode)
-	return immutableSetCopyOfT_(tc_string, FunctionArgumentInjector_findModifiedParameters(fnNode.getLastChild(), names, false))
+	return tsetFreeze_(FunctionArgumentInjector_findModifiedParameters(fnNode.getLastChild(), names, false))
 }
 
 func FunctionArgumentInjector_findModifiedParameters(n Node, names *TSet[string], inInnerClosure bool) *TSet[string] {
@@ -191,7 +191,7 @@ func (this *FunctionArgumentInjector) gatherCallArgumentsNeedingTemps(compiler *
 	var argCount int32 = argMap.Len()
 	var isTrivialBody bool = (!block.hasChildren() || (block.hasOneChild() && !this.bodyMayHaveConditionalCode(block.getLastChild())))
 	var hasMinimalParameters bool = ((NodeUtil_isUndefined(argMap.Get(FunctionArgumentInjector_THIS_MARKER).arg()) || (fnNode.isArrowFunction() && argMap.Get(FunctionArgumentInjector_THIS_MARKER).arg().isThis())) && (argCount <= 2))
-	var parametersThatMayNeedTemps FunctionArgumentInjector_SetContainer = this.findParametersReferencedAfterSideEffect(argMap.keySetImm(), block)
+	var parametersThatMayNeedTemps FunctionArgumentInjector_SetContainer = this.findParametersReferencedAfterSideEffect(argMap, block)
 	var namesAfterSideEffects *TSet[string] = parametersThatMayNeedTemps.parametersReferencedAfterSideEffect()
 	var parametersWithNamesReferencedBefore *TSet[string] = parametersThatMayNeedTemps.parametersWithNamesReferencedBeforeParameter()
 	it_1 := argMap.eachEntry()
@@ -247,7 +247,7 @@ func (this *FunctionArgumentInjector) gatherCallArgumentsNeedingTemps(compiler *
 			}
 		}
 	}
-	return immutableSetCopyOfT_(tc_string, namesNeedingTemps)
+	return tsetFreeze_(namesNeedingTemps)
 }
 
 func (this *FunctionArgumentInjector) bodyMayHaveConditionalCode(n Node) bool {
@@ -277,10 +277,13 @@ func (this *FunctionArgumentInjector) mayHaveConditionalCode(n Node) bool {
 	return false
 }
 
-func (this *FunctionArgumentInjector) findParametersReferencedAfterSideEffect(parameters *TSet[string], root Node) FunctionArgumentInjector_SetContainer {
-	var locals *TSet[string] = tsetCopy_(tc_string, parameters)
+func (this *FunctionArgumentInjector) findParametersReferencedAfterSideEffect(parameters *TMap[string, *FunctionArgumentInjector_ParamArgPair], root Node) FunctionArgumentInjector_SetContainer {
+	var locals *TSet[string] = newTSet_(tc_string)
+	for name := range parameters.Keys() { // their names are all that is asked of the parameters (post-flip)
+		locals.Add(name)
+	}
 	FunctionArgumentInjector_gatherLocalNames(root, locals)
-	var collector *FunctionArgumentInjector_ReferencedAfterSideEffect = new_FunctionArgumentInjector_ReferencedAfterSideEffect(this, parameters, immutableSetCopyOfT_(tc_string, locals))
+	var collector *FunctionArgumentInjector_ReferencedAfterSideEffect = new_FunctionArgumentInjector_ReferencedAfterSideEffect(this, parameters, tsetFreeze_(locals))
 	NodeUtil_visitPostOrder_Node_Visitor_Predicate(root, collector.visit, func() Predicate_base[Node] {
 		v_ := collector
 		if v_ == nil {
@@ -376,7 +379,7 @@ func (this FunctionArgumentInjector_SetContainer) toString() string {
 
 type FunctionArgumentInjector_ReferencedAfterSideEffect struct {
 	outer_                                        *FunctionArgumentInjector
-	parameters                                    *TSet[string]
+	parameters                                    *TMap[string, *FunctionArgumentInjector_ParamArgPair]
 	locals                                        *TSet[string]
 	parametersReferenced                          TSet[string]
 	parametersWithNamesReferencedBeforeParameter_ TSet[string]
@@ -395,13 +398,13 @@ func (this *FunctionArgumentInjector_ReferencedAfterSideEffect) finit_FunctionAr
 	this.loopsEntered = 0
 }
 
-func (this *FunctionArgumentInjector_ReferencedAfterSideEffect) init_FunctionArgumentInjector_ReferencedAfterSideEffect(parameters *TSet[string], locals *TSet[string]) {
+func (this *FunctionArgumentInjector_ReferencedAfterSideEffect) init_FunctionArgumentInjector_ReferencedAfterSideEffect(parameters *TMap[string, *FunctionArgumentInjector_ParamArgPair], locals *TSet[string]) {
 	this.finit_FunctionArgumentInjector_ReferencedAfterSideEffect()
 	this.parameters = parameters
 	this.locals = locals
 }
 
-func new_FunctionArgumentInjector_ReferencedAfterSideEffect(outer_ *FunctionArgumentInjector, parameters *TSet[string], locals *TSet[string]) *FunctionArgumentInjector_ReferencedAfterSideEffect {
+func new_FunctionArgumentInjector_ReferencedAfterSideEffect(outer_ *FunctionArgumentInjector, parameters *TMap[string, *FunctionArgumentInjector_ParamArgPair], locals *TSet[string]) *FunctionArgumentInjector_ReferencedAfterSideEffect {
 	this := FunctionArgumentInjector_ReferencedAfterSideEffect_slab_.next()
 	this.outer_ = outer_
 	this.init_FunctionArgumentInjector_ReferencedAfterSideEffect(parameters, locals)
@@ -409,11 +412,11 @@ func new_FunctionArgumentInjector_ReferencedAfterSideEffect(outer_ *FunctionArgu
 }
 
 func (this *FunctionArgumentInjector_ReferencedAfterSideEffect) getParametersReferencedAfterSideEffect() *TSet[string] {
-	return immutableSetCopyOfT_(tc_string, &this.parametersReferenced)
+	return tsetFreeze_(&this.parametersReferenced)
 }
 
 func (this *FunctionArgumentInjector_ReferencedAfterSideEffect) getParametersWithNamesReferencedBeforeParameter() *TSet[string] {
-	return immutableSetCopyOfT_(tc_string, &this.parametersWithNamesReferencedBeforeParameter_)
+	return tsetFreeze_(&this.parametersWithNamesReferencedBeforeParameter_)
 }
 
 func (this *FunctionArgumentInjector_ReferencedAfterSideEffect) apply(node Node) bool {

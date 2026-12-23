@@ -34,6 +34,7 @@ func (this *ConvertTypesToColors) process_2(externs Node, root Node) {
 	}
 	var stringPoolBuilder *StringPool_Builder = StringPool_builder()
 	var serializeJstypes *SerializeTypesToPointers = SerializeTypesToPointers_create(this.compiler_, stringPoolBuilder, this.serializationOptions)
+	serializeJstypes.keepsByJstype_ = true
 	serializeJstypes.gatherTypesOnAst(externsAndJsRoot)
 	var typePool *TypePool = serializeJstypes.getTypePool()
 	var stringPool *StringPool = stringPoolBuilder.build()

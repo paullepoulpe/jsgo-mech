@@ -16,6 +16,8 @@ type ReferenceCollector struct {
 	narrowScope_                            *Scope
 	collectHoistedFunctionsInReferenceOrder bool
 	slab_Reference_                         slab_[Reference] // what one collector finds is dropped together (post-flip)
+	slab_refPlace_                          slab_[refPlace_]
+	lastPlace_                              *refPlace_ // of the reference found last
 	slab_BasicBlock_                        slab_[BasicBlock]
 	slab_ReferenceCollection_               slab_[ReferenceCollection]
 }
@@ -63,7 +65,10 @@ func new_ReferenceCollector_AbstractCompiler_Behavior_ScopeCreator_Predicate_boo
 }
 
 func (this *ReferenceCollector) process_2(externs Node, root Node) {
+	key := typeKey_(this.behavior)
+	this.referenceMap.presize_(sizeHint_(key))
 	this.createTraversalBuilder().traverseRoots(externs, root)
+	keepSizeHint_(key, this.referenceMap.Len())
 }
 
 func (this *ReferenceCollector) process(root Node) {
@@ -160,7 +165,13 @@ func (this *ReferenceCollector) addReference(v *Var, n Node, t *NodeTraversal) *
 		return place_new_ReferenceCollection(this.slab_ReferenceCollection_.next())
 	}))
 	var reference *Reference = this.slab_Reference_.next()
-	reference.init_Reference_Node_NodeTraversal_BasicBlock(n, t, sliceTop_(tc_p_BasicBlock, *this.blockStack))
+	reference.nameNode_ = n
+	place := refPlace_{sliceTop_(tc_p_BasicBlock, *this.blockStack), t.getScope(), t.getInput().getInputId()}
+	if this.lastPlace_ == nil || *this.lastPlace_ != place {
+		this.lastPlace_ = this.slab_refPlace_.next()
+		*this.lastPlace_ = place
+	}
+	reference.place = this.lastPlace_
 	collection.add(reference)
 	return reference
 }

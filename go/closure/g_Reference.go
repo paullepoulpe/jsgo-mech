@@ -3,10 +3,15 @@
 package closure
 
 type Reference struct {
+	place     *refPlace_ // shared with the references next to this one (post-flip)
+	nameNode_ Node
+}
+
+// refPlace_ is where references are: those found one after the other in the same block share it (post-flip).
+type refPlace_ struct {
 	basicBlock *BasicBlock
 	scope_     *Scope
 	inputId    *InputId
-	nameNode_  Node
 }
 
 func (this *Reference) init_Reference_Node_NodeTraversal_BasicBlock(nameNode Node, t *NodeTraversal, basicBlock *BasicBlock) {
@@ -21,9 +26,7 @@ func new_Reference_Node_NodeTraversal_BasicBlock(nameNode Node, t *NodeTraversal
 
 func (this *Reference) init_Reference_Node_BasicBlock_Scope_InputId(nameNode Node, basicBlock *BasicBlock, scope *Scope, inputId *InputId) {
 	this.nameNode_ = nameNode
-	this.basicBlock = basicBlock
-	this.scope_ = scope
-	this.inputId = inputId
+	this.place = &refPlace_{basicBlock, scope, inputId}
 }
 
 func new_Reference_Node_BasicBlock_Scope_InputId(nameNode Node, basicBlock *BasicBlock, scope *Scope, inputId *InputId) *Reference {
@@ -41,11 +44,11 @@ func Reference_createRefForTest(input *CompilerInput) *Reference {
 }
 
 func (this *Reference) cloneWithNewScope(newScope *Scope) *Reference {
-	return new_Reference_Node_BasicBlock_Scope_InputId(this.nameNode_, this.basicBlock, newScope, this.inputId)
+	return new_Reference_Node_BasicBlock_Scope_InputId(this.nameNode_, this.place.basicBlock, newScope, this.place.inputId)
 }
 
 func (this *Reference) getSymbol_rVar() *Var {
-	return this.scope_.getVarId_(strId_(this.nameNode_.getStringId_()))
+	return this.place.scope_.getVarId_(strId_(this.nameNode_.getStringId_()))
 }
 
 func (this *Reference) getNode() Node {
@@ -53,7 +56,7 @@ func (this *Reference) getNode() Node {
 }
 
 func (this *Reference) getInputId() *InputId {
-	return this.inputId
+	return this.place.inputId
 }
 
 func (this *Reference) getSourceFile() StaticSourceFile {
@@ -124,7 +127,7 @@ func (this *Reference) getAssignedValue() Node {
 }
 
 func (this *Reference) getBasicBlock() *BasicBlock {
-	return this.basicBlock
+	return this.place.basicBlock
 }
 
 func (this *Reference) getParent() Node {
@@ -165,7 +168,7 @@ func (this *Reference) isLvalue() bool {
 }
 
 func (this *Reference) getScope() *Scope {
-	return this.scope_
+	return this.place.scope_
 }
 
 func (this *Reference) getSymbol() StaticSlot {

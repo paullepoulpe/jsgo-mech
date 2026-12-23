@@ -94,7 +94,9 @@ func (this *RemoveUnusedCode) process_2(externs Node, root Node) {
 	defer closeResource_(keepLogFile.self())
 	this.removalLog = removalLogFile
 	this.unremovableLog = keepLogFile
+	this.varInfoMap.presize_(sizeHint_("RemoveUnusedCode"))
 	this.traverseAndRemoveUnusedReferences(root)
+	keepSizeHint_("RemoveUnusedCode", this.varInfoMap.Len())
 }
 
 func (this *RemoveUnusedCode) traverseAndRemoveUnusedReferences(root Node) {
@@ -2918,6 +2920,9 @@ func (this *RemoveUnusedCode_CanonicalUnremovableVarInfo) removeAllRemovables() 
 
 }
 
+// removableRoom_ has the longer lists of removables of variables (post-flip).
+var removableRoom_ gslab_[*RemoveUnusedCode_Removable]
+
 type RemoveUnusedCode_RealVarInfo struct {
 	outer_                              *RemoveUnusedCode
 	varName_                            string
@@ -2986,6 +2991,9 @@ func (this *RemoveUnusedCode_RealVarInfo) addRemovable(removable *RemoveUnusedCo
 		}))
 	}
 	if this.isEntirelyRemovable {
+		if n := len(*this.removables); n == cap(*this.removables) && n > 0 && n <= 16 { // (post-flip)
+			*this.removables = append(removableRoom_.cut(2 * n)[:0], *this.removables...)
+		}
 		*this.removables = append(*this.removables, removable)
 	} else {
 		this.outer_.considerForIndependentRemoval(removable)

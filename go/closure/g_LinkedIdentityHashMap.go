@@ -37,6 +37,10 @@ func (this *LinkedIdentityHashMap[K, V]) reset_() {
 		place_new_LinkedIdentityHashMap(this)
 		return
 	}
+	if x := this.innerMap.x; x != nil && len(x.slots) <= 1024 {
+		this.innerMap.reuse_()
+		return
+	}
 	this.innerMap.Clear()
 }
 
