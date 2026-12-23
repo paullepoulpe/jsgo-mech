@@ -5,7 +5,11 @@
 //! function says that it returns a value, and what waits is a list of nodes.
 //! Not in it: ES modules.
 mod builder;
+mod calls;
+mod flow;
+mod infer;
 pub mod modules;
+mod reverse;
 
 use crate::jsdoc::{bit, prop};
 use crate::names::Str;
@@ -47,6 +51,19 @@ pub struct Typed {
     provided: FxHashMap<Node, Vec<Str>>,
     imports: Vec<WeakImport>,
     unresolved: Vec<Node>,
+
+    // For the inference.
+    /// Functions, static blocks and the program, in the order the walk comes to them.
+    to_infer: Vec<Scope>,
+    infer_names: infer::InferNames,
+    pub flows: flow::Flows,
+    refined: reverse::Refined,
+    run: infer::Run,
+    /// unconditionalScope of the optional chains around.
+    chains: Vec<flow::Flow>,
+    unbound: Vec<u32>,
+    object_or_null: Type,
+    array_of_unknown: Type,
 }
 
 /// FirstOrderFunctionAnalyzer and IdentifyEnumsAndTypedefsAsNonNullable, in one walk.
@@ -200,6 +217,7 @@ pub fn create(ast: Ast, root: Node, externs_end: u32) -> Typed {
     t.externs_end = externs_end;
     let words = Words::new(&mut t.ast);
     let names = builder::Names::new(&mut t.ast);
+    let infer_names = infer::InferNames::new(&mut t.ast);
     let modules = modules::gather(&t.ast, &words);
     t.open();
     let mut x = Typed {
@@ -217,8 +235,18 @@ pub fn create(ast: Ast, root: Node, externs_end: u32) -> Typed {
         provided: FxHashMap::default(),
         imports: vec![],
         unresolved: vec![],
+        to_infer: vec![],
+        infer_names,
+        flows: flow::Flows::default(),
+        refined: reverse::Refined::default(),
+        run: infer::Run::default(),
+        chains: vec![],
+        unbound: vec![],
+        object_or_null: Type::NULL,
+        array_of_unknown: Type::NULL,
     };
     x.make_global(root);
+    x.to_infer.push(x.global);
     x.make_scopes(root, x.global);
     x.resolve_imports();
     x.t.close();
@@ -388,6 +416,9 @@ impl Typed {
             FUNCTION | MODULE_BODY | MEMBER_FIELD_DEF => s = self.scope(n, s),
             _ if self.t.ast.creates_block_scope(n) => s = self.scope(n, s),
             _ => {}
+        }
+        if t == FUNCTION || self.t.ast.is_static_block(n) {
+            self.to_infer.push(s);
         }
         while !c.is_null() {
             self.make_scopes(c, s);

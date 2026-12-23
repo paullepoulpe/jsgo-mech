@@ -985,7 +985,7 @@ impl Typed {
         }
     }
     /// TypeCheck.getObjectLitKeyTypeFromValueType.
-    fn key_type(&self, k: Node, ty: Type) -> Type {
+    pub(super) fn key_type(&self, k: Node, ty: Type) -> Type {
         let token = self.t.ast.token(k);
         if ty.is_null() || !matches!(token, GETTER_DEF | SETTER_DEF) {
             return ty;

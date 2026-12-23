@@ -4,25 +4,28 @@ import com.google.javascript.jscomp.modules.ModuleMapCreator;
 import com.google.javascript.rhino.Node;
 import com.google.javascript.rhino.jstype.FunctionType;
 import com.google.javascript.rhino.jstype.JSType;
+import com.google.javascript.rhino.jstype.JSTypeNative;
 import com.google.javascript.rhino.jstype.ObjectType;
 import java.io.BufferedWriter;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeSet;
 
 /**
- * DumpTypedScopes FLAGFILE OUT EXTERNS: what TypedScopeCreator makes of the --js files and the
+ * DumpTypedScopes FLAGFILE OUT EXTERNS [infer]: what TypedScopeCreator makes of the --js files and the
  * built-in externs, as rust/src/bin/typed_scopes.rs writes it. The externs go to the directory
- * EXTERNS, with their names in EXTERNS/list. With a number for OUT: only the time, so often.
+ * EXTERNS, with their names in EXTERNS/list. With "infer": what it is after TypeInference. With a number for OUT: only the time, so often.
  */
 public final class DumpTypedScopes {
   static final Map<String, Integer> files = new HashMap<>();
   static BufferedWriter b;
   static List<JSError> errors;
+  static final Map<JSType, String> shown = new IdentityHashMap<>();
 
   static final class Quiet extends Compiler {
     @Override
@@ -56,7 +59,15 @@ public final class DumpTypedScopes {
 
   static void type(JSType t) throws Exception {
     b.append(' ');
-    text(t == null ? "-" : t.toString());
+    String s = t == null ? "-" : shown.get(t);
+    if (s == null) {
+      s = t.toString();
+      if (s.length() > 300) {
+        s = s.substring(0, 200) + " #" + s.hashCode(); // the rest of a long one as a number
+      }
+      shown.put(t, s);
+    }
+    text(s);
   }
 
   static void properties(String what, ObjectType t) throws Exception {
@@ -105,6 +116,7 @@ public final class DumpTypedScopes {
     var options = new CompilerOptions();
     options.setCodingConvention(new ClosureCodingConvention());
     options.setCheckTypes(true);
+    options.setClosurePass(true); // goog.isObject
     var c = new Quiet();
     c.disableThreads();
     c.init(externs, js, options);
@@ -147,6 +159,41 @@ public final class DumpTypedScopes {
     return creator;
   }
 
+  static void infer(Compiler c, TypedScopeCreator creator) {
+    var reverse = c.getReverseAbstractInterpreter();
+    var asserts =
+        CodingConvention.AssertionFunctionLookup.of(c.getCodingConvention().getAssertionFunctions());
+    NodeTraversal.builder()
+        .setCompiler(c)
+        .setCallback(
+            new NodeTraversal.AbstractScopedCallback() {
+              @Override
+              public void enterScope(NodeTraversal t) {
+                TypedScope s = t.getTypedScope();
+                if (s.isCfgRootScope() && !s.isModuleScope()) {
+                  ControlFlowGraph<Node> cfg =
+                      ControlFlowAnalysis.builder()
+                          .setCompiler(c)
+                          .setCfgRoot(t.getCurrentNode())
+                          .setIncludeEdgeAnnotations(true)
+                          .computeCfg();
+                  new TypeInference(c, cfg, reverse, s, creator, asserts).analyze();
+                }
+              }
+
+              @Override
+              public void visit(NodeTraversal t, Node n, Node parent) {}
+            })
+        .setScopeCreator(creator)
+        .traverseWithScope(c.getRoot(), creator.createScope(c.getRoot(), null));
+    JSType unknown = c.getTypeRegistry().getNativeType(JSTypeNative.UNKNOWN_TYPE);
+    for (TypedVar v : creator.getAllSymbols()) {
+      if (v.getType() == null) {
+        v.setType(unknown);
+      }
+    }
+  }
+
   public static void main(String[] args) throws Exception {
     Path dir = Path.of(args[2]);
     Files.createDirectories(dir);
@@ -165,6 +212,7 @@ public final class DumpTypedScopes {
       }
     }
     int rounds = args[1].matches("\\d+") ? Integer.parseInt(args[1]) : 0;
+    boolean infers = args.length > 3;
     long[] times = new long[2];
     do {
       var in = new ArrayList<List<SourceFile>>(List.of(new ArrayList<>(), new ArrayList<>()));
@@ -174,9 +222,15 @@ public final class DumpTypedScopes {
       }
       Compiler c = parse(in.get(0), in.get(1));
       TypedScopeCreator s = create(c, times);
+      long start = System.nanoTime();
+      if (infers) {
+        infer(c, s);
+      }
+      double ms = (System.nanoTime() - start) / 1e6;
       if (rounds > 0) {
         System.out.printf(
-            "%.1f ms InferConsts, %.1f ms typed scopes%n", times[0] / 1e6, times[1] / 1e6);
+            "%.1f ms InferConsts, %.1f ms typed scopes, %.1f ms inference%n",
+            times[0] / 1e6, times[1] / 1e6, ms);
       } else {
         try (var out = Files.newBufferedWriter(Path.of(args[1]))) {
           b = out;

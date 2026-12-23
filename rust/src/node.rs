@@ -5,7 +5,7 @@ use crate::jsdoc::{Doc, Docs, units_of};
 use crate::names::{Names, Str};
 use crate::token::Token;
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug, Hash)]
+#[derive(Clone, Copy, Default, PartialEq, Eq, Debug, Hash)]
 pub struct Node(pub u32);
 
 impl Node {

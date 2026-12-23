@@ -1,6 +1,6 @@
-//! typed_scopes FLAGFILE OUT EXTERNS: what TypedScopeCreator makes of the --js files and the
+//! typed_scopes FLAGFILE OUT EXTERNS [infer]: what TypedScopeCreator makes of the --js files and the
 //! built-in externs, as check/DumpTypedScopes.java writes it. With a number for OUT: only the
-//! time, so often.
+//! time, so often. With "infer": after TypeInference.
 use jsgo_rs::consts::infer_consts;
 use jsgo_rs::convert::convert;
 use jsgo_rs::node::{Ast, File, NOWHERE, Node, flag};
@@ -10,6 +10,8 @@ use jsgo_rs::types::{Type, Types};
 use oxc_allocator::Allocator;
 use oxc_parser::Parser;
 use oxc_span::SourceType;
+use std::cell::RefCell;
+use std::collections::HashMap;
 use std::fmt::Write as _;
 use std::time::Instant;
 
@@ -34,9 +36,30 @@ fn place(out: &mut String, a: &Ast, n: Node) {
     if at == NOWHERE { out.push_str(" -") } else { position(out, a, at) }
 }
 
+thread_local! {
+    static SHOWN: RefCell<HashMap<Type, String>> = RefCell::default();
+}
+
 fn ty(out: &mut String, t: &mut Types, x: Type) {
     out.push(' ');
-    if x.is_null() { out.push('-') } else { text(out, &t.text_bytes(x)) }
+    if x.is_null() {
+        return out.push('-');
+    }
+    SHOWN.with_borrow_mut(|all| {
+        out.push_str(all.entry(x).or_insert_with(|| {
+            let units: Vec<u16> = String::from_utf8_lossy(&t.text_bytes(x)).encode_utf16().collect();
+            let mut s = String::new();
+            if units.len() <= 300 {
+                text(&mut s, String::from_utf16_lossy(&units).as_bytes());
+            } else {
+                // The rest of a long one as a number.
+                text(&mut s, String::from_utf16_lossy(&units[..200]).as_bytes());
+                let hash = units.iter().fold(0i32, |h, &c| h.wrapping_mul(31).wrapping_add(c as i32));
+                write!(s, " #{hash}").unwrap();
+            }
+            s
+        }));
+    });
 }
 
 fn properties(out: &mut String, t: &mut Types, what: &str, x: Type) {
@@ -176,11 +199,16 @@ fn run() {
         let t = Instant::now();
         let mut x = create(ast, root, end);
         let ms = t.elapsed().as_secs_f64() * 1e3;
+        let t = Instant::now();
+        if args.len() > 4 {
+            x.infer();
+        }
+        let infer = t.elapsed().as_secs_f64() * 1e3;
         if rounds.is_none() {
             std::fs::write(&args[2], dump(&mut x, root)).unwrap();
         } else {
             let (n, m) = (x.t.len(), x.t.memory() >> 20);
-            println!("{consts:.1} ms InferConsts, {ms:.1} ms typed scopes: {} scopes, {n} types, {m} MB", x.order.len());
+            println!("{consts:.1} ms InferConsts, {ms:.1} ms typed scopes, {infer:.1} ms inference: {} scopes, {n} types, {m} MB", x.order.len());
         }
     }
 }

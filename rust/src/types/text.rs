@@ -30,6 +30,24 @@ impl Types {
         self.write(&mut x, t);
         x.out
     }
+    /// getDisplayName.
+    pub fn display_name(&mut self, t: Type) -> Option<String> {
+        match self.class(t) {
+            Class::Unknown => return Some("Unknown".into()),
+            Class::All => return Some("<Any Type>".into()),
+            _ if self.is_value(t) => return Some(self.text(t)),
+            Class::Enum => return self.display_name(self.elements_type(t)),
+            _ if !self.is_object_class(t) => return None,
+            _ => {}
+        }
+        let name = self.reference_name(t)?;
+        let mut s = self.ast.names.text(name);
+        if let Some(from) = s.find('(') {
+            let to = s.rfind(')').map_or(0, |i| i + 1);
+            s = s[..from].to_string() + &s[to..];
+        }
+        Some(s)
+    }
     pub fn annotation(&mut self, t: Type, explicit: bool) -> Vec<u8> {
         let mut x = Text { out: Vec::new(), annotation: true, indent: 0 };
         if explicit { self.write_non_null(&mut x, t) } else { self.write(&mut x, t) }
@@ -232,7 +250,11 @@ impl Types {
     }
     /// Where a property is among the sorted ones, or belongs.
     fn place_of(&mut self, all: &[(Key, Type)], k: Key, ty: Type) -> Result<usize, usize> {
-        for (i, &(l, u)) in all.iter().enumerate() {
+        // The keys of an object come sorted.
+        let (mut from, mut to) = (0, all.len());
+        while from < to {
+            let i = if to == all.len() { to - 1 } else { from.midpoint(to) };
+            let (l, u) = all[i];
             let (a, b) = (self.shown_name(k), self.shown_name(l));
             let names = &self.ast.names;
             let mut o = compare_strings(names.get(a), names.get(b));
@@ -244,12 +266,12 @@ impl Types {
                 }
             }
             match o {
-                std::cmp::Ordering::Less => return Err(i),
                 std::cmp::Ordering::Equal => return Ok(i),
-                std::cmp::Ordering::Greater => {}
+                std::cmp::Ordering::Less => to = i,
+                std::cmp::Ordering::Greater => from = i + 1,
             }
         }
-        Err(all.len())
+        Err(from)
     }
 
     fn write_function(&mut self, x: &mut Text, f: Type) {

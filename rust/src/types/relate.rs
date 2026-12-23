@@ -664,6 +664,9 @@ impl Types {
     pub fn is_number(&mut self, t: Type) -> bool {
         self.is_value_or_object(t, Native::Number, Native::NumberObject)
     }
+    pub fn is_only_bigint(&self, t: Type) -> bool {
+        self.class(t) == Class::BigInt || self.is_native_instance(t, self.reg.known.big_int)
+    }
     pub fn is_symbol(&mut self, t: Type) -> bool {
         self.is_value_or_object(t, Native::Symbol, Native::SymbolObject)
     }

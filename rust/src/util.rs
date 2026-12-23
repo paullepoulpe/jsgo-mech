@@ -165,6 +165,31 @@ impl Ast {
         matches!(self.token(p), CALL | NEW | TAGGED_TEMPLATELIT) && self.first(p) == n
     }
 
+    /// isExpressionResultUsed.
+    pub fn is_result_used(&self, n: Node) -> bool {
+        let p = self.parent(n);
+        match self.token(p) {
+            BLOCK | EXPR_RESULT => false,
+            CAST => self.is_result_used(p),
+            HOOK | AND | OR | COALESCE => self.first(p) == n || self.is_result_used(p),
+            COMMA => {
+                let (first, last, g) = (self.first(p), self.last(p), self.parent(p));
+                if matches!(self.token(g), CALL | TAGGED_TEMPLATELIT)
+                    && self.first(g) == p
+                    && first == n
+                    && self.next(first) == last
+                    && (matches!(self.token(last), GETPROP | GETELEM | OPTCHAIN_GETPROP | OPTCHAIN_GETELEM)
+                        || (self.token(last) == NAME && self.names.get(self.string(last)) == b"eval"))
+                {
+                    return true;
+                }
+                first != n && self.is_result_used(p)
+            }
+            FOR => self.second(p) == n,
+            _ => true,
+        }
+    }
+
     // --- where a value goes
 
     pub fn is_lhs_by_destructuring(&self, n: Node) -> bool {

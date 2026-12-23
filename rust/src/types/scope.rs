@@ -4,7 +4,7 @@ use crate::node::flag;
 use crate::token::Token;
 
 /// 0 is Java's null.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Default, Debug)]
 pub struct Scope(pub u32);
 
 impl Scope {
@@ -64,6 +64,17 @@ impl Types {
     pub fn new_scope(&mut self, root: Node, parent: Scope) -> Scope {
         self.scopes.recs.push(ScopeRec { root, parent, first: 0, last: 0, templates: None });
         Scope(self.scopes.recs.len() as u32)
+    }
+    pub fn set_scope_root(&mut self, s: Scope, root: Node) {
+        self.scopes.recs[s.0 as usize - 1].root = root;
+    }
+    /// All variables without a type get this one.
+    pub fn set_missing_types(&mut self, ty: Type) {
+        for v in &mut self.scopes.vars {
+            if v.ty.is_null() && v.state == State::Declared {
+                v.ty = ty;
+            }
+        }
     }
     /// createScopeWithTemplates.
     pub fn with_templates(&mut self, s: Scope, templates: &[Type]) -> Scope {

@@ -385,6 +385,10 @@ impl Types {
     fn link(&self, t: Type) -> Type {
         self.rec(t).link
     }
+    /// getReferencedType of a name, getRawType of a templatized type.
+    pub fn referenced(&self, t: Type) -> Type {
+        self.link(t)
+    }
     fn has(&self, t: Type, b: u16) -> bool {
         self.rec(t).bits & b != 0
     }
@@ -1247,6 +1251,11 @@ impl Types {
         self.stack.drain(base..).map(Key).collect()
     }
     /// PropertyMap.getAllKeys: also those of the types above.
+    pub fn all_names(&mut self, t: Type) -> Vec<Key> {
+        let l = self.keys_with_inherited(self.holder(t));
+        let keys = &self.lists[l.start as usize..][..l.len()];
+        keys.iter().map(|&k| Key(k)).filter(|k| k.as_str().is_some()).collect()
+    }
     fn keys_with_inherited(&mut self, h: Type) -> List {
         if h.is_null() {
             return List::default();
@@ -1427,6 +1436,10 @@ impl Types {
     }
     pub fn is_return_inferred(&self, f: Type) -> bool {
         self.fun(f).ret_inferred
+    }
+    /// getClosurePrimitive: one of `function_type`'s, or 0.
+    pub fn closure_primitive(&self, f: Type) -> u8 {
+        self.fun(f).primitive
     }
     pub fn source(&self, f: Type) -> Node {
         self.fun(f).source
@@ -1841,6 +1854,10 @@ impl Types {
     fn map_has_key(&self, m: u32, key: Type, from: usize) -> bool {
         let keys = self.maps[m as usize].keys;
         (from..keys.len()).any(|i| self.key(keys, i) == key)
+    }
+    /// hasTemplateType of the map of t.
+    pub fn has_template_key(&self, t: Type, key: Type) -> bool {
+        self.index_of_key(self.map_of(t), key).is_some()
     }
     /// getResolvedTemplateType of the map of t.
     pub fn resolved_template(&mut self, t: Type, key: Type) -> Type {
