@@ -204,6 +204,11 @@ impl<'a> Walk<'a> {
         self.vars[s.first as usize..s.end as usize].iter().filter(|v| v.kind != VarKind::Gone)
     }
 
+    /// The variables of the global scope are the ones before this number.
+    pub fn vars_of_global(&self) -> u32 {
+        self.scopes[0].end
+    }
+
     // --- scopes
 
     fn push(&mut self, root: Node, v: &mut impl Visitor) {

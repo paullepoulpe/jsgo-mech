@@ -230,3 +230,5 @@ Old.prototype = {a: 1, /** @return {number} */ b: function() { return this.a; }}
 Old2.prototype = {c: 1};
 Old2.prototype = {d: 'x'};
 var old = new Old, old2 = new Old2().d, old3 = (new Old).b();
+for (var once = 0; once < 2; once++) { class Static { static { let inStatic = 1; var varInStatic = 2; inStatic + varInStatic; } } }
+class Static2 { static { let inStatic2 = 1; var varInStatic2 = 2; inStatic2 + varInStatic2; } }

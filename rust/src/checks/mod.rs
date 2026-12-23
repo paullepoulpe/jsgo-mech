@@ -1,0 +1,107 @@
+//! The checks before the types. Java walks through the program once for each of them; here
+//! `names` does all that go from node to node in one walk, and `references` the one that follows
+//! the order in which a program runs.
+mod names;
+mod references;
+
+use crate::jsdoc::prop;
+use crate::names::Str;
+use crate::node::{Ast, Node, flag};
+use crate::token::Token::*;
+pub use names::{Options, Outcome, check_names, protect};
+pub use references::check_references;
+
+/// A warning of the pass with this number (`PASSES`).
+pub struct Warning {
+    pub pass: u8,
+    pub code: &'static str,
+    pub node: Node,
+    pub text: String,
+}
+
+/// In the order of the compiler.
+pub const PASSES: [&str; 7] = [
+    "checkTypeImportCodeReferences",
+    "checkVariableReferences",
+    "checkVars",
+    "checkStrictMode",
+    "checkSuper",
+    "checkSideEffects",
+    "checkRegExp",
+];
+
+macro_rules! known {
+    ($($n:ident = $s:literal),* $(,)?) => {
+        #[derive(Clone, Copy)]
+        #[allow(non_snake_case)]
+        struct Known { $($n: Str),* }
+        impl Known {
+            fn new(a: &mut Ast) -> Known {
+                Known { $($n: a.names.add($s.as_bytes())),* }
+            }
+        }
+    };
+}
+known! {
+    goog = "goog", require = "require", require_type = "requireType", forward_declare = "forwardDeclare",
+    scope = "scope", global = "global", object = "Object", jscomp = "$jscomp", jscomp_global = "$jscomp$global",
+    arguments = "arguments", eval = "eval", callee = "callee", caller = "caller", regexp = "RegExp",
+    constructor = "constructor", define_property = "defineProperty", get = "get", set = "set",
+    define_properties = "defineProperties", create = "create",
+    preserve = "JSCOMPILER_PRESERVE", unaware = "$jscomp_wrap_closure_unaware_code", duplicate = "duplicate", check_types = "checkTypes",
+    missing_sources = "missingSourcesWarnings", with = "with",
+}
+
+impl Ast {
+    /// Node.getLocation.
+    fn location(&self, n: Node) -> String {
+        if n.is_null() {
+            return "<unknown>".into();
+        }
+        let at = self.place(n)[0];
+        let f = self.file_of(at);
+        let (line, column) = f.line_column(at - f.base);
+        format!("{}:{line}:{column}", f.name)
+    }
+    /// NodeUtil.isNamespaceDecl of a name in a declaration.
+    fn is_namespace_declaration(&self, n: Node, is_extern: bool) -> bool {
+        const TYPES: u64 = 1 << prop::TYPE | 1 << prop::RETURN_TYPE | 1 << prop::ENUM_PARAMETER_TYPE
+            | 1 << prop::THIS_TYPE | 1 << prop::BASE_TYPE | 1 << prop::EXTENDED_INTERFACES
+            | 1 << prop::IMPLEMENTED_INTERFACES | 1 << prop::PARAMETERS | 1 << prop::THROWS_ANNOTATIONS
+            | 1 << prop::TEMPLATE_TYPE_NAMES | 1 << prop::LENDS_NAME;
+        let p = self.parent(n);
+        if self.token(n) != NAME || !self.is_name_declaration(p) {
+            return false;
+        }
+        let d = self.best_doc(n);
+        if let Some(d) = d
+            && self.docs.keys(d) & (TYPES | 1 << prop::TYPEDEF_TYPE) != 0
+            && self.docs.get(d, prop::TYPEDEF_TYPE).is_none()
+        {
+            return false;
+        }
+        use crate::jsdoc::bit;
+        let says = |d| {
+            self.docs.has(d, bit::CONST | bit::DEFINE | bit::FINAL) || self.docs.get(d, prop::DESCRIPTION).is_some()
+        };
+        if !is_extern && self.token(p) != CONST && !d.is_some_and(says) {
+            return false;
+        }
+        let value = self.first(n);
+        match self.token(value) {
+            OBJECTLIT => true,
+            OR => self.is_name_of(self.first(value), self.string(n)) && self.token(self.last(value)) == OBJECTLIT,
+            _ => false,
+        }
+    }
+    /// VarCheck.isExternNamespace.
+    fn is_extern_namespace(&self, n: Node, externs_end: u32) -> bool {
+        self.token(self.parent(n)) == VAR && self.is_extern(n, externs_end) && self.is_namespace_declaration(n, true)
+    }
+    fn is_extern(&self, n: Node, externs_end: u32) -> bool {
+        self.place(n)[0] < externs_end
+    }
+    fn is_static(&self, n: Node) -> bool {
+        self.has(n, flag::STATIC_MEMBER)
+    }
+}

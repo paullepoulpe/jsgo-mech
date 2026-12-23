@@ -10,23 +10,22 @@ use crate::walk::{Found, VarKind, Visitor, Walk};
 const NONE: u32 = u32::MAX;
 
 /// BasicBlock.
-struct Block {
-    parent: u32,
-    root: Node,
+pub(crate) struct Block {
+    pub parent: u32,
+    pub root: Node,
 }
 
 #[derive(Clone, Copy)]
-enum Event {
+pub(crate) enum Event {
     Ref { var: u32, node: Node, block: u32, scope: u32 },
     /// A hoisted function starts; its end is this place in the list.
     Function { node: Node, end: u32 },
 }
 
-#[derive(Default)]
-struct Collector {
-    blocks: Vec<Block>,
+pub(crate) struct Collector {
+    pub blocks: Vec<Block>,
     block: u32,
-    events: Vec<Event>,
+    pub events: Vec<Event>,
     open: Vec<u32>,
 }
 
@@ -42,7 +41,7 @@ struct Uses {
     assigned_scope: u32,
 }
 
-fn is_hoisted(a: &Ast, n: Node) -> bool {
+pub(crate) fn is_hoisted(a: &Ast, n: Node) -> bool {
     let p = a.parent(n);
     a.is_declaration(n)
         && (matches!(a.token(p), SCRIPT | MODULE_BODY | EXPORT) || a.token(a.parent(p)) == FUNCTION)
@@ -58,15 +57,16 @@ fn is_boundary(a: &Ast, n: Node) -> bool {
     }
 }
 
+/// NodeTraversal.isHoistScope, for which a static block is none.
 fn is_hoist_scope(w: &Walk) -> bool {
     let r = w.root();
-    w.is_global()
-        || matches!(w.ast.token(r), FUNCTION | MODULE_BODY)
-        || w.ast.is_function_block(r)
-        || w.ast.is_static_block(r)
+    w.is_global() || matches!(w.ast.token(r), FUNCTION | MODULE_BODY) || w.ast.is_function_block(r)
 }
 
 impl Collector {
+    pub fn new() -> Self {
+        Collector { blocks: vec![], block: NONE, events: vec![], open: vec![] }
+    }
     fn push(&mut self, root: Node) {
         self.blocks.push(Block { parent: self.block, root });
         self.block = self.blocks.len() as u32 - 1;
@@ -107,7 +107,7 @@ impl Visitor for Collector {
             };
             if !other_module
                 && let Found::Var(var) = w.var(w.ast.string(n))
-                && w.vars[var as usize].kind == VarKind::Declared
+                && matches!(w.vars[var as usize].kind, VarKind::Declared | VarKind::Exports)
             {
                 self.events.push(Event::Ref { var, node: n, block: self.block, scope: w.scope });
             }
@@ -123,7 +123,7 @@ impl Visitor for Collector {
 }
 
 /// Reference.isDeclaration.
-fn is_declaration(a: &Ast, mut n: Node) -> bool {
+pub(crate) fn is_declaration(a: &Ast, mut n: Node) -> bool {
     loop {
         let p = a.parent(n);
         let up = a.parent(p);
@@ -152,12 +152,12 @@ fn is_declaration(a: &Ast, mut n: Node) -> bool {
     }
 }
 
-fn is_initializing(a: &Ast, n: Node) -> bool {
+pub(crate) fn is_initializing(a: &Ast, n: Node) -> bool {
     !a.first(n).is_null() || (!matches!(a.token(a.parent(n)), VAR | LET) && is_declaration(a, n))
 }
 
 /// Reference.isLvalue.
-fn is_lvalue(a: &Ast, n: Node) -> bool {
+pub(crate) fn is_lvalue(a: &Ast, n: Node) -> bool {
     let p = a.parent(n);
     let first = a.first(p) == n;
     match a.token(p) {
@@ -240,7 +240,7 @@ fn hoist(a: &Ast, scopes: &[crate::walk::Scope], mut s: u32) -> u32 {
 
 /// For the files under `js`, without the externs.
 pub fn infer_consts(ast: &mut Ast, js: Node) {
-    let mut c = Collector { block: NONE, ..Collector::default() };
+    let mut c = Collector::new();
     let (vars, scopes) = {
         let mut w = Walk::new(ast);
         w.execution_order = true;

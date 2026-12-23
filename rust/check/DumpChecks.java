@@ -1,0 +1,141 @@
+package com.google.javascript.jscomp;
+
+import com.google.javascript.rhino.Node;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeSet;
+import java.util.function.Function;
+
+/**
+ * DumpChecks FLAGFILE OUT EXTERNS: the warnings of the checks before the types, each once and
+ * sorted as the compiler does, and what the checks leave for the passes after them, as
+ * rust/src/bin/checks.rs writes it. With a number for OUT: only the time, so often.
+ */
+public final class DumpChecks {
+  static final Map<String, Integer> files = new HashMap<>();
+  static final List<JSError> errors = new ArrayList<>();
+
+  static final class Quiet extends Compiler {
+    @Override
+    public void report(JSError e) {
+      errors.add(e);
+    }
+  }
+
+  static String place(Node n) {
+    return files.get(n.getSourceFileName()) + ":" + n.getLineno() + ":" + n.getCharno();
+  }
+
+  static void preserved(Node n, StringBuilder b) {
+    if (n.isCall() && n.getFirstChild().matchesName("JSCOMPILER_PRESERVE")) {
+      b.append("preserved ").append(place(n)).append('\n');
+    }
+    for (Node c = n.getFirstChild(); c != null; c = c.getNext()) {
+      preserved(c, b);
+    }
+  }
+
+  public static void main(String[] args) throws Exception {
+    Path dir = Path.of(args[2]);
+    Files.createDirectories(dir);
+    var names = new ArrayList<String>();
+    for (SourceFile f :
+        AbstractCommandLineRunner.getBuiltinExterns(CompilerOptions.Environment.BROWSER)) {
+      Path p = dir.resolve(names.size() + ".js");
+      Files.writeString(p, f.getCode());
+      names.add(p.toString());
+    }
+    Files.write(dir.resolve("list"), names);
+    int externs = names.size();
+    for (String line : Files.readAllLines(Path.of(args[0]))) {
+      if (line.startsWith("--js=")) {
+        names.add(line.substring(5));
+      } else if (line.startsWith("--externs=")) {
+        names.add(externs++, line.substring(10));
+      }
+    }
+    var passes = new ArrayList<Map.Entry<String, Function<Compiler, CompilerPass>>>();
+    passes.add(Map.entry("gather", GatherGetterAndSetterProperties::new));
+    passes.add(Map.entry("checkTypeImportCodeReferences", CheckTypeImportCodeReferences::new));
+    passes.add(Map.entry("checkVariableReferences", VariableReferenceCheck::new));
+    passes.add(Map.entry("checkVars", VarCheck::new));
+    passes.add(Map.entry("checkStrictMode", c -> new StrictModeCheck(c, CheckLevel.ERROR)));
+    passes.add(Map.entry("checkSuper", CheckSuper::new));
+    passes.add(Map.entry("checkSideEffects", c -> new CheckSideEffects(c, true, true)));
+    var regexp = new CheckRegExp[1];
+    passes.add(Map.entry("checkRegExp", c -> regexp[0] = new CheckRegExp(c, true, true)));
+    int rounds = args[1].matches("\\d+") ? Integer.parseInt(args[1]) : 0;
+    do {
+      var in = List.of(new ArrayList<SourceFile>(), new ArrayList<SourceFile>());
+      for (int i = 0; i < names.size(); i++) {
+        files.put(names.get(i), i);
+        in.get(i < externs ? 0 : 1).add(SourceFile.fromFile(names.get(i)));
+      }
+      var options = new CompilerOptions();
+      options.setCodingConvention(new ClosureCodingConvention());
+      options.setCheckTypes(true);
+      options.setClosurePass(true);
+      options.setWarningLevel(
+          DiagnosticGroup.forType(VariableReferenceCheck.UNUSED_LOCAL_ASSIGNMENT),
+          CheckLevel.WARNING);
+      var c = new Quiet();
+      c.disableThreads();
+      c.init(in.get(0), in.get(1), options);
+      c.parse();
+      Node externRoot = c.getRoot().getFirstChild();
+      Node js = c.getRoot().getLastChild();
+      var b = new StringBuilder();
+      double sum = 0;
+      for (var pass : passes) {
+        errors.clear();
+        long start = System.nanoTime();
+        pass.getValue().apply(c).process(externRoot, js);
+        double ms = (System.nanoTime() - start) / 1e6;
+        sum += ms;
+        if (rounds > 0) {
+          System.out.printf("%.1f ms %s, ", ms, pass.getKey());
+          continue;
+        }
+        var lines = new TreeSet<String>();
+        for (JSError e : errors) {
+          if (e.getType() != CheckRegExp.MALFORMED_REGEXP) {
+            String at = files.get(e.getSourceName()) + ":" + e.getLineno() + ":" + e.getCharno();
+            lines.add("! " + e.getType().key + " " + at + " " + e.getDescription());
+          }
+        }
+        b.append(pass.getKey()).append('\n');
+        lines.forEach(l -> b.append(l).append('\n'));
+      }
+      if (rounds > 0) {
+        System.out.printf("%.1f ms together%n", sum);
+        continue;
+      }
+      var synthesized = new TreeSet<String>();
+      Node script = c.getSynthesizedExternsInput().getAstRoot(c);
+      for (Node v = script.getFirstChild(); v != null; v = v.getNext()) {
+        synthesized.add(
+            "synthesized "
+                + v.getFirstChild().getString()
+                + (v.isSynthesizedUnfulfilledNameDeclaration() ? " used" : ""));
+      }
+      synthesized.forEach(l -> b.append(l).append('\n'));
+      for (Node s = externRoot.getFirstChild(); s != null; s = s.getNext()) {
+        for (Node v = s.getFirstChild(); v != null && s != script; v = v.getNext()) {
+          b.append(v.isVar() ? "extern " + place(v) + "\n" : "");
+        }
+      }
+      preserved(js, b);
+      var accessors = new TreeSet<String>();
+      for (var e : c.getAccessorSummary().getAccessors().entrySet()) {
+        accessors.add("accessor " + e.getKey() + " " + e.getValue());
+      }
+      accessors.forEach(l -> b.append(l).append('\n'));
+      b.append("regexp ").append(regexp[0].isGlobalRegExpPropertiesUsed()).append('\n');
+      Files.writeString(Path.of(args[1]), b);
+    } while (--rounds > 0);
+  }
+}
