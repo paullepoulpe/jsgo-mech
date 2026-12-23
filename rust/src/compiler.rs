@@ -400,6 +400,9 @@ pub fn compile(flags: &Flags, builtin: &[String]) -> Compiled {
             inline(p);
         }),
         ("deadAssignmentsElimination", remove_dead_assignments),
+        ("collapseObjectLiterals", split_objects),
+        ("removeUnusedCode", remove_unused),
+        ("peepholeOptimizations", |p| Peepholes::All.run(p, "peepholeOptimizations")),
     ];
     let mut run = Run { p, clock, trace: flags.trace, stop: flags.stop_after.as_deref().map(Stop::new) };
     if flags.stop_after.as_deref() != Some("typesToColors") {
@@ -412,7 +415,8 @@ pub fn compile(flags: &Flags, builtin: &[String]) -> Compiled {
                 ("devirtualizeMethods", devirtualize),
                 ("flowSensitiveInlineVariables", flow_inline::inline),
             ]))
-            .and_then(|()| run.repeat(MAIN_LOOP));
+            .and_then(|()| run.repeat(MAIN_LOOP))
+            .and_then(|()| run.once(&[("afterMainOptimizations", |_| {})]));
     }
     let mut p = run.p;
     warnings.append(&mut p.warnings);
