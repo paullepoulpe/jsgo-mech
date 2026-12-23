@@ -516,7 +516,7 @@ The two steps have the same size and differ only in layout, and that decided the
     632   second record of 32 bytes, name included: never across two cache lines    0.98   OPT 0.96   9 rounds
     633   name in its own column; properties and type 8 bytes; the rest 16           1.02   OPT 1.03   12 rounds, 0.91 to 1.06
 
-632 and 633 were not timed against each other. The profile of 632 shows the cause: reading names cost 0.32 s more per run
+632 and 633 were not timed against each other. The profile of 632 shows the cause: reading names cost 0.96 s more CPU per run
 in OPTIMIZATIONS, because a cache line had 2 names instead of 16. **The rule: put together what one loop reads of many
 objects, and keep it dense; "all of one object on one line" is worth less.** It is the first direct evidence here that
 locality alone moves the time. Next by this rule: `parent`, which a walk rarely reads, beside `next` and `first`.
