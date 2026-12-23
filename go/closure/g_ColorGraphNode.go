@@ -9,6 +9,8 @@ type ColorGraphNode struct {
 	index_          int32
 }
 
+var ColorGraphNode_slab_ gslab_[ColorGraphNode]
+
 func (this *ColorGraphNode) finit_ColorGraphNode() {
 	initTMap_(&this.associatedProps, tc_p_PropertyClustering, tc_p_ColorGraphNode_PropAssociation)
 	this.subtypeIndices = new_BitSet()
@@ -24,7 +26,7 @@ func (this *ColorGraphNode) init_ColorGraphNode(single *Color, index int32) {
 }
 
 func new_ColorGraphNode(single *Color, index int32) *ColorGraphNode {
-	this := &ColorGraphNode{}
+	this := ColorGraphNode_slab_.next()
 	this.init_ColorGraphNode(single, index)
 	return this
 }

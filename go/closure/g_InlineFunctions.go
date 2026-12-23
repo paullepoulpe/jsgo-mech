@@ -759,6 +759,8 @@ type InlineFunctions_FunctionState struct {
 	hasEncourageInliningAnnotationInitialized bool
 }
 
+var InlineFunctions_FunctionState_slab_ gslab_[InlineFunctions_FunctionState]
+
 func (this *InlineFunctions_FunctionState) finit_InlineFunctions_FunctionState() {
 	this.fn = nil
 	this.safeFnNode = 0
@@ -781,7 +783,7 @@ func (this *InlineFunctions_FunctionState) init_InlineFunctions_FunctionState() 
 }
 
 func new_InlineFunctions_FunctionState() *InlineFunctions_FunctionState {
-	this := &InlineFunctions_FunctionState{}
+	this := InlineFunctions_FunctionState_slab_.next()
 	this.init_InlineFunctions_FunctionState()
 	return this
 }
@@ -1018,12 +1020,14 @@ type InlineFunctions_FunctionVar struct {
 	var_   Node
 }
 
+var InlineFunctions_FunctionVar_slab_ gslab_[InlineFunctions_FunctionVar]
+
 func (this *InlineFunctions_FunctionVar) init_InlineFunctions_FunctionVar(var_ Node) {
 	this.var_ = var_
 }
 
 func new_InlineFunctions_FunctionVar(outer_ *InlineFunctions, var_ Node) *InlineFunctions_FunctionVar {
-	this := &InlineFunctions_FunctionVar{}
+	this := InlineFunctions_FunctionVar_slab_.next()
 	this.outer_ = outer_
 	this.init_InlineFunctions_FunctionVar(var_)
 	return this

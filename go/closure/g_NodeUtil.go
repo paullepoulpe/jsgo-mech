@@ -4831,12 +4831,14 @@ type NodeUtil_2 struct {
 	cap_scope       *Scope
 }
 
+var NodeUtil_2_slab_ gslab_[NodeUtil_2]
+
 func (this *NodeUtil_2) init_NodeUtil_2() {
 
 }
 
 func new_NodeUtil_2(cap_nameVarMap *TMap[string, *Var], cap_orderedVars *[]*Var, cap_scope *Scope) *NodeUtil_2 {
-	this := &NodeUtil_2{}
+	this := NodeUtil_2_slab_.next()
 	this.cap_nameVarMap = cap_nameVarMap
 	this.cap_orderedVars = cap_orderedVars
 	this.cap_scope = cap_scope

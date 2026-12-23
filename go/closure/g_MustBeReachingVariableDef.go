@@ -297,6 +297,8 @@ type MustBeReachingVariableDef_Definition struct {
 	unknownDependencies bool
 }
 
+var MustBeReachingVariableDef_Definition_slab_ gslab_[MustBeReachingVariableDef_Definition]
+
 func (this *MustBeReachingVariableDef_Definition) finit_MustBeReachingVariableDef_Definition() {
 	this.depends = newTSet_(tch_p_Var)
 	this.unknownDependencies = false
@@ -308,7 +310,7 @@ func (this *MustBeReachingVariableDef_Definition) init_MustBeReachingVariableDef
 }
 
 func new_MustBeReachingVariableDef_Definition(node Node) *MustBeReachingVariableDef_Definition {
-	this := &MustBeReachingVariableDef_Definition{}
+	this := MustBeReachingVariableDef_Definition_slab_.next()
 	this.init_MustBeReachingVariableDef_Definition(node)
 	return this
 }
@@ -338,6 +340,8 @@ type MustBeReachingVariableDef_MustDef struct {
 	reachingDef TMap[*Var, *MustBeReachingVariableDef_Definition]
 }
 
+var MustBeReachingVariableDef_MustDef_slab_ gslab_[MustBeReachingVariableDef_MustDef]
+
 func (this *MustBeReachingVariableDef_MustDef) finit_MustBeReachingVariableDef_MustDef() {
 	initTMap_(&this.reachingDef, tch_p_Var, tc_p_MustBeReachingVariableDef_Definition)
 }
@@ -347,7 +351,7 @@ func (this *MustBeReachingVariableDef_MustDef) init_MustBeReachingVariableDef_Mu
 }
 
 func new_MustBeReachingVariableDef_MustDef_0() *MustBeReachingVariableDef_MustDef {
-	this := &MustBeReachingVariableDef_MustDef{}
+	this := MustBeReachingVariableDef_MustDef_slab_.next()
 	this.init_MustBeReachingVariableDef_MustDef_0()
 	return this
 }
@@ -364,7 +368,7 @@ func (this *MustBeReachingVariableDef_MustDef) init_MustBeReachingVariableDef_Mu
 }
 
 func new_MustBeReachingVariableDef_MustDef_Collection(vars CollectionT[*Var]) *MustBeReachingVariableDef_MustDef {
-	this := &MustBeReachingVariableDef_MustDef{}
+	this := MustBeReachingVariableDef_MustDef_slab_.next()
 	this.init_MustBeReachingVariableDef_MustDef_Collection(vars)
 	return this
 }

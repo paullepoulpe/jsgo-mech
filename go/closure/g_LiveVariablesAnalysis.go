@@ -257,6 +257,8 @@ type LiveVariablesAnalysis_LiveVariableJoinOp struct {
 	result LiveVariablesAnalysis_LiveVariableLattice
 }
 
+var LiveVariablesAnalysis_LiveVariableJoinOp_slab_ gslab_[LiveVariablesAnalysis_LiveVariableJoinOp]
+
 func (this *LiveVariablesAnalysis_LiveVariableJoinOp) finit_LiveVariablesAnalysis_LiveVariableJoinOp() {
 	place_new_LiveVariablesAnalysis_LiveVariableLattice(&this.result, new_BitSet_int(int32(len(*this.outer_.orderedVars))))
 }
@@ -266,7 +268,7 @@ func (this *LiveVariablesAnalysis_LiveVariableJoinOp) init_LiveVariablesAnalysis
 }
 
 func new_LiveVariablesAnalysis_LiveVariableJoinOp(outer_ *LiveVariablesAnalysis) *LiveVariablesAnalysis_LiveVariableJoinOp {
-	this := &LiveVariablesAnalysis_LiveVariableJoinOp{}
+	this := LiveVariablesAnalysis_LiveVariableJoinOp_slab_.next()
 	this.outer_ = outer_
 	this.init_LiveVariablesAnalysis_LiveVariableJoinOp()
 	return this

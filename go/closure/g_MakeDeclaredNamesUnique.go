@@ -751,6 +751,8 @@ type MakeDeclaredNamesUnique_InlineRenamer struct {
 	removeConstness  bool
 }
 
+var MakeDeclaredNamesUnique_InlineRenamer_slab_ gslab_[MakeDeclaredNamesUnique_InlineRenamer]
+
 func (this *MakeDeclaredNamesUnique_InlineRenamer) zero_MakeDeclaredNamesUnique_InlineRenamer() {
 	this.idPrefix = nullstr_
 }
@@ -776,7 +778,7 @@ func (this *MakeDeclaredNamesUnique_InlineRenamer) init_MakeDeclaredNamesUnique_
 }
 
 func new_MakeDeclaredNamesUnique_InlineRenamer(convention CodingConvention, uniqueIdSupplier Supplier[string], idPrefix string, removeConstness bool, hoistingTargetScope bool, parent MakeDeclaredNamesUnique_Renamer) *MakeDeclaredNamesUnique_InlineRenamer {
-	this := &MakeDeclaredNamesUnique_InlineRenamer{}
+	this := MakeDeclaredNamesUnique_InlineRenamer_slab_.next()
 	this.zero_MakeDeclaredNamesUnique_InlineRenamer()
 	this.init_MakeDeclaredNamesUnique_InlineRenamer(convention, uniqueIdSupplier, idPrefix, removeConstness, hoistingTargetScope, parent)
 	return this

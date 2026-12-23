@@ -10,6 +10,8 @@ type PropertyClustering struct {
 	lastInvalidation       *Invalidation
 }
 
+var PropertyClustering_slab_ gslab_[PropertyClustering]
+
 func (this *PropertyClustering) zero_PropertyClustering() {
 	this.name_ = nullstr_
 }
@@ -25,7 +27,7 @@ func (this *PropertyClustering) init_PropertyClustering(name string) {
 }
 
 func new_PropertyClustering(name string) *PropertyClustering {
-	this := &PropertyClustering{}
+	this := PropertyClustering_slab_.next()
 	this.zero_PropertyClustering()
 	this.init_PropertyClustering(name)
 	return this

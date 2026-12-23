@@ -552,13 +552,15 @@ type InlineVariables_InliningBehavior_AliasInlineRetryHandler struct {
 	expert *InlineVariables_VarExpert
 }
 
+var InlineVariables_InliningBehavior_AliasInlineRetryHandler_slab_ gslab_[InlineVariables_InliningBehavior_AliasInlineRetryHandler]
+
 func (this *InlineVariables_InliningBehavior_AliasInlineRetryHandler) init_InlineVariables_InliningBehavior_AliasInlineRetryHandler(v *Var, expert *InlineVariables_VarExpert) {
 	this.v = v
 	this.expert = expert
 }
 
 func new_InlineVariables_InliningBehavior_AliasInlineRetryHandler(outer_ *InlineVariables_InliningBehavior, v *Var, expert *InlineVariables_VarExpert) *InlineVariables_InliningBehavior_AliasInlineRetryHandler {
-	this := &InlineVariables_InliningBehavior_AliasInlineRetryHandler{}
+	this := InlineVariables_InliningBehavior_AliasInlineRetryHandler_slab_.next()
 	this.outer_ = outer_
 	this.init_InlineVariables_InliningBehavior_AliasInlineRetryHandler(v, expert)
 	return this
@@ -828,6 +830,8 @@ type InlineVariables_InliningBehavior_StandardVarExpert_InitialValueAnalysis str
 	isImmutableValueField InlineVariables_InitiallyUnknown[bool]
 }
 
+var InlineVariables_InliningBehavior_StandardVarExpert_InitialValueAnalysis_slab_ gslab_[InlineVariables_InliningBehavior_StandardVarExpert_InitialValueAnalysis]
+
 func (this *InlineVariables_InliningBehavior_StandardVarExpert_InitialValueAnalysis) finit_InlineVariables_InliningBehavior_StandardVarExpert_InitialValueAnalysis() {
 	place_new_InlineVariables_InitiallyUnknown[bool](&this.isImmutableValueField)
 	place_new_InlineVariables_InitiallyUnknown[*Var](&this.aliasedVar)
@@ -839,7 +843,7 @@ func (this *InlineVariables_InliningBehavior_StandardVarExpert_InitialValueAnaly
 }
 
 func new_InlineVariables_InliningBehavior_StandardVarExpert_InitialValueAnalysis(outer_ *InlineVariables_InliningBehavior_StandardVarExpert, value Node) *InlineVariables_InliningBehavior_StandardVarExpert_InitialValueAnalysis {
-	this := &InlineVariables_InliningBehavior_StandardVarExpert_InitialValueAnalysis{}
+	this := InlineVariables_InliningBehavior_StandardVarExpert_InitialValueAnalysis_slab_.next()
 	this.outer_ = outer_
 	this.init_InlineVariables_InliningBehavior_StandardVarExpert_InitialValueAnalysis(value)
 	return this
@@ -879,6 +883,8 @@ type InlineVariables_InliningBehavior_PositiveInlineVarAnalysis struct {
 	inliner func()
 }
 
+var InlineVariables_InliningBehavior_PositiveInlineVarAnalysis_slab_ gslab_[InlineVariables_InliningBehavior_PositiveInlineVarAnalysis]
+
 func (this *InlineVariables_InliningBehavior_PositiveInlineVarAnalysis) up_InlineVariables_InlineVarAnalysis() *InlineVariables_InlineVarAnalysis {
 	if this == nil {
 		return nil
@@ -892,7 +898,7 @@ func (this *InlineVariables_InliningBehavior_PositiveInlineVarAnalysis) init_Inl
 }
 
 func new_InlineVariables_InliningBehavior_PositiveInlineVarAnalysis(inliner func()) *InlineVariables_InliningBehavior_PositiveInlineVarAnalysis {
-	this := &InlineVariables_InliningBehavior_PositiveInlineVarAnalysis{}
+	this := InlineVariables_InliningBehavior_PositiveInlineVarAnalysis_slab_.next()
 	this.self_ = this
 	this.init_InlineVariables_InliningBehavior_PositiveInlineVarAnalysis(inliner)
 	return this
@@ -915,6 +921,8 @@ type InlineVariables_InliningBehavior_VarIsAliasAnalysis struct {
 	aliasedVar *Var
 }
 
+var InlineVariables_InliningBehavior_VarIsAliasAnalysis_slab_ gslab_[InlineVariables_InliningBehavior_VarIsAliasAnalysis]
+
 func (this *InlineVariables_InliningBehavior_VarIsAliasAnalysis) up_InlineVariables_InlineVarAnalysis() *InlineVariables_InlineVarAnalysis {
 	if this == nil {
 		return nil
@@ -928,7 +936,7 @@ func (this *InlineVariables_InliningBehavior_VarIsAliasAnalysis) init_InlineVari
 }
 
 func new_InlineVariables_InliningBehavior_VarIsAliasAnalysis(aliasedVar *Var) *InlineVariables_InliningBehavior_VarIsAliasAnalysis {
-	this := &InlineVariables_InliningBehavior_VarIsAliasAnalysis{}
+	this := InlineVariables_InliningBehavior_VarIsAliasAnalysis_slab_.next()
 	this.self_ = this
 	this.init_InlineVariables_InliningBehavior_VarIsAliasAnalysis(aliasedVar)
 	return this
@@ -953,12 +961,14 @@ type InlineVariables_InliningBehavior_VarExpertInitData struct {
 	mayBeAParameterModifiedViaArguments bool
 }
 
+var InlineVariables_InliningBehavior_VarExpertInitData_slab_ gslab_[InlineVariables_InliningBehavior_VarExpertInitData]
+
 func (this *InlineVariables_InliningBehavior_VarExpertInitData) init_InlineVariables_InliningBehavior_VarExpertInitData() {
 
 }
 
 func new_InlineVariables_InliningBehavior_VarExpertInitData() *InlineVariables_InliningBehavior_VarExpertInitData {
-	this := &InlineVariables_InliningBehavior_VarExpertInitData{}
+	this := InlineVariables_InliningBehavior_VarExpertInitData_slab_.next()
 	this.init_InlineVariables_InliningBehavior_VarExpertInitData()
 	return this
 }

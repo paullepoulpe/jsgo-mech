@@ -373,6 +373,8 @@ type FlowSensitiveInlineVariables_Candidate struct {
 	numUsesWithinCfgNode int32
 }
 
+var FlowSensitiveInlineVariables_Candidate_slab_ gslab_[FlowSensitiveInlineVariables_Candidate]
+
 func (this *FlowSensitiveInlineVariables_Candidate) zero_FlowSensitiveInlineVariables_Candidate() {
 	this.varName_ = nullstr_
 }
@@ -388,7 +390,7 @@ func (this *FlowSensitiveInlineVariables_Candidate) init_FlowSensitiveInlineVari
 }
 
 func new_FlowSensitiveInlineVariables_Candidate(outer_ *FlowSensitiveInlineVariables, varName string, defMetadata *MustBeReachingVariableDef_Definition, use Node, useCfgNode Node) *FlowSensitiveInlineVariables_Candidate {
-	this := &FlowSensitiveInlineVariables_Candidate{}
+	this := FlowSensitiveInlineVariables_Candidate_slab_.next()
 	this.zero_FlowSensitiveInlineVariables_Candidate()
 	this.outer_ = outer_
 	this.init_FlowSensitiveInlineVariables_Candidate(varName, defMetadata, use, useCfgNode)

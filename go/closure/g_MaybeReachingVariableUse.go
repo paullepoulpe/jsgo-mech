@@ -203,6 +203,8 @@ type MaybeReachingVariableUse_ReachingUses struct {
 	mayUsePMap *HamtPMap[*Var, *HamtPMap[Node, Node]]
 }
 
+var MaybeReachingVariableUse_ReachingUses_slab_ gslab_[MaybeReachingVariableUse_ReachingUses]
+
 func (this *MaybeReachingVariableUse_ReachingUses) finit_MaybeReachingVariableUse_ReachingUses() {
 	if v := HamtPMap_empty[*Var, *HamtPMap[Node, Node]](); v != nil {
 		this.mayUsePMap = v
@@ -216,7 +218,7 @@ func (this *MaybeReachingVariableUse_ReachingUses) init_MaybeReachingVariableUse
 }
 
 func new_MaybeReachingVariableUse_ReachingUses_0() *MaybeReachingVariableUse_ReachingUses {
-	this := &MaybeReachingVariableUse_ReachingUses{}
+	this := MaybeReachingVariableUse_ReachingUses_slab_.next()
 	this.init_MaybeReachingVariableUse_ReachingUses_0()
 	return this
 }
@@ -231,7 +233,7 @@ func (this *MaybeReachingVariableUse_ReachingUses) init_MaybeReachingVariableUse
 }
 
 func new_MaybeReachingVariableUse_ReachingUses_ReachingUses(other *MaybeReachingVariableUse_ReachingUses) *MaybeReachingVariableUse_ReachingUses {
-	this := &MaybeReachingVariableUse_ReachingUses{}
+	this := MaybeReachingVariableUse_ReachingUses_slab_.next()
 	this.init_MaybeReachingVariableUse_ReachingUses_ReachingUses(other)
 	return this
 }

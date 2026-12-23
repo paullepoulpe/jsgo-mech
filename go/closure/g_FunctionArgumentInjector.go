@@ -385,6 +385,8 @@ type FunctionArgumentInjector_ReferencedAfterSideEffect struct {
 	nameNodeHasBeenSeen                           bool
 }
 
+var FunctionArgumentInjector_ReferencedAfterSideEffect_slab_ gslab_[FunctionArgumentInjector_ReferencedAfterSideEffect]
+
 func (this *FunctionArgumentInjector_ReferencedAfterSideEffect) finit_FunctionArgumentInjector_ReferencedAfterSideEffect() {
 	this.sideEffectSeen = false
 	initTSet_(&this.parametersReferenced, tc_string)
@@ -400,7 +402,7 @@ func (this *FunctionArgumentInjector_ReferencedAfterSideEffect) init_FunctionArg
 }
 
 func new_FunctionArgumentInjector_ReferencedAfterSideEffect(outer_ *FunctionArgumentInjector, parameters *TSet[string], locals *TSet[string]) *FunctionArgumentInjector_ReferencedAfterSideEffect {
-	this := &FunctionArgumentInjector_ReferencedAfterSideEffect{}
+	this := FunctionArgumentInjector_ReferencedAfterSideEffect_slab_.next()
 	this.outer_ = outer_
 	this.init_FunctionArgumentInjector_ReferencedAfterSideEffect(parameters, locals)
 	return this

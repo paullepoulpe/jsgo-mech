@@ -302,6 +302,8 @@ type CrossChunkCodeMotion_GlobalSymbolCycle struct {
 	symbols []*CrossChunkCodeMotion_GlobalSymbol
 }
 
+var CrossChunkCodeMotion_GlobalSymbolCycle_slab_ gslab_[CrossChunkCodeMotion_GlobalSymbolCycle]
+
 func (this *CrossChunkCodeMotion_GlobalSymbolCycle) finit_CrossChunkCodeMotion_GlobalSymbolCycle() {
 	this.symbols = []*CrossChunkCodeMotion_GlobalSymbol{}
 }
@@ -311,7 +313,7 @@ func (this *CrossChunkCodeMotion_GlobalSymbolCycle) init_CrossChunkCodeMotion_Gl
 }
 
 func new_CrossChunkCodeMotion_GlobalSymbolCycle(outer_ *CrossChunkCodeMotion) *CrossChunkCodeMotion_GlobalSymbolCycle {
-	this := &CrossChunkCodeMotion_GlobalSymbolCycle{}
+	this := CrossChunkCodeMotion_GlobalSymbolCycle_slab_.next()
 	this.outer_ = outer_
 	this.init_CrossChunkCodeMotion_GlobalSymbolCycle()
 	return this
@@ -396,6 +398,8 @@ type CrossChunkCodeMotion_DeclarationStatementGroup struct {
 	statementStack          *TDeque[*CrossChunkReferenceCollector_TopLevelStatement]
 }
 
+var CrossChunkCodeMotion_DeclarationStatementGroup_slab_ gslab_[CrossChunkCodeMotion_DeclarationStatementGroup]
+
 func (this *CrossChunkCodeMotion_DeclarationStatementGroup) finit_CrossChunkCodeMotion_DeclarationStatementGroup() {
 	initTSet_(&this.referencedGlobalSymbols, tc_p_CrossChunkCodeMotion_GlobalSymbol)
 	this.statementStack = newTDeque_(tc_p_CrossChunkReferenceCollector_TopLevelStatement)
@@ -408,7 +412,7 @@ func (this *CrossChunkCodeMotion_DeclarationStatementGroup) init_CrossChunkCodeM
 }
 
 func new_CrossChunkCodeMotion_DeclarationStatementGroup(declaredGlobalSymbol *CrossChunkCodeMotion_GlobalSymbol, currentChunk *JSChunk) *CrossChunkCodeMotion_DeclarationStatementGroup {
-	this := &CrossChunkCodeMotion_DeclarationStatementGroup{}
+	this := CrossChunkCodeMotion_DeclarationStatementGroup_slab_.next()
 	this.init_CrossChunkCodeMotion_DeclarationStatementGroup(declaredGlobalSymbol, currentChunk)
 	return this
 }
@@ -513,13 +517,15 @@ type CrossChunkCodeMotion_DeclarationStatementGroupCycle struct {
 	dsgs         *[]*CrossChunkCodeMotion_DeclarationStatementGroup
 }
 
+var CrossChunkCodeMotion_DeclarationStatementGroupCycle_slab_ gslab_[CrossChunkCodeMotion_DeclarationStatementGroupCycle]
+
 func (this *CrossChunkCodeMotion_DeclarationStatementGroupCycle) init_CrossChunkCodeMotion_DeclarationStatementGroupCycle(currentChunk *JSChunk) {
 	this.currentChunk = currentChunk
 	this.dsgs = &[]*CrossChunkCodeMotion_DeclarationStatementGroup{}
 }
 
 func new_CrossChunkCodeMotion_DeclarationStatementGroupCycle(outer_ *CrossChunkCodeMotion, currentChunk *JSChunk) *CrossChunkCodeMotion_DeclarationStatementGroupCycle {
-	this := &CrossChunkCodeMotion_DeclarationStatementGroupCycle{}
+	this := CrossChunkCodeMotion_DeclarationStatementGroupCycle_slab_.next()
 	this.outer_ = outer_
 	this.init_CrossChunkCodeMotion_DeclarationStatementGroupCycle(currentChunk)
 	return this

@@ -1421,6 +1421,8 @@ type RemoveUnusedCode_RemovalLogRecord struct {
 	functionNameSupplier Supplier[string]
 }
 
+var RemoveUnusedCode_RemovalLogRecord_slab_ gslab_[RemoveUnusedCode_RemovalLogRecord]
+
 func (this *RemoveUnusedCode_RemovalLogRecord) zero_RemoveUnusedCode_RemovalLogRecord() {
 	this.kind_ = nullstr_
 }
@@ -1446,7 +1448,7 @@ func (this *RemoveUnusedCode_RemovalLogRecord) init_RemoveUnusedCode_RemovalLogR
 }
 
 func new_RemoveUnusedCode_RemovalLogRecord_String_Supplier_Supplier(kind string, nameSupplier Supplier[string], functionNameSupplier Supplier[string]) *RemoveUnusedCode_RemovalLogRecord {
-	this := &RemoveUnusedCode_RemovalLogRecord{}
+	this := RemoveUnusedCode_RemovalLogRecord_slab_.next()
 	this.zero_RemoveUnusedCode_RemovalLogRecord()
 	this.init_RemoveUnusedCode_RemovalLogRecord_String_Supplier_Supplier(kind, nameSupplier, functionNameSupplier)
 	return this
@@ -1459,7 +1461,7 @@ func (this *RemoveUnusedCode_RemovalLogRecord) init_RemoveUnusedCode_RemovalLogR
 }
 
 func new_RemoveUnusedCode_RemovalLogRecord_String_Supplier(kind string, nameSupplier Supplier[string]) *RemoveUnusedCode_RemovalLogRecord {
-	this := &RemoveUnusedCode_RemovalLogRecord{}
+	this := RemoveUnusedCode_RemovalLogRecord_slab_.next()
 	this.zero_RemoveUnusedCode_RemovalLogRecord()
 	this.init_RemoveUnusedCode_RemovalLogRecord_String_Supplier(kind, nameSupplier)
 	return this
@@ -1921,6 +1923,8 @@ type RemoveUnusedCode_UnusedReadReference struct {
 	referenceNode Node
 }
 
+var RemoveUnusedCode_UnusedReadReference_slab_ gslab_[RemoveUnusedCode_UnusedReadReference]
+
 func (this *RemoveUnusedCode_UnusedReadReference) up_RemoveUnusedCode_Removable() *RemoveUnusedCode_Removable {
 	if this == nil {
 		return nil
@@ -1937,7 +1941,7 @@ func (this *RemoveUnusedCode_UnusedReadReference) init_RemoveUnusedCode_UnusedRe
 }
 
 func new_RemoveUnusedCode_UnusedReadReference(outer_ *RemoveUnusedCode, builder *RemoveUnusedCode_RemovableBuilder, referenceNode Node) *RemoveUnusedCode_UnusedReadReference {
-	this := &RemoveUnusedCode_UnusedReadReference{}
+	this := RemoveUnusedCode_UnusedReadReference_slab_.next()
 	this.class_ = RemoveUnusedCode_Removable_class_RemoveUnusedCode_UnusedReadReference
 	this.outer_ = outer_
 	this.init_RemoveUnusedCode_UnusedReadReference(builder, referenceNode)
@@ -1971,6 +1975,8 @@ type RemoveUnusedCode_InstanceofName struct {
 	instanceofNode Node
 }
 
+var RemoveUnusedCode_InstanceofName_slab_ gslab_[RemoveUnusedCode_InstanceofName]
+
 func (this *RemoveUnusedCode_InstanceofName) up_RemoveUnusedCode_Removable() *RemoveUnusedCode_Removable {
 	if this == nil {
 		return nil
@@ -1987,7 +1993,7 @@ func (this *RemoveUnusedCode_InstanceofName) init_RemoveUnusedCode_InstanceofNam
 }
 
 func new_RemoveUnusedCode_InstanceofName(outer_ *RemoveUnusedCode, builder *RemoveUnusedCode_RemovableBuilder, instanceofNode Node) *RemoveUnusedCode_InstanceofName {
-	this := &RemoveUnusedCode_InstanceofName{}
+	this := RemoveUnusedCode_InstanceofName_slab_.next()
 	this.class_ = RemoveUnusedCode_Removable_class_RemoveUnusedCode_InstanceofName
 	this.outer_ = outer_
 	this.init_RemoveUnusedCode_InstanceofName(builder, instanceofNode)
@@ -2019,6 +2025,8 @@ type RemoveUnusedCode_WeakUsageCall struct {
 	weakCallNode Node
 }
 
+var RemoveUnusedCode_WeakUsageCall_slab_ gslab_[RemoveUnusedCode_WeakUsageCall]
+
 func (this *RemoveUnusedCode_WeakUsageCall) up_RemoveUnusedCode_Removable() *RemoveUnusedCode_Removable {
 	if this == nil {
 		return nil
@@ -2035,7 +2043,7 @@ func (this *RemoveUnusedCode_WeakUsageCall) init_RemoveUnusedCode_WeakUsageCall(
 }
 
 func new_RemoveUnusedCode_WeakUsageCall(outer_ *RemoveUnusedCode, builder *RemoveUnusedCode_RemovableBuilder, weakCallNode Node) *RemoveUnusedCode_WeakUsageCall {
-	this := &RemoveUnusedCode_WeakUsageCall{}
+	this := RemoveUnusedCode_WeakUsageCall_slab_.next()
 	this.class_ = RemoveUnusedCode_Removable_class_RemoveUnusedCode_WeakUsageCall
 	this.outer_ = outer_
 	this.init_RemoveUnusedCode_WeakUsageCall(builder, weakCallNode)
@@ -2255,6 +2263,8 @@ type RemoveUnusedCode_ClassDeclaration struct {
 	classDeclarationNode Node
 }
 
+var RemoveUnusedCode_ClassDeclaration_slab_ gslab_[RemoveUnusedCode_ClassDeclaration]
+
 func (this *RemoveUnusedCode_ClassDeclaration) up_RemoveUnusedCode_Removable() *RemoveUnusedCode_Removable {
 	if this == nil {
 		return nil
@@ -2268,7 +2278,7 @@ func (this *RemoveUnusedCode_ClassDeclaration) init_RemoveUnusedCode_ClassDeclar
 }
 
 func new_RemoveUnusedCode_ClassDeclaration(outer_ *RemoveUnusedCode, builder *RemoveUnusedCode_RemovableBuilder, classDeclarationNode Node) *RemoveUnusedCode_ClassDeclaration {
-	this := &RemoveUnusedCode_ClassDeclaration{}
+	this := RemoveUnusedCode_ClassDeclaration_slab_.next()
 	this.class_ = RemoveUnusedCode_Removable_class_RemoveUnusedCode_ClassDeclaration
 	this.outer_ = outer_
 	this.init_RemoveUnusedCode_ClassDeclaration(builder, classDeclarationNode)
@@ -2413,6 +2423,8 @@ type RemoveUnusedCode_FunctionDeclaration struct {
 	functionDeclarationNode Node
 }
 
+var RemoveUnusedCode_FunctionDeclaration_slab_ gslab_[RemoveUnusedCode_FunctionDeclaration]
+
 func (this *RemoveUnusedCode_FunctionDeclaration) up_RemoveUnusedCode_Removable() *RemoveUnusedCode_Removable {
 	if this == nil {
 		return nil
@@ -2426,7 +2438,7 @@ func (this *RemoveUnusedCode_FunctionDeclaration) init_RemoveUnusedCode_Function
 }
 
 func new_RemoveUnusedCode_FunctionDeclaration(outer_ *RemoveUnusedCode, builder *RemoveUnusedCode_RemovableBuilder, functionDeclarationNode Node) *RemoveUnusedCode_FunctionDeclaration {
-	this := &RemoveUnusedCode_FunctionDeclaration{}
+	this := RemoveUnusedCode_FunctionDeclaration_slab_.next()
 	this.class_ = RemoveUnusedCode_Removable_class_RemoveUnusedCode_FunctionDeclaration
 	this.outer_ = outer_
 	this.init_RemoveUnusedCode_FunctionDeclaration(builder, functionDeclarationNode)
@@ -2783,6 +2795,8 @@ type RemoveUnusedCode_ClassSetupCall struct {
 	classDefiningCall bool
 }
 
+var RemoveUnusedCode_ClassSetupCall_slab_ gslab_[RemoveUnusedCode_ClassSetupCall]
+
 func (this *RemoveUnusedCode_ClassSetupCall) up_RemoveUnusedCode_Removable() *RemoveUnusedCode_Removable {
 	if this == nil {
 		return nil
@@ -2797,7 +2811,7 @@ func (this *RemoveUnusedCode_ClassSetupCall) init_RemoveUnusedCode_ClassSetupCal
 }
 
 func new_RemoveUnusedCode_ClassSetupCall(outer_ *RemoveUnusedCode, builder *RemoveUnusedCode_RemovableBuilder, callNode Node, classDefiningCall bool) *RemoveUnusedCode_ClassSetupCall {
-	this := &RemoveUnusedCode_ClassSetupCall{}
+	this := RemoveUnusedCode_ClassSetupCall_slab_.next()
 	this.class_ = RemoveUnusedCode_Removable_class_RemoveUnusedCode_ClassSetupCall
 	this.outer_ = outer_
 	this.init_RemoveUnusedCode_ClassSetupCall(builder, callNode, classDefiningCall)
