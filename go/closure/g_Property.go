@@ -2,7 +2,7 @@
 
 package closure
 
-// stringKeys_ holds the string keys made lately, by the hash of their strings.
+// stringKeys_ holds the string keys made lately, by the ids of their strings.
 var stringKeys_ [1 << 17]*Property_StringKey
 
 type Property struct {
@@ -267,8 +267,9 @@ func new_Property_StringKey(string_ string) *Property_StringKey {
 		return this
 	}
 	// A key never changes: one made lately for the same string serves again (post-flip).
-	e := &stringKeys_[strHash_(string_)&uint32(len(stringKeys_)-1)]
-	if this := *e; this != nil && this.string_ == string_ {
+	id := strid_(string_)
+	e := &stringKeys_[id&uint32(len(stringKeys_)-1)]
+	if this := *e; this != nil && this.id_ == strId_(id) {
 		return this
 	}
 	this := &Property_StringKey{}

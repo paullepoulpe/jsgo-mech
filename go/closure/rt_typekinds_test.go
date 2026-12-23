@@ -25,6 +25,14 @@ func TestTypeKinds(t *testing.T) {
 	}
 }
 
+// TestStringKeys: a key is made once for a name, however the name is spelled in memory.
+func TestStringKeys(t *testing.T) {
+	a, b := new_Property_StringKey("somePropertyName"), new_Property_StringKey(string([]byte("somePropertyName")))
+	if a != b || a.string() != "somePropertyName" || new_Property_StringKey("otherName").string() != "otherName" {
+		t.Error("keys differ")
+	}
+}
+
 // TestSetJSType: setting a type that nodes hold counts it as setting it for the first time does.
 func TestSetJSType(t *testing.T) {
 	x, y := &NumberType{}, &StringType{}
