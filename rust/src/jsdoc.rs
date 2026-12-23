@@ -322,6 +322,12 @@ impl Docs {
         self.infos.push(i);
         Doc(self.infos.len() as u32 - 1)
     }
+    pub fn without_bits(&mut self, d: Doc, bits: u64) -> Doc {
+        let mut i = self.infos[d.0 as usize];
+        i.bits &= !bits;
+        self.infos.push(i);
+        Doc(self.infos.len() as u32 - 1)
+    }
     /// The same comment with @constructor, unless it is there for an interface.
     pub fn with_constructor(&mut self, d: Option<Doc>) -> Doc {
         let known = d.is_some_and(|d| self.has(d, bit::CONSTRUCTOR | bit::INTERFACE));

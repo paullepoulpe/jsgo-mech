@@ -11,6 +11,7 @@ use crate::order::sort;
 use crate::es5;
 use crate::defines::{replace_css_names, replace_defines};
 use crate::liveness::remove_dead_assignments;
+use crate::inline_functions::inline_functions;
 use crate::members::{inline_properties, inline_simple_methods, remove_dead_writes};
 use crate::parameters::optimize_calls;
 use crate::motion::move_code;
@@ -394,6 +395,10 @@ pub fn compile(flags: &Flags, builtin: &[String]) -> Compiled {
         ("inlineProperties", inline_properties),
         ("deadPropertyAssignmentElimination", remove_dead_writes),
         ("optimizeCalls", optimize_calls),
+        ("inlineFunctions", inline_functions),
+        ("inlineVariables", |p| {
+            inline(p);
+        }),
         ("deadAssignmentsElimination", remove_dead_assignments),
     ];
     let mut run = Run { p, clock, trace: flags.trace, stop: flags.stop_after.as_deref().map(Stop::new) };

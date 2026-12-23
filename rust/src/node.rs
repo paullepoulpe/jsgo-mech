@@ -56,6 +56,8 @@ pub mod flag {
     pub const INFERRED_CONST: u32 = 1 << 26;
     /// Of a function: it has a return with a value.
     pub const RETURNS_VALUE: u32 = 1 << 27;
+    /// Of a name that is declared: as a constant, in words or with @const.
+    pub const DECLARED_CONST: u32 = 1 << 27;
     /// Node.REFLECTED_OBJECT.
     pub const REFLECTED: u32 = 1 << 28;
     /// The color comes from a cast.

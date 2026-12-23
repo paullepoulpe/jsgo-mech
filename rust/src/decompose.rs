@@ -19,6 +19,10 @@ pub enum Kind {
 pub struct Decomposer {
     /// Names that nothing sets again, besides the ones that are marked.
     pub constants: FxHashSet<Str>,
+    /// By name: functions that nothing sets again.
+    pub known: Vec<bool>,
+    /// By name: where a variable is declared.
+    pub variables: Vec<Node>,
 }
 
 struct State {
@@ -101,7 +105,19 @@ const RESULT: &str = "JSCompiler_inline_result$jscomp$";
 
 impl Decomposer {
     fn is_constant(&self, a: &Ast, n: Node) -> bool {
-        a.token(n) == NAME && (a.has(n, flag::IS_CONSTANT_NAME) || self.constants.contains(&a.string(n)))
+        a.token(n) == NAME && (a.has(n, flag::IS_CONSTANT_NAME) || self.is_set_once(a, a.string(n)))
+    }
+    fn is_known(&self, s: Str) -> bool {
+        self.known.get(s.0 as usize).is_some_and(|&x| x)
+    }
+    fn is_set_once(&self, a: &Ast, s: Str) -> bool {
+        self.is_known(s)
+            || self.variables.get(s.0 as usize).is_some_and(|&d| {
+                !d.is_null()
+                    && (a.flags(d) & (flag::INFERRED_CONST | flag::DECLARED_CONST | flag::IS_CONSTANT_NAME) != 0
+                        || a.token(a.parent(d)) == CONST)
+            })
+            || self.constants.contains(&s)
     }
     fn is_temp(a: &Ast, n: Node) -> bool {
         a.token(n) == NAME && a.names.get(a.string(n)).starts_with(TEMP_CONST.as_bytes())
@@ -136,7 +152,9 @@ impl Decomposer {
         if is_call(parent) || a.has(parent, flag::FREE_CALL) {
             let is_get = a.token(n) == GETPROP && a.names.get(a.string(n)) == b"call";
             let callee = if is_get { a.first(n) } else { n };
-            if a.first(parent) == n && Self::is_temp(a, callee) {
+            if a.first(parent) == n
+                && (Self::is_temp(a, callee) || a.token(callee) == NAME && self.is_known(a.string(callee)))
+            {
                 return false;
             }
         }
@@ -145,7 +163,7 @@ impl Decomposer {
         if is_get(n, b"assign") && is_get(a.first(n), b"location") && p.is_name(a.first(a.first(n)), "window") {
             return false;
         }
-        can_change(a, n, &|n| self.constants.contains(&a.string(n)))
+        can_change(a, n, &|n| self.is_set_once(a, a.string(n)))
     }
 
     fn is_safe_assign(&self, p: &Program, n: Node, effects: bool) -> bool {
@@ -443,6 +461,7 @@ impl Decomposer {
         p.at(var, n);
         p.ast.add_back(to, n);
         p.ast.insert_before(var, place);
+        p.changed(var);
     }
 }
 

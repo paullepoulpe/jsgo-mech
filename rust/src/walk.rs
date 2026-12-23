@@ -125,7 +125,8 @@ impl Ast {
             _ => false,
         }
     }
-    fn has_statements(&self, n: Node) -> bool {
+    /// isShallowStatementTree.
+    pub fn has_statements(&self, n: Node) -> bool {
         matches!(
             self.token(n),
             ROOT | SCRIPT | BLOCK | MODULE_BODY | SWITCH_BODY | FOR | FOR_IN | FOR_OF | FOR_AWAIT_OF

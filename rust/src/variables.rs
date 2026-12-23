@@ -1,6 +1,6 @@
 //! InferConsts for a normalized program, and InlineVariables: a variable that has one value, or none,
 //! or one use, goes away. Java makes six objects for each variable that it looks at.
-use crate::globals::{adds_singleton_getter, defines_class, global_variables};
+use crate::globals::{adds_singleton_getter, defines_class, global_names, global_variables};
 use crate::jsdoc::bit;
 use crate::names::Str;
 use crate::node::{Ast, Node, flag};
@@ -12,10 +12,14 @@ use rustc_hash::{FxHashMap, FxHashSet};
 pub fn infer_constants(p: &mut Program) {
     let uses = Uses::new(&p.ast, p.js);
     let mut found = vec![];
+    let mut declared = vec![];
     for &s in &uses.scopes {
         for &name in uses.declared(s) {
             let (a, all) = (&p.ast, uses.of(name));
             let Some(d) = all.iter().find(|u| is_declaration(a, u.node)) else { continue };
+            if a.best_doc(d.node).is_some_and(|d| a.docs.is_constant(d)) || a.token(a.parent(d.node)) == CONST {
+                declared.push(d.node);
+            }
             if !uses.is_assigned_once(a, all) {
                 continue;
             }
@@ -25,6 +29,15 @@ pub fn infer_constants(p: &mut Program) {
                 found.push(d.node);
             }
         }
+    }
+    let mut externs = |a: &Ast, n: Node| {
+        if a.best_doc(n).is_some_and(|d| a.docs.is_constant(d)) || a.token(a.parent(n)) == CONST {
+            declared.push(n);
+        }
+    };
+    global_names(&p.ast, p.externs, &mut |n| externs(&p.ast, n));
+    for n in declared {
+        p.ast.set(n, flag::DECLARED_CONST, true);
     }
     for n in found {
         p.ast.set(n, flag::INFERRED_CONST, true);
@@ -132,7 +145,7 @@ impl Inline<'_> {
     }
 
     fn is_constant(&self, d: Node) -> bool {
-        self.p.ast.has(d, flag::INFERRED_CONST | flag::IS_CONSTANT_NAME)
+        self.p.ast.has(d, flag::INFERRED_CONST | flag::DECLARED_CONST | flag::IS_CONSTANT_NAME)
     }
 
     /// The use that gives the variable its value.

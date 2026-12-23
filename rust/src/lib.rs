@@ -24,6 +24,8 @@ pub mod globals;
 pub mod jsdoc;
 pub mod libraries;
 pub mod liveness;
+pub mod inject;
+pub mod inline_functions;
 pub mod members;
 pub mod motion;
 pub mod names;
