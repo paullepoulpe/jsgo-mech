@@ -8,6 +8,8 @@ type ObjectLiteralExpressionTree struct {
 	hasTrailingComma_     bool
 }
 
+var ObjectLiteralExpressionTree_slab_ gslab_[ObjectLiteralExpressionTree]
+
 func (this *ObjectLiteralExpressionTree) up_ParseTree() *ParseTree {
 	if this == nil {
 		return nil
@@ -22,7 +24,7 @@ func (this *ObjectLiteralExpressionTree) init_ObjectLiteralExpressionTree(locati
 }
 
 func new_ObjectLiteralExpressionTree(location SourceRange, propertyNameAndValues *TList[*ParseTree], hasTrailingComma bool) *ObjectLiteralExpressionTree {
-	this := &ObjectLiteralExpressionTree{}
+	this := ObjectLiteralExpressionTree_slab_.next()
 	this.init_ObjectLiteralExpressionTree(location, propertyNameAndValues, hasTrailingComma)
 	return this
 }

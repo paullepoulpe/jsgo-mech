@@ -7,6 +7,8 @@ type InstanceObjectType struct {
 	constructor_ *FunctionType
 }
 
+var InstanceObjectType_slab_ gslab_[InstanceObjectType]
+
 func (this *InstanceObjectType) up_PrototypeObjectType() *PrototypeObjectType {
 	if this == nil {
 		return nil
@@ -38,7 +40,7 @@ func (this *InstanceObjectType) init_InstanceObjectType(builder *InstanceObjectT
 }
 
 func new_InstanceObjectType(builder *InstanceObjectType_Builder) *InstanceObjectType {
-	this := &InstanceObjectType{}
+	this := InstanceObjectType_slab_.next()
 	this.class_ = JSType_class_InstanceObjectType
 	this.const_ = InstanceObjectType_const_
 	this.init_InstanceObjectType(builder)

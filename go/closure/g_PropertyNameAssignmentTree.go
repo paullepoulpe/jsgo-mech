@@ -8,6 +8,8 @@ type PropertyNameAssignmentTree struct {
 	value_ *ParseTree
 }
 
+var PropertyNameAssignmentTree_slab_ gslab_[PropertyNameAssignmentTree]
+
 func (this *PropertyNameAssignmentTree) up_ParseTree() *ParseTree {
 	if this == nil {
 		return nil
@@ -22,7 +24,7 @@ func (this *PropertyNameAssignmentTree) init_PropertyNameAssignmentTree(location
 }
 
 func new_PropertyNameAssignmentTree(location SourceRange, name *Token_parser, value *ParseTree) *PropertyNameAssignmentTree {
-	this := &PropertyNameAssignmentTree{}
+	this := PropertyNameAssignmentTree_slab_.next()
 	this.init_PropertyNameAssignmentTree(location, name, value)
 	return this
 }

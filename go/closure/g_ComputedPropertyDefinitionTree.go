@@ -8,6 +8,8 @@ type ComputedPropertyDefinitionTree struct {
 	value_    *ParseTree
 }
 
+var ComputedPropertyDefinitionTree_slab_ gslab_[ComputedPropertyDefinitionTree]
+
 func (this *ComputedPropertyDefinitionTree) up_ParseTree() *ParseTree {
 	if this == nil {
 		return nil
@@ -22,7 +24,7 @@ func (this *ComputedPropertyDefinitionTree) init_ComputedPropertyDefinitionTree(
 }
 
 func new_ComputedPropertyDefinitionTree(location SourceRange, property *ParseTree, value *ParseTree) *ComputedPropertyDefinitionTree {
-	this := &ComputedPropertyDefinitionTree{}
+	this := ComputedPropertyDefinitionTree_slab_.next()
 	this.init_ComputedPropertyDefinitionTree(location, property, value)
 	return this
 }

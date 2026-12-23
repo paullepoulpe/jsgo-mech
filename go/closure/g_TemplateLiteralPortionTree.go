@@ -7,6 +7,8 @@ type TemplateLiteralPortionTree struct {
 	value_ *Token_parser
 }
 
+var TemplateLiteralPortionTree_slab_ gslab_[TemplateLiteralPortionTree]
+
 func (this *TemplateLiteralPortionTree) up_ParseTree() *ParseTree {
 	if this == nil {
 		return nil
@@ -20,7 +22,7 @@ func (this *TemplateLiteralPortionTree) init_TemplateLiteralPortionTree(location
 }
 
 func new_TemplateLiteralPortionTree(location SourceRange, value *Token_parser) *TemplateLiteralPortionTree {
-	this := &TemplateLiteralPortionTree{}
+	this := TemplateLiteralPortionTree_slab_.next()
 	this.init_TemplateLiteralPortionTree(location, value)
 	return this
 }

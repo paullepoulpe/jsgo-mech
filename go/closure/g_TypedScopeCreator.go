@@ -2253,6 +2253,8 @@ type TypedScopeCreator_FunctionScopeBuilder struct {
 	outer_ *TypedScopeCreator
 }
 
+var TypedScopeCreator_FunctionScopeBuilder_slab_ gslab_[TypedScopeCreator_FunctionScopeBuilder]
+
 func (this *TypedScopeCreator_FunctionScopeBuilder) up_TypedScopeCreator_AbstractScopeBuilder() *TypedScopeCreator_AbstractScopeBuilder {
 	if this == nil {
 		return nil
@@ -2266,7 +2268,7 @@ func (this *TypedScopeCreator_FunctionScopeBuilder) init_TypedScopeCreator_Funct
 }
 
 func new_TypedScopeCreator_FunctionScopeBuilder(outer_ *TypedScopeCreator, scope *TypedScope) *TypedScopeCreator_FunctionScopeBuilder {
-	this := &TypedScopeCreator_FunctionScopeBuilder{}
+	this := TypedScopeCreator_FunctionScopeBuilder_slab_.next()
 	this.self_ = this
 	this.outer_ = outer_
 	this.init_TypedScopeCreator_FunctionScopeBuilder(scope)

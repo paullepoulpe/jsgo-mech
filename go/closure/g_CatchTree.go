@@ -8,6 +8,8 @@ type CatchTree struct {
 	catchBody *ParseTree
 }
 
+var CatchTree_slab_ gslab_[CatchTree]
+
 func (this *CatchTree) up_ParseTree() *ParseTree {
 	if this == nil {
 		return nil
@@ -22,7 +24,7 @@ func (this *CatchTree) init_CatchTree(location SourceRange, exception *ParseTree
 }
 
 func new_CatchTree(location SourceRange, exception *ParseTree, catchBody *ParseTree) *CatchTree {
-	this := &CatchTree{}
+	this := CatchTree_slab_.next()
 	this.init_CatchTree(location, exception, catchBody)
 	return this
 }

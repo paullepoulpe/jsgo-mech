@@ -162,6 +162,8 @@ type CodingConvention_SubclassRelationship struct {
 	superclassName string
 }
 
+var CodingConvention_SubclassRelationship_slab_ gslab_[CodingConvention_SubclassRelationship]
+
 func (this *CodingConvention_SubclassRelationship) init_CodingConvention_SubclassRelationship(type_ CodingConvention_SubclassType, subclassNode Node, superclassNode Node) {
 	if !subclassNode.isQualifiedName() {
 		panic(new_IllegalArgumentException_String(Strings_lenientFormat("Expected qualified name, found: %s", subclassNode.box_())))
@@ -179,7 +181,7 @@ func (this *CodingConvention_SubclassRelationship) init_CodingConvention_Subclas
 }
 
 func new_CodingConvention_SubclassRelationship(type_ CodingConvention_SubclassType, subclassNode Node, superclassNode Node) *CodingConvention_SubclassRelationship {
-	this := &CodingConvention_SubclassRelationship{}
+	this := CodingConvention_SubclassRelationship_slab_.next()
 	this.init_CodingConvention_SubclassRelationship(type_, subclassNode, superclassNode)
 	return this
 }

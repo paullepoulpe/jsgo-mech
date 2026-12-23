@@ -10,6 +10,8 @@ type GetAccessorTree struct {
 	isStatic      bool
 }
 
+var GetAccessorTree_slab_ gslab_[GetAccessorTree]
+
 func (this *GetAccessorTree) up_ParseTree() *ParseTree {
 	if this == nil {
 		return nil
@@ -26,7 +28,7 @@ func (this *GetAccessorTree) init_GetAccessorTree(location SourceRange, property
 }
 
 func new_GetAccessorTree(location SourceRange, propertyName *Token_parser, isClassMember bool, isStatic bool, body *BlockTree) *GetAccessorTree {
-	this := &GetAccessorTree{}
+	this := GetAccessorTree_slab_.next()
 	this.init_GetAccessorTree(location, propertyName, isClassMember, isStatic, body)
 	return this
 }

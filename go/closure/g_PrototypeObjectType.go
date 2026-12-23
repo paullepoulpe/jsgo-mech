@@ -15,6 +15,8 @@ type PrototypeObjectType struct {
 	prettyPrint               bool
 }
 
+var PrototypeObjectType_slab_ gslab_[PrototypeObjectType]
+
 // PrototypeObjectType_as is implemented by PrototypeObjectType and the classes that extend it: a cast to PrototypeObjectType asserts to it
 // (post-flip).
 type PrototypeObjectType_as interface {
@@ -86,7 +88,7 @@ func (this *PrototypeObjectType) init_PrototypeObjectType(builder *PrototypeObje
 }
 
 func new_PrototypeObjectType(builder *PrototypeObjectType_Builder) *PrototypeObjectType {
-	this := &PrototypeObjectType{}
+	this := PrototypeObjectType_slab_.next()
 	this.class_ = JSType_class_PrototypeObjectType
 	this.const_ = PrototypeObjectType_const_
 	this.init_PrototypeObjectType(builder)
@@ -403,6 +405,8 @@ type PrototypeObjectType_Builder struct {
 	anonymousType      bool
 }
 
+var PrototypeObjectType_Builder_slab_ gslab_[PrototypeObjectType_Builder]
+
 // PrototypeObjectType_Builder_I holds the methods the dispatchers of PrototypeObjectType_Builder's hierarchy call on the most derived
 // object (self_); every class of the hierarchy implements them (post-flip).
 type PrototypeObjectType_Builder_I interface {
@@ -432,7 +436,7 @@ func (this *PrototypeObjectType_Builder) init_PrototypeObjectType_Builder(regist
 }
 
 func new_PrototypeObjectType_Builder(registry *JSTypeRegistry) *PrototypeObjectType_Builder {
-	this := &PrototypeObjectType_Builder{}
+	this := PrototypeObjectType_Builder_slab_.next()
 	this.self_ = this
 	this.init_PrototypeObjectType_Builder(registry)
 	return this

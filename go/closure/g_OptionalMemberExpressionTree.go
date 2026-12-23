@@ -9,6 +9,8 @@ type OptionalMemberExpressionTree struct {
 	isStartOfOptionalChain bool
 }
 
+var OptionalMemberExpressionTree_slab_ gslab_[OptionalMemberExpressionTree]
+
 func (this *OptionalMemberExpressionTree) up_ParseTree() *ParseTree {
 	if this == nil {
 		return nil
@@ -24,7 +26,7 @@ func (this *OptionalMemberExpressionTree) init_OptionalMemberExpressionTree(loca
 }
 
 func new_OptionalMemberExpressionTree(location SourceRange, operand *ParseTree, memberName *IdentifierToken, isStartOfOptionalChain bool) *OptionalMemberExpressionTree {
-	this := &OptionalMemberExpressionTree{}
+	this := OptionalMemberExpressionTree_slab_.next()
 	this.init_OptionalMemberExpressionTree(location, operand, memberName, isStartOfOptionalChain)
 	return this
 }

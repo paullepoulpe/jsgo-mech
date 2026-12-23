@@ -8,6 +8,8 @@ type WhileStatementTree struct {
 	body      *ParseTree
 }
 
+var WhileStatementTree_slab_ gslab_[WhileStatementTree]
+
 func (this *WhileStatementTree) up_ParseTree() *ParseTree {
 	if this == nil {
 		return nil
@@ -22,7 +24,7 @@ func (this *WhileStatementTree) init_WhileStatementTree(location SourceRange, co
 }
 
 func new_WhileStatementTree(location SourceRange, condition *ParseTree, body *ParseTree) *WhileStatementTree {
-	this := &WhileStatementTree{}
+	this := WhileStatementTree_slab_.next()
 	this.init_WhileStatementTree(location, condition, body)
 	return this
 }

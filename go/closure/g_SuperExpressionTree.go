@@ -6,6 +6,8 @@ type SuperExpressionTree struct {
 	ParseTree
 }
 
+var SuperExpressionTree_slab_ gslab_[SuperExpressionTree]
+
 func (this *SuperExpressionTree) up_ParseTree() *ParseTree {
 	if this == nil {
 		return nil
@@ -18,7 +20,7 @@ func (this *SuperExpressionTree) init_SuperExpressionTree(location SourceRange) 
 }
 
 func new_SuperExpressionTree(location SourceRange) *SuperExpressionTree {
-	this := &SuperExpressionTree{}
+	this := SuperExpressionTree_slab_.next()
 	this.init_SuperExpressionTree(location)
 	return this
 }

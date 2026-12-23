@@ -7,6 +7,8 @@ type ThrowStatementTree struct {
 	value_ *ParseTree
 }
 
+var ThrowStatementTree_slab_ gslab_[ThrowStatementTree]
+
 func (this *ThrowStatementTree) up_ParseTree() *ParseTree {
 	if this == nil {
 		return nil
@@ -20,7 +22,7 @@ func (this *ThrowStatementTree) init_ThrowStatementTree(location SourceRange, va
 }
 
 func new_ThrowStatementTree(location SourceRange, value *ParseTree) *ThrowStatementTree {
-	this := &ThrowStatementTree{}
+	this := ThrowStatementTree_slab_.next()
 	this.init_ThrowStatementTree(location, value)
 	return this
 }

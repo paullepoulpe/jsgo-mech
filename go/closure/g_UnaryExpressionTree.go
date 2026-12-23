@@ -8,6 +8,8 @@ type UnaryExpressionTree struct {
 	operand  *ParseTree
 }
 
+var UnaryExpressionTree_slab_ gslab_[UnaryExpressionTree]
+
 func (this *UnaryExpressionTree) up_ParseTree() *ParseTree {
 	if this == nil {
 		return nil
@@ -22,7 +24,7 @@ func (this *UnaryExpressionTree) init_UnaryExpressionTree(location SourceRange, 
 }
 
 func new_UnaryExpressionTree(location SourceRange, operator *Token_parser, operand *ParseTree) *UnaryExpressionTree {
-	this := &UnaryExpressionTree{}
+	this := UnaryExpressionTree_slab_.next()
 	this.init_UnaryExpressionTree(location, operator, operand)
 	return this
 }

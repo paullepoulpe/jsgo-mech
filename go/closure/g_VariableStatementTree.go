@@ -7,6 +7,8 @@ type VariableStatementTree struct {
 	declarations *VariableDeclarationListTree
 }
 
+var VariableStatementTree_slab_ gslab_[VariableStatementTree]
+
 func (this *VariableStatementTree) up_ParseTree() *ParseTree {
 	if this == nil {
 		return nil
@@ -20,7 +22,7 @@ func (this *VariableStatementTree) init_VariableStatementTree(location SourceRan
 }
 
 func new_VariableStatementTree(location SourceRange, declarations *VariableDeclarationListTree) *VariableStatementTree {
-	this := &VariableStatementTree{}
+	this := VariableStatementTree_slab_.next()
 	this.init_VariableStatementTree(location, declarations)
 	return this
 }

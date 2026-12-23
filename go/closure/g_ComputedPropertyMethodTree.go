@@ -8,6 +8,8 @@ type ComputedPropertyMethodTree struct {
 	method    *ParseTree
 }
 
+var ComputedPropertyMethodTree_slab_ gslab_[ComputedPropertyMethodTree]
+
 func (this *ComputedPropertyMethodTree) up_ParseTree() *ParseTree {
 	if this == nil {
 		return nil
@@ -22,7 +24,7 @@ func (this *ComputedPropertyMethodTree) init_ComputedPropertyMethodTree(location
 }
 
 func new_ComputedPropertyMethodTree(location SourceRange, property *ParseTree, method *ParseTree) *ComputedPropertyMethodTree {
-	this := &ComputedPropertyMethodTree{}
+	this := ComputedPropertyMethodTree_slab_.next()
 	this.init_ComputedPropertyMethodTree(location, property, method)
 	return this
 }

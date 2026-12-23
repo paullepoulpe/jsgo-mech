@@ -7,6 +7,8 @@ type DynamicImportTree struct {
 	argument_ *ParseTree
 }
 
+var DynamicImportTree_slab_ gslab_[DynamicImportTree]
+
 func (this *DynamicImportTree) up_ParseTree() *ParseTree {
 	if this == nil {
 		return nil
@@ -20,7 +22,7 @@ func (this *DynamicImportTree) init_DynamicImportTree(location SourceRange, argu
 }
 
 func new_DynamicImportTree(location SourceRange, argument *ParseTree) *DynamicImportTree {
-	this := &DynamicImportTree{}
+	this := DynamicImportTree_slab_.next()
 	this.init_DynamicImportTree(location, argument)
 	return this
 }

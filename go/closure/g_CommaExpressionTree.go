@@ -7,6 +7,8 @@ type CommaExpressionTree struct {
 	expressions *TList[*ParseTree]
 }
 
+var CommaExpressionTree_slab_ gslab_[CommaExpressionTree]
+
 func (this *CommaExpressionTree) up_ParseTree() *ParseTree {
 	if this == nil {
 		return nil
@@ -20,7 +22,7 @@ func (this *CommaExpressionTree) init_CommaExpressionTree(location SourceRange, 
 }
 
 func new_CommaExpressionTree(location SourceRange, expressions *TList[*ParseTree]) *CommaExpressionTree {
-	this := &CommaExpressionTree{}
+	this := CommaExpressionTree_slab_.next()
 	this.init_CommaExpressionTree(location, expressions)
 	return this
 }

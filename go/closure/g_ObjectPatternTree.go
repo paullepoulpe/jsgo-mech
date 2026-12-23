@@ -7,6 +7,8 @@ type ObjectPatternTree struct {
 	fields *TList[*ParseTree]
 }
 
+var ObjectPatternTree_slab_ gslab_[ObjectPatternTree]
+
 func (this *ObjectPatternTree) up_ParseTree() *ParseTree {
 	if this == nil {
 		return nil
@@ -20,7 +22,7 @@ func (this *ObjectPatternTree) init_ObjectPatternTree(location SourceRange, fiel
 }
 
 func new_ObjectPatternTree(location SourceRange, fields *TList[*ParseTree]) *ObjectPatternTree {
-	this := &ObjectPatternTree{}
+	this := ObjectPatternTree_slab_.next()
 	this.init_ObjectPatternTree(location, fields)
 	return this
 }

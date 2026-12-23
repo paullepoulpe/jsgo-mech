@@ -8,6 +8,8 @@ type DoWhileStatementTree struct {
 	condition *ParseTree
 }
 
+var DoWhileStatementTree_slab_ gslab_[DoWhileStatementTree]
+
 func (this *DoWhileStatementTree) up_ParseTree() *ParseTree {
 	if this == nil {
 		return nil
@@ -22,7 +24,7 @@ func (this *DoWhileStatementTree) init_DoWhileStatementTree(location SourceRange
 }
 
 func new_DoWhileStatementTree(location SourceRange, body *ParseTree, condition *ParseTree) *DoWhileStatementTree {
-	this := &DoWhileStatementTree{}
+	this := DoWhileStatementTree_slab_.next()
 	this.init_DoWhileStatementTree(location, body, condition)
 	return this
 }

@@ -6,6 +6,8 @@ type NullTree struct {
 	ParseTree
 }
 
+var NullTree_slab_ gslab_[NullTree]
+
 func (this *NullTree) up_ParseTree() *ParseTree {
 	if this == nil {
 		return nil
@@ -18,7 +20,7 @@ func (this *NullTree) init_NullTree(location SourceRange) {
 }
 
 func new_NullTree(location SourceRange) *NullTree {
-	this := &NullTree{}
+	this := NullTree_slab_.next()
 	this.init_NullTree(location)
 	return this
 }

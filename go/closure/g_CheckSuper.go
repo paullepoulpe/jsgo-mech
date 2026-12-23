@@ -315,6 +315,8 @@ type CheckSuper_SuperNotAllowedContext struct {
 	CheckSuper_Context
 }
 
+var CheckSuper_SuperNotAllowedContext_slab_ gslab_[CheckSuper_SuperNotAllowedContext]
+
 func (this *CheckSuper_SuperNotAllowedContext) up_CheckSuper_Context() *CheckSuper_Context {
 	if this == nil {
 		return nil
@@ -327,7 +329,7 @@ func (this *CheckSuper_SuperNotAllowedContext) init_CheckSuper_SuperNotAllowedCo
 }
 
 func new_CheckSuper_SuperNotAllowedContext(contextNode Node) *CheckSuper_SuperNotAllowedContext {
-	this := &CheckSuper_SuperNotAllowedContext{}
+	this := CheckSuper_SuperNotAllowedContext_slab_.next()
 	this.class_ = CheckSuper_Context_class_CheckSuper_SuperNotAllowedContext
 	this.init_CheckSuper_SuperNotAllowedContext(contextNode)
 	return this

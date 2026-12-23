@@ -9,6 +9,8 @@ type ForInStatementTree struct {
 	body        *ParseTree
 }
 
+var ForInStatementTree_slab_ gslab_[ForInStatementTree]
+
 func (this *ForInStatementTree) up_ParseTree() *ParseTree {
 	if this == nil {
 		return nil
@@ -24,7 +26,7 @@ func (this *ForInStatementTree) init_ForInStatementTree(location SourceRange, in
 }
 
 func new_ForInStatementTree(location SourceRange, initializer *ParseTree, collection *ParseTree, body *ParseTree) *ForInStatementTree {
-	this := &ForInStatementTree{}
+	this := ForInStatementTree_slab_.next()
 	this.init_ForInStatementTree(location, initializer, collection, body)
 	return this
 }

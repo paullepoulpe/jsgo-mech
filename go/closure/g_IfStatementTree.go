@@ -9,6 +9,8 @@ type IfStatementTree struct {
 	elseClause *ParseTree
 }
 
+var IfStatementTree_slab_ gslab_[IfStatementTree]
+
 func (this *IfStatementTree) up_ParseTree() *ParseTree {
 	if this == nil {
 		return nil
@@ -24,7 +26,7 @@ func (this *IfStatementTree) init_IfStatementTree(location SourceRange, conditio
 }
 
 func new_IfStatementTree(location SourceRange, condition *ParseTree, ifClause *ParseTree, elseClause *ParseTree) *IfStatementTree {
-	this := &IfStatementTree{}
+	this := IfStatementTree_slab_.next()
 	this.init_IfStatementTree(location, condition, ifClause, elseClause)
 	return this
 }

@@ -8,6 +8,8 @@ type ProgramTree struct {
 	sourceComments *TList[*Comment]
 }
 
+var ProgramTree_slab_ gslab_[ProgramTree]
+
 func (this *ProgramTree) up_ParseTree() *ParseTree {
 	if this == nil {
 		return nil
@@ -22,7 +24,7 @@ func (this *ProgramTree) init_ProgramTree(location SourceRange, sourceElements *
 }
 
 func new_ProgramTree(location SourceRange, sourceElements *TList[*ParseTree], sourceComments *TList[*Comment]) *ProgramTree {
-	this := &ProgramTree{}
+	this := ProgramTree_slab_.next()
 	this.init_ProgramTree(location, sourceElements, sourceComments)
 	return this
 }

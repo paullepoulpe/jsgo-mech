@@ -8,6 +8,8 @@ type CaseClauseTree struct {
 	statements *TList[*ParseTree]
 }
 
+var CaseClauseTree_slab_ gslab_[CaseClauseTree]
+
 func (this *CaseClauseTree) up_ParseTree() *ParseTree {
 	if this == nil {
 		return nil
@@ -22,7 +24,7 @@ func (this *CaseClauseTree) init_CaseClauseTree(location SourceRange, expression
 }
 
 func new_CaseClauseTree(location SourceRange, expression *ParseTree, statements *TList[*ParseTree]) *CaseClauseTree {
-	this := &CaseClauseTree{}
+	this := CaseClauseTree_slab_.next()
 	this.init_CaseClauseTree(location, expression, statements)
 	return this
 }

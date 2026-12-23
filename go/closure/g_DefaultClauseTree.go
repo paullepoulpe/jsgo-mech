@@ -7,6 +7,8 @@ type DefaultClauseTree struct {
 	statements *TList[*ParseTree]
 }
 
+var DefaultClauseTree_slab_ gslab_[DefaultClauseTree]
+
 func (this *DefaultClauseTree) up_ParseTree() *ParseTree {
 	if this == nil {
 		return nil
@@ -20,7 +22,7 @@ func (this *DefaultClauseTree) init_DefaultClauseTree(location SourceRange, stat
 }
 
 func new_DefaultClauseTree(location SourceRange, statements *TList[*ParseTree]) *DefaultClauseTree {
-	this := &DefaultClauseTree{}
+	this := DefaultClauseTree_slab_.next()
 	this.init_DefaultClauseTree(location, statements)
 	return this
 }

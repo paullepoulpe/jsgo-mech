@@ -10,6 +10,8 @@ type ImportDeclarationTree struct {
 	moduleSpecifier           *LiteralToken
 }
 
+var ImportDeclarationTree_slab_ gslab_[ImportDeclarationTree]
+
 func (this *ImportDeclarationTree) up_ParseTree() *ParseTree {
 	if this == nil {
 		return nil
@@ -26,7 +28,7 @@ func (this *ImportDeclarationTree) init_ImportDeclarationTree(location SourceRan
 }
 
 func new_ImportDeclarationTree(location SourceRange, defaultBindingIdentifier *IdentifierToken, importSpecifierList *TList[*ParseTree], nameSpaceImportIdentifier *IdentifierToken, moduleSpecifier *LiteralToken) *ImportDeclarationTree {
-	this := &ImportDeclarationTree{}
+	this := ImportDeclarationTree_slab_.next()
 	this.init_ImportDeclarationTree(location, defaultBindingIdentifier, importSpecifierList, nameSpaceImportIdentifier, moduleSpecifier)
 	return this
 }

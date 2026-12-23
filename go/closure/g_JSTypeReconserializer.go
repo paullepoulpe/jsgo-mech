@@ -428,6 +428,8 @@ type JSTypeReconserializer_SeenTypeRecord struct {
 	pointer      int32
 }
 
+var JSTypeReconserializer_SeenTypeRecord_slab_ gslab_[JSTypeReconserializer_SeenTypeRecord]
+
 func (this *JSTypeReconserializer_SeenTypeRecord) finit_JSTypeReconserializer_SeenTypeRecord() {
 	this.jstypes = []*JSType{}
 	this.unionMembers = nil
@@ -440,7 +442,7 @@ func (this *JSTypeReconserializer_SeenTypeRecord) init_JSTypeReconserializer_See
 }
 
 func new_JSTypeReconserializer_SeenTypeRecord(colorId *ColorId, pointer int32) *JSTypeReconserializer_SeenTypeRecord {
-	this := &JSTypeReconserializer_SeenTypeRecord{}
+	this := JSTypeReconserializer_SeenTypeRecord_slab_.next()
 	this.init_JSTypeReconserializer_SeenTypeRecord(colorId, pointer)
 	return this
 }

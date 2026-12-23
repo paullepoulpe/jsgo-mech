@@ -7,6 +7,8 @@ type BreakStatementTree struct {
 	name_ *IdentifierToken
 }
 
+var BreakStatementTree_slab_ gslab_[BreakStatementTree]
+
 func (this *BreakStatementTree) up_ParseTree() *ParseTree {
 	if this == nil {
 		return nil
@@ -20,7 +22,7 @@ func (this *BreakStatementTree) init_BreakStatementTree(location SourceRange, na
 }
 
 func new_BreakStatementTree(location SourceRange, name *IdentifierToken) *BreakStatementTree {
-	this := &BreakStatementTree{}
+	this := BreakStatementTree_slab_.next()
 	this.init_BreakStatementTree(location, name)
 	return this
 }

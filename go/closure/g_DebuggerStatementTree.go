@@ -6,6 +6,8 @@ type DebuggerStatementTree struct {
 	ParseTree
 }
 
+var DebuggerStatementTree_slab_ gslab_[DebuggerStatementTree]
+
 func (this *DebuggerStatementTree) up_ParseTree() *ParseTree {
 	if this == nil {
 		return nil
@@ -18,7 +20,7 @@ func (this *DebuggerStatementTree) init_DebuggerStatementTree(location SourceRan
 }
 
 func new_DebuggerStatementTree(location SourceRange) *DebuggerStatementTree {
-	this := &DebuggerStatementTree{}
+	this := DebuggerStatementTree_slab_.next()
 	this.init_DebuggerStatementTree(location)
 	return this
 }

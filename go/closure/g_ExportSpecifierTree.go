@@ -8,6 +8,8 @@ type ExportSpecifierTree struct {
 	destinationName *IdentifierToken
 }
 
+var ExportSpecifierTree_slab_ gslab_[ExportSpecifierTree]
+
 func (this *ExportSpecifierTree) up_ParseTree() *ParseTree {
 	if this == nil {
 		return nil
@@ -22,7 +24,7 @@ func (this *ExportSpecifierTree) init_ExportSpecifierTree(location SourceRange, 
 }
 
 func new_ExportSpecifierTree(location SourceRange, importedName *IdentifierToken, destinationName *IdentifierToken) *ExportSpecifierTree {
-	this := &ExportSpecifierTree{}
+	this := ExportSpecifierTree_slab_.next()
 	this.init_ExportSpecifierTree(location, importedName, destinationName)
 	return this
 }

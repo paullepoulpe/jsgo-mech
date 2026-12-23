@@ -985,6 +985,8 @@ type FunctionTypeBuilder_AstFunctionContents struct {
 	hasNonEmptyReturns bool
 }
 
+var FunctionTypeBuilder_AstFunctionContents_slab_ gslab_[FunctionTypeBuilder_AstFunctionContents]
+
 func (this *FunctionTypeBuilder_AstFunctionContents) finit_FunctionTypeBuilder_AstFunctionContents() {
 	this.hasNonEmptyReturns = false
 }
@@ -995,7 +997,7 @@ func (this *FunctionTypeBuilder_AstFunctionContents) init_FunctionTypeBuilder_As
 }
 
 func new_FunctionTypeBuilder_AstFunctionContents(n Node) *FunctionTypeBuilder_AstFunctionContents {
-	this := &FunctionTypeBuilder_AstFunctionContents{}
+	this := FunctionTypeBuilder_AstFunctionContents_slab_.next()
 	this.init_FunctionTypeBuilder_AstFunctionContents(n)
 	return this
 }

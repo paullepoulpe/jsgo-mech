@@ -11,6 +11,8 @@ type ExportDeclarationTree struct {
 	isExportAll         bool
 }
 
+var ExportDeclarationTree_slab_ gslab_[ExportDeclarationTree]
+
 func (this *ExportDeclarationTree) up_ParseTree() *ParseTree {
 	if this == nil {
 		return nil
@@ -28,7 +30,7 @@ func (this *ExportDeclarationTree) init_ExportDeclarationTree(location SourceRan
 }
 
 func new_ExportDeclarationTree(location SourceRange, isDefault bool, isExportAll bool, declaration *ParseTree, exportSpecifierList *TList[*ParseTree], from *LiteralToken) *ExportDeclarationTree {
-	this := &ExportDeclarationTree{}
+	this := ExportDeclarationTree_slab_.next()
 	this.init_ExportDeclarationTree(location, isDefault, isExportAll, declaration, exportSpecifierList, from)
 	return this
 }

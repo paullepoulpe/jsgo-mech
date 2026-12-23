@@ -8,6 +8,8 @@ type SwitchStatementTree struct {
 	caseClauses *TList[*ParseTree]
 }
 
+var SwitchStatementTree_slab_ gslab_[SwitchStatementTree]
+
 func (this *SwitchStatementTree) up_ParseTree() *ParseTree {
 	if this == nil {
 		return nil
@@ -22,7 +24,7 @@ func (this *SwitchStatementTree) init_SwitchStatementTree(location SourceRange, 
 }
 
 func new_SwitchStatementTree(location SourceRange, expression *ParseTree, caseClauses *TList[*ParseTree]) *SwitchStatementTree {
-	this := &SwitchStatementTree{}
+	this := SwitchStatementTree_slab_.next()
 	this.init_SwitchStatementTree(location, expression, caseClauses)
 	return this
 }

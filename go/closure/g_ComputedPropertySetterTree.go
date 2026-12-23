@@ -10,6 +10,8 @@ type ComputedPropertySetterTree struct {
 	isStatic  bool
 }
 
+var ComputedPropertySetterTree_slab_ gslab_[ComputedPropertySetterTree]
+
 func (this *ComputedPropertySetterTree) up_ParseTree() *ParseTree {
 	if this == nil {
 		return nil
@@ -26,7 +28,7 @@ func (this *ComputedPropertySetterTree) init_ComputedPropertySetterTree(location
 }
 
 func new_ComputedPropertySetterTree(location SourceRange, property *ParseTree, isStatic bool, parameter *FormalParameterListTree, body *BlockTree) *ComputedPropertySetterTree {
-	this := &ComputedPropertySetterTree{}
+	this := ComputedPropertySetterTree_slab_.next()
 	this.init_ComputedPropertySetterTree(location, property, isStatic, parameter, body)
 	return this
 }

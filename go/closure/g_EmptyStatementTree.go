@@ -6,6 +6,8 @@ type EmptyStatementTree struct {
 	ParseTree
 }
 
+var EmptyStatementTree_slab_ gslab_[EmptyStatementTree]
+
 func (this *EmptyStatementTree) up_ParseTree() *ParseTree {
 	if this == nil {
 		return nil
@@ -18,7 +20,7 @@ func (this *EmptyStatementTree) init_EmptyStatementTree(location SourceRange) {
 }
 
 func new_EmptyStatementTree(location SourceRange) *EmptyStatementTree {
-	this := &EmptyStatementTree{}
+	this := EmptyStatementTree_slab_.next()
 	this.init_EmptyStatementTree(location)
 	return this
 }

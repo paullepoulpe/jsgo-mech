@@ -7,6 +7,8 @@ type ParenExpressionTree struct {
 	expression *ParseTree
 }
 
+var ParenExpressionTree_slab_ gslab_[ParenExpressionTree]
+
 func (this *ParenExpressionTree) up_ParseTree() *ParseTree {
 	if this == nil {
 		return nil
@@ -20,7 +22,7 @@ func (this *ParenExpressionTree) init_ParenExpressionTree(location SourceRange, 
 }
 
 func new_ParenExpressionTree(location SourceRange, expression *ParseTree) *ParenExpressionTree {
-	this := &ParenExpressionTree{}
+	this := ParenExpressionTree_slab_.next()
 	this.init_ParenExpressionTree(location, expression)
 	return this
 }

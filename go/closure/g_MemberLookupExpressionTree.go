@@ -8,6 +8,8 @@ type MemberLookupExpressionTree struct {
 	memberExpression *ParseTree
 }
 
+var MemberLookupExpressionTree_slab_ gslab_[MemberLookupExpressionTree]
+
 func (this *MemberLookupExpressionTree) up_ParseTree() *ParseTree {
 	if this == nil {
 		return nil
@@ -22,7 +24,7 @@ func (this *MemberLookupExpressionTree) init_MemberLookupExpressionTree(location
 }
 
 func new_MemberLookupExpressionTree(location SourceRange, operand *ParseTree, memberExpression *ParseTree) *MemberLookupExpressionTree {
-	this := &MemberLookupExpressionTree{}
+	this := MemberLookupExpressionTree_slab_.next()
 	this.init_MemberLookupExpressionTree(location, operand, memberExpression)
 	return this
 }

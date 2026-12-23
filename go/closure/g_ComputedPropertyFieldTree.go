@@ -9,6 +9,8 @@ type ComputedPropertyFieldTree struct {
 	isStatic    bool
 }
 
+var ComputedPropertyFieldTree_slab_ gslab_[ComputedPropertyFieldTree]
+
 func (this *ComputedPropertyFieldTree) up_ParseTree() *ParseTree {
 	if this == nil {
 		return nil
@@ -24,7 +26,7 @@ func (this *ComputedPropertyFieldTree) init_ComputedPropertyFieldTree(location S
 }
 
 func new_ComputedPropertyFieldTree(location SourceRange, property *ParseTree, isStatic bool, initializer *ParseTree) *ComputedPropertyFieldTree {
-	this := &ComputedPropertyFieldTree{}
+	this := ComputedPropertyFieldTree_slab_.next()
 	this.init_ComputedPropertyFieldTree(location, property, isStatic, initializer)
 	return this
 }

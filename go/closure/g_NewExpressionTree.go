@@ -9,6 +9,8 @@ type NewExpressionTree struct {
 	hasTrailingComma_ bool
 }
 
+var NewExpressionTree_slab_ gslab_[NewExpressionTree]
+
 func (this *NewExpressionTree) up_ParseTree() *ParseTree {
 	if this == nil {
 		return nil
@@ -24,7 +26,7 @@ func (this *NewExpressionTree) init_NewExpressionTree(location SourceRange, oper
 }
 
 func new_NewExpressionTree(location SourceRange, operand *ParseTree, arguments *ArgumentListTree, hasTrailingComma bool) *NewExpressionTree {
-	this := &NewExpressionTree{}
+	this := NewExpressionTree_slab_.next()
 	this.init_NewExpressionTree(location, operand, arguments, hasTrailingComma)
 	return this
 }

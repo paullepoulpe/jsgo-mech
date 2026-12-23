@@ -7,6 +7,8 @@ type StringLiteralToken struct {
 	hasUnescapedUnicodeLineOrParagraphSeparatorField bool
 }
 
+var StringLiteralToken_slab_ gslab_[StringLiteralToken]
+
 func (this *StringLiteralToken) up_LiteralToken() *LiteralToken {
 	if this == nil {
 		return nil
@@ -31,7 +33,7 @@ func (this *StringLiteralToken) init_StringLiteralToken(value string, location S
 }
 
 func new_StringLiteralToken(value string, location SourceRange, hasUnescapedUnicodeLineOrParagraphSeparator bool) *StringLiteralToken {
-	this := &StringLiteralToken{}
+	this := StringLiteralToken_slab_.next()
 	this.class_ = tokenString_
 	this.zero_StringLiteralToken()
 	this.init_StringLiteralToken(value, location, hasUnescapedUnicodeLineOrParagraphSeparator)

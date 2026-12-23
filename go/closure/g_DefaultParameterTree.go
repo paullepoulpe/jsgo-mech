@@ -8,6 +8,8 @@ type DefaultParameterTree struct {
 	defaultValue *ParseTree
 }
 
+var DefaultParameterTree_slab_ gslab_[DefaultParameterTree]
+
 func (this *DefaultParameterTree) up_ParseTree() *ParseTree {
 	if this == nil {
 		return nil
@@ -22,7 +24,7 @@ func (this *DefaultParameterTree) init_DefaultParameterTree(location SourceRange
 }
 
 func new_DefaultParameterTree(location SourceRange, lhs *ParseTree, defaultValue *ParseTree) *DefaultParameterTree {
-	this := &DefaultParameterTree{}
+	this := DefaultParameterTree_slab_.next()
 	this.init_DefaultParameterTree(location, lhs, defaultValue)
 	return this
 }

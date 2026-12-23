@@ -7,6 +7,8 @@ type ReturnStatementTree struct {
 	expression *ParseTree
 }
 
+var ReturnStatementTree_slab_ gslab_[ReturnStatementTree]
+
 func (this *ReturnStatementTree) up_ParseTree() *ParseTree {
 	if this == nil {
 		return nil
@@ -20,7 +22,7 @@ func (this *ReturnStatementTree) init_ReturnStatementTree(location SourceRange, 
 }
 
 func new_ReturnStatementTree(location SourceRange, expression *ParseTree) *ReturnStatementTree {
-	this := &ReturnStatementTree{}
+	this := ReturnStatementTree_slab_.next()
 	this.init_ReturnStatementTree(location, expression)
 	return this
 }

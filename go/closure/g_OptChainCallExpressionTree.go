@@ -10,6 +10,8 @@ type OptChainCallExpressionTree struct {
 	hasTrailingComma_      bool
 }
 
+var OptChainCallExpressionTree_slab_ gslab_[OptChainCallExpressionTree]
+
 func (this *OptChainCallExpressionTree) up_ParseTree() *ParseTree {
 	if this == nil {
 		return nil
@@ -26,7 +28,7 @@ func (this *OptChainCallExpressionTree) init_OptChainCallExpressionTree(location
 }
 
 func new_OptChainCallExpressionTree(location SourceRange, operand *ParseTree, arguments *ArgumentListTree, isStartOfOptionalChain bool, hasTrailingComma bool) *OptChainCallExpressionTree {
-	this := &OptChainCallExpressionTree{}
+	this := OptChainCallExpressionTree_slab_.next()
 	this.init_OptChainCallExpressionTree(location, operand, arguments, isStartOfOptionalChain, hasTrailingComma)
 	return this
 }

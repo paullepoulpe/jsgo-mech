@@ -9,6 +9,8 @@ type TemplatizedType struct {
 	isSpecializedOnlyWithUnknown bool
 }
 
+var TemplatizedType_slab_ gslab_[TemplatizedType]
+
 func (this *TemplatizedType) up_ProxyObjectType() *ProxyObjectType {
 	if this == nil {
 		return nil
@@ -48,7 +50,7 @@ func (this *TemplatizedType) init_TemplatizedType(registry *JSTypeRegistry, obje
 }
 
 func new_TemplatizedType(registry *JSTypeRegistry, objectType *ObjectType, templateTypes *TList[*JSType]) *TemplatizedType {
-	this := &TemplatizedType{}
+	this := TemplatizedType_slab_.next()
 	this.class_ = JSType_class_TemplatizedType
 	this.const_ = TemplatizedType_const_
 	this.init_TemplatizedType(registry, objectType, templateTypes)

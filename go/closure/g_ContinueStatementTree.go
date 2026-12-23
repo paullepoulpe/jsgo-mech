@@ -7,6 +7,8 @@ type ContinueStatementTree struct {
 	name_ *IdentifierToken
 }
 
+var ContinueStatementTree_slab_ gslab_[ContinueStatementTree]
+
 func (this *ContinueStatementTree) up_ParseTree() *ParseTree {
 	if this == nil {
 		return nil
@@ -20,7 +22,7 @@ func (this *ContinueStatementTree) init_ContinueStatementTree(location SourceRan
 }
 
 func new_ContinueStatementTree(location SourceRange, name *IdentifierToken) *ContinueStatementTree {
-	this := &ContinueStatementTree{}
+	this := ContinueStatementTree_slab_.next()
 	this.init_ContinueStatementTree(location, name)
 	return this
 }

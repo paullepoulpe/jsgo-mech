@@ -6,6 +6,8 @@ type ThisExpressionTree struct {
 	ParseTree
 }
 
+var ThisExpressionTree_slab_ gslab_[ThisExpressionTree]
+
 func (this *ThisExpressionTree) up_ParseTree() *ParseTree {
 	if this == nil {
 		return nil
@@ -18,7 +20,7 @@ func (this *ThisExpressionTree) init_ThisExpressionTree(location SourceRange) {
 }
 
 func new_ThisExpressionTree(location SourceRange) *ThisExpressionTree {
-	this := &ThisExpressionTree{}
+	this := ThisExpressionTree_slab_.next()
 	this.init_ThisExpressionTree(location)
 	return this
 }

@@ -8,6 +8,8 @@ type ArrayLiteralExpressionTree struct {
 	hasTrailingComma_ bool
 }
 
+var ArrayLiteralExpressionTree_slab_ gslab_[ArrayLiteralExpressionTree]
+
 func (this *ArrayLiteralExpressionTree) up_ParseTree() *ParseTree {
 	if this == nil {
 		return nil
@@ -22,7 +24,7 @@ func (this *ArrayLiteralExpressionTree) init_ArrayLiteralExpressionTree(location
 }
 
 func new_ArrayLiteralExpressionTree(location SourceRange, elements *TList[*ParseTree], hasTrailingComma bool) *ArrayLiteralExpressionTree {
-	this := &ArrayLiteralExpressionTree{}
+	this := ArrayLiteralExpressionTree_slab_.next()
 	this.init_ArrayLiteralExpressionTree(location, elements, hasTrailingComma)
 	return this
 }

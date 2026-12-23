@@ -7,6 +7,8 @@ type AwaitExpressionTree struct {
 	expression *ParseTree
 }
 
+var AwaitExpressionTree_slab_ gslab_[AwaitExpressionTree]
+
 func (this *AwaitExpressionTree) up_ParseTree() *ParseTree {
 	if this == nil {
 		return nil
@@ -20,7 +22,7 @@ func (this *AwaitExpressionTree) init_AwaitExpressionTree(location SourceRange, 
 }
 
 func new_AwaitExpressionTree(location SourceRange, expression *ParseTree) *AwaitExpressionTree {
-	this := &AwaitExpressionTree{}
+	this := AwaitExpressionTree_slab_.next()
 	this.init_AwaitExpressionTree(location, expression)
 	return this
 }

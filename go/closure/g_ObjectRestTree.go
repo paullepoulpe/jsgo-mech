@@ -7,6 +7,8 @@ type ObjectRestTree struct {
 	assignmentTarget *ParseTree
 }
 
+var ObjectRestTree_slab_ gslab_[ObjectRestTree]
+
 func (this *ObjectRestTree) up_ParseTree() *ParseTree {
 	if this == nil {
 		return nil
@@ -20,7 +22,7 @@ func (this *ObjectRestTree) init_ObjectRestTree(location SourceRange, assignment
 }
 
 func new_ObjectRestTree(location SourceRange, assignmentTarget *ParseTree) *ObjectRestTree {
-	this := &ObjectRestTree{}
+	this := ObjectRestTree_slab_.next()
 	this.init_ObjectRestTree(location, assignmentTarget)
 	return this
 }

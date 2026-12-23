@@ -9,6 +9,8 @@ type UpdateExpressionTree struct {
 	operand          *ParseTree
 }
 
+var UpdateExpressionTree_slab_ gslab_[UpdateExpressionTree]
+
 func (this *UpdateExpressionTree) up_ParseTree() *ParseTree {
 	if this == nil {
 		return nil
@@ -24,7 +26,7 @@ func (this *UpdateExpressionTree) init_UpdateExpressionTree(location SourceRange
 }
 
 func new_UpdateExpressionTree(location SourceRange, operator *Token_parser, operatorPosition UpdateExpressionTree_OperatorPosition, operand *ParseTree) *UpdateExpressionTree {
-	this := &UpdateExpressionTree{}
+	this := UpdateExpressionTree_slab_.next()
 	this.init_UpdateExpressionTree(location, operator, operatorPosition, operand)
 	return this
 }

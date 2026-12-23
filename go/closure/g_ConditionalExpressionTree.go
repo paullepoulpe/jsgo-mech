@@ -9,6 +9,8 @@ type ConditionalExpressionTree struct {
 	right     *ParseTree
 }
 
+var ConditionalExpressionTree_slab_ gslab_[ConditionalExpressionTree]
+
 func (this *ConditionalExpressionTree) up_ParseTree() *ParseTree {
 	if this == nil {
 		return nil
@@ -24,7 +26,7 @@ func (this *ConditionalExpressionTree) init_ConditionalExpressionTree(location S
 }
 
 func new_ConditionalExpressionTree(location SourceRange, condition *ParseTree, left *ParseTree, right *ParseTree) *ConditionalExpressionTree {
-	this := &ConditionalExpressionTree{}
+	this := ConditionalExpressionTree_slab_.next()
 	this.init_ConditionalExpressionTree(location, condition, left, right)
 	return this
 }

@@ -9,6 +9,8 @@ type ClassDeclarationTree struct {
 	elements_   *TList[*ParseTree]
 }
 
+var ClassDeclarationTree_slab_ gslab_[ClassDeclarationTree]
+
 func (this *ClassDeclarationTree) up_ParseTree() *ParseTree {
 	if this == nil {
 		return nil
@@ -24,7 +26,7 @@ func (this *ClassDeclarationTree) init_ClassDeclarationTree(location SourceRange
 }
 
 func new_ClassDeclarationTree(location SourceRange, name *IdentifierToken, superClass *ParseTree, elements *TList[*ParseTree]) *ClassDeclarationTree {
-	this := &ClassDeclarationTree{}
+	this := ClassDeclarationTree_slab_.next()
 	this.init_ClassDeclarationTree(location, name, superClass, elements)
 	return this
 }

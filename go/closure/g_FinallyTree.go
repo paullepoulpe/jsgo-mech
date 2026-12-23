@@ -7,6 +7,8 @@ type FinallyTree struct {
 	block *ParseTree
 }
 
+var FinallyTree_slab_ gslab_[FinallyTree]
+
 func (this *FinallyTree) up_ParseTree() *ParseTree {
 	if this == nil {
 		return nil
@@ -20,7 +22,7 @@ func (this *FinallyTree) init_FinallyTree(location SourceRange, block *ParseTree
 }
 
 func new_FinallyTree(location SourceRange, block *ParseTree) *FinallyTree {
-	this := &FinallyTree{}
+	this := FinallyTree_slab_.next()
 	this.init_FinallyTree(location, block)
 	return this
 }

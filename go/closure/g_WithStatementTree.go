@@ -8,6 +8,8 @@ type WithStatementTree struct {
 	body       *ParseTree
 }
 
+var WithStatementTree_slab_ gslab_[WithStatementTree]
+
 func (this *WithStatementTree) up_ParseTree() *ParseTree {
 	if this == nil {
 		return nil
@@ -22,7 +24,7 @@ func (this *WithStatementTree) init_WithStatementTree(location SourceRange, expr
 }
 
 func new_WithStatementTree(location SourceRange, expression *ParseTree, body *ParseTree) *WithStatementTree {
-	this := &WithStatementTree{}
+	this := WithStatementTree_slab_.next()
 	this.init_WithStatementTree(location, expression, body)
 	return this
 }

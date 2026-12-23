@@ -6,6 +6,8 @@ type ImportMetaExpressionTree struct {
 	ParseTree
 }
 
+var ImportMetaExpressionTree_slab_ gslab_[ImportMetaExpressionTree]
+
 func (this *ImportMetaExpressionTree) up_ParseTree() *ParseTree {
 	if this == nil {
 		return nil
@@ -18,7 +20,7 @@ func (this *ImportMetaExpressionTree) init_ImportMetaExpressionTree(location Sou
 }
 
 func new_ImportMetaExpressionTree(location SourceRange) *ImportMetaExpressionTree {
-	this := &ImportMetaExpressionTree{}
+	this := ImportMetaExpressionTree_slab_.next()
 	this.init_ImportMetaExpressionTree(location)
 	return this
 }

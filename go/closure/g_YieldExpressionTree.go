@@ -8,6 +8,8 @@ type YieldExpressionTree struct {
 	isYieldAll_ bool
 }
 
+var YieldExpressionTree_slab_ gslab_[YieldExpressionTree]
+
 func (this *YieldExpressionTree) up_ParseTree() *ParseTree {
 	if this == nil {
 		return nil
@@ -22,7 +24,7 @@ func (this *YieldExpressionTree) init_YieldExpressionTree(location SourceRange, 
 }
 
 func new_YieldExpressionTree(location SourceRange, isYieldAll bool, expression *ParseTree) *YieldExpressionTree {
-	this := &YieldExpressionTree{}
+	this := YieldExpressionTree_slab_.next()
 	this.init_YieldExpressionTree(location, isYieldAll, expression)
 	return this
 }

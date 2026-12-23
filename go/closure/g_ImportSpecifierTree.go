@@ -8,6 +8,8 @@ type ImportSpecifierTree struct {
 	destinationName *IdentifierToken
 }
 
+var ImportSpecifierTree_slab_ gslab_[ImportSpecifierTree]
+
 func (this *ImportSpecifierTree) up_ParseTree() *ParseTree {
 	if this == nil {
 		return nil
@@ -22,7 +24,7 @@ func (this *ImportSpecifierTree) init_ImportSpecifierTree(location SourceRange, 
 }
 
 func new_ImportSpecifierTree(location SourceRange, importedName *IdentifierToken, destinationName *IdentifierToken) *ImportSpecifierTree {
-	this := &ImportSpecifierTree{}
+	this := ImportSpecifierTree_slab_.next()
 	this.init_ImportSpecifierTree(location, importedName, destinationName)
 	return this
 }

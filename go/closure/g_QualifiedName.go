@@ -303,6 +303,8 @@ type QualifiedName_NodeQname struct {
 	node_ Node
 }
 
+var QualifiedName_NodeQname_slab_ gslab_[QualifiedName_NodeQname]
+
 func (this *QualifiedName_NodeQname) up_QualifiedName() *QualifiedName {
 	if this == nil {
 		return nil
@@ -316,7 +318,7 @@ func (this *QualifiedName_NodeQname) init_QualifiedName_NodeQname(n Node) {
 }
 
 func new_QualifiedName_NodeQname(n Node) *QualifiedName_NodeQname {
-	this := &QualifiedName_NodeQname{}
+	this := QualifiedName_NodeQname_slab_.next()
 	this.self_ = this
 	this.init_QualifiedName_NodeQname(n)
 	return this

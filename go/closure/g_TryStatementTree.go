@@ -9,6 +9,8 @@ type TryStatementTree struct {
 	finallyBlock *ParseTree
 }
 
+var TryStatementTree_slab_ gslab_[TryStatementTree]
+
 func (this *TryStatementTree) up_ParseTree() *ParseTree {
 	if this == nil {
 		return nil
@@ -24,7 +26,7 @@ func (this *TryStatementTree) init_TryStatementTree(location SourceRange, body *
 }
 
 func new_TryStatementTree(location SourceRange, body *ParseTree, catchBlock *ParseTree, finallyBlock *ParseTree) *TryStatementTree {
-	this := &TryStatementTree{}
+	this := TryStatementTree_slab_.next()
 	this.init_TryStatementTree(location, body, catchBlock, finallyBlock)
 	return this
 }

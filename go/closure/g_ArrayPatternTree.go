@@ -7,6 +7,8 @@ type ArrayPatternTree struct {
 	elements_ *TList[*ParseTree]
 }
 
+var ArrayPatternTree_slab_ gslab_[ArrayPatternTree]
+
 func (this *ArrayPatternTree) up_ParseTree() *ParseTree {
 	if this == nil {
 		return nil
@@ -20,7 +22,7 @@ func (this *ArrayPatternTree) init_ArrayPatternTree(location SourceRange, elemen
 }
 
 func new_ArrayPatternTree(location SourceRange, elements *TList[*ParseTree]) *ArrayPatternTree {
-	this := &ArrayPatternTree{}
+	this := ArrayPatternTree_slab_.next()
 	this.init_ArrayPatternTree(location, elements)
 	return this
 }

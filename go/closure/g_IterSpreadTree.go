@@ -7,6 +7,8 @@ type IterSpreadTree struct {
 	expression *ParseTree
 }
 
+var IterSpreadTree_slab_ gslab_[IterSpreadTree]
+
 func (this *IterSpreadTree) up_ParseTree() *ParseTree {
 	if this == nil {
 		return nil
@@ -20,7 +22,7 @@ func (this *IterSpreadTree) init_IterSpreadTree(location SourceRange, expression
 }
 
 func new_IterSpreadTree(location SourceRange, expression *ParseTree) *IterSpreadTree {
-	this := &IterSpreadTree{}
+	this := IterSpreadTree_slab_.next()
 	this.init_IterSpreadTree(location, expression)
 	return this
 }

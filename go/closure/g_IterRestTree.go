@@ -7,6 +7,8 @@ type IterRestTree struct {
 	assignmentTarget *ParseTree
 }
 
+var IterRestTree_slab_ gslab_[IterRestTree]
+
 func (this *IterRestTree) up_ParseTree() *ParseTree {
 	if this == nil {
 		return nil
@@ -20,7 +22,7 @@ func (this *IterRestTree) init_IterRestTree(location SourceRange, assignmentTarg
 }
 
 func new_IterRestTree(location SourceRange, assignmentTarget *ParseTree) *IterRestTree {
-	this := &IterRestTree{}
+	this := IterRestTree_slab_.next()
 	this.init_IterRestTree(location, assignmentTarget)
 	return this
 }

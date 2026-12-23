@@ -8,6 +8,8 @@ type LabelledStatementTree struct {
 	statement *ParseTree
 }
 
+var LabelledStatementTree_slab_ gslab_[LabelledStatementTree]
+
 func (this *LabelledStatementTree) up_ParseTree() *ParseTree {
 	if this == nil {
 		return nil
@@ -22,7 +24,7 @@ func (this *LabelledStatementTree) init_LabelledStatementTree(location SourceRan
 }
 
 func new_LabelledStatementTree(location SourceRange, name *IdentifierToken, statement *ParseTree) *LabelledStatementTree {
-	this := &LabelledStatementTree{}
+	this := LabelledStatementTree_slab_.next()
 	this.init_LabelledStatementTree(location, name, statement)
 	return this
 }

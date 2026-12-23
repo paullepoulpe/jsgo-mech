@@ -6,12 +6,14 @@ type ColorId struct {
 	rightAligned int64
 }
 
+var ColorId_slab_ gslab_[ColorId]
+
 func (this *ColorId) init_ColorId(rightAligned int64) {
 	this.rightAligned = rightAligned
 }
 
 func new_ColorId(rightAligned int64) *ColorId {
-	this := &ColorId{}
+	this := ColorId_slab_.next()
 	this.init_ColorId(rightAligned)
 	return this
 }

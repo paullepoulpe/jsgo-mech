@@ -7,6 +7,8 @@ type TemplateSubstitutionTree struct {
 	expression *ParseTree
 }
 
+var TemplateSubstitutionTree_slab_ gslab_[TemplateSubstitutionTree]
+
 func (this *TemplateSubstitutionTree) up_ParseTree() *ParseTree {
 	if this == nil {
 		return nil
@@ -20,7 +22,7 @@ func (this *TemplateSubstitutionTree) init_TemplateSubstitutionTree(location Sou
 }
 
 func new_TemplateSubstitutionTree(location SourceRange, expression *ParseTree) *TemplateSubstitutionTree {
-	this := &TemplateSubstitutionTree{}
+	this := TemplateSubstitutionTree_slab_.next()
 	this.init_TemplateSubstitutionTree(location, expression)
 	return this
 }

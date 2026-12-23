@@ -7,6 +7,8 @@ type ObjectSpreadTree struct {
 	expression *ParseTree
 }
 
+var ObjectSpreadTree_slab_ gslab_[ObjectSpreadTree]
+
 func (this *ObjectSpreadTree) up_ParseTree() *ParseTree {
 	if this == nil {
 		return nil
@@ -20,7 +22,7 @@ func (this *ObjectSpreadTree) init_ObjectSpreadTree(location SourceRange, expres
 }
 
 func new_ObjectSpreadTree(location SourceRange, expression *ParseTree) *ObjectSpreadTree {
-	this := &ObjectSpreadTree{}
+	this := ObjectSpreadTree_slab_.next()
 	this.init_ObjectSpreadTree(location, expression)
 	return this
 }

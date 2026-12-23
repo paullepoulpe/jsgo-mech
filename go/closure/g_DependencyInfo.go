@@ -35,6 +35,8 @@ type DependencyInfo_Require struct {
 	hashMemo_   int32 // hashCode, once computed, when it is not 0 (post-flip step hashmemo)
 }
 
+var DependencyInfo_Require_slab_ gslab_[DependencyInfo_Require]
+
 func (this *DependencyInfo_Require) zero_DependencyInfo_Require() {
 	this.getSymbol_ = nullstr_
 	this.getRawText_ = nullstr_
@@ -50,7 +52,7 @@ func (this *DependencyInfo_Require) init_DependencyInfo_Require(getSymbol string
 }
 
 func new_DependencyInfo_Require(getSymbol string, getRawText string, getType DependencyInfo_Require_Type) *DependencyInfo_Require {
-	this := &DependencyInfo_Require{}
+	this := DependencyInfo_Require_slab_.next()
 	this.zero_DependencyInfo_Require()
 	this.init_DependencyInfo_Require(getSymbol, getRawText, getType)
 	return this

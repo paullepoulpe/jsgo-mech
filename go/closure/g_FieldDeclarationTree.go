@@ -9,6 +9,8 @@ type FieldDeclarationTree struct {
 	isStatic    bool
 }
 
+var FieldDeclarationTree_slab_ gslab_[FieldDeclarationTree]
+
 func (this *FieldDeclarationTree) up_ParseTree() *ParseTree {
 	if this == nil {
 		return nil
@@ -24,7 +26,7 @@ func (this *FieldDeclarationTree) init_FieldDeclarationTree(location SourceRange
 }
 
 func new_FieldDeclarationTree(location SourceRange, name *IdentifierToken, isStatic bool, initializer *ParseTree) *FieldDeclarationTree {
-	this := &FieldDeclarationTree{}
+	this := FieldDeclarationTree_slab_.next()
 	this.init_FieldDeclarationTree(location, name, isStatic, initializer)
 	return this
 }

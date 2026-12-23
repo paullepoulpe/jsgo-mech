@@ -8,6 +8,8 @@ type TemplateLiteralExpressionTree struct {
 	elements_ *TList[*ParseTree]
 }
 
+var TemplateLiteralExpressionTree_slab_ gslab_[TemplateLiteralExpressionTree]
+
 func (this *TemplateLiteralExpressionTree) up_ParseTree() *ParseTree {
 	if this == nil {
 		return nil
@@ -22,7 +24,7 @@ func (this *TemplateLiteralExpressionTree) init_TemplateLiteralExpressionTree(lo
 }
 
 func new_TemplateLiteralExpressionTree(location SourceRange, operand *ParseTree, elements *TList[*ParseTree]) *TemplateLiteralExpressionTree {
-	this := &TemplateLiteralExpressionTree{}
+	this := TemplateLiteralExpressionTree_slab_.next()
 	this.init_TemplateLiteralExpressionTree(location, operand, elements)
 	return this
 }

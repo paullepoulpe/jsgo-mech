@@ -9,6 +9,8 @@ type ForAwaitOfStatementTree struct {
 	body        *ParseTree
 }
 
+var ForAwaitOfStatementTree_slab_ gslab_[ForAwaitOfStatementTree]
+
 func (this *ForAwaitOfStatementTree) up_ParseTree() *ParseTree {
 	if this == nil {
 		return nil
@@ -24,7 +26,7 @@ func (this *ForAwaitOfStatementTree) init_ForAwaitOfStatementTree(location Sourc
 }
 
 func new_ForAwaitOfStatementTree(location SourceRange, initializer *ParseTree, collection *ParseTree, body *ParseTree) *ForAwaitOfStatementTree {
-	this := &ForAwaitOfStatementTree{}
+	this := ForAwaitOfStatementTree_slab_.next()
 	this.init_ForAwaitOfStatementTree(location, initializer, collection, body)
 	return this
 }

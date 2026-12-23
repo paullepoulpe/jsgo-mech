@@ -6,6 +6,8 @@ type MissingPrimaryExpressionTree struct {
 	ParseTree
 }
 
+var MissingPrimaryExpressionTree_slab_ gslab_[MissingPrimaryExpressionTree]
+
 func (this *MissingPrimaryExpressionTree) up_ParseTree() *ParseTree {
 	if this == nil {
 		return nil
@@ -18,7 +20,7 @@ func (this *MissingPrimaryExpressionTree) init_MissingPrimaryExpressionTree(loca
 }
 
 func new_MissingPrimaryExpressionTree(location SourceRange) *MissingPrimaryExpressionTree {
-	this := &MissingPrimaryExpressionTree{}
+	this := MissingPrimaryExpressionTree_slab_.next()
 	this.init_MissingPrimaryExpressionTree(location)
 	return this
 }
