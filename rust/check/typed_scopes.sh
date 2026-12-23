@@ -5,7 +5,7 @@
 set -e
 here=$(cd "$(dirname "$0")" && pwd); mkdir -p "$3/classes"
 unset JAVA_TOOL_OPTIONS _JAVA_OPTIONS
-javac -nowarn -d "$3/classes" -cp "$1" "$here/DumpTypedScopes.java"
+javac -nowarn -d "$3/classes" -cp "$1" "$here/DumpTypedScopes.java" "$here/DumpNodes.java"
 (cd "$here/.." && cargo build --release --quiet)
 for infer in "" infer check; do
   java -Xss1g -cp "$3/classes:$1" com.google.javascript.jscomp.DumpTypedScopes "$2" "$3/java$infer.txt" "$3/externs" $infer

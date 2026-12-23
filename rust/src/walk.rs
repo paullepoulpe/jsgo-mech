@@ -162,8 +162,11 @@ impl<'a> Walk<'a> {
         Walk { ast, scopes: vec![], vars: vec![], scope: NONE, visible, redeclared: vec![], known, execution_order: false }
     }
 
-    /// Goes through the whole program, whose root has no parent.
+    /// Goes through the whole program, whose root has no parent, or through one script. The global
+    /// scope then has only the names of that script.
     pub fn run(&mut self, root: Node, v: &mut impl Visitor) {
+        self.scopes.clear();
+        self.vars.clear();
         self.push(root, v);
         self.branch(root, v);
         self.pop(v);
@@ -257,7 +260,7 @@ impl<'a> Walk<'a> {
                 }
                 self.children(n, true, true);
             }
-            ROOT => self.children(n, true, true),
+            ROOT | SCRIPT => self.children(n, true, true),
             FOR | FOR_IN | FOR_OF | FOR_AWAIT_OF | SWITCH_BODY => self.children(n, false, true),
             BLOCK => {
                 let hoist = self.ast.is_function_block(n) || self.ast.is_static_block(n);

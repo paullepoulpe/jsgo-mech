@@ -12,6 +12,7 @@ mod flow;
 mod infer;
 pub mod modules;
 mod reverse;
+pub mod rewrite;
 mod validate;
 
 use crate::jsdoc::{bit, prop};

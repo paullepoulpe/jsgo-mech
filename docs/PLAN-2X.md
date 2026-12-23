@@ -4,7 +4,7 @@ Status 2026-12-23, measured after step 630, 1,800 files, wall time, one compiler
 pre-flip Java. The goal, 2x in every stage, is not reached.** CHECKS decides: 1.76x stock and 1.54x pre-flip Java
 (section 4c). The Go work is paused since 23 December; an
 experiment in Rust, with oxc's parser, is in `rust/`: so far parser, nodes, JSDoc,
-printer, scopes, the types, the typed scopes, type inference, the type check, the passes before the types that the benchmark needs and most checks after them, not yet the rewriting of modules and the optimizations (see `rust/README.md`). Sections 2 and 3 are from the start of the work and explain where the gap was.
+printer, scopes, the types, the typed scopes, type inference, the type check, the passes before the types that the benchmark needs and most checks after them and the rewriting of `goog.module`, not yet `goog.provide`, `@define`, exports and the optimizations (see `rust/README.md`). Sections 2 and 3 are from the start of the work and explain where the gap was.
 
 ## 0. To continue from here
 

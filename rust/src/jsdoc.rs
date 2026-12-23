@@ -171,6 +171,14 @@ impl Docs {
         // Java's builder forgets that the type was in the code.
         self.push(self.bits(d) & !bit::INLINE_TYPE, &values)
     }
+    /// The same comment, or an empty one, with @const (recordConstancy).
+    pub fn with_const(&mut self, d: Option<Doc>) -> Doc {
+        let Some(d) = d else { return self.push(bit::INCLUDE_DOCUMENTATION | bit::CONST, &[]) };
+        let mut i = self.infos[d.0 as usize];
+        i.bits = i.bits & !bit::INLINE_TYPE | bit::CONST;
+        self.infos.push(i);
+        Doc(self.infos.len() as u32 - 1)
+    }
     /// Only the kind of class or enum that the comment declares.
     pub fn only_kind(&mut self, d: Doc) -> Doc {
         let e = self.get(d, prop::ENUM_PARAMETER_TYPE).map(|t| (prop::ENUM_PARAMETER_TYPE, t));

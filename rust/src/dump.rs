@@ -36,6 +36,9 @@ pub fn text(out: &mut String, b: &[u8]) {
     out.push('\'');
 }
 
+/// The flags that Java has as properties of the node.
+const KNOWN: u32 = (flag::PRIVATE_IDENTIFIER << 1) - 1;
+
 fn write_node(out: &mut String, a: &Ast, n: Node, depth: usize) {
     let [p, len] = a.place(n);
     write!(out, "{depth} {} ", a.token(n).name()).unwrap();
@@ -46,7 +49,7 @@ fn write_node(out: &mut String, a: &Ast, n: Node, depth: usize) {
         let (line, column) = f.line_column(p - f.base);
         write!(out, "{line}:{column} {}", f.units(p - f.base, p - f.base + len)).unwrap();
     }
-    write!(out, " {:x}", a.flags(n) & !flag::HAS_DOC).unwrap();
+    write!(out, " {:x}", a.flags(n) & KNOWN).unwrap();
     match a.token(n) {
         Token::NUMBER => write!(out, " {:x}", a.number(n).to_bits()).unwrap(),
         Token::BIGINT => write!(out, " {}", str::from_utf8(a.names.get(a.string(n))).unwrap()).unwrap(),

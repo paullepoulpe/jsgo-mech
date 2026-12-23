@@ -1,0 +1,10 @@
+goog.module('m.bad');
+const missing = goog.require('not.there'); const {q, r: rr} = goog.require('not.there.either');
+const {nope, Cls} = goog.require('m.named');
+const {Single} = goog.require('m.single');
+goog.require('not.there.bare');
+goog.provide('no.way');
+missing.x; q; rr; new Cls(null);
+let x = goog.module.get('nor.this');
+exports = {['comp' + 1]: 1, x};
+exports = {y: x};

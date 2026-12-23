@@ -1,6 +1,7 @@
-//! typed_scopes FLAGFILE OUT EXTERNS [infer|check]: what TypedScopeCreator makes of the --js files and the
+//! typed_scopes FLAGFILE OUT EXTERNS [infer|check|rewrite]: what TypedScopeCreator makes of the --js files and the
 //! built-in externs, as check/DumpTypedScopes.java writes it. With a number for OUT: only the
-//! time, so often. With "infer": after TypeInference; with "check": after TypeCheck too.
+//! time, so often. With "infer": after TypeInference; with "check": after TypeCheck too;
+//! with "rewrite": the trees after ClosureRewriteModule and the warnings of the checks after it.
 use jsgo_rs::consts::infer_consts;
 use jsgo_rs::convert::convert;
 use jsgo_rs::node::{Ast, File, NOWHERE, Node, flag};
@@ -104,6 +105,27 @@ fn nodes(out: &mut String, t: &mut Types, n: Node) {
         nodes(out, t, c);
         c = t.ast.next(c);
     }
+}
+
+/// The trees after ClosureRewriteModule, with the types of all nodes.
+fn rewritten(x: &mut Typed, root: Node) -> String {
+    let mut out = String::new();
+    let mut found = x.rewrite_modules();
+    let a = &x.t.ast;
+    found.sort_by_key(|w| a.place(w.node)[0]);
+    for w in &found {
+        write!(out, "! {}", w.code).unwrap();
+        place(&mut out, a, w.node);
+        out.push(' ');
+        text(&mut out, w.text.as_bytes());
+        out.push('\n');
+    }
+    for s in a.children(root).flat_map(|r| a.children(r)) {
+        jsgo_rs::dump::write_tree(&mut out, a, s);
+    }
+    nodes(&mut out, &mut x.t, root);
+    after(x, &mut out);
+    out
 }
 
 /// The warnings of the checks after the types, in the order of the program.
@@ -237,20 +259,27 @@ fn run() {
         }
         let infer = t.elapsed().as_secs_f64() * 1e3;
         let t = Instant::now();
-        let checks = args.get(4).is_some_and(|a| a == "check");
+        let checks = args.get(4).is_some_and(|a| a == "check" || a == "rewrite");
+        let rewrites = args.get(4).is_some_and(|a| a == "rewrite");
         if checks {
             x.checked.all_warnings = true;
             x.check();
         }
         let check = t.elapsed().as_secs_f64() * 1e3;
         let t = Instant::now();
+        if rewrites && rounds.is_some() {
+            x.rewrite_modules();
+        }
+        let rewrite = t.elapsed().as_secs_f64() * 1e3;
+        let t = Instant::now();
         let found = if checks && rounds.is_some() { x.check_after().len() } else { 0 };
         let last = t.elapsed().as_secs_f64() * 1e3;
         if rounds.is_none() {
-            std::fs::write(&args[2], dump(&mut x, root, checks)).unwrap();
+            let out = if rewrites { rewritten(&mut x, root) } else { dump(&mut x, root, checks) };
+            std::fs::write(&args[2], out).unwrap();
         } else {
             let (n, m) = (x.t.len(), x.t.memory() >> 20);
-            println!("{consts:.1} ms InferConsts, {ms:.1} ms typed scopes, {infer:.1} ms inference, {check:.1} ms check, {last:.1} ms after it ({found} warnings): {} scopes, {n} types, {m} MB", x.order.len());
+            println!("{consts:.1} ms InferConsts, {ms:.1} ms typed scopes, {infer:.1} ms inference, {check:.1} ms check, {rewrite:.1} ms goog.module, {last:.1} ms after it ({found} warnings): {} scopes, {n} types, {m} MB", x.order.len());
         }
     }
 }

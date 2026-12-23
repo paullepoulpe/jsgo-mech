@@ -17,10 +17,11 @@ import java.util.Map;
 import java.util.TreeSet;
 
 /**
- * DumpTypedScopes FLAGFILE OUT EXTERNS [infer|check]: what TypedScopeCreator makes of the --js files and the
+ * DumpTypedScopes FLAGFILE OUT EXTERNS [infer|check|rewrite]: what TypedScopeCreator makes of the --js files and the
  * built-in externs, as rust/src/bin/typed_scopes.rs writes it. The externs go to the directory
  * EXTERNS, with their names in EXTERNS/list. With "infer": what it is after TypeInference; with "check":
- * after TypeCheck too. With a number for OUT: only the time, so often.
+ * after TypeCheck too; with "rewrite": the trees after ClosureRewriteModule and the warnings of the
+ * checks after it. With a number for OUT: only the time, so often.
  */
 public final class DumpTypedScopes {
   static final Map<String, Integer> files = new HashMap<>();
@@ -260,6 +261,39 @@ public final class DumpTypedScopes {
     return all;
   }
 
+  static void rewrite(Compiler c, TypedScopeCreator creator) {
+    c.setTypeCheckingHasRun(true);
+    new ClosureRewriteModule(c, null, creator.createScope(c.getRoot(), null))
+        .process(c.getRoot().getFirstChild(), c.getRoot().getLastChild());
+  }
+
+  /** The trees after the rewriting, with the types of all nodes. */
+  static void rewritten(Compiler c, List<String> last) throws Exception {
+    errors.sort(
+        java.util.Comparator.comparing((JSError e) -> files.get(e.getSourceName()))
+            .thenComparing(e -> e.getLineno())
+            .thenComparing(e -> e.getCharno()));
+    for (JSError e : errors) {
+      b.append("! ").append(e.getType().key).append(' ');
+      b.append(String.valueOf(files.get(e.getSourceName())));
+      b.append(':').append(String.valueOf(e.getLineno()));
+      b.append(':').append(String.valueOf(e.getCharno())).append(' ');
+      text(e.getDescription());
+      b.append('\n');
+    }
+    for (Node r = c.getRoot().getFirstChild(); r != null; r = r.getNext()) {
+      for (Node s = r.getFirstChild(); s != null; s = s.getNext()) {
+        String tree = com.google.javascript.rhino.DumpNodes.text(s);
+        // The script for names that are nowhere has no place.
+        b.append(tree.replaceFirst("^0 SCRIPT 1:0 0 0\n(?=1 VAR)", "0 SCRIPT -1:-1 0 0\n"));
+      }
+    }
+    nodes(c.getRoot());
+    for (String line : last) {
+      b.append(line).append('\n');
+    }
+  }
+
   public static void main(String[] args) throws Exception {
     Path dir = Path.of(args[2]);
     Files.createDirectories(dir);
@@ -279,7 +313,8 @@ public final class DumpTypedScopes {
     }
     int rounds = args[1].matches("\\d+") ? Integer.parseInt(args[1]) : 0;
     boolean infers = args.length > 3;
-    boolean checks = infers && args[3].equals("check");
+    boolean checks = infers && (args[3].equals("check") || args[3].equals("rewrite"));
+    boolean rewrites = checks && args[3].equals("rewrite");
     long[] times = new long[2];
     do {
       var in = new ArrayList<List<SourceFile>>(List.of(new ArrayList<>(), new ArrayList<>()));
@@ -297,6 +332,12 @@ public final class DumpTypedScopes {
       start = System.nanoTime();
       TypeCheck check = checks ? check(c, s) : null;
       double checkMs = (System.nanoTime() - start) / 1e6;
+      start = System.nanoTime();
+      if (rewrites) {
+        errors = new ArrayList<>();
+        rewrite(c, s);
+        System.out.printf("goog.module %.1f ms, ", (System.nanoTime() - start) / 1e6);
+      }
       List<String> last = checks ? after(c) : List.of();
       if (rounds > 0) {
         System.out.printf(
@@ -305,6 +346,10 @@ public final class DumpTypedScopes {
       } else {
         try (var out = Files.newBufferedWriter(Path.of(args[1]))) {
           b = out;
+          if (rewrites) {
+            rewritten(c, last);
+            continue;
+          }
           dump(c, s);
           if (check != null) {
             for (TypeMismatch m : c.getTypeValidator().getMismatches()) {

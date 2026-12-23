@@ -217,6 +217,12 @@ impl Ast {
     pub fn flags(&self, n: Node) -> u32 {
         self.flags[n.i()]
     }
+    pub fn set_token(&mut self, n: Node, t: Token) {
+        self.token[n.i()] = t;
+    }
+    pub fn clear_doc(&mut self, n: Node) {
+        self.set(n, flag::HAS_DOC, false);
+    }
     pub fn has(&self, n: Node, f: u32) -> bool {
         self.flags[n.i()] & f != 0
     }
@@ -300,6 +306,24 @@ impl Ast {
         self.links[n.i()][0] = Node::NULL;
         self.prev[n.i()] = Node::NULL;
         self.parent[n.i()] = Node::NULL;
+    }
+
+    /// `n` has no parent, `at` has one.
+    pub fn insert_before(&mut self, n: Node, at: Node) {
+        let (parent, prev) = (self.parent(at), self.prev[at.i()]);
+        self.parent[n.i()] = parent;
+        self.links[n.i()][0] = at;
+        self.prev[n.i()] = prev;
+        self.prev[at.i()] = n;
+        if self.first(parent) == at {
+            self.links[parent.i()][1] = n;
+        } else {
+            self.links[prev.i()][0] = n;
+        }
+    }
+    pub fn insert_after(&mut self, n: Node, at: Node) {
+        let next = self.next(at);
+        if next.is_null() { self.add_back(self.parent(at), n) } else { self.insert_before(n, next) }
     }
 
     /// Puts `by`, which has no parent, in the place of `old`.
