@@ -1,8 +1,26 @@
 # Plan: 2x Java on googleapis-bench, in incremental gated steps
 
-Status 2026-12-22: **not reached: about 1.5x pre-flip Java, 1.6x the stock release** (section 4b; sections 2 and 3 are
-from the start of the work). This file says why it looks reachable, what has to go, in what
-order, and when to stop and change course.
+Status 2026-12-23, after step 630, 1,800 files, wall time, one compiler thread: **2.05x the stock release, 1.81x
+pre-flip Java. The goal, 2x in every stage, is not reached.** CHECKS decides: 1.76x stock and 1.54x pre-flip Java
+(section 4c). Sections 2 and 3 are from the start of the work and explain where the gap was.
+
+## 0. To continue from here
+
+**The state.** Branch `lean`. `java/` is the pre-flip tree with preps 1 to 42, each a commit that passed gate 0.
+`go/` is the eighth flip's output (Java with preps 1 to 20) with the steps of `tools/postflip/reflip/steps.txt`
+applied, 1 to 630. Preps 21 to 42 are in `go/` as ports made by hand, recorded as patches.
+
+**How to make a step** (find, decide, check, record, gate, time): `tools/perf/README.md`, with a script for each.
+
+**What is missing, in order:**
+
+ 1. CHECKS: 13.3 s, and 2x needs 11.8 s against stock Java, 10.3 s against pre-flip Java. Its profile is flat, no
+    function is above 6%. By kind: type inference 18%, parsing 15%, checkTypes 9%, saving 15%. The next objects
+    to remove are listed at the end of section 4c, by bytes.
+ 2. A ninth flip. It translates preps 21 to 42 itself, so their hand-made ports go away, and with them most of what is
+    not made by a tool. **This is the largest open risk of the plan:** no flip has been made since prep 21, so nobody
+    knows yet how many of the later patches apply to the new text. `reflip/REFLIP8.md` says how the last one was made.
+ 3. The full benchmark (44,983 files), last run with the eighth flip (0.76x, another machine), before all of this.
 
 ## 1. Target
 
@@ -169,8 +187,9 @@ Objects allocated, all three stages, 1,800 files (exact counts, from the Go runt
 
 The objects removed were small ones, so bytes fell much less than the count, and so did the number of
 collections (72 to 59). Steps 582-586 took away 37% of the objects left after 581 and no measurable time:
-small objects that die at once are cheap to make. Counts are a goal of their own from here on, not a
-way to 2x.
+small objects that die at once are cheap to make. (This text went on to say that counts are "not a way to
+2x". The later steps say otherwise: from step 586 to 630, 78.5 to 7.3 M objects, 1.27x to 1.81x pre-flip Java, though
+these steps also skip work and pack objects, and nobody measured the parts on their own.)
 
 What is left after step 586 is the compiler's own data (scopes, variables, persistent maps, flow scopes) and
 a long tail: the largest single place has 5% of CHECKS and 12% of OPTIMIZATIONS (making a child scope), and
@@ -479,6 +498,8 @@ in 16 GB: run one after the other.
 
 ## 5. Gates
 
+The scripts are in `tools/perf` (README.md there); `tools/perf/replay-all.sh` replays the whole list from the flip.
+
  - every step: type check, the tool's golden test (reviewed output, compiles, second run changes
    nothing), output hash of the 800-file run
  - every batch: go test ./closure, the four byte comparisons against the stock release, and a
@@ -494,6 +515,10 @@ Phase S comes first; M1 and M2 below count it in.
     M2  A4-B2    <= 60 M objects              Java/Go >= 1.4
     M3  C        after the flip               Java/Go >= 1.6
     M4  D        if agreed                    Java/Go >= 2.0, then the full benchmark
+
+Where they stand after step 630 (1,800 files; 3,500 were not timed again): the objects of M1 and M2 are
+reached (7.3 M), and so are the ratios of M2 and M3 (1.81), without the flip of phase C. Phase D was agreed and gave preps
+21 to 42. M4 is not reached against pre-flip Java; against the stock release it is in total, not in CHECKS.
 
 The first version of this plan put allocation first and made phase D a likely need. The profiles above
 contradict both: allocation and collection together are under 4 s of the 22 s of CHECKS on the main

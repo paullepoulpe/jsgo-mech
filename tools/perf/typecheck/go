@@ -1,0 +1,7 @@
+#!/bin/bash
+# First in the PATH of a full replay. Some early steps run `go build -o /dev/null ./closure` only to see its errors (the
+# lambdas step reads "initialization cycle for ..."); that compiles for minutes and needs 13 GB. This answers it with
+# the type check, which prints the same errors, in seconds. Every other command goes to the real go. The result of the
+# replay does not depend on it: it is compared with the committed tree, which is built and gated.
+if [ "$*" = "build -o /dev/null ./closure" ]; then exec "$PERF_WORK/bin/tc" closure; fi
+exec "$REAL_GO" "$@"
