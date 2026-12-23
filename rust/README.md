@@ -60,9 +60,9 @@ in Rust yet: it needs the option to report unknown types.
 `check/checks.sh JAR FLAGFILE WORK` compares the checks before the types: every warning, also those that are off by
 default, and what they leave for later passes: names added to the externs, double namespaces taken out of them,
 protected expressions, getters and setters, the use of `RegExp`. The same for the benchmark (4,415 warnings), for a
-real program (206) and for `check/checks`, wrong programs with 434 warnings. Not in Rust yet: `JSC_MALFORMED_REGEXP`,
+real program (206) and for `check/checks`, wrong programs with 436 warnings. Not in Rust yet: `JSC_MALFORMED_REGEXP`,
 which needs Closure's parser of regular expressions; several chunks; weak sources; files with `@externs` among the
-sources, which Java moves to the externs. oxc rejects `if (a) let b`, for which Closure has a warning.
+sources, which Java moves to the externs. oxc rejects `if (a) let b` and a `super` alone, for which Closure has warnings.
 
 `parsebench FLAGFILE ROUNDS`, one thread, 4,319 files, 43.3 MB, and the same work in Java v20261104 (serial
 collector, 8 GB heap), one after the other on the same machine, 23 December:

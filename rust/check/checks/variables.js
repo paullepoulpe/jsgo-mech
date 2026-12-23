@@ -38,3 +38,4 @@ var {[computed]: computed} = {}; [computed, computed = 1] = []; (function() { re
 for (;;) { var inLoop = 1; class InLoop { static { let inStatic = 1; } } } do var doVar = 1; while (doVar);
 with (ext) { var w1 = 1; } var a1 = b1, b1 = a1; delete b1; delete undeclaredDelete; delete (b1); delete b1.x;
 (function() { new.target; })(); (undeclaredOpt)?.x?.[undeclaredIndex]; `${undeclaredTemplate}`; undeclaredTag`x`;
+if (dup1) function fnInIf() {} if (dup1) {} else function fnInElse() {} if (dup1) { function fnInBlock() {} }
