@@ -51,8 +51,10 @@ or namespace, constants, and the warnings. Then the same again after `TypeInfere
 the comments it attaches to types and properties, the mismatches it keeps for disambiguation, and how many
 expressions have a type. All warnings are compared, also those that are off by default. All three are the same for the
 benchmark (202,728 scopes; 1,006,130, 3,149,400 and 3,162,640 lines; 49 warnings) and for `check/typed`, wrong
-programs with 600 warnings: each one that the two classes can give, but `JSC_INTERFACE_EXTENDS_LOOP`, which Java
-did not give for a loop either, since it reports the cycle before.
+programs with 600 warnings: each one that the Rust check can give, but `JSC_INTERFACE_EXTENDS_LOOP`, which Java
+did not give for a loop either, since it reports the cycle before. `TypeCheck` declares a few more. Those with "Did you
+mean" are never given, since the open-source version does not look for a similar name. `JSC_UNKNOWN_EXPR_TYPE` is not
+in Rust yet: it needs the option to report unknown types.
 
 `parsebench FLAGFILE ROUNDS`, one thread, 4,319 files, 43.3 MB, and the same work in Java v20261104 (serial
 collector, 8 GB heap), one after the other on the same machine, 23 December:
