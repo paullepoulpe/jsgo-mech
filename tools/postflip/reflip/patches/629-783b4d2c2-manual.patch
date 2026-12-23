@@ -1,0 +1,620 @@
+diff --git a/go/closure/g_ColorId.go b/go/closure/g_ColorId.go
+index 5fe62e812..e3a7e0361 100644
+--- a/go/closure/g_ColorId.go
++++ b/go/closure/g_ColorId.go
+@@ -36,6 +36,13 @@ func ColorId_fromUnsignedByte(x int8) *ColorId {
+ }
+ 
+ func ColorId_fromBytesByteString(bytes *ByteString) *ColorId {
++	if n := len(bytes.b_); n <= 8 { // read directly (post-flip)
++		var rightAligned int64
++		for _, b := range bytes.b_ {
++			rightAligned = rightAligned<<8 | int64(b)
++		}
++		return new_ColorId(rightAligned)
++	}
+ 	return ColorId_fromBytesAt[*ByteString](bytes, bytes.size(), &ColorId_ByteAt_fn[*ByteString]{func(p0 *ByteString, p1 int32) int8 { return p0.byteAt(p1) }})
+ }
+ 
+@@ -101,11 +108,15 @@ func (this *ColorId) hashCode() int32 {
+ 	return int32(this.rightAligned)
+ }
+ 
++type colorIdBytes_T struct {
++	ByteString
++	room [8]byte
++}
++
++var colorIdBytes_ gslab_[colorIdBytes_T]
++
+ func (this *ColorId) asByteString() *ByteString {
+-	out := &struct { // the string and its bytes in one object (post-flip)
+-		ByteString
+-		room [8]byte
+-	}{}
++	out := colorIdBytes_.next() // the string and its bytes in one object (post-flip)
+ 	binary.BigEndian.PutUint64(out.room[:], uint64(this.rightAligned))
+ 	out.b_ = out.room[:]
+ 	return &out.ByteString
+diff --git a/go/closure/g_ColorPool.go b/go/closure/g_ColorPool.go
+index 1b52349b2..62b74b941 100644
+--- a/go/closure/g_ColorPool.go
++++ b/go/closure/g_ColorPool.go
+@@ -301,9 +301,7 @@ func (this *ColorPool_Builder) reconcileObjectProtos(id *ColorId, viewToProto Ma
+ 	var isConstructor bool = false
+ 	var isInvalidating bool = false
+ 	var propertiesKeepOriginalName bool = false
+-	for entry := range elemsT_(viewToProto.entrySet_t()) {
+-		var shard *ColorPool_ShardView = entry.getKey_t()
+-		var proto *TypeProto = entry.getValue_t()
++	for shard, proto := range pairs_(viewToProto) {
+ 		if !proto.hasObject() {
+ 			panic(new_IllegalStateException_0())
+ 		}
+diff --git a/go/closure/g_ColorSerializer.go b/go/closure/g_ColorSerializer.go
+index 413673505..210deb4b9 100644
+--- a/go/closure/g_ColorSerializer.go
++++ b/go/closure/g_ColorSerializer.go
+@@ -31,12 +31,15 @@ func new_ColorSerializer(serializationMode SerializationOptions, stringPoolIndex
+ 	return this
+ }
+ 
+-func (this *ColorSerializer) addColors(colors CollectionT[*Color]) *TList[any] {
+-	var builder *ImmutableList_Builder[any] = immutableListBuilder_(tc_Integer)
+-	for color := range elemsT_(colors) {
+-		builder.add(int32(this.addColor(color)))
++func (this *ColorSerializer) addColors(colors *TSet[*Color]) []int32 { // (post-flip: no boxed numbers)
++	if colors.IsEmpty() {
++		return nil
+ 	}
+-	return builder.build()
++	pointers := make([]int32, 0, colors.Len())
++	for color := range colors.All() {
++		pointers = append(pointers, this.addColor(color))
++	}
++	return pointers
+ }
+ 
+ func (this *ColorSerializer) addColor(color *Color) int32 {
+@@ -88,20 +91,20 @@ func (this *ColorSerializer) generateTypePool(getDisambiguationSupertypesFn Func
+ func (this *ColorSerializer) generateTypeProto(color *Color) *TypeProto {
+ 	var typeProtoBuilder *TypeProto_Builder = TypeProto_newBuilder()
+ 	if color.isUnion() {
+-		typeProtoBuilder.getUnionBuilder().addAllUnionMember(Iterable(this.addColors(color.getUnionElements().asCollT()).asList()))
++		typeProtoBuilder.getUnionBuilder().addUnionMembers_(this.addColors(color.getUnionElements()))
+ 	} else {
+ 		var objectTypeProtoBuilder *ObjectTypeProto_Builder = typeProtoBuilder.getObjectBuilder()
+-		objectTypeProtoBuilder.setIsInvalidating(color.isInvalidating()).setUuid(color.getId().asByteString()).setPropertiesKeepOriginalName(color.getPropertiesKeepOriginalName()).addAllInstanceType(Iterable(this.addColors(color.getInstanceColors().asCollT()).asList())).addAllPrototype(Iterable(this.addColors(color.getPrototypes().asCollT()).asList())).setMarkedConstructor(color.isConstructor()).addAllOwnProperty(Iterable(this.getOwnPropertyStringPoolOffsets(color).asList())).setClosureAssert(color.isClosureAssert())
++		objectTypeProtoBuilder.setIsInvalidating(color.isInvalidating()).setUuid(color.getId().asByteString()).setPropertiesKeepOriginalName(color.getPropertiesKeepOriginalName()).addInstanceTypes_(this.addColors(color.getInstanceColors())).addPrototypes_(this.addColors(color.getPrototypes())).setMarkedConstructor(color.isConstructor()).addOwnPropertys_(this.getOwnPropertyStringPoolOffsets(color)).setClosureAssert(color.isClosureAssert())
+ 	}
+ 	return typeProtoBuilder.buildLastT_()
+ }
+ 
+-func (this *ColorSerializer) getOwnPropertyStringPoolOffsets(color *Color) *TList[any] {
+-	var builder *ImmutableList_Builder[any] = immutableListBuilder_(tc_Integer)
++func (this *ColorSerializer) getOwnPropertyStringPoolOffsets(color *Color) []int32 { // (post-flip: no boxed numbers)
++	var offsets []int32
+ 	for ownProperty := range color.getOwnProperties().All() {
+ 		if this.propertyFilter.test(ownProperty) {
+-			builder.add(this.getStringPoolIndexFn.apply(ownProperty))
++			offsets = append(offsets, unbox_[int32](this.getStringPoolIndexFn.apply(ownProperty)))
+ 		}
+ 	}
+-	return builder.build()
++	return offsets
+ }
+diff --git a/go/closure/g_CompilerInput.go b/go/closure/g_CompilerInput.go
+index a9b57610e..394a05164 100644
+--- a/go/closure/g_CompilerInput.go
++++ b/go/closure/g_CompilerInput.go
+@@ -150,12 +150,11 @@ func (this *CompilerInput) getTypeRequires() ListT[string] {
+ }
+ 
+ func (this *CompilerInput) getKnownRequires() CollectionT[*DependencyInfo_Require] {
+-	return collectionAs_(tc_p_DependencyInfo_Require, ImmutableSet_as_Collection(CompilerInput_concat(func() Iterable {
+-		if this.dependencyInfo != nil {
+-			return Iterable(List_un_(this.dependencyInfo.getRequires()))
+-		}
+-		return ImmutableList_as_Iterable(ImmutableList_of())
+-	}(), Iterable(slicePtrView_(tc_p_DependencyInfo_Require, this.extraRequires)))))
++	var first ListT[*DependencyInfo_Require]
++	if this.dependencyInfo != nil {
++		first = this.dependencyInfo.getRequires()
++	}
++	return inputConcat_(tch_p_DependencyInfo_Require, first, *this.extraRequires)
+ }
+ 
+ func (this *CompilerInput) getKnownRequiredSymbols() *TList[string] {
+@@ -175,12 +174,11 @@ func (this *CompilerInput) getHasNoCompileAnnotation() bool {
+ }
+ 
+ func (this *CompilerInput) getKnownProvides() CollectionT[string] {
+-	return collectionAs_(tc_string, ImmutableSet_as_Collection(CompilerInput_concat(func() Iterable {
+-		if this.dependencyInfo != nil {
+-			return Iterable(List_un_(this.dependencyInfo.getProvides()))
+-		}
+-		return ImmutableList_as_Iterable(ImmutableList_of())
+-	}(), Iterable(slicePtrView_(tc_string, this.extraProvides)))))
++	var first ListT[string]
++	if this.dependencyInfo != nil {
++		first = this.dependencyInfo.getProvides()
++	}
++	return inputConcat_(tc_string, first, *this.extraProvides)
+ }
+ 
+ func (this *CompilerInput) addProvide(provide string) {
+@@ -238,7 +236,7 @@ func (this *CompilerInput) getDependencyInfo() DependencyInfo_ {
+ 		this.dependencyInfo = this.generateDependencyInfo()
+ 	}
+ 	if len(*this.extraRequires) != 0 || len(*this.extraProvides) != 0 {
+-		this.dependencyInfo = SimpleDependencyInfo_as_DependencyInfo_(SimpleDependencyInfo_builder(this.getName(), optstrOf_(this.getName())).setProvides(collectionAs_(tc_string, ImmutableSet_as_Collection(CompilerInput_concat(Iterable(List_un_(this.dependencyInfo.getProvides())), Iterable(slicePtrView_(tc_string, this.extraProvides)))))).setRequires(collectionAs_(tc_p_DependencyInfo_Require, ImmutableSet_as_Collection(CompilerInput_concat(Iterable(List_un_(this.dependencyInfo.getRequires())), Iterable(slicePtrView_(tc_p_DependencyInfo_Require, this.extraRequires)))))).setTypeRequires(this.dependencyInfo.getTypeRequires()).setLoadFlags(this.dependencyInfo.getLoadFlags()).setHasExternsAnnotation(this.dependencyInfo.getHasExternsAnnotation()).setHasNoCompileAnnotation(this.dependencyInfo.getHasNoCompileAnnotation()).build())
++		this.dependencyInfo = SimpleDependencyInfo_as_DependencyInfo_(SimpleDependencyInfo_builder(this.getName(), optstrOf_(this.getName())).setProvides(inputConcat_(tc_string, this.dependencyInfo.getProvides(), *this.extraProvides)).setRequires(inputConcat_(tch_p_DependencyInfo_Require, this.dependencyInfo.getRequires(), *this.extraRequires)).setTypeRequires(this.dependencyInfo.getTypeRequires()).setLoadFlags(this.dependencyInfo.getLoadFlags()).setHasExternsAnnotation(this.dependencyInfo.getHasExternsAnnotation()).setHasNoCompileAnnotation(this.dependencyInfo.getHasNoCompileAnnotation()).build())
+ 		sliceClear_(this.extraRequires)
+ 		sliceClear_(this.extraProvides)
+ 	}
+@@ -319,8 +317,22 @@ func (this *CompilerInput) getLoadFlags() MapT[string, string] {
+ 	return this.getDependencyInfo().getLoadFlags()
+ }
+ 
+-func CompilerInput_concat(first IterableOf[any], second IterableOf[any]) ImmutableSetOf[any] {
+-	return ImmutableSet_builder().addAll(first).addAll(second).build()
++// inputConcat_ is CompilerInput.concat with the elements as they are: the distinct ones of both (post-flip).
++func inputConcat_[T comparable](c *tconv_[T], first ListT[T], second []T) CollectionT[T] {
++	n := int32(len(second))
++	if first != nil {
++		n += first.size()
++	}
++	set := immutableSetBuilderN_(c, n)
++	if first != nil {
++		for x := range elemsT_(first) {
++			set.add(x)
++		}
++	}
++	for _, x := range second {
++		set.add(x)
++	}
++	return set.build().asCollT()
+ }
+ 
+ func (this *CompilerInput) getPath() *ModuleLoader_ModulePath {
+diff --git a/go/closure/g_DependencyInfo.go b/go/closure/g_DependencyInfo.go
+index feb1e9561..e65f343a4 100644
+--- a/go/closure/g_DependencyInfo.go
++++ b/go/closure/g_DependencyInfo.go
+@@ -64,6 +64,9 @@ func (this *DependencyInfo_Require) toString() string {
+ 
+ func DependencyInfo_Require_asSymbolList(requires IterableT[*DependencyInfo_Require]) *TList[string] {
+ 	var result *ImmutableList_Builder[string] = immutableListBuilder_(tc_string)
++	if c, ok := requires.(interface{ size() int32 }); ok && c.size() > 0 { // room for all at once (post-flip)
++		result.start(c.size())
++	}
+ 	for require := range elemsT_(requires) {
+ 		result.add(require.getSymbol())
+ 	}
+diff --git a/go/closure/g_JSTypeReconserializer.go b/go/closure/g_JSTypeReconserializer.go
+index d121cadae..d9c2e5fb7 100644
+--- a/go/closure/g_JSTypeReconserializer.go
++++ b/go/closure/g_JSTypeReconserializer.go
+@@ -429,12 +429,13 @@ type JSTypeReconserializer_SeenTypeRecord struct {
+ 	jstypes      []*JSType
+ 	unionMembers *TSet[*JSTypeReconserializer_SeenTypeRecord]
+ 	pointer      int32
++	room_        [2]*JSType // the first of jstypes (post-flip)
+ }
+ 
+ var JSTypeReconserializer_SeenTypeRecord_slab_ gslab_[JSTypeReconserializer_SeenTypeRecord]
+ 
+ func (this *JSTypeReconserializer_SeenTypeRecord) finit_JSTypeReconserializer_SeenTypeRecord() {
+-	this.jstypes = []*JSType{}
++	this.jstypes = this.room_[:0]
+ 	this.unionMembers = nil
+ }
+ 
+diff --git a/go/closure/g_MakeDeclaredNamesUnique.go b/go/closure/g_MakeDeclaredNamesUnique.go
+index be703aac7..45f2970f6 100644
+--- a/go/closure/g_MakeDeclaredNamesUnique.go
++++ b/go/closure/g_MakeDeclaredNamesUnique.go
+@@ -10,6 +10,7 @@ import "strings"
+ type MakeDeclaredNamesUnique struct {
+ 	NodeTraversal_AbstractScopedCallback
+ 	renamerStack    []MakeDeclaredNamesUnique_Renamer
++	renamerRoom_    [6]MakeDeclaredNamesUnique_Renamer // the first room of renamerStack (post-flip)
+ 	rootRenamer     MakeDeclaredNamesUnique_Renamer
+ 	markChanges     bool
+ 	assertOnChange_ bool
+@@ -23,7 +24,7 @@ func (this *MakeDeclaredNamesUnique) up_NodeTraversal_AbstractScopedCallback() *
+ }
+ 
+ func (this *MakeDeclaredNamesUnique) finit_MakeDeclaredNamesUnique() {
+-	this.renamerStack = []MakeDeclaredNamesUnique_Renamer{}
++	this.renamerStack = this.renamerRoom_[:0]
+ }
+ 
+ func (this *MakeDeclaredNamesUnique) init_MakeDeclaredNamesUnique(renamer MakeDeclaredNamesUnique_Renamer, markChanges bool, assertOnChange bool) {
+@@ -719,7 +720,8 @@ func (this *MakeDeclaredNamesUnique_ContextualRenamer) getReplacementName(oldNam
+ 
+ func MakeDeclaredNamesUnique_ContextualRenamer_getUniqueName(name string, id int32) string {
+ 	var digits [12]byte // so that the number is no string of its own (post-flip)
+-	return sstr_(name) + MakeDeclaredNamesUnique_ContextualRenamer_UNIQUE_ID_SEPARATOR + string(strconv.AppendInt(digits[:0], int64(id), 10))
++	d := strconv.AppendInt(digits[:0], int64(id), 10)
++	return joinStr_(sstr_(name), MakeDeclaredNamesUnique_ContextualRenamer_UNIQUE_ID_SEPARATOR, unsafe.String(&d[0], len(d)))
+ }
+ 
+ func (this *MakeDeclaredNamesUnique_ContextualRenamer) reserveName(name string) {
+@@ -807,7 +809,9 @@ func (this *MakeDeclaredNamesUnique_InlineRenamer) getUniqueName(name string) st
+ 	if this.convention.isExported(name) {
+ 		name = ("JSCompiler_" + sstr_(name))
+ 	}
+-	return (sstr_(name) + sstr_(MakeDeclaredNamesUnique_ContextualRenamer_UNIQUE_ID_SEPARATOR) + sstr_(this.idPrefix) + sstr_(this.uniqueIdSupplier.get()))
++	var room [96]byte // (post-flip)
++	b := append(append(room[:0], sstr_(name)...), MakeDeclaredNamesUnique_ContextualRenamer_UNIQUE_ID_SEPARATOR...)
++	return sameStr_(append(append(b, sstr_(this.idPrefix)...), sstr_(this.uniqueIdSupplier.get())...))
+ }
+ 
+ func (this *MakeDeclaredNamesUnique_InlineRenamer) getReplacementName(oldName string) string {
+diff --git a/go/closure/g_ModuleNames.go b/go/closure/g_ModuleNames.go
+index 4cc49005e..935a16233 100644
+--- a/go/closure/g_ModuleNames.go
++++ b/go/closure/g_ModuleNames.go
+@@ -52,8 +52,16 @@ func ModuleNames_stripJsExtension(fileName string) string {
+ }
+ 
+ // splitSlash_ is path.split("/"): the parts, without empty ones at the end (post-flip).
+-func splitSlash_(path string) []string {
+-	parts := strings.Split(path, ModuleNames_MODULE_SLASH)
++func splitSlash_(path string) []string { return appendSlashParts_(nil, path) }
++
++func appendSlashParts_(parts []string, path string) []string {
++	for rest := path; ; {
++		part, after, more := strings.Cut(rest, ModuleNames_MODULE_SLASH)
++		parts = append(parts, part)
++		if rest = after; !more {
++			break
++		}
++	}
+ 	if len(parts) > 1 {
+ 		for len(parts) > 0 && parts[len(parts)-1] == "" {
+ 			parts = parts[:len(parts)-1]
+@@ -63,8 +71,9 @@ func splitSlash_(path string) []string {
+ }
+ 
+ func ModuleNames_canonicalizePath(path string) string {
+-	var parts []string = splitSlash_(path)
+-	var buffer []string = newstrarr_(int32(len(parts)))
++	var room [16]string // (post-flip)
++	var parts []string = appendSlashParts_(room[:0], path)
++	var buffer []string = parts // written behind where it is read (post-flip)
+ 	var position int32 = 0
+ 	var available int32 = 0
+ 	var absolutePath bool = ((int32(len(parts)) > 1) && parts[0] == "")
+@@ -92,6 +101,15 @@ func ModuleNames_canonicalizePath(path string) string {
+ 	if absolutePath && (position == 1) {
+ 		return ModuleNames_MODULE_SLASH
+ 	}
++	if n := int(position); n == len(parts) { // nothing changed, unless an end was cut off
++		n--
++		for _, part := range parts {
++			n += len(part)
++		}
++		if n == len(path) {
++			return path
++		}
++	}
+ 	return strings.Join(buffer[:position], ModuleNames_MODULE_SLASH)
+ }
+ 
+diff --git a/go/closure/g_NodeUtil.go b/go/closure/g_NodeUtil.go
+index c05ebf122..1afd494df 100644
+--- a/go/closure/g_NodeUtil.go
++++ b/go/closure/g_NodeUtil.go
+@@ -3660,7 +3660,7 @@ func NodeUtil_getBestLValueName(lValue Node) string {
+ 		} else {
+ 			maybePrototype = ".prototype."
+ 		}
+-		return optstrOf_((sstr_(className) + sstr_(maybePrototype) + sstr_(methodName)))
++		return joinStr_(sstr_(className), maybePrototype, sstr_(methodName))
+ 	}
+ 	if NodeUtil_mayBeObjectLitKey(lValue) {
+ 		var owner Node = NodeUtil_getBestLValue(lValue.getParent())
+@@ -3669,7 +3669,7 @@ func NodeUtil_getBestLValueName(lValue Node) string {
+ 			if ownerName != nullstr_ {
+ 				var key string = NodeUtil_getObjectOrClassLitKeyName(lValue)
+ 				if TokenStream_isJSIdentifier(optstrGet_(key)) {
+-					return optstrOf_((sstr_(optstrGet_(ownerName)) + "." + sstr_(optstrOr_(key, "null"))))
++					return joinStr_(ownerName, ".", key)
+ 				}
+ 				return nullstr_
+ 			}
+diff --git a/go/closure/g_OptimizeParameters.go b/go/closure/g_OptimizeParameters.go
+index 52ad5f68d..b08c2203c 100644
+--- a/go/closure/g_OptimizeParameters.go
++++ b/go/closure/g_OptimizeParameters.go
+@@ -457,6 +457,9 @@ func (this *OptimizeParameters) findFixedParameters(parameters *[]*OptimizeParam
+ 
+ func (this *OptimizeParameters) buildInitialParameterList(parameters *[]*OptimizeParameters_Parameter, cur Node) bool {
+ 	var anyMovable bool = false
++	if cur != 0 && cap(*parameters) == 0 { // (post-flip)
++		*parameters = make([]*OptimizeParameters_Parameter, 0, 4)
++	}
+ 	for cur != 0 {
+ 		var movable bool = OptimizeParameters_isMovableValue(cur, this.globalScope)
+ 		var p *OptimizeParameters_Parameter = new_OptimizeParameters_Parameter(cur, movable)
+diff --git a/go/closure/g_PureFunctionIdentifier.go b/go/closure/g_PureFunctionIdentifier.go
+index fd6800957..ffc4a1c12 100644
+--- a/go/closure/g_PureFunctionIdentifier.go
++++ b/go/closure/g_PureFunctionIdentifier.go
+@@ -228,7 +228,7 @@ func (this *PureFunctionIdentifier) populateDatastructuresForAnalysisTraversal(r
+ 		referencesByName.putAll(strid_str_(uint32(id)), refs)
+ 	}
+ 	for id, refs := range referenceMap.getPropReferences().All() {
+-		referencesByName.putAll((sstr_(PureFunctionIdentifier_PROP_NAME_PREFIX) + sstr_(strid_str_(uint32(id)))), refs)
++		referencesByName.putAll(joinStr_(PureFunctionIdentifier_PROP_NAME_PREFIX, "", strid_str_(uint32(id))), refs)
+ 	}
+ 	if referencesByName.containsKey("") {
+ 		panic(new_IllegalStateException_0())
+diff --git a/go/closure/g_RenameLabels.go b/go/closure/g_RenameLabels.go
+index fbb9cbfde..9bbffdb81 100644
+--- a/go/closure/g_RenameLabels.go
++++ b/go/closure/g_RenameLabels.go
+@@ -63,12 +63,13 @@ func (this *RenameLabels_DefaultNameSupplier) get() string {
+ type RenameLabels_ProcessLabels struct {
+ 	outer_         *RenameLabels
+ 	namespaceStack []*RenameLabels_LabelNamespace
++	namespaceRoom_ [4]*RenameLabels_LabelNamespace // its first room (post-flip)
+ 	names_         []string
+ 	markChanges    bool
+ }
+ 
+ func (this *RenameLabels_ProcessLabels) finit_RenameLabels_ProcessLabels() {
+-	this.namespaceStack = []*RenameLabels_LabelNamespace{}
++	this.namespaceStack = this.namespaceRoom_[:0]
+ 	this.names_ = []string{}
+ }
+ 
+diff --git a/go/closure/g_SortedDependencies.go b/go/closure/g_SortedDependencies.go
+index 7605573e2..887927044 100644
+--- a/go/closure/g_SortedDependencies.go
++++ b/go/closure/g_SortedDependencies.go
+@@ -140,9 +140,12 @@ func (this *SortedDependencies[InputT]) orderInput(input InputT) {
+ 
+ func (this *SortedDependencies[InputT]) processInputs() {
+ 	for userOrderedInput := range this.userOrderedInputs.All() {
+-		var provides []string = sliceOfT_(tc_string, userOrderedInput.getProvides())
+-		var firstProvide string = Iterables_getFirstT_[string](slicePtrViewT_(tc_string, &provides), nullstr_)
+-		if firstProvide == nullstr_ || (((int32(len(provides)) == 1) && strings.HasPrefix(optstrGet_(firstProvide), "module$")) && !userOrderedInput.isEs6Module()) {
++		var provides ListT[string] = userOrderedInput.getProvides()
++		var firstProvide string = nullstr_
++		if !provides.isEmpty() {
++			firstProvide = provides.get_t(0)
++		}
++		if firstProvide == nullstr_ || (((provides.size() == 1) && strings.HasPrefix(optstrGet_(firstProvide), "module$")) && !userOrderedInput.isEs6Module()) {
+ 			this.nonExportingInputs.Put(ModuleNames_fileToModuleName(userOrderedInput.getName()), userOrderedInput)
+ 		}
+ 		for providedSymbolName := range elemsT_(userOrderedInput.getProvides()) {
+diff --git a/go/closure/g_TemplatizedType.go b/go/closure/g_TemplatizedType.go
+index 186eff209..2c0a146d9 100644
+--- a/go/closure/g_TemplatizedType.go
++++ b/go/closure/g_TemplatizedType.go
+@@ -113,7 +113,11 @@ func (this *TemplatizedType) recursionUnsafeHashCode_impl() int32 {
+ 	if this.isSpecializedOnlyWithUnknown {
+ 		return baseHash
+ 	}
+-	return hashOf_(objhashDyn_(lgBox_(this.templateTypes.asListT())), int32(baseHash))
++	var listHash int32 = 1 // the hashCode of the list, without the list's object (post-flip)
++	for _, x := range this.templateTypes.items {
++		listHash = 31*listHash + objhashVia_(x)
++	}
++	return hashOf_(listHash, int32(baseHash))
+ }
+ 
+ func (this *TemplatizedType) toMaybeTemplatizedType_impl() *TemplatizedType {
+diff --git a/go/closure/rt_base.go b/go/closure/rt_base.go
+index 6d9499bb6..4520ce7b9 100644
+--- a/go/closure/rt_base.go
++++ b/go/closure/rt_base.go
+@@ -311,13 +311,14 @@ func asciiLower_(s string) string {
+ func asciiUpper_(s string) string {
+ 	for i := 0; i < len(s); i++ {
+ 		if c := s[i]; c >= 'a' && c <= 'z' {
+-			b := []byte(s)
++			var room [64]byte
++			b := append(room[:0], s...)
+ 			for ; i < len(b); i++ {
+ 				if c := b[i]; c >= 'a' && c <= 'z' {
+ 					b[i] = c - 32
+ 				}
+ 			}
+-			return string(b)
++			return sameStr_(b)
+ 		}
+ 	}
+ 	return s
+diff --git a/go/closure/rt_blocks_test.go b/go/closure/rt_blocks_test.go
+index 6d50e3aee..772978fd6 100644
+--- a/go/closure/rt_blocks_test.go
++++ b/go/closure/rt_blocks_test.go
+@@ -241,6 +241,15 @@ func TestReuse(t *testing.T) {
+ 	}
+ }
+ 
++func TestCanonicalizePath(t *testing.T) {
++	for _, c := range [][2]string{{"", ""}, {"/", ""}, {"//", ""}, {"a", "a"}, {"a/b", "a/b"}, {"a/", "a"}, {"./a", "a"}, {"a/./b", "a/b"},
++		{"a/../b", "b"}, {"../a", "../a"}, {"../../a/../b", "../../b"}, {"/a/b", "/a/b"}, {"/../a", "/a"}, {"/a/..", "/"}, {"a//b", "a//b"}} {
++		if g := ModuleNames_canonicalizePath(c[0]); g != c[1] {
++			t.Errorf("%q gives %q, want %q", c[0], g, c[1])
++		}
++	}
++}
++
+ func TestSplitSlash(t *testing.T) {
+ 	p := Pattern_compile("/")
+ 	for _, s := range []string{"", "/", "//", "a", "a/b", "/a//b/", "a/", "a//", "//a"} {
+diff --git a/go/closure/rt_flowslabs.go b/go/closure/rt_flowslabs.go
+index 9ad5d45e3..1eb555ab2 100644
+--- a/go/closure/rt_flowslabs.go
++++ b/go/closure/rt_flowslabs.go
+@@ -8,6 +8,8 @@ var (
+ 	flowSlots_      slab_[LinkedFlowScope_OverlaySlot]
+ 	flowScopeNodes_ slab_[HamtPMap[*TypedScope, *LinkedFlowScope_OverlayScope]]
+ 	flowSlotNodes_  slab_[HamtPMap[strId_, *LinkedFlowScope_OverlaySlot]]
++	flowUseNodes_   slab_[HamtPMap[*Var, *HamtPMap[Node, Node]]] // of MaybeReachingVariableUse
++	flowNodeNodes_  slab_[HamtPMap[Node, Node]]
+ )
+ 
+ // newHamtNode_ is a zero HamtPMap: the two maps of flow scopes have blocks for their nodes.
+@@ -18,6 +20,10 @@ func newHamtNode_[K comparable, V comparable]() *HamtPMap[K, V] {
+ 		*p = flowScopeNodes_.next()
+ 	case **HamtPMap[strId_, *LinkedFlowScope_OverlaySlot]:
+ 		*p = flowSlotNodes_.next()
++	case **HamtPMap[*Var, *HamtPMap[Node, Node]]:
++		*p = flowUseNodes_.next()
++	case **HamtPMap[Node, Node]:
++		*p = flowNodeNodes_.next()
+ 	default:
+ 		n = &HamtPMap[K, V]{}
+ 	}
+@@ -29,6 +35,8 @@ func newHamtNode_[K comparable, V comparable]() *HamtPMap[K, V] {
+ var (
+ 	flowScopeKids_ hamtKids_[*TypedScope, *LinkedFlowScope_OverlayScope]
+ 	flowSlotKids_  hamtKids_[strId_, *LinkedFlowScope_OverlaySlot]
++	flowUseKids_   hamtKids_[*Var, *HamtPMap[Node, Node]]
++	flowNodeKids_  hamtKids_[Node, Node]
+ )
+ 
+ type hamtKids_[K comparable, V comparable] struct {
+@@ -57,6 +65,10 @@ func newHamtKids_[K comparable, V comparable](n int) []*HamtPMap[K, V] {
+ 		*p = flowScopeKids_.of(n)
+ 	case *[]*HamtPMap[strId_, *LinkedFlowScope_OverlaySlot]:
+ 		*p = flowSlotKids_.of(n)
++	case *[]*HamtPMap[*Var, *HamtPMap[Node, Node]]:
++		*p = flowUseKids_.of(n)
++	case *[]*HamtPMap[Node, Node]:
++		*p = flowNodeKids_.of(n)
+ 	default:
+ 		a = make([]*HamtPMap[K, V], n)
+ 	}
+@@ -68,4 +80,6 @@ func dropFlowSlabs_() {
+ 	flowScopes_, flowOverlays_, flowSlots_ = slab_[LinkedFlowScope]{}, slab_[LinkedFlowScope_OverlayScope]{}, slab_[LinkedFlowScope_OverlaySlot]{}
+ 	flowScopeNodes_, flowSlotNodes_ = slab_[HamtPMap[*TypedScope, *LinkedFlowScope_OverlayScope]]{}, slab_[HamtPMap[strId_, *LinkedFlowScope_OverlaySlot]]{}
+ 	flowScopeKids_, flowSlotKids_ = hamtKids_[*TypedScope, *LinkedFlowScope_OverlayScope]{}, hamtKids_[strId_, *LinkedFlowScope_OverlaySlot]{}
++	flowUseNodes_, flowNodeNodes_ = slab_[HamtPMap[*Var, *HamtPMap[Node, Node]]]{}, slab_[HamtPMap[Node, Node]]{}
++	flowUseKids_, flowNodeKids_ = hamtKids_[*Var, *HamtPMap[Node, Node]]{}, hamtKids_[Node, Node]{}
+ }
+diff --git a/go/closure/rt_proto_build.go b/go/closure/rt_proto_build.go
+index 24e123656..1b21ee0d7 100644
+--- a/go/closure/rt_proto_build.go
++++ b/go/closure/rt_proto_build.go
+@@ -280,6 +280,11 @@ func (this *ObjectTypeProto_Builder) addOwnPropertys_(v []int32) *ObjectTypeProt
+ 	return this
+ }
+ 
++func (this *UnionTypeProto_Builder) addUnionMembers_(v []int32) *UnionTypeProto_Builder {
++	this.x_.union_member_ = v
++	return this
++}
++
+ func (this *ObjectTypeProto_Builder) addPrototypes_(v []int32) *ObjectTypeProto_Builder {
+ 	this.x_.prototype_ = v
+ 	return this
+diff --git a/go/closure/rt_timm.go b/go/closure/rt_timm.go
+index 8c02a8521..b70bf9cfe 100644
+--- a/go/closure/rt_timm.go
++++ b/go/closure/rt_timm.go
+@@ -1,6 +1,9 @@
+ package closure
+ 
+-import "sync"
++import (
++	"iter"
++	"sync"
++)
+ 
+ // Typed immutable collections: Guava's ImmutableList<T>, ImmutableSet<E> and
+ // ImmutableMap<K, V> as the generic ImmutableList[T], ImmutableSet[K] and ImmutableMap[K, V],
+@@ -1084,3 +1087,17 @@ func sliceSkip_[T any](s []T, n int32) []T {
+ 	}
+ 	return s[n:len(s):len(s)]
+ }
++
++// pairs_ reads the entries of a map without an object for each: a typed map directly.
++func pairs_[K comparable, V any](m MapT[K, V]) iter.Seq2[K, V] {
++	if v, ok := m.(*tmapView_[K, V]); ok {
++		return v.tm().All()
++	}
++	return func(yield func(K, V) bool) {
++		for e := range elemsT_(m.entrySet_t()) {
++			if !yield(e.getKey_t(), e.getValue_t()) {
++				return
++			}
++		}
++	}
++}
+diff --git a/go/closure/rt_tlist.go b/go/closure/rt_tlist.go
+index dfc40fd38..5e201f62a 100644
+--- a/go/closure/rt_tlist.go
++++ b/go/closure/rt_tlist.go
+@@ -200,6 +200,8 @@ func (l *TList[T]) add(v T) bool {
+ 	}
+ 	if l.items == nil {
+ 		l.items = l.c.pools.of(4) // not 1, 2, 4
++	} else if len(l.items) == 4 && cap(l.items) == 4 {
++		l.items = append(l.c.pools.of(8), l.items...) // from the blocks too
+ 	}
+ 	l.items = append(l.items, v)
+ 	return true
+diff --git a/go/closure/rt_tmap.go b/go/closure/rt_tmap.go
+index 9b31ed922..d6bf28982 100644
+--- a/go/closure/rt_tmap.go
++++ b/go/closure/rt_tmap.go
+@@ -388,6 +388,13 @@ func (m *TMap[K, V]) insert_(k K, v V) V {
+ 	}
+ 	if m.keys == nil {
+ 		m.room(4) // as the runtime's tables: most stay this small
++	} else if len(m.keys) == 4 {
++		if cap(m.keys) == 4 && m.kc.pools.on {
++			m.keys = append(m.kc.pools.of(8), m.keys...)
++		}
++		if cap(m.vals) == 4 && m.vc.pools.on {
++			m.vals = append(m.vc.pools.of(8), m.vals...)
++		}
+ 	}
+ 	m.keys = append(m.keys, k)
+ 	m.vals = append(m.vals, v)
+diff --git a/go/cmd/mech/measure.go b/go/cmd/mech/measure.go
+index 3eacfeeed..1dbbe13eb 100644
+--- a/go/cmd/mech/measure.go
++++ b/go/cmd/mech/measure.go
+@@ -6,6 +6,7 @@ import (
+ 	"fmt"
+ 	"os"
+ 	"runtime"
++	"runtime/debug"
+ 	"runtime/pprof"
+ 
+ 	"jsgomech/closure"
+@@ -18,6 +19,7 @@ import (
+ //   JSGO_MEMSTATS=<file>     runtime.MemStats totals as one line of JSON
+ //   JSGO_MEM_PROFILE=<file>  pprof allocation profile (every 4096 bytes sampled; read it with
+ //                            `go tool pprof -sample_index=alloc_objects`)
++//   JSGO_HEAP_DUMP=<file>    what is alive at the end, for tools/heapdump
+ //   JSGO_CPU_PROFILE=<file>  pprof CPU profile
+ 
+ func init() { closure.Measure_ = measureHooks }
+@@ -48,6 +50,17 @@ func measureHooks() {
+ 			stop()
+ 		}
+ 	}
++	if f := os.Getenv("JSGO_HEAP_DUMP"); f != "" {
++		stop := closure.FlushStd_
++		closure.FlushStd_ = func() {
++			if out, err := os.Create(f); err == nil {
++				runtime.GC()
++				debug.WriteHeapDump(out.Fd())
++				out.Close()
++			}
++			stop()
++		}
++	}
+ 	if f := os.Getenv("JSGO_CPU_PROFILE"); f != "" {
+ 		out, err := os.Create(f)
+ 		if err == nil {
