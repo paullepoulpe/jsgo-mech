@@ -1188,3 +1188,5 @@ f4f25a0e9 patch 611-f4f25a0e9-manual.patch
 0c1503fca patch 614-0c1503fca-manual.patch
 # 615. postflip (runtime and manual): An identity map is one ordered table without entry objects; an identifier token keeps its name's id
 f89bb53b3 patch 615-f89bb53b3-manual.patch
+# 616. postflip (runtime and manual): Port of prep 37: types that cannot be related are not compared part by part, a type is found well formed once, one walk gathers names and types
+722b11d6f patch 616-722b11d6f-manual.patch

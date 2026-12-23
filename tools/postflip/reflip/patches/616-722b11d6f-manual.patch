@@ -1,0 +1,463 @@
+diff --git a/go/closure/g_0casts.go b/go/closure/g_0casts.go
+index 3ec3b8475..9b3c3b571 100644
+--- a/go/closure/g_0casts.go
++++ b/go/closure/g_0casts.go
+@@ -5105,10 +5105,9 @@ func init() {
+ 		(*SerializationOptions_Builder)(nil),
+ 		(*SerializeTypedAstPass)(nil),
+ 		(*SerializeTypesToPointers)(nil),
+-		(*SerializeTypesToPointers_PropertySearchCallback)(nil),
++		(*SerializeTypesToPointers_SearchCallback)(nil),
+ 		(*SerializeTypesToPointers_StreamObjectUuidsJson)(nil),
+ 		(*SerializeTypesToPointers_TypeMismatchJson)(nil),
+-		(*SerializeTypesToPointers_TypeSearchCallback)(nil),
+ 		(*SetAccessorTree)(nil),
+ 		(*ShowByPathWarningsGuard)(nil),
+ 		(ShowByPathWarningsGuard_ShowType)(0),
+diff --git a/go/closure/g_0names.go b/go/closure/g_0names.go
+index f407bceae..0d43fcb07 100644
+--- a/go/closure/g_0names.go
++++ b/go/closure/g_0names.go
+@@ -1984,40 +1984,39 @@ var javaNames_ = map[string]string{
+ 	"SemanticReverseAbstractInterpreter_RefinementTrackingFlowScope": "com.google.javascript.jscomp.type.SemanticReverseAbstractInterpreter$RefinementTrackingFlowScope",
+ 	"SemanticReverseAbstractInterpreter_RestrictByFalseInstanceOfResultVisitor": "com.google.javascript.jscomp.type.SemanticReverseAbstractInterpreter$RestrictByFalseInstanceOfResultVisitor",
+ 	"SemanticReverseAbstractInterpreter_RestrictByTrueInstanceOfResultVisitor":  "com.google.javascript.jscomp.type.SemanticReverseAbstractInterpreter$RestrictByTrueInstanceOfResultVisitor",
+-	"SequencedCollection":                             "java.util.SequencedCollection",
+-	"SequencedMap":                                    "java.util.SequencedMap",
+-	"SequencedSet":                                    "java.util.SequencedSet",
+-	"Serializable":                                    "java.io.Serializable",
+-	"SerializationOptions":                            "com.google.javascript.jscomp.serialization.SerializationOptions",
+-	"SerializationOptions_Builder":                    "com.google.javascript.jscomp.serialization.SerializationOptions$Builder",
+-	"SerializeTypedAstPass":                           "com.google.javascript.jscomp.serialization.SerializeTypedAstPass",
+-	"SerializeTypesToPointers":                        "com.google.javascript.jscomp.serialization.SerializeTypesToPointers",
+-	"SerializeTypesToPointers_PropertySearchCallback": "com.google.javascript.jscomp.serialization.SerializeTypesToPointers$PropertySearchCallback",
+-	"SerializeTypesToPointers_StreamObjectUuidsJson":  "com.google.javascript.jscomp.serialization.SerializeTypesToPointers$StreamObjectUuidsJson",
+-	"SerializeTypesToPointers_TypeMismatchJson":       "com.google.javascript.jscomp.serialization.SerializeTypesToPointers$TypeMismatchJson",
+-	"SerializeTypesToPointers_TypeSearchCallback":     "com.google.javascript.jscomp.serialization.SerializeTypesToPointers$TypeSearchCallback",
+-	"ServiceException":                                "com.google.javascript.jscomp.deps.ServiceException",
+-	"Set":                                             "java.util.Set",
+-	"SetAccessorTree":                                 "com.google.javascript.jscomp.parsing.parser.trees.SetAccessorTree",
+-	"Sets":                                            "com.google.common.collect.Sets",
+-	"Sets_SetView":                                    "com.google.common.collect.Sets$SetView",
+-	"ShowByPathWarningsGuard":                         "com.google.javascript.jscomp.ShowByPathWarningsGuard",
+-	"ShowByPathWarningsGuard_ShowType":                "com.google.javascript.jscomp.ShowByPathWarningsGuard$ShowType",
+-	"SimpleBiMap":                                     "com.google.javascript.jscomp.base.SimpleBiMap",
+-	"SimpleCollection":                                "com.google.javascript.jscomp.base.SimpleCollection",
+-	"SimpleDependencyInfo":                            "com.google.javascript.jscomp.deps.SimpleDependencyInfo",
+-	"SimpleDependencyInfo_Builder":                    "com.google.javascript.jscomp.deps.SimpleDependencyInfo$Builder",
+-	"SimpleJsonException":                             "com.google.javascript.jscomp.base.SimpleJsonException",
+-	"SimpleJsonValue":                                 "com.google.javascript.jscomp.base.SimpleJsonValue",
+-	"SimpleJsonValue_Kind":                            "com.google.javascript.jscomp.base.SimpleJsonValue$Kind",
+-	"SimpleJsonWriter":                                "com.google.javascript.jscomp.base.SimpleJsonWriter",
+-	"SimpleListMultimap":                              "com.google.javascript.jscomp.base.SimpleListMultimap",
+-	"SimpleListMultimap_1":                            "com.google.javascript.jscomp.base.SimpleListMultimap$1",
+-	"SimpleMultiset":                                  "com.google.javascript.jscomp.base.SimpleMultiset",
+-	"SimpleReference":                                 "com.google.javascript.rhino.jstype.SimpleReference",
+-	"SimpleRegion":                                    "com.google.javascript.jscomp.SimpleRegion",
+-	"SimpleSetMultimap":                               "com.google.javascript.jscomp.base.SimpleSetMultimap",
+-	"SimpleSetMultimap_1":                             "com.google.javascript.jscomp.base.SimpleSetMultimap$1",
++	"SequencedCollection":                            "java.util.SequencedCollection",
++	"SequencedMap":                                   "java.util.SequencedMap",
++	"SequencedSet":                                   "java.util.SequencedSet",
++	"Serializable":                                   "java.io.Serializable",
++	"SerializationOptions":                           "com.google.javascript.jscomp.serialization.SerializationOptions",
++	"SerializationOptions_Builder":                   "com.google.javascript.jscomp.serialization.SerializationOptions$Builder",
++	"SerializeTypedAstPass":                          "com.google.javascript.jscomp.serialization.SerializeTypedAstPass",
++	"SerializeTypesToPointers":                       "com.google.javascript.jscomp.serialization.SerializeTypesToPointers",
++	"SerializeTypesToPointers_SearchCallback":        "com.google.javascript.jscomp.serialization.SerializeTypesToPointers$SearchCallback",
++	"SerializeTypesToPointers_StreamObjectUuidsJson": "com.google.javascript.jscomp.serialization.SerializeTypesToPointers$StreamObjectUuidsJson",
++	"SerializeTypesToPointers_TypeMismatchJson":      "com.google.javascript.jscomp.serialization.SerializeTypesToPointers$TypeMismatchJson",
++	"ServiceException":                               "com.google.javascript.jscomp.deps.ServiceException",
++	"Set":                                            "java.util.Set",
++	"SetAccessorTree":                                "com.google.javascript.jscomp.parsing.parser.trees.SetAccessorTree",
++	"Sets":                                           "com.google.common.collect.Sets",
++	"Sets_SetView":                                   "com.google.common.collect.Sets$SetView",
++	"ShowByPathWarningsGuard":                        "com.google.javascript.jscomp.ShowByPathWarningsGuard",
++	"ShowByPathWarningsGuard_ShowType":               "com.google.javascript.jscomp.ShowByPathWarningsGuard$ShowType",
++	"SimpleBiMap":                                    "com.google.javascript.jscomp.base.SimpleBiMap",
++	"SimpleCollection":                               "com.google.javascript.jscomp.base.SimpleCollection",
++	"SimpleDependencyInfo":                           "com.google.javascript.jscomp.deps.SimpleDependencyInfo",
++	"SimpleDependencyInfo_Builder":                   "com.google.javascript.jscomp.deps.SimpleDependencyInfo$Builder",
++	"SimpleJsonException":                            "com.google.javascript.jscomp.base.SimpleJsonException",
++	"SimpleJsonValue":                                "com.google.javascript.jscomp.base.SimpleJsonValue",
++	"SimpleJsonValue_Kind":                           "com.google.javascript.jscomp.base.SimpleJsonValue$Kind",
++	"SimpleJsonWriter":                               "com.google.javascript.jscomp.base.SimpleJsonWriter",
++	"SimpleListMultimap":                             "com.google.javascript.jscomp.base.SimpleListMultimap",
++	"SimpleListMultimap_1":                           "com.google.javascript.jscomp.base.SimpleListMultimap$1",
++	"SimpleMultiset":                                 "com.google.javascript.jscomp.base.SimpleMultiset",
++	"SimpleReference":                                "com.google.javascript.rhino.jstype.SimpleReference",
++	"SimpleRegion":                                   "com.google.javascript.jscomp.SimpleRegion",
++	"SimpleSetMultimap":                              "com.google.javascript.jscomp.base.SimpleSetMultimap",
++	"SimpleSetMultimap_1":                            "com.google.javascript.jscomp.base.SimpleSetMultimap$1",
+ 	"SimpleSetMultimap_1InsertionOrderedValuesIterator": "com.google.javascript.jscomp.base.SimpleSetMultimap$1InsertionOrderedValuesIterator",
+ 	"SimpleSetMultimap_Entry":                           "com.google.javascript.jscomp.base.SimpleSetMultimap$Entry",
+ 	"SimpleSlot":                                        "com.google.javascript.rhino.jstype.SimpleSlot",
+diff --git a/go/closure/g_EqualityChecker.go b/go/closure/g_EqualityChecker.go
+index 0d73ad16f..0add4eb22 100644
+--- a/go/closure/g_EqualityChecker.go
++++ b/go/closure/g_EqualityChecker.go
+@@ -86,6 +86,9 @@ func (this *EqualityChecker) areEqualInternal(left *JSType, right *JSType) bool
+ 	} else if (left == nil) || (right == nil) {
+ 		return false
+ 	}
++	if (left.isValueType_() && JSType_isNeitherUnionNorProxy(right)) || (right.isValueType_() && JSType_isNeitherUnionNorProxy(left)) {
++		return false
++	}
+ 	if left.isNoResolvedType() && right.isNoResolvedType() {
+ 		return left.toObjectType().getReferenceName() == right.toObjectType().getReferenceName()
+ 	}
+diff --git a/go/closure/g_JSType.go b/go/closure/g_JSType.go
+index 725b46d6f..51065c2d1 100644
+--- a/go/closure/g_JSType.go
++++ b/go/closure/g_JSType.go
+@@ -916,9 +916,8 @@ func (this *JSType) isBoxableScalar() bool {
+ }
+ 
+ func (this *JSType) toObjectType() *ObjectType {
+-	if p, ok := this.self().(ObjectType_as); ok {
+-		objectType := p.as_ObjectType()
+-		return objectType
++	if JSType_kinds_[this.class_]&JSType_kindObject_ != 0 {
++		return JSType_asObjectType_(this)
+ 	}
+ 	return nil
+ }
+@@ -1042,6 +1041,10 @@ func (this *JSType) getLeastSupertype_impl(that *JSType) *JSType {
+ 	return result
+ }
+ 
++func JSType_isNeitherUnionNorProxy(type_ *JSType) bool {
++	return JSType_kinds_[type_.class_]&(JSType_kindUnion_|JSType_kindProxy_) == 0
++}
++
+ func JSType_getLeastSupertype(thisType *JSType, thatType *JSType) *JSType {
+ 	var areEquivalent bool = thisType.equals_JSType(thatType)
+ 	if areEquivalent {
+diff --git a/go/closure/g_Scanner.go b/go/closure/g_Scanner.go
+index 52c5604d6..7ce0f2291 100644
+--- a/go/closure/g_Scanner.go
++++ b/go/closure/g_Scanner.go
+@@ -332,14 +332,13 @@ func (this *Scanner_parser) recordComment(type_ Comment_Type, range_ SourceRange
+ 
+ func (this *Scanner_parser) skipMultiLineComment() {
+ 	var startOffset int32 = this.index_
+-	this.nextChar()
+-	this.nextChar()
+-	for !this.isAtEnd() && ((this.peekChar() != '*') || (this.peekChar_1(1) != '/')) {
+-		this.nextChar()
++	var end int32 = this.contentsU16.indexOf_String_int("*/", (startOffset + 2))
++	if end < 0 {
++		this.index_ = this.contentsLength
++	} else {
++		this.index_ = (end + 2)
+ 	}
+-	if !this.isAtEnd() {
+-		this.nextChar()
+-		this.nextChar()
++	if end >= 0 {
+ 		var type_ Comment_Type = Comment_Type_BLOCK
+ 		if (this.index_ - startOffset) > 4 {
+ 			if this.contentsU16.charAt((startOffset + 2)) == '*' {
+diff --git a/go/closure/g_SerializeTypesToPointers.go b/go/closure/g_SerializeTypesToPointers.go
+index 33eefea55..e6ac1bca0 100644
+--- a/go/closure/g_SerializeTypesToPointers.go
++++ b/go/closure/g_SerializeTypesToPointers.go
+@@ -41,8 +41,7 @@ func (this *SerializeTypesToPointers) gatherTypesOnAst(root Node) {
+ 	if this.typePool != nil {
+ 		panic(new_IllegalStateException_String(objstr_("Cannot call process() twice")))
+ 	}
+-	NodeTraversal_traverse(this.compiler_, root, NodeTraversal_Callback(new_SerializeTypesToPointers_PropertySearchCallback(this)))
+-	NodeTraversal_traverse(this.compiler_, root, NodeTraversal_Callback(new_SerializeTypesToPointers_TypeSearchCallback(this)))
++	NodeTraversal_traverse(this.compiler_, root, NodeTraversal_Callback(new_SerializeTypesToPointers_SearchCallback(this, false)))
+ 	for mismatch := range elemsT_(this.compiler_.getTypeMismatches()) {
+ 		this.jstypeReconserializer.serializeType(mismatch.found())
+ 		this.jstypeReconserializer.serializeType(mismatch.required())
+@@ -95,57 +94,30 @@ func SerializeTypesToPointers_typeMismatchesToJson(typeMismatches SetT[*Serializ
+ 	return writer.toString()
+ }
+ 
+-type SerializeTypesToPointers_PropertySearchCallback struct {
+-	outer_ *SerializeTypesToPointers
++type SerializeTypesToPointers_SearchCallback struct {
++	outer_     *SerializeTypesToPointers
++	isInShadow bool
+ }
+ 
+-func (this *SerializeTypesToPointers_PropertySearchCallback) init_SerializeTypesToPointers_PropertySearchCallback() {
+-
++func (this *SerializeTypesToPointers_SearchCallback) init_SerializeTypesToPointers_SearchCallback(isInShadow bool) {
++	this.isInShadow = isInShadow
+ }
+ 
+-func new_SerializeTypesToPointers_PropertySearchCallback(outer_ *SerializeTypesToPointers) *SerializeTypesToPointers_PropertySearchCallback {
+-	this := &SerializeTypesToPointers_PropertySearchCallback{}
++func new_SerializeTypesToPointers_SearchCallback(outer_ *SerializeTypesToPointers, isInShadow bool) *SerializeTypesToPointers_SearchCallback {
++	this := &SerializeTypesToPointers_SearchCallback{}
+ 	this.outer_ = outer_
+-	this.init_SerializeTypesToPointers_PropertySearchCallback()
++	this.init_SerializeTypesToPointers_SearchCallback(isInShadow)
+ 	return this
+ }
+ 
+-func (this *SerializeTypesToPointers_PropertySearchCallback) shouldTraverse(t *NodeTraversal, n Node, parent Node) bool {
++func (this *SerializeTypesToPointers_SearchCallback) shouldTraverse(t *NodeTraversal, n Node, parent Node) bool {
+ 	return (!n.isScript() || !NodeUtil_isFromTypeSummary(n))
+ }
+ 
+-func (this *SerializeTypesToPointers_PropertySearchCallback) visit(t *NodeTraversal, n Node, parent Node) {
+-	switch n.ns_().token {
+-	case tokOrd1_GETPROP, tokOrd1_OPTCHAIN_GETPROP:
+-		this.outer_.propertiesReferencedInAst.Add(strId_(n.getStringId_()))
+-	case tokOrd1_STRING_KEY, tokOrd1_MEMBER_FUNCTION_DEF, tokOrd1_MEMBER_FIELD_DEF, tokOrd1_GETTER_DEF, tokOrd1_SETTER_DEF:
+-		if !n.isQuotedStringKey() {
+-			this.outer_.propertiesReferencedInAst.Add(strId_(n.getStringId_()))
+-		}
+-	default:
++func (this *SerializeTypesToPointers_SearchCallback) visit(t *NodeTraversal, n Node, parent Node) {
++	if !this.isInShadow {
++		this.addReferencedProperty(n)
+ 	}
+-}
+-
+-type SerializeTypesToPointers_TypeSearchCallback struct {
+-	outer_ *SerializeTypesToPointers
+-}
+-
+-func (this *SerializeTypesToPointers_TypeSearchCallback) init_SerializeTypesToPointers_TypeSearchCallback() {
+-
+-}
+-
+-func new_SerializeTypesToPointers_TypeSearchCallback(outer_ *SerializeTypesToPointers) *SerializeTypesToPointers_TypeSearchCallback {
+-	this := &SerializeTypesToPointers_TypeSearchCallback{}
+-	this.outer_ = outer_
+-	this.init_SerializeTypesToPointers_TypeSearchCallback()
+-	return this
+-}
+-
+-func (this *SerializeTypesToPointers_TypeSearchCallback) shouldTraverse(t *NodeTraversal, n Node, parent Node) bool {
+-	return (!n.isScript() || !NodeUtil_isFromTypeSummary(n))
+-}
+-
+-func (this *SerializeTypesToPointers_TypeSearchCallback) visit(t *NodeTraversal, n Node, parent Node) {
+ 	if n.isRoot() {
+ 		return
+ 	}
+@@ -155,7 +127,19 @@ func (this *SerializeTypesToPointers_TypeSearchCallback) visit(t *NodeTraversal,
+ 	}
+ 	var shadow Node = n.getClosureUnawareShadow()
+ 	if shadow != 0 {
+-		NodeTraversal_traverse(this.outer_.compiler_, shadow.getFirstFirstChild().getFirstChild(), NodeTraversal_Callback(new_SerializeTypesToPointers_TypeSearchCallback(this.outer_)))
++		NodeTraversal_traverse(this.outer_.compiler_, shadow.getFirstFirstChild().getFirstChild(), NodeTraversal_Callback(new_SerializeTypesToPointers_SearchCallback(this.outer_, true)))
++	}
++}
++
++func (this *SerializeTypesToPointers_SearchCallback) addReferencedProperty(n Node) {
++	switch n.ns_().token {
++	case tokOrd1_GETPROP, tokOrd1_OPTCHAIN_GETPROP:
++		this.outer_.propertiesReferencedInAst.Add(strId_(n.getStringId_()))
++	case tokOrd1_STRING_KEY, tokOrd1_MEMBER_FUNCTION_DEF, tokOrd1_MEMBER_FIELD_DEF, tokOrd1_GETTER_DEF, tokOrd1_SETTER_DEF:
++		if !n.isQuotedStringKey() {
++			this.outer_.propertiesReferencedInAst.Add(strId_(n.getStringId_()))
++		}
++	default:
+ 	}
+ }
+ 
+diff --git a/go/closure/g_SortedDependencies.go b/go/closure/g_SortedDependencies.go
+index 59706c85b..7605573e2 100644
+--- a/go/closure/g_SortedDependencies.go
++++ b/go/closure/g_SortedDependencies.go
+@@ -43,16 +43,14 @@ func new_SortedDependencies[InputT interface {
+ }
+ 
+ func (this *SortedDependencies[InputT]) getStrongDependenciesOf(rootInputs ListT[InputT], sorted bool) *TList[InputT] {
+-	var includedInputs *TSet[InputT] = newTSet_(tchT_[InputT]())
+-	var worklist *TList[InputT] = tlistFrom_(tcT_[InputT](), Collection(List_un_(rootInputs)))
++	var includedInputs *TSet[InputT] = tsetFrom_(tchT_[InputT](), Collection(List_un_(rootInputs)), false)
++	var worklist *TList[InputT] = tlistFrom_(tcT_[InputT](), Collection(includedInputs.asSet()))
+ 	for !worklist.isEmpty() {
+ 		var input InputT = worklist.popFirst_()
+-		if includedInputs.Add(input) {
+-			for symbolName := range requiredSymbolsOf_(input) {
+-				var importedSymbolName InputT = this.exportingInputBySymbolName.Get(symbolName)
+-				if !jisnull_(importedSymbolName) {
+-					worklist.add(importedSymbolName)
+-				}
++		for symbolName := range requiredSymbolsOf_(input) {
++			var importedSymbolName InputT = this.exportingInputBySymbolName.Get(symbolName)
++			if !jisnull_(importedSymbolName) && includedInputs.Add(importedSymbolName) {
++				worklist.add(importedSymbolName)
+ 			}
+ 		}
+ 	}
+diff --git a/go/closure/g_SubtypeChecker.go b/go/closure/g_SubtypeChecker.go
+index 992d71992..c0d151bec 100644
+--- a/go/closure/g_SubtypeChecker.go
++++ b/go/closure/g_SubtypeChecker.go
+@@ -99,11 +99,10 @@ func (this *SubtypeChecker) isSubtypeCaching(subtype *JSType, supertype *JSType)
+ 		}
+ 	}
+ 	if this.subtypeCache == nil {
+-		defer func() {
+-			this.recursionDepth--
+-		}()
+ 		this.recursionDepth++
+-		return this.isSubtypeDispatching(subtype, supertype)
++		var result bool = this.isSubtypeDispatching(subtype, supertype)
++		this.recursionDepth-- // no one uses a checker that threw (post-flip)
++		return result
+ 	}
+ 	var key *SubtypeChecker_CacheKey = new_SubtypeChecker_CacheKey(subtype, supertype)
+ 	var cached JSType_MatchStatus = this.subtypeCache.PutIfAbsent(key, JSType_MatchStatus_PROCESSING)
+@@ -159,7 +158,13 @@ func (this *SubtypeChecker) isSubtypeHelper(subtype *JSType, supertype *JSType)
+ 	if (this.subtypingMode == JSType_SubtypingMode_IGNORE_NULL_UNDEFINED) && (subtype.isNullType() || subtype.isVoidType()) {
+ 		return true
+ 	}
+-	if objequalsBy_(subtype, supertype.self(), (*JSType).equals) {
++	var isSubtypePlain bool = JSType_isNeitherUnionNorProxy(subtype)
++	var isSupertypePlain bool = JSType_isNeitherUnionNorProxy(supertype)
++	if (isSubtypePlain && isSupertypePlain) && (subtype.isValueType_() || supertype.isValueType_()) {
++		return false
++	}
++	var isUnionAndPlain bool = (isSubtypePlain && supertype.isUnionType()) || (isSupertypePlain && subtype.isUnionType())
++	if !isUnionAndPlain && subtype.equals_JSType(supertype) {
+ 		return true
+ 	}
+ 	if subtype.isNamedType() {
+@@ -168,13 +173,26 @@ func (this *SubtypeChecker) isSubtypeHelper(subtype *JSType, supertype *JSType)
+ 		return this.isSubtypeDispatching(subtype, supertype.toMaybeNamedType().getReferencedType())
+ 	}
+ 	if subtype.isUnionType() {
+-		return JSTypeIterations_allTypesMatch(Predicate[*JSType](func(sub *JSType) bool {
+-			return this.isSubtypeCaching(sub, supertype)
+-		}), subtype.toMaybeUnionType())
++		var alternates *TList[*JSType] = subtype.toMaybeUnionType().getAlternates()
++		for i := int32(0); i < alternates.size(); i++ {
++			if !this.isSubtypeCaching(alternates.get(i), supertype) {
++				return false
++			}
++		}
++		return true
+ 	} else if supertype.isUnionType() {
+-		return JSTypeIterations_anyTypeMatches(Predicate[*JSType](func(sup *JSType) bool {
+-			return this.isSubtypeCaching(subtype, sup)
+-		}), supertype.toMaybeUnionType())
++		var alternates *TList[*JSType] = supertype.toMaybeUnionType().getAlternates()
++		for i := int32(0); i < alternates.size(); i++ {
++			if subtype == alternates.get(i) {
++				return true
++			}
++		}
++		for i := int32(0); i < alternates.size(); i++ {
++			if this.isSubtypeCaching(subtype, alternates.get(i)) {
++				return true
++			}
++		}
++		return false
+ 	}
+ 	if !subtype.isObjectType() || !supertype.isObjectType() {
+ 		return false
+diff --git a/go/closure/g_TypeValidator.go b/go/closure/g_TypeValidator.go
+index c8a33de7b..b9f4518ca 100644
+--- a/go/closure/g_TypeValidator.go
++++ b/go/closure/g_TypeValidator.go
+@@ -652,14 +652,17 @@ func TypeValidator_hasDuplicateDeclarationSuppression(compiler *AbstractCompiler
+ }
+ 
+ func (this *TypeValidator) expectWellFormedTemplatizedType(n Node) {
+-	if n.getJSType() != nil {
++	var type_ *JSType = n.getJSType()
++	if type_ != nil && type_.const_&JSType_wellFormed_ == 0 {
+ 		var verifier *TypeValidator_WellFormedTemplatizedTypeVerifier = this.verifier_
+ 		if verifier == nil {
+ 			verifier = new_TypeValidator_WellFormedTemplatizedTypeVerifier(this, n)
+ 			this.verifier_ = verifier
+ 		}
+ 		verifier.node_ = n
+-		JSType_visit(n.getJSType(), TypeValidator_WellFormedTemplatizedTypeVerifier_as_Visitor(verifier))
++		if JSType_visit(type_, TypeValidator_WellFormedTemplatizedTypeVerifier_as_Visitor(verifier)) && type_.isResolved() {
++			type_.const_ |= JSType_wellFormed_
++		}
+ 	}
+ }
+ 
+diff --git a/go/closure/rt_typekinds.go b/go/closure/rt_typekinds.go
+new file mode 100644
+index 000000000..1060d9327
+--- /dev/null
++++ b/go/closure/rt_typekinds.go
+@@ -0,0 +1,42 @@
++package closure
++
++import "unsafe"
++
++// What a type is, by its class (JSType.class_, post-flip step selfclass): `instanceof` for the
++// abstract classes among them, without asking an interface for its methods.
++const (
++	JSType_kindObject_ uint8 = 1 << iota // ObjectType
++	JSType_kindProxy_                    // ProxyObjectType
++	JSType_kindUnion_                    // UnionType
++	JSType_kindValue_                    // ValueType
++)
++
++var JSType_kinds_ = func() (kinds [256]uint8) {
++	for class, v := range JSType_nils_ {
++		if v == nil {
++			continue
++		}
++		if _, ok := v.(ObjectType_as); ok {
++			kinds[class] |= JSType_kindObject_
++		}
++		if _, ok := v.(ProxyObjectType_as); ok {
++			kinds[class] |= JSType_kindProxy_
++		}
++		if _, ok := v.(*UnionType); ok {
++			kinds[class] |= JSType_kindUnion_
++		}
++		if _, ok := v.(ValueType_as); ok {
++			kinds[class] |= JSType_kindValue_
++		}
++	}
++	return kinds
++}()
++
++// JSType_wellFormed_ is a bit of JSType.const_ that no method has: expectWellFormedTemplatizedType
++// found the type well formed (a set of types in the Java).
++const JSType_wellFormed_ uint64 = 1 << 63
++
++// JSType_asObjectType_ is the ObjectType of a type whose class is one: it starts with it.
++func JSType_asObjectType_(t *JSType) *ObjectType { return (*ObjectType)(unsafe.Pointer(t)) }
++
++func (this *JSType) isValueType_() bool { return JSType_kinds_[this.class_]&JSType_kindValue_ != 0 }
+diff --git a/go/closure/rt_typekinds_test.go b/go/closure/rt_typekinds_test.go
+new file mode 100644
+index 000000000..a6de514ec
+--- /dev/null
++++ b/go/closure/rt_typekinds_test.go
+@@ -0,0 +1,26 @@
++package closure
++
++import "testing"
++
++// TestTypeKinds: the kinds of every class are what a type assertion on an object of it says.
++func TestTypeKinds(t *testing.T) {
++	for class, v := range JSType_nils_ {
++		if v == nil {
++			continue
++		}
++		x := &JSType{class_: uint8(class)}
++		_, object := v.(ObjectType_as)
++		_, value := v.(ValueType_as)
++		_, proxy := v.(ProxyObjectType_as)
++		_, union := v.(*UnionType)
++		if (x.toObjectType() != nil) != object || x.isValueType_() != value || JSType_isNeitherUnionNorProxy(x) != !(proxy || union) {
++			t.Errorf("%T: wrong kinds %b", v, JSType_kinds_[class])
++		}
++		if object && value || !object && proxy {
++			t.Errorf("%T: impossible", v)
++		}
++		if x.const_&JSType_wellFormed_ != 0 {
++			t.Errorf("%T: a method has the bit of wellFormed", v)
++		}
++	}
++}
