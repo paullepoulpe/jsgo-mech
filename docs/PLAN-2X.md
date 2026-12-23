@@ -384,6 +384,49 @@ binary (step 599) gave 1.52 and 1.55 in two runs. 2x against pre-flip Java needs
  3. inferTypes: flow scopes and their persistent maps (3.4 M objects), one table for a scope's slots.
  4. A scope with one variable without a table: a scope and its first variable are 256 bytes.
 
+## 4c. Progress, steps 613 to 628: the long tail, and blocks that kept too much (2026-12-23)
+
+Objects of a run (1,800 files), CHECKS / OPTIMIZATIONS / FINALIZATIONS:
+
+    after step                 objects, M              bytes, GB
+    625                     4.6 / 5.5 / 4.1         2.05 / 2.61 / 0.77
+    627                     3.2 / 3.6 / 3.3         2.01 / 2.50 / 0.73
+
+What the steps are: `steps.txt` has one line each. In kind:
+
+ * packing (613, 614, 617, 619, 621, 624): a class is a byte instead of a pointer to itself; fields that few objects
+   set are in a record of their own. Scope 40 bytes, Var 48, JSType 40;
+ * preps 37 to 42 and their ports (616, 621, 622, 624 to 628): questions answered without making a list, a set, a
+   map or a string for them, and nothing printed for a log that nobody reads;
+ * blocks (620, 623, 625 to 627): records of a pass, small collections, persistent maps and messages come from
+   shared blocks (`tools/postflip/slabs`, `rt_slab.go`, `rt_pools.go`), dropped after each pass and parsed file.
+
+**A block keeps all its objects while one of them lives.** Steps 622 to 627 raised the live memory of
+OPTIMIZATIONS from 550 to 750 MB, and the peak from 1040 to 1300, and no test or object count showed it. The
+causes, found in a heap dump, all have one form: *something that lives as long as the program was made in, or
+pointed into, a block of a pass*:
+
+ * the shared empty set and map of an element type, the default message of a protobuf type, and the empty
+   persistent map were elements of blocks. Everything their neighbours reached stayed: the scopes of every pass;
+ * blocks kept by converters of strings and nodes, the array block of messages, and the idle control flow
+   analysis were not dropped after a pass;
+ * 8 byte ids of kept types were views into the unpacked save file (57 MB). Java copies them, and so does step 628.
+
+Rules for whoever adds blocks:
+
+ 1. what a package variable keeps (a constant, a cache, a shared empty object) is allocated on its own;
+ 2. every variable that holds an open block is let go in `dropSlabs_`;
+ 3. after such a step compare the live heap, not only the allocations: `GODEBUG=gctrace=1` shows it per
+    collection, `tools/heapdump` says which root holds what. `rt_keep_test.go` tests the shared empty sets.
+
+**A bug that the smoke run did not find.** Step 622 kept one expression decomposer for a pass, made before the
+constant functions were known; the `advanced` project failed (`Call site missed`). Step 626 makes it again. The
+smoke run has run `advanced`, `checks` and `bundle` since.
+
+**Does better locality pay by itself?** One neutral test: steps 613 and 614 changed no object count, only bytes.
+Time did not change measurably, peak memory in CHECKS fell by 5%. That is one test, not an answer for the
+other steps, which change both.
+
 ## 5. Gates
 
  - every step: type check, the tool's golden test (reviewed output, compiles, second run changes
