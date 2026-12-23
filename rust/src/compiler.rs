@@ -9,6 +9,7 @@ use crate::globals::Globals;
 use crate::order::sort;
 use crate::es5;
 use crate::defines::{replace_css_names, replace_defines};
+use crate::motion::move_code;
 use crate::normalize::normalize;
 use crate::objects::split_objects;
 use crate::node::{Ast, File, Node, flag};
@@ -16,9 +17,10 @@ use crate::peephole::Peepholes;
 use crate::polyfills::{inject_for_transpilation, inject_polyfills};
 use crate::program::Program;
 use crate::provides::rewrite_provides;
-use crate::removal::{gather_extern_properties, remove_closure_code, replace_id_generators};
+use crate::removal::{gather_extern_properties, primitives, remove_closure_code, replace_id_generators};
 use crate::token::Token::*;
 use crate::typed::create;
+use crate::devirtualize::devirtualize;
 use crate::disambiguate::disambiguate;
 use crate::purity::mark_pure_functions;
 use crate::unused::remove as remove_unused;
@@ -385,7 +387,9 @@ pub fn compile(flags: &Flags, builtin: &[String]) -> Compiled {
         let _ = run
             .once(PASSES)
             .and_then(|()| run.repeat(EARLY_LOOP))
-            .and_then(|()| run.once(&[("afterEarlyOptimizationLoop", |_| {})]));
+            .and_then(|()| run.once(&[("afterEarlyOptimizationLoop", |_| {}), ("closureOptimizePrimitives", primitives)]))
+            .and_then(|()| run.repeat(&[("crossChunkCodeMotion", move_code)]))
+            .and_then(|()| run.once(&[("devirtualizeMethods", devirtualize)]));
     }
     let mut p = run.p;
     warnings.append(&mut p.warnings);

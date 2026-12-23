@@ -666,12 +666,18 @@ pub fn value_of_target(a: &Ast, n: Node) -> Node {
 
 /// The names of the global variables of a program that is normalized.
 pub fn global_variables(a: &Ast, n: Node, out: &mut Vec<Str>) {
+    global_names(a, n, &mut |n| out.push(a.string(n)));
+}
+/// The nodes that declare them.
+pub fn global_names(a: &Ast, n: Node, out: &mut impl FnMut(Node)) {
     for c in a.children(n) {
         match a.token(c) {
-            VAR | LET | CONST => out.extend(a.children(c).filter(|&x| a.token(x) == NAME).map(|x| a.string(x))),
-            FUNCTION | CLASS if a.token(n) == SCRIPT => out.push(a.string(a.first(c))),
+            VAR | LET | CONST => {
+                a.children(c).filter(|&x| a.token(x) == NAME).for_each(&mut *out);
+            }
+            FUNCTION | CLASS if a.token(n) == SCRIPT => out(a.first(c)),
             SCRIPT | BLOCK | FOR | FOR_IN | FOR_OF | DO | WHILE | WITH | IF | LABEL | TRY | CATCH | SWITCH
-            | SWITCH_BODY | CASE | DEFAULT_CASE => global_variables(a, c, out),
+            | SWITCH_BODY | CASE | DEFAULT_CASE => global_names(a, c, out),
             _ => {}
         }
     }

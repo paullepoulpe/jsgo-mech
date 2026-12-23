@@ -21,6 +21,14 @@ pub struct Use {
     pub block: u32,
 }
 
+/// A statement of a file and the uses in it.
+#[derive(Clone, Copy)]
+pub struct Statement {
+    pub node: Node,
+    pub start: u32,
+    pub end: u32,
+}
+
 /// What one scope declares, a range of `Uses::declared`.
 #[derive(Clone, Copy)]
 pub struct Scope {
@@ -48,38 +56,16 @@ impl Uses {
     }
     /// Only the uses of some names, by name; of all if there are none.
     pub fn of_names(a: &Ast, root: Node, wanted: &[bool]) -> Uses {
-        let mut c = Collect {
-            a,
-            wanted,
-            blocks: vec![Block { parent: 0, root }],
-            found: vec![],
-            functions: vec![Node::NULL; a.names.len()],
-            seen: FxHashSet::default(),
-            open: vec![],
-            open_arguments: vec![],
-            scopes: vec![],
-            declared: vec![],
-            arguments: vec![],
-            name_of_arguments: a.names.find(b"arguments"),
-        };
-        c.declare_scripts(root);
-        c.visit(root, Node::NULL, 0);
-        c.leave(0, 0);
-        let Collect { blocks, found, scopes, declared, arguments, .. } = c;
-        let mut start = vec![0u32; a.names.len() + 2];
-        for (name, _) in &found {
-            start[name.0 as usize + 2] += 1;
-        }
-        for i in 1..start.len() {
-            start[i] += start[i - 1];
-        }
-        let mut all = vec![Use::default(); found.len()];
-        for (name, u) in found {
-            let at = &mut start[name.0 as usize + 1];
-            all[*at as usize] = u;
-            *at += 1;
-        }
-        Uses { blocks, scopes, declared, arguments, all, start }
+        let c = Collect::run(a, root, wanted, true);
+        c.sorted()
+    }
+    /// The same in the order of the text, where a function does not come at its first use, with the
+    /// statements of the files and the uses in them.
+    pub fn of_statements(a: &Ast, root: Node, wanted: &[bool]) -> (Uses, Vec<Statement>, Vec<(Str, Node)>) {
+        let mut c = Collect::run(a, root, wanted, false);
+        let found = c.found.iter().map(|x| (x.0, x.1.node)).collect();
+        let statements = std::mem::take(&mut c.statements);
+        (c.sorted(), statements, found)
     }
 
     /// In the order of the program.
@@ -221,6 +207,9 @@ pub fn is_hoisted_function(a: &Ast, n: Node) -> bool {
 struct Collect<'a> {
     a: &'a Ast,
     wanted: &'a [bool],
+    /// Whether the walk goes into a function at its first use.
+    jumps: bool,
+    statements: Vec<Statement>,
     blocks: Vec<Block>,
     found: Vec<(Str, Use)>,
     /// By name, the functions that are hoisted. The walk goes into one at its first use.
@@ -235,7 +224,47 @@ struct Collect<'a> {
     name_of_arguments: Option<Str>,
 }
 
-impl Collect<'_> {
+impl<'a> Collect<'a> {
+    fn run(a: &'a Ast, root: Node, wanted: &'a [bool], jumps: bool) -> Collect<'a> {
+        let mut c = Collect {
+            a,
+            wanted,
+            jumps,
+            statements: vec![],
+            blocks: vec![Block { parent: 0, root }],
+            found: vec![],
+            functions: vec![Node::NULL; a.names.len()],
+            seen: FxHashSet::default(),
+            open: vec![],
+            open_arguments: vec![],
+            scopes: vec![],
+            declared: vec![],
+            arguments: vec![],
+            name_of_arguments: a.names.find(b"arguments"),
+        };
+        c.declare_scripts(root);
+        c.visit(root, Node::NULL, 0);
+        c.leave(0, 0);
+        c
+    }
+    fn sorted(self) -> Uses {
+        let Collect { a, blocks, found, scopes, declared, arguments, .. } = self;
+        let mut start = vec![0u32; a.names.len() + 2];
+        for (name, _) in &found {
+            start[name.0 as usize + 2] += 1;
+        }
+        for i in 1..start.len() {
+            start[i] += start[i - 1];
+        }
+        let mut all = vec![Use::default(); found.len()];
+        for (name, u) in found {
+            let at = &mut start[name.0 as usize + 1];
+            all[*at as usize] = u;
+            *at += 1;
+        }
+        Uses { blocks, scopes, declared, arguments, all, start }
+    }
+
     fn declare_scripts(&mut self, n: Node) {
         if self.a.token(n) == SCRIPT {
             return self.declare(n);
@@ -251,12 +280,19 @@ impl Collect<'_> {
         }
     }
 
-    fn visit(&mut self, n: Node, parent: Node, mut block: u32) {
+    fn visit(&mut self, n: Node, parent: Node, block: u32) {
+        let start = self.found.len() as u32;
+        self.visit_tree(n, parent, block);
+        if !parent.is_null() && self.a.token(parent) == SCRIPT && !self.jumps {
+            self.statements.push(Statement { node: n, start, end: self.found.len() as u32 });
+        }
+    }
+    fn visit_tree(&mut self, n: Node, parent: Node, mut block: u32) {
         let a = self.a;
         let t = a.token(n);
         if t == FUNCTION && is_hoisted_function(a, n) {
             self.open.push(a.string(a.first(n)));
-            if !self.seen.insert(n) {
+            if self.jumps && !self.seen.insert(n) {
                 return;
             }
         }
@@ -303,7 +339,7 @@ impl Collect<'_> {
                 self.open_arguments.push(n);
             }
             let f = self.functions[name.0 as usize];
-            if !f.is_null() {
+            if self.jumps && !f.is_null() {
                 self.jump(f, block);
             }
         }

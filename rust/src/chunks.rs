@@ -14,6 +14,8 @@ pub struct Chunks {
     /// For each chunk a row of bits: itself and all it depends on.
     before: Vec<u64>,
     words: usize,
+    /// How many chunks depend on it, with itself.
+    sizes: Vec<u32>,
 }
 
 impl Chunks {
@@ -30,6 +32,7 @@ impl Chunks {
             depths: vec![0; flags.len()],
             before: vec![0; words * flags.len()],
             words,
+            sizes: vec![0; flags.len()],
         };
         let mut by_name: HashMap<&str, usize, FxBuildHasher> = HashMap::default();
         for (i, f) in flags.iter().enumerate() {
@@ -44,6 +47,9 @@ impl Chunks {
                 c.depths[i] = c.depths[i].max(c.depths[d] + 1);
             }
             c.before[i * words + i / 64] |= 1 << (i % 64);
+            for d in 0..=i {
+                c.sizes[d] += c.has(Chunk(i as u32), Chunk(d as u32)) as u32;
+            }
             c.of.extend(std::iter::repeat_n(Chunk(i as u32), count));
             c.names.push(name.into());
             by_name.insert(name, i);
@@ -70,6 +76,32 @@ impl Chunks {
     }
     pub fn depends_on(&self, c: Chunk, x: Chunk) -> bool {
         c != x && self.has(c, x)
+    }
+    /// getSmallestCoveringSubtree: the chunk that all in the set `of` depend on and that itself
+    /// depends on `root`, with the fewest that depend on it.
+    pub fn smallest_tree(&self, root: Chunk, of: &[u64]) -> Chunk {
+        let row = |c: usize| &self.before[c * self.words..][..self.words];
+        let mut all = vec![u64::MAX; self.words];
+        let mut first = usize::MAX;
+        for (w, &bits) in of.iter().enumerate() {
+            let mut bits = bits;
+            while bits != 0 {
+                let i = w * 64 + bits.trailing_zeros() as usize;
+                bits &= bits - 1;
+                first = first.min(i);
+                all.iter_mut().zip(row(i)).for_each(|(x, y)| *x &= y);
+            }
+        }
+        let mut best = root.0 as usize;
+        for i in (0..=first).rev() {
+            if all[i / 64] >> (i % 64) & 1 != 0 && self.has(Chunk(i as u32), root) {
+                all.iter_mut().zip(row(i)).for_each(|(x, y)| *x &= !y);
+                if self.sizes[i] < self.sizes[best] {
+                    best = i;
+                }
+            }
+        }
+        Chunk(best as u32)
     }
     /// getDeepestCommonDependencyInclusive.
     pub fn common(&self, c: Chunk, x: Chunk) -> Chunk {
