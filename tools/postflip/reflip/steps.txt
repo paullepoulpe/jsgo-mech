@@ -1194,3 +1194,6 @@ f89bb53b3 patch 615-f89bb53b3-manual.patch
 313b04695 patch 617-313b04695-manual.patch
 # 618. postflip (runtime and manual): A property key is found by the id of its name
 9540d3153 patch 618-9540d3153-manual.patch
+# 619. postflip step: fieldext: fields that few property maps and function types set move to a record made with the first of them
+f1bacec7b tools f1bacec7b
+f1bacec7b run t fieldext PropertyMap:names_,knownSymbols,cachedKeySet,cachedKnownSymbolsKeySet FunctionType:googModuleId,implementedInterfaces=tlistEmptyImm_(tc_p_ObjectType),extendedInterfaces=tlistEmptyImm_(tc_p_ObjectType),canonicalRepresentation && f
