@@ -119,6 +119,7 @@ public final class DumpTypedScopes {
     options.setCodingConvention(new ClosureCodingConvention());
     options.setCheckTypes(true);
     options.setClosurePass(true); // goog.isObject
+    options.setAssumeStaticInheritanceIsNotUsed(!inherits);
     var c = new Quiet();
     c.disableThreads();
     c.init(externs, js, options);
@@ -268,15 +269,87 @@ public final class DumpTypedScopes {
   }
 
   static boolean local;
+  static boolean inherits;
+  static List<String> names;
+
+  static String inline(GlobalNamespace.Inlinability i) {
+    return switch (i) {
+      case INLINE_COMPLETELY -> "Completely";
+      case INLINE_BUT_KEEP_DECLARATION -> "ButKeepDeclaration";
+      default -> "DoNot";
+    };
+  }
+
+  /** The names of the global scope with all uses, and what the optimizations may do with them. */
+  static void globals(GlobalNamespace g) throws Exception {
+    names = new ArrayList<>();
+    var bits = GlobalNamespace.Name.class.getDeclaredField("propertyBitSet");
+    bits.setAccessible(true);
+    var type = GlobalNamespace.Ref.class.getDeclaredField("type");
+    type.setAccessible(true);
+    for (GlobalNamespace.Name x : g.getAllSymbols()) {
+      var w = new java.io.StringWriter();
+      b = new BufferedWriter(w);
+      b.append("name ");
+      text(x.getFullName());
+      var doc = x.getJSDocInfo();
+      b.append(
+          String.format(
+              " %x %d %d %d %d %d %d %d %s %s %d %d %d %d %d %d",
+              bits.getInt(x),
+              x.getGlobalSets(),
+              x.getLocalSets(),
+              x.getTotalGets(),
+              x.getAliasingGets(),
+              x.getCallGets(),
+              x.getSubclassingGets(),
+              x.getDeleteProps(),
+              doc == null ? "-" : com.google.javascript.rhino.DumpNodes.bits(doc),
+              inline(x.calculateInlinability()),
+              x.canCollapse() ? 1 : 0,
+              x.canCollapseUnannotatedChildNames() ? 1 : 0,
+              x.canEliminate() ? 1 : 0,
+              x.needsToBeStubbed() ? 1 : 0,
+              x.shouldKeepKeys() ? 1 : 0,
+              x.isSimpleStubDeclaration() ? 1 : 0));
+      place(x.getDeclaration() == null ? null : x.getDeclaration().getNode());
+      place(x.getInitialization() == null ? null : x.getInitialization().getNode());
+      for (GlobalNamespace.Ref r : x.getRefs()) {
+        b.append(", ");
+        for (String part : type.get(r).toString().split("_")) {
+          b.append(part.charAt(0)).append(part.substring(1).toLowerCase(java.util.Locale.ROOT));
+        }
+        b.append(' ').append(r.getNode().getToken().toString());
+        place(r.getNode());
+      }
+      b.flush();
+      names.add(w.toString());
+    }
+  }
   static List<String> exported;
 
-  /** What comes after the checks and before the optimizations, without ProcessDefines. */
-  static void export(Compiler c) {
+  /** What comes after the checks and before the optimizations. */
+  static void export(Compiler c, boolean dumps) throws Exception {
     Node externs = c.getRoot().getFirstChild();
     Node js = c.getRoot().getLastChild();
     long start = System.nanoTime();
     new RewriteCallerCodeLocation(c).process(externs, js);
     long callers = System.nanoTime();
+    var namespace = new GlobalNamespace(c, externs, js);
+    namespace.getNameForest();
+    long global = System.nanoTime();
+    if (dumps) {
+      globals(namespace);
+    }
+    long before = System.nanoTime();
+    new ProcessDefines.Builder(c)
+        .setMode(ProcessDefines.Mode.CHECK)
+        .injectNamespace(() -> namespace)
+        .build()
+        .process(externs, js);
+    long defines = System.nanoTime();
+    System.out.printf(
+        "global names %.1f ms, defines %.1f ms, ", (global - callers) / 1e6, (defines - before) / 1e6);
     var convention = c.getCodingConvention();
     var pass =
         new GenerateExports(
@@ -289,7 +362,7 @@ public final class DumpTypedScopes {
     new GatherExternProperties(c, GatherExternProperties.Mode.CHECK).process(externs, js);
     System.out.printf(
         "caller locations %.1f ms, exports %.1f ms, extern names %.1f ms%n",
-        (callers - start) / 1e6, (exports - callers) / 1e6, (System.nanoTime() - exports) / 1e6);
+        (callers - start) / 1e6, (exports - defines) / 1e6, (System.nanoTime() - exports) / 1e6);
     exported = new ArrayList<>(new TreeSet<>(pass.getExportedVariableNames()));
   }
 
@@ -313,6 +386,11 @@ public final class DumpTypedScopes {
       }
     }
     nodes(c.getRoot());
+    for (String name : new TreeSet<>(c.getDefineNames())) {
+      b.append("define ");
+      text(name);
+      b.append('\n');
+    }
     for (String name : exported) {
       b.append("exported ");
       text(name);
@@ -322,6 +400,9 @@ public final class DumpTypedScopes {
       b.append("extern ");
       text(name);
       b.append('\n');
+    }
+    for (String line : names) {
+      b.append(line).append('\n');
     }
     for (String line : last) {
       b.append(line).append('\n');
@@ -344,6 +425,7 @@ public final class DumpTypedScopes {
       if (line.startsWith("--js=")) {
         names.add(line.substring(5));
       }
+      inherits |= line.equals("--assume_static_inheritance_is_not_used=false");
       local |= line.equals("--export_local_property_definitions");
     }
     int rounds = args[1].matches("\\d+") ? Integer.parseInt(args[1]) : 0;
@@ -376,7 +458,7 @@ public final class DumpTypedScopes {
       List<String> last = checks ? after(c) : List.of();
       if (rewrites) {
         files.put(c.SYNTHETIC_EXTERNS_FILE.getName(), names.size());
-        export(c);
+        export(c, rounds == 0);
       }
       if (rounds > 0) {
         System.out.printf(

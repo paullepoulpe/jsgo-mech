@@ -8,6 +8,7 @@ pub mod after;
 mod builder;
 mod calls;
 pub mod check;
+pub mod defines;
 pub mod export;
 mod flow;
 mod infer;
@@ -56,6 +57,10 @@ pub struct Typed {
     provided: FxHashMap<Node, Vec<Str>>,
     imports: Vec<WeakImport>,
     unresolved: Vec<Node>,
+    /// The names of all @define.
+    pub define_names: FxHashSet<Str>,
+    /// The values that CLOSURE_DEFINES gives.
+    pub closure_defines: FxHashMap<Str, Node>,
     /// The roots of the names with an @export: they keep their names.
     pub exported: FxHashSet<Str>,
     /// Properties that the types of the externs name: they keep their names.
@@ -218,7 +223,7 @@ impl Ast {
     /// NodeUtil.isConstantDeclaration.
     pub fn is_constant_declaration(&self, d: Option<crate::jsdoc::Doc>, n: Node) -> bool {
         let says = d.is_some_and(|d| {
-            self.docs.has(d, bit::CONST | bit::DEFINE | bit::FINAL) || self.docs.get(d, prop::DESCRIPTION).is_some()
+            self.docs.is_constant(d)
         });
         let p = self.parent(n);
         let of_object = self.is_object_key(n)
@@ -256,6 +261,8 @@ pub fn create(ast: Ast, root: Node, externs_end: u32) -> Typed {
         provided: FxHashMap::default(),
         imports: vec![],
         unresolved: vec![],
+        define_names: FxHashSet::default(),
+        closure_defines: FxHashMap::default(),
         exported: FxHashSet::default(),
         extern_properties: FxHashSet::default(),
         to_infer: vec![],

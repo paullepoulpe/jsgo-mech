@@ -59,7 +59,7 @@ struct Info {
     values: u32,
 }
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Hash)]
 pub struct Doc(pub u32);
 
 /// A warning of the parser. `form` is what is put around the message.
@@ -132,6 +132,9 @@ impl Docs {
     }
     pub fn has(&self, d: Doc, bits: u64) -> bool {
         self.bits(d) & bits != 0
+    }
+    pub fn is_constant(&self, d: Doc) -> bool {
+        self.has(d, bit::CONST | bit::DEFINE | bit::FINAL) || self.get(d, prop::DESCRIPTION).is_some()
     }
     /// The root of a type expression, or null.
     pub fn ty(&self, d: Doc, p: usize) -> crate::node::Node {

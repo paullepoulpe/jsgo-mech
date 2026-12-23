@@ -5,6 +5,7 @@
 //! the exports in the order of the program, and the program only if it has goog.callerLocation.
 use super::Typed;
 use crate::checks::Warning;
+use crate::globals::defines_class;
 use crate::jsdoc::bit;
 use crate::names::Str;
 use crate::node::{Ast, File, NOWHERE, Node, flag};
@@ -41,41 +42,6 @@ struct Words {
     goog: Str,
     symbol: Str,
     property: Str,
-}
-
-/// getClassesDefinedByCall is not null.
-fn defines_class(a: &Ast, n: Node) -> bool {
-    let f = a.first(n);
-    if !matches!(a.token(f), NAME | GETPROP) {
-        return false;
-    }
-    let s = a.names.get(a.string(f));
-    let first = a.next(f);
-    let second = if first.is_null() { first } else { a.next(first) };
-    if second.is_null() {
-        return false;
-    }
-    let of = if a.token(f) == GETPROP { a.first(f) } else { Node::NULL };
-    let by_jscomp = if of.is_null() {
-        s == b"$jscomp$inherits"
-    } else {
-        s == b"inherits" && a.token(of) == NAME && a.names.get(a.string(of)) == b"$jscomp"
-    };
-    if by_jscomp && a.next(second).is_null() && a.is_qualified_name(first) && a.is_qualified_name(second) {
-        return true;
-    }
-    let is = |end: &str| {
-        if of.is_null() { s.ends_with(format!("${end}").as_bytes()) } else { s == end.as_bytes() }
-    };
-    let strip = |n: Node| {
-        if a.token(n) == GETPROP && a.names.get(a.string(n)) == b"prototype" { a.first(n) } else { n }
-    };
-    let (first, second) = match () {
-        _ if is("inherits") => (first, second),
-        _ if is("mixin") => (strip(first), strip(second)),
-        _ => return false,
-    };
-    a.is_unscoped_name(first) && a.is_unscoped_name(second)
 }
 
 /// A function with goog.callerLocation: the node of its name, and the place of the argument.

@@ -19,6 +19,8 @@ The output has to stay the same, byte for byte, as with the Go version.
 | checks after the types (`typed/after.rs`, `value.rs`) | port of `CheckSuspiciousCode`, `CheckDuplicateCase`, `CheckGlobalThis`, `CheckUnreachableCode`, `CheckMissingReturn`, `ConstCheck`, `J2clChecksPass`: one look at the array of nodes, and a walk for the constants; a control flow graph only for a function that can have something to report |
 | `goog.module` (`typed/rewrite.rs`) | port of `ClosureRewriteModule`: one look at the calls and at the type names in comments; only files that are a `goog.module` are walked through. Not in it: `goog.requireDynamic`, weak files, the original names of renamed nodes, the warning for a needless `'use strict'` (off by default) |
 | exports, caller locations, names in extern types (`typed/export.rs`) | port of `GenerateExports`, `FindExportableNodes`, `RewriteCallerCodeLocation`, `GatherExternProperties` (before the optimizations): each starts from the array of nodes; only scripts with an `@export` are gone through, and the program only if a function has a `goog.callerLocation()` parameter |
+| global names (`globals.rs`) | port of `GlobalNamespace` with `calculateInlinability`, `canCollapse` and what they ask: a name is a parent and one word, so no strings `a.b.c` are made; 64 bytes a name, 16 a use, both in one array. Without names of modules, several chunks and type summaries |
+| `@define` (`typed/defines.rs`) | port of the checks of `ProcessDefines`: starts from the comments with `@define`; other names are only looked at when the value of one uses them. Putting in the values from flags comes with the optimizations |
 | other checks, optimizations | to be ported; oxc's own make other choices |
 
 ## State
@@ -64,9 +66,10 @@ At the end of the last part are the warnings of the checks after the types, in t
 same for the benchmark and the real program, which have none, and for `check/after`, wrong programs with 151. Java runs
 these checks after it has rewritten the modules; `check/rewrite.sh JAR LIST WORK` compares that order: the tree after
 the rewriting of `goog.module` with the type and the comment of every node, and the warnings of these checks after it.
-Then come `goog.callerLocation`, `@export` and the names in the types of the externs. The benchmark (6,581,696 lines), a
-real program (1,029,460) and `check/rewrite` (229,593, and 229,630 with `--export_local_property_definitions`) are the
-same, with 13 kinds of warnings in the last (`nogoog.js` is compared on its own, without `goog`). Java stops at some wrong programs, so they are not in it: a `[a] = x` to a
+Then come `goog.callerLocation`, the global names with every use and what may be done with them, `@define`, `@export` and
+the names in the types of the externs. The benchmark (6,631,865 lines), a real program (1,038,506) and `check/rewrite`
+(235,172, and 235,209 with `--export_local_property_definitions` and
+`--assume_static_inheritance_is_not_used=false`) are the same, with 28 kinds of warnings in the last (`nogoog.js` is compared on its own, without `goog`). Java stops at some wrong programs, so they are not in it: a `[a] = x` to a
 name of a module, two `goog.require` in one `let` or `const`, and a class from `goog.requireType` used before its file.
 `ConstCheck` stops in Java at a name that is not declared; the comparison leaves its warnings out then.
 
@@ -153,6 +156,8 @@ own, and 10 GB; and with the serial one and 8 GB, as above:
 | checks after the types | **0.10 s** | 1.80 s | 1.56 to 1.71 s | not measured |
 | rewriting `goog.module` (22 of the 4,319 files are one) | **0.05 s** | 0.40 s | 0.32 to 0.45 s | not measured |
 | caller locations, exports, names in extern types | **0.02 s** | 0.26 s | 0.24 to 0.41 s | not measured |
+| global names | **0.08 s** | 0.55 s | 0.36 to 0.58 s | not measured |
+| `@define` | **0.02 s** | 0.39 s | 0.25 to 0.37 s | not measured |
 
 The times of both vary with what else the machine does. The first runs of this table had only the serial collector and
 so made Java look slower than it can be.
@@ -171,12 +176,15 @@ What most questions need of a type is in 20 bytes: its class, its flags and the 
 properties of all objects are in one array, 24 bytes each, found by object and name in one table; 64 bits in the
 object say which names it can not have.
 
+The global names of the benchmark, 50,111 with 287,931 uses, have 7.6 MB. With a string for each `a.b.c` the table took
+0.15 s, and half of that went to making and finding strings; as a tree of words it takes 0.08 s.
+
 ## Next
 
 1. Features, errors and the other warnings of `Parser` and `IRFactory`. oxc's messages are not Closure's: a file that
    oxc rejects needs Closure's message. A few things oxc accepts and Closure does not (`export {a as "b"}`).
 2. The other passes in the order of the compiler, each compared with Java after it runs: next what is
-   rewritten after the types (`goog.provide`; `goog.module` and exports are done) with `ProcessDefines` and `GlobalNamespace`, then the optimizations. `goog.scope` when a program needs it. A warning
+   rewritten after the types (`goog.provide`; `goog.module`, exports and the checks of `@define` are done), then the optimizations. `goog.scope` when a program needs it. A warning
    that no option asks for should not get a text; `Checked::all_warnings` is the switch for it.
 3. The rest of the printer: pretty printing, licenses, source maps.
 4. `@closureUnaware`, and the errors in the text of a `@template T := ... =:`.

@@ -4,6 +4,7 @@
 //! with "rewrite": the trees after ClosureRewriteModule and the warnings of the checks after it.
 use jsgo_rs::consts::infer_consts;
 use jsgo_rs::convert::convert;
+use jsgo_rs::globals::Globals;
 use jsgo_rs::node::{Ast, File, NOWHERE, Node, flag};
 use jsgo_rs::token::Token::*;
 use jsgo_rs::typed::after::PASSES;
@@ -107,13 +108,57 @@ fn nodes(out: &mut String, t: &mut Types, n: Node) {
     }
 }
 
+/// The names of the global scope with all uses, and what the optimizations may do with them.
+fn globals(out: &mut String, g: &mut Globals, a: &mut Ast) {
+    for n in 1..g.names.len() as u32 {
+        let x = *g.name(n);
+        out.push_str("name ");
+        let name = g.full_name(&mut a.names, n);
+        text(out, a.names.get(name));
+        let doc = g.doc(n).map_or("-".into(), |d| format!("{:x}", a.docs.bits(d)));
+        write!(
+            out,
+            " {:x} {} {} {} {} {} {} {} {doc} {:?} {} {} {} {} {} {}",
+            x.kind,
+            x.global_sets,
+            x.local_sets,
+            x.total_gets,
+            x.aliasing_gets,
+            x.call_gets,
+            x.subclassing_gets,
+            x.deletes,
+            g.inlinability(a, n),
+            g.can_collapse(a, n) as u8,
+            g.can_collapse_properties(a, n) as u8,
+            g.can_eliminate(a, n) as u8,
+            g.needs_stub(a, n) as u8,
+            g.should_keep_keys(a, n) as u8,
+            g.is_simple_stub(a, n) as u8,
+        )
+        .unwrap();
+        for r in [x.declaration, x.initialization] {
+            place(out, a, g.at(r).node);
+        }
+        for r in g.refs_of(n) {
+            let r = g.at(r);
+            write!(out, ", {:?} {}", r.what, a.token(r.node).name()).unwrap();
+            place(out, a, r.node);
+        }
+        out.push('\n');
+    }
+}
+
 /// The trees after ClosureRewriteModule and what follows it, with the types of all nodes.
-fn rewritten(x: &mut Typed, root: Node, local: bool) -> String {
+fn rewritten(x: &mut Typed, root: Node, local: bool, inherits: bool) -> String {
     let mut out = String::new();
     let mut found = x.rewrite_modules();
     let mut checks = String::new();
     after(x, &mut checks);
     found.extend(x.rewrite_caller_locations());
+    let mut names = Globals::new(&mut x.t.ast, root, inherits);
+    let mut lines = String::new();
+    globals(&mut lines, &mut names, &mut x.t.ast);
+    found.extend(x.check_defines(&mut names));
     found.extend(x.generate_exports(local));
     x.gather_extern_types();
     let a = &x.t.ast;
@@ -129,7 +174,7 @@ fn rewritten(x: &mut Typed, root: Node, local: bool) -> String {
         jsgo_rs::dump::write_tree(&mut out, a, s);
     }
     nodes(&mut out, &mut x.t, root);
-    for (what, all) in [("exported", &x.exported), ("extern", &x.extern_properties)] {
+    for (what, all) in [("define", &x.define_names), ("exported", &x.exported), ("extern", &x.extern_properties)] {
         let names = &x.t.ast.names;
         let mut all: Vec<_> = all.iter().map(|&s| names.get(s)).collect();
         all.sort_by(|a, b| jsgo_rs::types::compare_strings(a, b));
@@ -139,7 +184,7 @@ fn rewritten(x: &mut Typed, root: Node, local: bool) -> String {
             out.push('\n');
         }
     }
-    out + &checks
+    out + &lines + &checks
 }
 
 /// The warnings of the checks after the types, in the order of the program.
@@ -258,6 +303,7 @@ fn run() {
     let externs = names.len();
     names.extend(flags.lines().filter_map(|l| l.strip_prefix("--js=")));
     let local = flags.lines().any(|l| l == "--export_local_property_definitions");
+    let inherits = flags.lines().any(|l| l == "--assume_static_inheritance_is_not_used=false");
     let rounds = args[2].parse::<usize>().ok();
     for _ in 0..rounds.unwrap_or(1) {
         let (mut ast, root, end) = parse(&names, externs);
@@ -293,14 +339,23 @@ fn run() {
             let t = Instant::now();
             x.rewrite_caller_locations();
             let callers = t.elapsed().as_secs_f64() * 1e3;
+            print!("{callers:.1} ms caller locations, ");
+            let t1 = Instant::now();
+            let mut names = Globals::new(&mut x.t.ast, root, inherits);
+            let global = t1.elapsed().as_secs_f64() * 1e3;
+            let bytes = names.names.len() * 64 + names.refs.len() * 16;
+            x.check_defines(&mut names);
+            let defines = t1.elapsed().as_secs_f64() * 1e3 - global;
+            print!("{global:.1} ms {} global names, {} uses, {} kB, {defines:.1} ms defines, ", names.names.len(), names.refs.len(), bytes >> 10);
+            let callers = callers + global + defines;
             x.generate_exports(local);
             let exports = t.elapsed().as_secs_f64() * 1e3 - callers;
             x.gather_extern_types();
             let names = t.elapsed().as_secs_f64() * 1e3 - callers - exports;
-            print!("{callers:.1} ms caller locations, {exports:.1} ms exports, {names:.1} ms extern names, ");
+            print!("{exports:.1} ms exports, {names:.1} ms extern names, ");
         }
         if rounds.is_none() {
-            let out = if rewrites { rewritten(&mut x, root, local) } else { dump(&mut x, root, checks) };
+            let out = if rewrites { rewritten(&mut x, root, local, inherits) } else { dump(&mut x, root, checks) };
             std::fs::write(&args[2], out).unwrap();
         } else {
             let (n, m) = (x.t.len(), x.t.memory() >> 20);

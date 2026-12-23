@@ -108,6 +108,11 @@ impl Ast {
     pub fn is_ordinary_function(&self, n: Node) -> bool {
         self.token(n) == FUNCTION && !self.has(n, flag::ARROW_FN)
     }
+    pub fn creates_scope(&self, n: Node) -> bool {
+        self.creates_block_scope(n)
+            || matches!(self.token(n), FUNCTION | MODULE_BODY | MEMBER_FIELD_DEF | COMPUTED_FIELD_DEF)
+            || self.token(n) == ROOT && self.parent(n).is_null()
+    }
     pub fn creates_block_scope(&self, n: Node) -> bool {
         match self.token(n) {
             BLOCK => {

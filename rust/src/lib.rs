@@ -5,6 +5,7 @@ pub mod consts;
 pub mod convert;
 pub mod dump;
 pub mod effects;
+pub mod globals;
 pub mod jsdoc;
 pub mod names;
 pub mod node;

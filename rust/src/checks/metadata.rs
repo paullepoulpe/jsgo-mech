@@ -429,7 +429,7 @@ impl Gather<'_> {
 }
 
 /// NodeUtil.isValidQualifiedName, for a language in which keywords can be properties.
-fn is_valid_qualified_name(name: &[u8]) -> bool {
+pub(crate) fn is_valid_qualified_name(name: &[u8]) -> bool {
     let mut parts = name.split(|&c| c == b'.');
     let first = parts.next().unwrap_or(b"");
     let valid = |s: &[u8]| s.is_ascii() && is_js_identifier(s);

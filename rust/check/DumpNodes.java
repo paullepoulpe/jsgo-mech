@@ -110,6 +110,10 @@ public final class DumpNodes {
     }
   }
 
+  public static String bits(JSDocInfo info) {
+    return Long.toHexString(field(info, "propertyBits"));
+  }
+
   static void doc(StringBuilder b, JSDocInfo info) {
     long keys = field(info, "propertyKeysBitset");
     b.append("* ").append(Long.toHexString(field(info, "propertyBits"))).append('\n');
