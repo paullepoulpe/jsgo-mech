@@ -13,6 +13,7 @@ type CoalesceVariableNames struct {
 	coloringTieBreaker       Comparator[*Var]
 	shouldOptimizeScopeStack []any
 	usePseudoNames           bool
+	liveRangeChecker_        CoalesceVariableNames_LiveRangeChecker
 }
 
 func (this *CoalesceVariableNames) up_NodeTraversal_AbstractCfgCallback() *NodeTraversal_AbstractCfgCallback {
@@ -216,7 +217,8 @@ func (this *CoalesceVariableNames) computeVariableNamesInterferenceGraph(cfg *Co
 				interferenceBitSet[i].set(j)
 			}
 		}
-		var liveRangeChecker *CoalesceVariableNames_LiveRangeChecker = new_CoalesceVariableNames_LiveRangeChecker(cfgNode.getValue(), orderedVariables, state)
+		liveRangeChecker := &this.liveRangeChecker_ // one after the other (post-flip)
+		liveRangeChecker.init_CoalesceVariableNames_LiveRangeChecker(cfgNode.getValue(), orderedVariables, state)
 		liveRangeChecker.check(cfgNode.getValue())
 		liveRangeChecker.setCrossingVariables(interferenceBitSet)
 	}
@@ -353,14 +355,14 @@ func (this *CoalesceVariableNames) isUninitializedLetNameInLoopBodyAndLive(nameN
 type CoalesceVariableNames_LiveRangeChecker struct {
 	state            *DataFlowAnalysis_LinearFlowState[*LiveVariablesAnalysis_LiveVariableLattice]
 	orderedVariables []*Var
-	isAssignToList   []any
-	isReadFromList   []any
+	isAssignToList   []int32
+	isReadFromList   []int32
 	root             Node
 }
 
 func (this *CoalesceVariableNames_LiveRangeChecker) finit_CoalesceVariableNames_LiveRangeChecker() {
-	this.isAssignToList = []any{}
-	this.isReadFromList = []any{}
+	this.isAssignToList = this.isAssignToList[:0]
+	this.isReadFromList = this.isReadFromList[:0]
 }
 
 func (this *CoalesceVariableNames_LiveRangeChecker) init_CoalesceVariableNames_LiveRangeChecker(root Node, orderedVariables []*Var, state *DataFlowAnalysis_LinearFlowState[*LiveVariablesAnalysis_LiveVariableLattice]) {
@@ -396,15 +398,18 @@ func (this *CoalesceVariableNames_LiveRangeChecker) check(n Node) {
 }
 
 func (this *CoalesceVariableNames_LiveRangeChecker) visit(n Node, parent Node) {
-	for iVar := int32(0); iVar < int32(len(this.orderedVariables)); iVar++ {
-		if CoalesceVariableNames_LiveRangeChecker_isAssignTo(this.orderedVariables[iVar], n, parent) {
-			this.isAssignToList = append(this.isAssignToList, int32(iVar))
+	if assignedName := CoalesceVariableNames_LiveRangeChecker_nameAssignedTo(n, parent); assignedName != nullstr_ {
+		for iVar := int32(0); iVar < int32(len(this.orderedVariables)); iVar++ {
+			if this.orderedVariables[iVar].getName() == assignedName {
+				this.isAssignToList = append(this.isAssignToList, iVar)
+			}
 		}
 	}
 	if len(this.isAssignToList) != 0 {
+		var readName string = CoalesceVariableNames_LiveRangeChecker_nameReadFrom(n)
 		for iVar := int32(0); iVar < int32(len(this.orderedVariables)); iVar++ {
 			var varOutLive bool = this.state.getOut().isLive(iVar)
-			if varOutLive || CoalesceVariableNames_LiveRangeChecker_isReadFrom(this.orderedVariables[iVar], n) {
+			if varOutLive || this.orderedVariables[iVar].getName() == readName {
 				this.isReadFromList = append(this.isReadFromList, int32(iVar))
 			}
 		}
@@ -412,10 +417,10 @@ func (this *CoalesceVariableNames_LiveRangeChecker) visit(n Node, parent Node) {
 }
 
 func (this *CoalesceVariableNames_LiveRangeChecker) setCrossingVariables(interferenceBitSet []*BitSet) {
-	for iWrittenVar := range sliceAll_(&this.isAssignToList) {
-		for iReadVar := range sliceAll_(&this.isReadFromList) {
-			interferenceBitSet[unbox_[int32](iWrittenVar)].set(unbox_[int32](iReadVar))
-			interferenceBitSet[unbox_[int32](iReadVar)].set(unbox_[int32](iWrittenVar))
+	for _, iWrittenVar := range this.isAssignToList {
+		for _, iReadVar := range this.isReadFromList {
+			interferenceBitSet[iWrittenVar].set(iReadVar)
+			interferenceBitSet[iReadVar].set(iWrittenVar)
 		}
 	}
 }
@@ -424,24 +429,29 @@ func CoalesceVariableNames_LiveRangeChecker_shouldVisit(n Node) bool {
 	return (n.isName() || (n.hasChildren() && n.getFirstChild().isName()))
 }
 
-func CoalesceVariableNames_LiveRangeChecker_isAssignTo(var_ *Var, n Node, parent Node) bool {
+func CoalesceVariableNames_LiveRangeChecker_nameAssignedTo(n Node, parent Node) string {
 	if n.isName() {
 		if parent.isParamList() {
-			return (var_.getName() == n.getString())
+			return n.getString()
 		} else if NodeUtil_isNameDeclaration(parent) && n.hasChildren() {
-			return (var_.getName() == n.getString())
+			return n.getString()
 		} else if NodeUtil_isLhsByDestructuring(n) {
-			return (var_.getName() == n.getString())
+			return n.getString()
 		}
 	} else if NodeUtil_isAssignmentOp(n) {
 		var name Node = n.getFirstChild()
-		return (name.isName() && (var_.getName() == name.getString()))
+		if name.isName() {
+			return name.getString()
+		}
 	}
-	return false
+	return nullstr_
 }
 
-func CoalesceVariableNames_LiveRangeChecker_isReadFrom(var_ *Var, name Node) bool {
-	return ((name.isName() && (var_.getName() == name.getString())) && !NodeUtil_isNameDeclOrSimpleAssignLhs(name, name.getParent()))
+func CoalesceVariableNames_LiveRangeChecker_nameReadFrom(name Node) string {
+	if name.isName() && !NodeUtil_isNameDeclOrSimpleAssignLhs(name, name.getParent()) {
+		return name.getString()
+	}
+	return nullstr_
 }
 
 // enterScopeWithCfg: an object that is exactly a CoalesceVariableNames calls its enterScopeWithCfg_impl directly (post-flip); others dispatch.

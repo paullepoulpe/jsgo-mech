@@ -47,9 +47,9 @@ func (this *CrossChunkMethodMotion) moveMethods(allNameInfo CollectionT[*Analyze
 			this.compiler_.report(JSError_make_DiagnosticType_StringArr(CrossChunkMethodMotion_NULL_COMMON_CHUNK_ERROR, []string{}))
 			continue
 		}
-		var declarations IteratorT[AnalyzePrototypeProperties_Symbol] = iteratorAs_(tc_AnalyzePrototypeProperties_Symbol, nameInfo.getDeclarations().asDequeT().descendingIterator())
-		for declarations.hasNext() {
-			var symbol AnalyzePrototypeProperties_Symbol = declarations.next_t()
+		var declarations []AnalyzePrototypeProperties_Symbol = nameInfo.getDeclarations().items
+		for i := len(declarations) - 1; i >= 0; i-- { // the last one first (post-flip)
+			var symbol AnalyzePrototypeProperties_Symbol = declarations[i]
 			if prototypeProperty, ok := any(symbol).(AnalyzePrototypeProperties_PrototypeProperty); ok {
 				this.tryToMovePrototypeMethod(nameInfo, deepestCommonChunkRef, prototypeProperty)
 			} else {

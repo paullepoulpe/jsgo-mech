@@ -782,19 +782,22 @@ func JSDocInfo_packPropertyValues(values []any) *any {
 
 var jsdocValues_ gslab_[any]
 
-// JSDocInfo_suppressionsOf is the map of one set of suppressions without a description: one map for
+// JSDocInfo_suppressionsOf is the map of one set of suppressions with one description: one map for
 // all comments with the same names in the same order.
-func JSDocInfo_suppressionsOf(suppressions *TSet[string]) any {
+func JSDocInfo_suppressionsOf(suppressions *TSet[string], description string) any {
 	var room [64]byte
 	key := room[:0]
 	for s := range suppressions.All() {
 		key = binary.LittleEndian.AppendUint32(key, strid_(s))
 	}
+	if description != "" { // behind a zero, which is no id of a name
+		key = append(binary.LittleEndian.AppendUint32(key, 0), description...)
+	}
 	if m, ok := JSDocInfo_suppressionMaps[string(key)]; ok {
 		return m
 	}
 	var mapBuilder ImmutableMap_BuilderOf[SetT[string], string] = ImmutableMap_builder()
-	mapBuilder.put(JSDocInfo_internSet(suppressions).asSet(), strobj_(""))
+	mapBuilder.put(JSDocInfo_internSet(suppressions).asSet(), strobj_(description))
 	m := obj_(ImmutableMapOf[SetT[string], string](mapBuilder.buildOrThrow()))
 	JSDocInfo_suppressionMaps[string(key)] = m
 	return m
@@ -2400,18 +2403,16 @@ func (this *JSDocInfo_Builder) isDeprecationReasonRecorded() bool {
 
 func (this *JSDocInfo_Builder) recordSuppressions_2(suppressions *TSet[string], description string) {
 	this.populated = true
-	var mapBuilder ImmutableMap_BuilderOf[SetT[string], string] = ImmutableMap_builder()
 	var current ImmutableMapOf[SetT[string], string] = JSDocInfo_Builder_getPropT_(this, JSDocInfo_SUPPRESSIONS)
-	if current == nil && description == "" {
-		this.setProp(JSDocInfo_SUPPRESSIONS.JSDocInfo_Property, JSDocInfo_suppressionsOf(suppressions))
+	if current == nil {
+		this.setProp(JSDocInfo_SUPPRESSIONS.JSDocInfo_Property, JSDocInfo_suppressionsOf(suppressions, description))
 		return
 	}
-	if current != nil {
-		if current.containsKey(suppressions.asSet()) {
-			return
-		}
-		mapBuilder.putAll(ImmutableMap_as_Map(current))
+	if current.containsKey(suppressions.asSet()) {
+		return
 	}
+	var mapBuilder ImmutableMap_BuilderOf[SetT[string], string] = ImmutableMap_builder()
+	mapBuilder.putAll(ImmutableMap_as_Map(current))
 	mapBuilder.put(JSDocInfo_internSet(suppressions).asSet(), strobj_(description))
 	var suppressionsMap ImmutableMapOf[SetT[string], string] = mapBuilder.buildOrThrow()
 	this.setProp(JSDocInfo_SUPPRESSIONS.JSDocInfo_Property, obj_(suppressionsMap))

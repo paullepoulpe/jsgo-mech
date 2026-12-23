@@ -307,17 +307,25 @@ func (this *AstValidator) validateExpression(n Node) {
 	}
 }
 
+func AstValidator_isAmong(token Token_rhino, tokens []Token_rhino) bool {
+	for _, t := range tokens {
+		if t == token {
+			return true
+		}
+	}
+	return false
+}
+
 func (this *AstValidator) validatePseudoExpression(n Node, allowedPseudoexpressions []Token_rhino) {
-	var allowedTokensSet *TSet[Token_rhino] = tsetImm_(tc_p_Token_rhino, ImmutableSet_copyOf_ObjectArr(arrmap_(allowedPseudoexpressions, obj_[Token_rhino])))
 	switch n.ns_().token {
 	case tokOrd1_EMPTY:
-		if !allowedTokensSet.Has(Token_rhino_EMPTY) {
+		if !AstValidator_isAmong(Token_rhino_EMPTY, allowedPseudoexpressions) {
 			panic(new_IllegalArgumentException_String(Strings_lenientFormat("Unexpected pseudoexpression %s", n.box_())))
 		}
 		this.validateProperties(n)
 		this.validateChildless(n)
 	case tokOrd1_ITER_SPREAD:
-		if !allowedTokensSet.Has(Token_rhino_ITER_SPREAD) {
+		if !AstValidator_isAmong(Token_rhino_ITER_SPREAD, allowedPseudoexpressions) {
 			panic(new_IllegalArgumentException_String(Strings_lenientFormat("Unexpected pseudoexpression %s", n.box_())))
 		}
 		this.validateProperties(n)

@@ -709,6 +709,8 @@ type AnalyzePrototypeProperties_NameInfo struct {
 	referenced            bool
 	readClosureVariables  bool
 	referencesSuperField  bool
+	declarations_         TDeque[AnalyzePrototypeProperties_Symbol] // what declarations points to (post-flip)
+	room_                 [2]AnalyzePrototypeProperties_Symbol      // its first room
 }
 
 func (this *AnalyzePrototypeProperties_NameInfo) zero_AnalyzePrototypeProperties_NameInfo() {
@@ -717,7 +719,8 @@ func (this *AnalyzePrototypeProperties_NameInfo) zero_AnalyzePrototypeProperties
 
 func (this *AnalyzePrototypeProperties_NameInfo) finit_AnalyzePrototypeProperties_NameInfo() {
 	this.referenced = false
-	this.declarations = newTDeque_(tc_AnalyzePrototypeProperties_Symbol)
+	this.declarations = &this.declarations_
+	this.declarations_.c, this.declarations_.items = tc_AnalyzePrototypeProperties_Symbol, this.room_[:0]
 	this.deepestCommonChunkRef = nil
 	this.readClosureVariables = false
 	this.referencesSuperField = false

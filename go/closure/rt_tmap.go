@@ -1087,7 +1087,11 @@ func (it *tmapIter_[K, V]) remove() {
 		}
 	}
 	it.m.removeAt(it.last)
-	if it.m.x.dead == nil { // compacted: the live positions moved down
+	if it.m.x == nil || it.m.x.dead == nil { // compacted: the live positions moved down
+		if live < 0 && len(it.m.keys) == int(it.last) { // the last entry, which left no gap
+			it.i = int(it.last)
+			return
+		}
 		if live < 0 {
 			panic("tmapIter_.remove: compaction not foreseen")
 		}

@@ -76,6 +76,14 @@ func dropSlabs_() {
 		s.drop_()
 	}
 	openSlabs_ = openSlabs_[:0]
+	// The maps from strings and nodes to objects are in the blocks of the key type, and the idle
+	// analysis has the nodes of the last graph in its queue.
+	tc_string.pools.maps, tc_string.pools.exts = nil, nil
+	tc_Node.pools.maps, tc_Node.pools.exts = nil, nil
+	tc_strId.pools.maps, tc_strId.pools.exts = nil, nil
+	idleCfa_ = nil
+	pbPtrs_ = ptrBlock_{}
+	byteStrings_ = slab_[ByteString]{}
 	dropFlowSlabs_()
 }
 

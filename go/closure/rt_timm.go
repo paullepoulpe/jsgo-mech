@@ -281,7 +281,8 @@ func tsetEmptyImm_[K comparable](kc *tconv_[K]) *ImmutableSet[K] {
 	if s, ok := kc.emptyS.(*ImmutableSet[K]); ok {
 		return s
 	}
-	s := newTSet_(kc)
+	// an object of its own: it lives as long as the program, and would keep the block of a pass
+	s := &TSet[K]{TMap: TMap[K, struct{}]{kc: kc, vc: tunit_, x: &tmapExt_[K, struct{}]{}}}
 	s.imm = true
 	s.ext().twin = emptyImmSet_
 	kc.emptyS = s
@@ -445,7 +446,7 @@ func tmapEmptyImm_[K comparable, V any](kc *tconv_[K], vc *tconv_[V]) *Immutable
 			return m
 		}
 	}
-	m := newTMap_(kc, vc)
+	m := &TMap[K, V]{kc: kc, vc: vc, x: &tmapExt_[K, V]{}} // its own object, as tsetEmptyImm_'s
 	m.imm = true
 	m.ext().twin = emptyImmMap_
 	if vc.emptyM == nil {

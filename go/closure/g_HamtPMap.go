@@ -595,7 +595,10 @@ func (this *HamtPMap[K, V]) reconcile_PMap_Reconciler(p0 *HamtPMap[K, V], p1 PMa
 
 func HamtPMap_EMPTY[K comparable, V comparable]() *HamtPMap[K, V] {
 	return single_(&HamtPMap_EMPTY_single_, func() *HamtPMap[K, V] {
-		return new_HamtPMap[K, V](jnull_[K](), 0, jnull_[V](), 0, HamtPMap_emptyChildren[K, V]())
+		m := &HamtPMap[K, V]{} // not from a block, whose other nodes would live as long (post-flip)
+		m.zero_HamtPMap()
+		m.init_HamtPMap(jnull_[K](), 0, jnull_[V](), 0, HamtPMap_emptyChildren[K, V]())
+		return m
 	})
 }
 

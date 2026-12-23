@@ -195,6 +195,8 @@ func TypedAstDeserializer_createStubWeakScriptNode(file *SourceFile_jscomp) Supp
 }
 
 func TypedAstDeserializer_deserializeTypedAsts(typedAstsStream []int8, deserializer *TypedAstDeserializer, compiler *AbstractCompiler, resolveSourceMapAnnotations bool, parseInlineSourceMaps bool) {
+	dropSlabs_() // the messages of two files share no blocks: those of the runtime libraries are kept (post-flip)
+	defer dropSlabs_()
 	defer func() {
 		if r_ := recover(); r_ != nil {
 			ex_ := catch_(r_)

@@ -96,10 +96,6 @@ func (this *TypeTransformation) reportWarning(n Node, msg *DiagnosticType, param
 	this.compiler_.report(JSError_make_Node_DiagnosticType_StringArr(n, msg, param))
 }
 
-func (this *TypeTransformation) addNewEntry(map_ ImmutableMapOf[string, any], name string, type_ any) *ImmutableMap[string, any] {
-	return tmapFrom_(tc_string, tc_any, new_ImmutableMap_Builder().putAll(ImmutableMap_as_Map(map_)).put(strobj_(name), type_).buildOrThrow(), true)
-}
-
 func (this *TypeTransformation) getFunctionParameter(n Node, i int32) string {
 	if !n.isFunction() {
 		panic(new_IllegalArgumentException_String(Strings_lenientFormat("Expected a function node, found %s", n.box_())))
@@ -268,7 +264,7 @@ func (this *TypeTransformation) evalTemplatizedType(ttlAst Node, nameResolver *T
 
 func (this *TypeTransformation) evalTypeVar(ttlAst Node, nameResolver *TypeTransformation_NameResolver) *JSType {
 	var typeVar string = ttlAst.getString()
-	var resultingType *JSType = nameResolver.typeVars.Get(typeVar)
+	var resultingType *JSType = nameResolver.getType(typeVar)
 	if resultingType == nil {
 		this.reportWarning(ttlAst, TypeTransformation_UNKNOWN_TYPEVAR, []string{typeVar})
 		return this.getUnknownType()
@@ -298,11 +294,12 @@ func (this *TypeTransformation) evalTypeParams(ttlAst Node, nameResolver *TypeTr
 
 func (this *TypeTransformation) evalString(ttlAst Node, nameResolver *TypeTransformation_NameResolver) string {
 	if ttlAst.isName() {
-		if !nameResolver.nameVars.Has(ttlAst.getString()) {
+		var name string = nameResolver.getName(ttlAst.getString())
+		if name == nullstr_ {
 			this.reportWarning(ttlAst, TypeTransformation_UNKNOWN_STRVAR, []string{ttlAst.getString()})
 			return ""
 		}
-		return nameResolver.nameVars.Get(ttlAst.getString())
+		return name
 	}
 	return ttlAst.getString()
 }
@@ -362,7 +359,7 @@ func (this *TypeTransformation) evalTypevarPredicate(ttlAst Node, nameResolver *
 	var keyword TypeTransformationParser_Keywords = this.nameToKeyword(name)
 	switch keyword {
 	case TypeTransformationParser_Keywords_ISDEFINED:
-		return nameResolver.typeVars.Has(this.getCallArgument(ttlAst, 0).getString())
+		return nameResolver.getType(this.getCallArgument(ttlAst, 0).getString()) != nil
 	default:
 		panic(new_IllegalStateException_String("Invalid typevar predicate in the type transformation"))
 	}
@@ -414,14 +411,14 @@ func (this *TypeTransformation) evalMapunion(ttlAst Node, nameResolver *TypeTran
 	var unionParam Node = params.get(0)
 	var mapFunction Node = params.get(1)
 	var paramName string = this.getFunctionParameter(mapFunction, 0)
-	if nameResolver.typeVars.Has(paramName) {
+	if nameResolver.getType(paramName) != nil {
 		this.reportWarning(ttlAst, TypeTransformation_DUPLICATE_VARIABLE, []string{paramName})
 		return this.getUnknownType()
 	}
 	var mapFunctionBody Node = NodeUtil_getFunctionBody(mapFunction)
 	var unionType *JSType = this.evalInternal(unionParam, nameResolver)
 	if !unionType.isUnionType() {
-		var newNameResolver *TypeTransformation_NameResolver = new_TypeTransformation_NameResolver(tmapImm_(tc_string, tc_p_JSType, this.addNewEntry(nameResolver.typeVars.asImm(), paramName, unionType.self()).asImm()), nameResolver.nameVars)
+		var newNameResolver *TypeTransformation_NameResolver = nameResolver.withType(paramName, unionType)
 		return this.evalInternal(mapFunctionBody, newNameResolver)
 	}
 	var unionElms *TList[*JSType] = immutableListCopyOf_(tc_p_JSType, Iterable_un_(unionType.getUnionMembers()))
@@ -429,7 +426,7 @@ func (this *TypeTransformation) evalMapunion(ttlAst Node, nameResolver *TypeTran
 	var newUnionElms []*JSType = make([]*JSType, unionSize)
 	var i int32 = 0
 	for elm := range unionElms.All() {
-		var newNameResolver *TypeTransformation_NameResolver = new_TypeTransformation_NameResolver(tmapImm_(tc_string, tc_p_JSType, this.addNewEntry(nameResolver.typeVars.asImm(), paramName, elm.self()).asImm()), nameResolver.nameVars)
+		var newNameResolver *TypeTransformation_NameResolver = nameResolver.withType(paramName, elm)
 		newUnionElms[i] = this.evalInternal(mapFunctionBody, newNameResolver)
 		i++
 	}
@@ -469,12 +466,12 @@ func (this *TypeTransformation) evalRecord(record Node, nameResolver *TypeTransf
 		for ; propNode != 0; propNode = propNode.getNext() {
 			if propNode.isComputedProp() {
 				var compPropName string = this.getComputedPropName(propNode)
-				if !nameResolver.nameVars.Has(compPropName) {
+				if nameResolver.getName(compPropName) == nullstr_ {
 					this.reportWarning(record, TypeTransformation_UNKNOWN_NAMEVAR, []string{compPropName})
 					return this.getUnknownType()
 				}
 				var propValue Node = this.getComputedPropValue(propNode)
-				var resolvedName string = nameResolver.nameVars.Get(compPropName)
+				var resolvedName string = nameResolver.getName(compPropName)
 				var resultingType *JSType = this.evalInternal(propValue, nameResolver)
 				props.Put(resolvedName, resultingType)
 			} else {
@@ -545,11 +542,11 @@ func (this *TypeTransformation) evalMaprecord(ttlAst Node, nameResolver *TypeTra
 	var objtype *ObjectType = type_.toMaybeObjectType()
 	var paramKey string = this.getFunctionParameter(mapFunction, 0)
 	var paramValue string = this.getFunctionParameter(mapFunction, 1)
-	if nameResolver.nameVars.Has(paramKey) {
+	if nameResolver.getName(paramKey) != nullstr_ {
 		this.reportWarning(ttlAst, TypeTransformation_DUPLICATE_VARIABLE, []string{paramKey})
 		return this.getUnknownType()
 	}
-	if nameResolver.typeVars.Has(paramValue) {
+	if nameResolver.getType(paramValue) != nil {
 		this.reportWarning(ttlAst, TypeTransformation_DUPLICATE_VARIABLE, []string{paramValue})
 		return this.getUnknownType()
 	}
@@ -559,7 +556,7 @@ func (this *TypeTransformation) evalMaprecord(ttlAst Node, nameResolver *TypeTra
 	for it_1.next() {
 		var propName string = it_1.v
 		var propValue *JSType = objtype.getPropertyType(propName)
-		var newNameResolver *TypeTransformation_NameResolver = new_TypeTransformation_NameResolver(tmapImm_(tc_string, tc_p_JSType, this.addNewEntry(nameResolver.typeVars.asImm(), paramValue, propValue.self()).asImm()), tmapImm_(tc_string, tc_string, this.addNewEntry(nameResolver.nameVars.asImm(), paramKey, strobj_(propName)).asImm()))
+		var newNameResolver *TypeTransformation_NameResolver = nameResolver.withTypeAndName(paramValue, propValue, paramKey, propName)
 		var body *JSType = this.evalInternal(mapFnBody, newNameResolver)
 		if body.isUnknownType() {
 			return this.getUnknownType()
@@ -670,8 +667,46 @@ func TypeTransformation_clinit() {
 }
 
 type TypeTransformation_NameResolver struct {
+	outer *TypeTransformation_NameResolver
+	// Without an outer resolver:
 	typeVars *TMap[string, *JSType]
 	nameVars *TMap[string, string]
+	// With one:
+	typeVar string
+	type_   *JSType
+	nameVar string
+	name_   string
+}
+
+func (this *TypeTransformation_NameResolver) withType(typeVar string, type_ *JSType) *TypeTransformation_NameResolver {
+	return this.withTypeAndName(typeVar, type_, nullstr_, nullstr_)
+}
+
+func (this *TypeTransformation_NameResolver) withTypeAndName(typeVar string, type_ *JSType, nameVar string, name string) *TypeTransformation_NameResolver {
+	if type_ == nil {
+		panic(new_NullPointerException_0())
+	}
+	return &TypeTransformation_NameResolver{outer: this, typeVar: typeVar, type_: type_, nameVar: nameVar, name_: name}
+}
+
+func (this *TypeTransformation_NameResolver) getType(typeVar string) *JSType {
+	resolver := this
+	for ; resolver.outer != nil; resolver = resolver.outer {
+		if resolver.typeVar == typeVar {
+			return resolver.type_
+		}
+	}
+	return resolver.typeVars.Get(typeVar)
+}
+
+func (this *TypeTransformation_NameResolver) getName(nameVar string) string {
+	resolver := this
+	for ; resolver.outer != nil; resolver = resolver.outer {
+		if resolver.nameVar == nameVar {
+			return resolver.name_
+		}
+	}
+	return resolver.nameVars.Get(nameVar)
 }
 
 func (this *TypeTransformation_NameResolver) init_TypeTransformation_NameResolver(typeVars *TMap[string, *JSType], nameVars *TMap[string, string]) {

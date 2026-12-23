@@ -302,14 +302,16 @@ func (this *CrossChunkCodeMotion_GlobalSymbol) declarationsCoverChunk(chunk *JSC
 }
 
 type CrossChunkCodeMotion_GlobalSymbolCycle struct {
-	outer_  *CrossChunkCodeMotion
-	symbols []*CrossChunkCodeMotion_GlobalSymbol
+	outer_      *CrossChunkCodeMotion
+	symbols     []*CrossChunkCodeMotion_GlobalSymbol
+	room_       [2]*CrossChunkCodeMotion_GlobalSymbol                   // the first of symbols (post-flip)
+	cyclesRoom_ [2]*CrossChunkCodeMotion_DeclarationStatementGroupCycle // the first of what getDsgCyclesLatestFirst returns, once (post-flip)
 }
 
 var CrossChunkCodeMotion_GlobalSymbolCycle_slab_ gslab_[CrossChunkCodeMotion_GlobalSymbolCycle]
 
 func (this *CrossChunkCodeMotion_GlobalSymbolCycle) finit_CrossChunkCodeMotion_GlobalSymbolCycle() {
-	this.symbols = []*CrossChunkCodeMotion_GlobalSymbol{}
+	this.symbols = this.room_[:0]
 }
 
 func (this *CrossChunkCodeMotion_GlobalSymbolCycle) init_CrossChunkCodeMotion_GlobalSymbolCycle() {
@@ -352,7 +354,7 @@ func (this *CrossChunkCodeMotion_GlobalSymbolCycle) moveDeclarationStatements() 
 }
 
 func (this *CrossChunkCodeMotion_GlobalSymbolCycle) getDsgCyclesLatestFirst() []*CrossChunkCodeMotion_DeclarationStatementGroupCycle {
-	var cyclesLatestFirst []*CrossChunkCodeMotion_DeclarationStatementGroupCycle = []*CrossChunkCodeMotion_DeclarationStatementGroupCycle{}
+	var cyclesLatestFirst []*CrossChunkCodeMotion_DeclarationStatementGroupCycle = this.cyclesRoom_[:0:2]
 	var dsgsLatestFirst *TDeque[*CrossChunkCodeMotion_DeclarationStatementGroup] = this.getDsgsLatestFirst()
 	var cycle *CrossChunkCodeMotion_DeclarationStatementGroupCycle = nil
 	it_1 := dsgsLatestFirst.each()

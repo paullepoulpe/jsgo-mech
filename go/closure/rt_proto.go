@@ -304,11 +304,20 @@ type pbB_ interface {
 	pbb_() *AbstractMessageLite_Builder
 }
 
+// pbAlone_ is set while a default message is made: it lives as long as the program, and in a block it
+// would keep the messages of a file as long.
+var pbAlone_ bool
+
 // pbNew_ makes messages (or builders) of type X, whose header is the first thing in them, in blocks:
 // those of one file or pass are written, or read, and dropped together.
 func pbNew_[X any]() func() *pbData_ {
 	room := &gslab_[X]{}
-	return func() *pbData_ { return (*pbData_)(unsafe.Pointer(room.next())) }
+	return func() *pbData_ {
+		if pbAlone_ {
+			return (*pbData_)(unsafe.Pointer(new(X)))
+		}
+		return (*pbData_)(unsafe.Pointer(room.next()))
+	}
 }
 
 func (d *pbDesc_) newMsg_() *pbData_ {
@@ -328,7 +337,9 @@ func (d *pbDesc_) newBuilder_() *pbData_ {
 
 func (d *pbDesc_) default_() *pbData_ {
 	if d.def == nil {
+		pbAlone_ = true
 		d.def = d.newMsg_()
+		pbAlone_ = false
 	}
 	return d.def
 }
@@ -1509,6 +1520,7 @@ type pbParser_ struct {
 	alias bool  // bytes fields may share the input buffer
 
 	byteStrings_ slab_[ByteString] // (post-flip)
+	small_       strBlocks_        // short strings and bytes
 }
 
 func (p *pbParser_) merge_(d *pbData_, data []byte, depth int32) {
@@ -1613,7 +1625,7 @@ func (p *pbParser_) readField_(d *pbData_, f *pbField_, data []byte, pos int, de
 	case pbString_:
 		var n int
 		n, pos = pbLen_(data, pos)
-		s := string(data[pos : pos+n])
+		s := p.small_.of(data[pos : pos+n])
 		pos += n
 		if f.utf8 && !utf8.ValidString(s) {
 			pbFail_(pbErrUtf8_)
@@ -1628,7 +1640,11 @@ func (p *pbParser_) readField_(d *pbData_, f *pbField_, data []byte, pos int, de
 			d.stBytes_(f, ByteString_EMPTY)
 		} else if p.alias {
 			x := p.byteStrings_.next()
-			x.b_ = b
+			if x.b_ = b; n <= 64 {
+				// A copy, as Java's: the ids of kept types would keep the whole file.
+				s := p.small_.of(b)
+				x.b_ = unsafe.Slice(unsafe.StringData(s), n)
+			}
 			d.stBytes_(f, x)
 		} else {
 			d.stBytes_(f, &ByteString{b_: append([]byte(nil), b...)})

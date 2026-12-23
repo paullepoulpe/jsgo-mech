@@ -7,6 +7,8 @@ type LinkedUndirectedGraph[N comparable, E comparable] struct {
 	nodes_             TMap[N, *LinkedUndirectedGraph_LinkedUndirectedGraphNode[N, E]]
 	useNodeAnnotations bool
 	useEdgeAnnotations bool
+	nodeSlab_          slab_[LinkedUndirectedGraph_AnnotatedLinkedUndirectedGraphNode[N, E]] // the annotated nodes and edges die with the graph (post-flip)
+	edgeSlab_          slab_[LinkedUndirectedGraph_AnnotatedLinkedUndirectedGraphEdge[N, E]]
 }
 
 func (this *LinkedUndirectedGraph[N, E]) isa_LinkedUndirectedGraph_() {}
@@ -60,7 +62,7 @@ func (this *LinkedUndirectedGraph[N, E]) connect_impl(srcValue N, edgeValue E, d
 	var dest *LinkedUndirectedGraph_LinkedUndirectedGraphNode[N, E] = to_LinkedUndirectedGraph_LinkedUndirectedGraphNode[N, E](this.getNodeOrFail(destValue))
 	var edge *LinkedUndirectedGraph_LinkedUndirectedGraphEdge[N, E]
 	if this.useEdgeAnnotations {
-		edge = new_LinkedUndirectedGraph_AnnotatedLinkedUndirectedGraphEdge[N, E](gcast_UndiGraph_UndiGraphNode_N_E[N, E](src.self()), edgeValue, gcast_UndiGraph_UndiGraphNode_N_E[N, E](dest.self())).up_LinkedUndirectedGraph_LinkedUndirectedGraphEdge()
+		edge = new_LinkedUndirectedGraph_AnnotatedLinkedUndirectedGraphEdge[N, E](this.edgeSlab_.next(), gcast_UndiGraph_UndiGraphNode_N_E[N, E](src.self()), edgeValue, gcast_UndiGraph_UndiGraphNode_N_E[N, E](dest.self())).up_LinkedUndirectedGraph_LinkedUndirectedGraphEdge()
 	} else {
 		edge = new_LinkedUndirectedGraph_LinkedUndirectedGraphEdge[N, E](gcast_UndiGraph_UndiGraphNode_N_E[N, E](src.self()), edgeValue, gcast_UndiGraph_UndiGraphNode_N_E[N, E](dest.self()))
 	}
@@ -80,7 +82,7 @@ func (this *LinkedUndirectedGraph[N, E]) disconnect_impl(srcValue N, destValue N
 func (this *LinkedUndirectedGraph[N, E]) createUndirectedGraphNode_impl(nodeValue N) UndiGraph_UndiGraphNode[N, E] {
 	return gcast_UndiGraph_UndiGraphNode_N_E[N, E](this.nodes_.ComputeIfAbsent(nodeValue, Function[N, *LinkedUndirectedGraph_LinkedUndirectedGraphNode[N, E]](func(k N) *LinkedUndirectedGraph_LinkedUndirectedGraphNode[N, E] {
 		if this.useNodeAnnotations {
-			return new_LinkedUndirectedGraph_AnnotatedLinkedUndirectedGraphNode[N, E](k).up_LinkedUndirectedGraph_LinkedUndirectedGraphNode()
+			return new_LinkedUndirectedGraph_AnnotatedLinkedUndirectedGraphNode[N, E](this.nodeSlab_.next(), k).up_LinkedUndirectedGraph_LinkedUndirectedGraphNode()
 		}
 		return new_LinkedUndirectedGraph_LinkedUndirectedGraphNode[N, E](k)
 	})).self())
@@ -361,8 +363,7 @@ func (this *LinkedUndirectedGraph_AnnotatedLinkedUndirectedGraphNode[N, E]) init
 	this.LinkedUndirectedGraph_LinkedUndirectedGraphNode.init_LinkedUndirectedGraph_LinkedUndirectedGraphNode(nodeValue)
 }
 
-func new_LinkedUndirectedGraph_AnnotatedLinkedUndirectedGraphNode[N comparable, E comparable](nodeValue N) *LinkedUndirectedGraph_AnnotatedLinkedUndirectedGraphNode[N, E] {
-	this := &LinkedUndirectedGraph_AnnotatedLinkedUndirectedGraphNode[N, E]{}
+func new_LinkedUndirectedGraph_AnnotatedLinkedUndirectedGraphNode[N comparable, E comparable](this *LinkedUndirectedGraph_AnnotatedLinkedUndirectedGraphNode[N, E], nodeValue N) *LinkedUndirectedGraph_AnnotatedLinkedUndirectedGraphNode[N, E] {
 	this.self_ = this
 	this.zero_LinkedUndirectedGraph_AnnotatedLinkedUndirectedGraphNode()
 	this.init_LinkedUndirectedGraph_AnnotatedLinkedUndirectedGraphNode(nodeValue)
@@ -505,8 +506,7 @@ func (this *LinkedUndirectedGraph_AnnotatedLinkedUndirectedGraphEdge[N, E]) init
 	this.LinkedUndirectedGraph_LinkedUndirectedGraphEdge.init_LinkedUndirectedGraph_LinkedUndirectedGraphEdge(nodeA, edgeValue, nodeB)
 }
 
-func new_LinkedUndirectedGraph_AnnotatedLinkedUndirectedGraphEdge[N comparable, E comparable](nodeA UndiGraph_UndiGraphNode[N, E], edgeValue E, nodeB UndiGraph_UndiGraphNode[N, E]) *LinkedUndirectedGraph_AnnotatedLinkedUndirectedGraphEdge[N, E] {
-	this := &LinkedUndirectedGraph_AnnotatedLinkedUndirectedGraphEdge[N, E]{}
+func new_LinkedUndirectedGraph_AnnotatedLinkedUndirectedGraphEdge[N comparable, E comparable](this *LinkedUndirectedGraph_AnnotatedLinkedUndirectedGraphEdge[N, E], nodeA UndiGraph_UndiGraphNode[N, E], edgeValue E, nodeB UndiGraph_UndiGraphNode[N, E]) *LinkedUndirectedGraph_AnnotatedLinkedUndirectedGraphEdge[N, E] {
 	this.self_ = this
 	this.zero_LinkedUndirectedGraph_AnnotatedLinkedUndirectedGraphEdge()
 	this.init_LinkedUndirectedGraph_AnnotatedLinkedUndirectedGraphEdge(nodeA, edgeValue, nodeB)
