@@ -179,20 +179,24 @@ impl Ast {
     }
     /// isLiteralValue, with functions.
     pub fn is_literal(&self, n: Node) -> bool {
+        self.is_literal_value(n, true)
+    }
+    /// isLiteralValue. A function counts if `functions`.
+    pub fn is_literal_value(&self, n: Node, functions: bool) -> bool {
         match self.token(n) {
-            CAST => self.is_literal(self.first(n)),
-            ARRAYLIT => self.children(n).all(|c| self.token(c) == EMPTY || self.is_literal(c)),
-            REGEXP => self.children(n).all(|c| self.is_literal(c)),
+            CAST => self.is_literal_value(self.first(n), functions),
+            ARRAYLIT => self.children(n).all(|c| self.token(c) == EMPTY || self.is_literal_value(c, functions)),
+            REGEXP => self.children(n).all(|c| self.is_literal_value(c, functions)),
             OBJECTLIT => self.children(n).all(|c| match self.token(c) {
                 // Java goes on from one kind to the next one here.
                 MEMBER_FUNCTION_DEF | GETTER_DEF | SETTER_DEF | COMPUTED_PROP => {
-                    self.is_literal(self.first(c)) && self.is_literal(self.last(c))
+                    self.is_literal_value(self.first(c), functions) && self.is_literal_value(self.last(c), functions)
                 }
-                _ => self.is_literal(self.first(c)),
+                _ => self.is_literal_value(self.first(c), functions),
             }),
-            FUNCTION => !self.is_declaration(n),
+            FUNCTION => functions && !self.is_declaration(n),
             TEMPLATELIT => {
-                self.children(n).all(|c| self.token(c) != TEMPLATELIT_SUB || self.is_literal(self.first(c)))
+                self.children(n).all(|c| self.token(c) != TEMPLATELIT_SUB || self.is_literal_value(self.first(c), functions))
             }
             _ => self.is_immutable(n),
         }

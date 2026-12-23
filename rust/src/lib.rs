@@ -1,6 +1,7 @@
 //! Closure Compiler in Rust: the parser is oxc's, the rest is a port of the Java classes.
 pub mod build;
 pub mod cfg;
+pub mod changes;
 pub mod checks;
 pub mod chunks;
 pub mod colors;
@@ -22,6 +23,7 @@ pub mod node;
 pub mod normalize;
 pub mod order;
 pub mod print;
+pub mod peephole;
 pub mod polyfills;
 pub mod program;
 pub mod proto;
@@ -33,5 +35,5 @@ pub mod types;
 pub mod uses;
 pub mod variables;
 pub mod util;
-pub mod value;
+pub mod values;
 pub mod walk;

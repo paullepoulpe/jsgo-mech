@@ -9,21 +9,6 @@ use crate::token::Token::*;
 use crate::typed::KNOWN_DEFINES as KNOWN;
 use rustc_hash::FxHashSet;
 
-/// Node.isEquivalentTo.
-pub fn is_equivalent(a: &Ast, x: Node, y: Node) -> bool {
-    let is_same = a.token(x) == a.token(y)
-        && (!a.has_string(x) || a.string(x) == a.string(y))
-        && (a.token(x) != NUMBER || a.number(x).to_bits() == a.number(y).to_bits());
-    let (mut c, mut d) = (a.first(x), a.first(y));
-    while is_same && !c.is_null() && !d.is_null() {
-        if !is_equivalent(a, c, d) {
-            return false;
-        }
-        (c, d) = (a.next(c), a.next(d));
-    }
-    is_same && c.is_null() && d.is_null()
-}
-
 /// What an @define at this node gives a value to: the name or the left side, and its value.
 fn declaration(a: &Ast, n: Node) -> Option<(Node, Node)> {
     let (n, parent) = match a.token(n) {
@@ -64,7 +49,7 @@ pub fn replace_defines(p: &mut Program) {
         }
         let default = if is_call && a.child_count(value) == 3 { a.next(arg) } else { Node::NULL };
         let by = p.defines.get(&name).or(p.closure_defines.get(&name)).copied().unwrap_or(default);
-        if by.is_null() || by == value || !value.is_null() && is_equivalent(&p.ast, by, value) {
+        if by.is_null() || by == value || !value.is_null() && p.ast.is_equivalent(by, value) {
             continue;
         }
         let by = p.copy_tree(by);

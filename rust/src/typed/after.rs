@@ -14,7 +14,7 @@ use crate::print::{Options, print_to};
 use crate::token::Token::{self, *};
 use crate::types::{Class, Native, Type};
 use crate::util::Value;
-use crate::value::Tri;
+use crate::values::{and, or};
 use crate::walk::{Found, VarKind, Visitor, Walk};
 
 /// The names of the passes, for `Warning::pass`.
@@ -210,7 +210,7 @@ fn can_go(a: &Ast, n: Node, branch: Branch) -> bool {
         return true;
     }
     let c = a.condition(n);
-    c.is_null() || a.boolean_value(c).known().is_none_or(|v| v == (branch == Branch::True))
+    c.is_null() || a.boolean_value(c).is_none_or(|v| v == (branch == Branch::True))
 }
 
 /// isFunctionCallThatAlwaysThrows.
@@ -474,7 +474,7 @@ impl Typed {
                 s.check_object(a, n, first, "JSC_SUSPICIOUS_INSTANCEOF_LEFT", text);
             }
             OR | AND => {
-                if let Some(v) = self.boolean_with_types(first).known() {
+                if let Some(v) = self.boolean_with_types(first) {
                     let text = format!(
                         "Left operand of {} operator is always {}.",
                         if t == OR { "||" } else { "&&" },
@@ -551,30 +551,30 @@ impl Typed {
     }
 
     /// getBooleanValueWithTypes.
-    fn boolean_with_types(&mut self, n: Node) -> Tri {
+    fn boolean_with_types(&mut self, n: Node) -> Option<bool> {
         let a = &self.t.ast;
         let last = a.last(n);
         match a.token(n) {
             ASSIGN | COMMA => return self.boolean_with_types(last),
-            NOT => return self.boolean_with_types(last).not(),
-            AND => return self.boolean_with_types(last).min(Tri::Unknown),
-            OR => return self.boolean_with_types(last).max(Tri::Unknown),
+            NOT => return self.boolean_with_types(last).map(|v| !v),
+            AND => return and(self.boolean_with_types(last), None),
+            OR => return or(self.boolean_with_types(last), None),
             HOOK => {
                 let (x, y) = (self.boolean_with_types(a.second(n)), self.boolean_with_types(last));
-                return if x == y { x } else { Tri::Unknown };
+                return if x == y { x } else { None };
             }
-            FUNCTION | CLASS | NEW | ARRAYLIT | OBJECTLIT => return Tri::True,
-            VOID => return Tri::False,
-            GETPROP | GETELEM | OPTCHAIN_GETELEM | OPTCHAIN_GETPROP => return Tri::Unknown,
+            FUNCTION | CLASS | NEW | ARRAYLIT | OBJECTLIT => return Some(true),
+            VOID => return Some(false),
+            GETPROP | GETELEM | OPTCHAIN_GETELEM | OPTCHAIN_GETPROP => return None,
             _ => {}
         }
         let v = a.boolean_value(n);
-        if v != Tri::Unknown || a.token(n) == NAME {
+        if v.is_some() || a.token(n) == NAME {
             return v;
         }
         let ty = self.t.node_type(n);
         // A type never says that something is true.
-        if !ty.is_null() && self.t.to_boolean(ty) == 2 { Tri::False } else { Tri::Unknown }
+        if !ty.is_null() && self.t.to_boolean(ty) == 2 { Some(false) } else { None }
     }
 
     /// J2clChecksPass.

@@ -10,6 +10,7 @@ use crate::es5;
 use crate::defines::{replace_css_names, replace_defines};
 use crate::normalize::normalize;
 use crate::node::{Ast, File, Node, flag};
+use crate::peephole::Peepholes;
 use crate::polyfills::{inject_for_transpilation, inject_polyfills};
 use crate::program::Program;
 use crate::provides::rewrite_provides;
@@ -251,7 +252,10 @@ pub fn compile(flags: &Flags, builtin: &[String]) -> Compiled {
         ("closureProvidesRequires", rewrite_provides),
         ("closureReplaceGetCssName", replace_css_names),
         ("processDefines_OPTIMIZE", replace_defines),
-        ("normalize", normalize),
+        ("normalize", |p| {
+            normalize(p);
+            p.normalized = true;
+        }),
         ("rewriteGenerators", es5::convert),
         ("gatherExternProperties", gather_extern_properties),
         ("closureCodeRemoval", remove_closure_code),
@@ -260,6 +264,9 @@ pub fn compile(flags: &Flags, builtin: &[String]) -> Compiled {
         ("inferConsts", infer_constants),
         ("earlyInlineVariables", |p| {
             inline(p);
+        }),
+        ("earlyPeepholeOptimizations", |p| {
+            Peepholes { dead_code: true }.run(p, "earlyPeepholeOptimizations")
         }),
     ];
     let stop = flags.stop_after.as_deref();

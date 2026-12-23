@@ -133,6 +133,13 @@ impl Docs {
     pub fn has(&self, d: Doc, bits: u64) -> bool {
         self.bits(d) & bits != 0
     }
+    /// JSDocInfo.areEquivalent, for comments that `simplify` made short.
+    pub fn is_same(&self, d: Doc, e: Doc) -> bool {
+        d == e
+            || (self.bits(d) ^ self.bits(e)) & !(bit::INCLUDE_DOCUMENTATION | bit::INLINE_TYPE) == 0
+                && self.keys(d) == self.keys(e)
+                && (0..64).filter(|p| self.keys(d) >> p & 1 != 0).all(|p| self.get(d, p) == self.get(e, p))
+    }
     pub fn is_constant(&self, d: Doc) -> bool {
         self.has(d, bit::CONST | bit::DEFINE | bit::FINAL) || self.get(d, prop::DESCRIPTION).is_some()
     }

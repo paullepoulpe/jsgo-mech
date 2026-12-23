@@ -1,4 +1,5 @@
 //! A program after the checks, with all that the optimizations need of it.
+use crate::changes::Changes;
 use crate::checks::Warning;
 use crate::chunks::{Chunk, Chunks};
 use crate::colors::{Color, Colors};
@@ -47,6 +48,9 @@ pub struct Program {
     pub declarations: FxHashMap<Vec<Str>, Node>,
     /// All uses of variables, from one pass for the next one if nothing changes between them.
     pub uses: Option<Uses>,
+    pub changes: Changes,
+    /// Names are unique, one variable a declaration.
+    pub normalized: bool,
 }
 
 impl Program {
@@ -92,6 +96,8 @@ impl Program {
             next_name: 0,
             declarations: FxHashMap::default(),
             uses: None,
+            changes: Changes::default(),
+            normalized: false,
             ast,
         }
     }

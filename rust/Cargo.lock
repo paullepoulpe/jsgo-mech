@@ -186,6 +186,7 @@ version = "0.0.0"
 dependencies = [
  "hashbrown",
  "memchr",
+ "num-bigint",
  "oxc_allocator",
  "oxc_ast",
  "oxc_parser",
