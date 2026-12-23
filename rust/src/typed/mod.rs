@@ -9,6 +9,7 @@ mod builder;
 mod calls;
 pub mod check;
 pub mod defines;
+pub use defines::KNOWN as KNOWN_DEFINES;
 pub mod export;
 mod flow;
 mod infer;

@@ -28,7 +28,7 @@ struct Define {
     value: Node,
 }
 
-const KNOWN: [&[u8]; 7] = [
+pub const KNOWN: [&[u8]; 7] = [
     b"COMPILED",
     b"goog.DEBUG",
     b"$jscomp.ASSUME_ES5",

@@ -136,6 +136,30 @@ impl Colors {
     pub fn native(&self, id: u64) -> Color {
         self.by_id[&id]
     }
+    /// Color.createUnion.
+    pub fn union(&mut self, of: &[Color]) -> Color {
+        let mut members: Vec<Color> = vec![];
+        for &c in of {
+            if self.is_union(c) { members.extend(self.members(c)) } else { members.push(c) }
+        }
+        members.sort_unstable();
+        members.dedup();
+        if let [c] = members[..] {
+            return c;
+        }
+        let id = union_id(&mut members.iter().map(|&c| self.id(c)).collect::<Vec<_>>());
+        let new = Color(self.infos.len() as u32 - 1);
+        let c = *self.by_id.entry(id).or_insert(new);
+        if c == new {
+            let start = self.data.len() as u32;
+            self.data.extend(members.iter().map(|c| c.0));
+            let end = self.data.len() as u32;
+            self.infos.pop();
+            self.infos.push(Info { id, flags: 0, lists: [start, start, start, start, end] });
+            self.infos.push(Info { id: 0, flags: 0, lists: [end; 5] });
+        }
+        c
+    }
     fn list(&self, c: Color, which: usize) -> &[u32] {
         let i = c.0 as usize;
         let end = if which < SUPERTYPES { self.infos[i].lists[which + 1] } else { self.infos[i + 1].lists[0] };

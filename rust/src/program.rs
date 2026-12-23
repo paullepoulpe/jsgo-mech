@@ -1,4 +1,5 @@
 //! A program after the checks, with all that the optimizations need of it.
+use crate::checks::Warning;
 use crate::chunks::{Chunk, Chunks};
 use crate::colors::{Color, Colors};
 use crate::jsdoc::prop;
@@ -29,6 +30,11 @@ pub struct Program {
     pub extern_properties: FxHashSet<Str>,
     /// Declarations in the externs only because the program uses a name that nothing declares.
     pub unfulfilled: Vec<Node>,
+    /// The values from the flags.
+    pub defines: FxHashMap<Str, Node>,
+    pub warnings: Vec<Warning>,
+    /// UniqueIdSupplier: by the hash of a path.
+    pub unique: FxHashMap<i32, u32>,
 }
 
 impl Program {
@@ -66,6 +72,9 @@ impl Program {
             exported: x.exported,
             extern_properties: x.extern_properties,
             unfulfilled: vec![],
+            defines: FxHashMap::default(),
+            warnings: vec![],
+            unique: FxHashMap::default(),
             ast,
         }
     }

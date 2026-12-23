@@ -226,6 +226,9 @@ impl Ast {
         let f = self.first(n);
         if f.is_null() { f } else { self.prev[f.i()] }
     }
+    pub fn previous(&self, n: Node) -> Node {
+        if self.first(self.parent(n)) == n { Node::NULL } else { self.prev[n.i()] }
+    }
     pub fn parent(&self, n: Node) -> Node {
         self.parent[n.i()]
     }
@@ -299,8 +302,8 @@ impl Ast {
             c = self.next(c);
         }
     }
-    /// A copy without a parent. It has the same comments.
-    pub fn clone_tree(&mut self, n: Node) -> Node {
+    /// A copy without a parent and without children. It has the same comment.
+    pub fn copy(&mut self, n: Node) -> Node {
         let new = self.make(self.token(n));
         self.payload[new.i()] = self.payload[n.i()];
         self.place[new.i()] = self.place[n.i()];
@@ -308,6 +311,10 @@ impl Ast {
         if let Some(d) = self.doc(n) {
             self.set_doc(new, d);
         }
+        new
+    }
+    pub fn clone_tree(&mut self, n: Node) -> Node {
+        let new = self.copy(n);
         let mut c = self.first(n);
         while !c.is_null() {
             let copy = self.clone_tree(c);
@@ -355,6 +362,9 @@ impl Ast {
 
     /// Puts `by`, which has no parent, in the place of `old`.
     pub fn replace(&mut self, old: Node, by: Node) {
+        if self.place[by.i()][0] == NOWHERE {
+            self.place[by.i()] = self.place[old.i()];
+        }
         let (parent, next, prev) = (self.parent(old), self.next(old), self.prev[old.i()]);
         self.parent[by.i()] = parent;
         self.links[by.i()][0] = next;

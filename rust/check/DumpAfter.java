@@ -35,6 +35,9 @@ public final class DumpAfter extends CommandLineRunner {
           protected PassListBuilder getOptimizations() {
             var list = new PassListBuilder(options);
             for (PassFactory f : super.getOptimizations().build()) {
+              if (last.equals("list")) {
+                System.out.println(f.getName() + (f.isRunInFixedPointLoop() ? " *" : ""));
+              }
               list.maybeAdd(f);
               if (f.getName().equals(last)) {
                 list.maybeAdd(

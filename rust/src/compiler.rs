@@ -5,6 +5,8 @@ use crate::consts::infer_consts;
 use crate::convert::convert;
 use crate::globals::Globals;
 use crate::order::sort;
+use crate::defines::{replace_css_names, replace_defines};
+use crate::normalize::normalize;
 use crate::node::{Ast, File, Node, flag};
 use crate::polyfills::{inject_for_transpilation, inject_polyfills};
 use crate::program::Program;
@@ -212,6 +214,26 @@ pub fn compile(flags: &Flags, builtin: &[String]) -> Compiled {
 
     let mut p = Program::new(x, root, chunks);
     p.unfulfilled = unfulfilled;
+    let compiled = [("COMPILED".to_string(), None)];
+    for (name, value) in compiled.iter().chain(&flags.defines) {
+        let a = &mut p.ast;
+        let n = match value.as_deref() {
+            None | Some("true") => a.make(TRUE),
+            Some("false") => a.make(FALSE),
+            Some(s) => {
+                let quoted = ['\'', '"'].iter().find_map(|&q| s.strip_prefix(q)?.strip_suffix(q));
+                match s.trim().parse() {
+                    Ok(v) if quoted.is_none() => a.make_number(v),
+                    _ => {
+                        let s = a.names.add(quoted.unwrap_or(s).as_bytes());
+                        a.make_string(STRINGLIT, s)
+                    }
+                }
+            }
+        };
+        let name = a.names.add(name.as_bytes());
+        p.defines.insert(name, n);
+    }
     clock.lap("typesToColors");
     // The passes by the names that Java has for them.
     type Pass = (&'static str, fn(&mut Program));
@@ -220,6 +242,9 @@ pub fn compile(flags: &Flags, builtin: &[String]) -> Compiled {
         ("es6InjectRuntimeLibraries", inject_for_transpilation),
         ("RewritePolyfills", inject_polyfills),
         ("closureProvidesRequires", rewrite_provides),
+        ("closureReplaceGetCssName", replace_css_names),
+        ("processDefines_OPTIMIZE", replace_defines),
+        ("normalize", normalize),
     ];
     let stop = flags.stop_after.as_deref();
     for (name, run) in PASSES {
@@ -232,5 +257,6 @@ pub fn compile(flags: &Flags, builtin: &[String]) -> Compiled {
             break;
         }
     }
+    warnings.append(&mut p.warnings);
     Compiled { program: p, warnings }
 }
