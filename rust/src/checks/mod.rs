@@ -1,6 +1,9 @@
 //! The checks before the types. Java walks through the program once for each of them; here
 //! `names` does all that go from node to node in one walk, and `references` the one that follows
-//! the order in which a program runs.
+//! the order in which a program runs. `metadata` and `jsdoc` need no walk.
+mod closure;
+mod jsdoc;
+pub mod metadata;
 mod names;
 mod references;
 
@@ -8,6 +11,7 @@ use crate::jsdoc::prop;
 use crate::names::Str;
 use crate::node::{Ast, Node, flag};
 use crate::token::Token::*;
+pub use jsdoc::check_jsdoc;
 pub use names::{Options, Outcome, check_names, protect};
 pub use references::check_references;
 
@@ -19,8 +23,7 @@ pub struct Warning {
     pub text: String,
 }
 
-/// In the order of the compiler.
-pub const PASSES: [&str; 7] = [
+pub const PASSES: [&str; 11] = [
     "checkTypeImportCodeReferences",
     "checkVariableReferences",
     "checkVars",
@@ -28,15 +31,32 @@ pub const PASSES: [&str; 7] = [
     "checkSuper",
     "checkSideEffects",
     "checkRegExp",
+    "gatherModuleMetadata",
+    "checkJsDocAndEs6Modules",
+    "checkGoogRequires",
+    "closureCheckModule",
 ];
+mod pass {
+    pub const TYPE_IMPORT: u8 = 0;
+    pub const REFERENCES: u8 = 1;
+    pub const VARS: u8 = 2;
+    pub const STRICT: u8 = 3;
+    pub const SUPER: u8 = 4;
+    pub const EFFECTS: u8 = 5;
+    pub const REGEXP: u8 = 6;
+    pub const METADATA: u8 = 7;
+    pub const JSDOC: u8 = 8;
+    pub const IMPORTS: u8 = 9;
+    pub const MODULE: u8 = 10;
+}
 
 macro_rules! known {
     ($($n:ident = $s:literal),* $(,)?) => {
         #[derive(Clone, Copy)]
         #[allow(non_snake_case)]
-        struct Known { $($n: Str),* }
+        pub struct Known { $($n: Str),* }
         impl Known {
-            fn new(a: &mut Ast) -> Known {
+            pub fn new(a: &mut Ast) -> Known {
                 Known { $($n: a.names.add($s.as_bytes())),* }
             }
         }
@@ -50,6 +70,10 @@ known! {
     define_properties = "defineProperties", create = "create",
     preserve = "JSCOMPILER_PRESERVE", unaware = "$jscomp_wrap_closure_unaware_code", duplicate = "duplicate", check_types = "checkTypes",
     missing_sources = "missingSourcesWarnings", with = "with",
+    provide = "provide", module = "module", legacy = "declareLegacyNamespace", load_module = "loadModule",
+    exports = "exports", declare_namespace = "declareNamespace", declare_module_id = "declareModuleId",
+    require_dynamic = "requireDynamic", maybe_require = "maybeRequireFrameworkInternalOnlyDoNotCallOrElse",
+    set_test_only = "setTestOnly", prototype = "prototype", missing_require = "missingRequire",
 }
 
 impl Ast {
@@ -100,6 +124,12 @@ impl Ast {
     }
     fn is_extern(&self, n: Node, externs_end: u32) -> bool {
         self.place(n)[0] < externs_end
+    }
+    fn is_in_program(&self, mut n: Node) -> bool {
+        while !n.is_null() && self.token(n) != ROOT {
+            n = self.parent(n);
+        }
+        !n.is_null()
     }
     fn is_static(&self, n: Node) -> bool {
         self.has(n, flag::STATIC_MEMBER)

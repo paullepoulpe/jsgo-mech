@@ -68,6 +68,24 @@ public final class DumpChecks {
     passes.add(Map.entry("checkSideEffects", c -> new CheckSideEffects(c, true, true)));
     var regexp = new CheckRegExp[1];
     passes.add(Map.entry("checkRegExp", c -> regexp[0] = new CheckRegExp(c, true, true)));
+    passes.add(
+        Map.entry(
+            "gatherModuleMetadata",
+            c -> new GatherModuleMetadata(c, false, com.google.javascript.jscomp.deps.ModuleLoader.ResolutionMode.BROWSER)));
+    passes.add(
+        Map.entry(
+            "checkJsDocAndEs6Modules",
+            c ->
+                (e, r) -> {
+                  new CheckJSDoc(c).process(e, r);
+                  new Es6CheckModule(c).process(e, r);
+                }));
+    passes.add(
+        Map.entry(
+            "checkGoogRequires", c -> new CheckClosureImports(c, c.getModuleMetadataMap())));
+    passes.add(
+        Map.entry(
+            "closureCheckModule", c -> new ClosureCheckModule(c, c.getModuleMetadataMap())));
     int rounds = args[1].matches("\\d+") ? Integer.parseInt(args[1]) : 0;
     do {
       var in = List.of(new ArrayList<SourceFile>(), new ArrayList<SourceFile>());
@@ -129,6 +147,17 @@ public final class DumpChecks {
         }
       }
       preserved(js, b);
+      var map = c.getModuleMetadataMap();
+      for (var m : map.getModulesByPath().values()) {
+        if (m.rootNode() != script) {
+          b.append("file " + m.moduleType() + " " + place(m.rootNode()) + "\n");
+        }
+      }
+      for (var e : map.getModulesByGoogNamespace().entrySet()) {
+        var m = e.getValue();
+        b.append("namespace " + e.getKey() + " " + m.moduleType() + " ");
+        b.append(place(m.rootNode()) + "\n");
+      }
       var accessors = new TreeSet<String>();
       for (var e : c.getAccessorSummary().getAccessors().entrySet()) {
         accessors.add("accessor " + e.getKey() + " " + e.getValue());

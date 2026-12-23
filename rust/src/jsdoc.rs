@@ -137,6 +137,42 @@ impl Docs {
     pub fn ty(&self, d: Doc, p: usize) -> crate::node::Node {
         crate::node::Node(self.get(d, p).unwrap_or(0))
     }
+    /// The roots of all types in the comment (getTypeNodes).
+    pub fn type_roots(&self, d: Doc) -> impl Iterator<Item = crate::node::Node> {
+        const ONE: u64 = 1 << prop::TYPE
+            | 1 << prop::RETURN_TYPE
+            | 1 << prop::ENUM_PARAMETER_TYPE
+            | 1 << prop::TYPEDEF_TYPE
+            | 1 << prop::THIS_TYPE
+            | 1 << prop::BASE_TYPE
+            | 1 << prop::LENDS_NAME;
+        const LISTS: u64 = 1 << prop::EXTENDED_INTERFACES | 1 << prop::IMPLEMENTED_INTERFACES;
+        const MAPS: u64 = 1 << prop::PARAMETERS | 1 << prop::TEMPLATE_TYPE_NAMES;
+        let mut keys = self.keys(d) & (ONE | LISTS | MAPS);
+        let mut rest: &[u32] = &[];
+        let mut step = 1;
+        std::iter::from_fn(move || {
+            loop {
+                if let Some(&n) = rest.get(step - 1) {
+                    rest = &rest[step..];
+                    if n != 0 {
+                        return Some(crate::node::Node(n));
+                    }
+                    continue;
+                }
+                if keys == 0 {
+                    return None;
+                }
+                let p = keys.trailing_zeros() as usize;
+                keys &= keys - 1;
+                if ONE >> p & 1 != 0 {
+                    return Some(self.ty(d, p));
+                }
+                step = if MAPS >> p & 1 != 0 { 2 } else { 1 };
+                rest = self.list(d, p);
+            }
+        })
+    }
     /// The names of all @suppress.
     pub fn suppressions(&self, d: Doc) -> impl Iterator<Item = Str> {
         let mut rest = self.list(d, prop::SUPPRESSIONS);

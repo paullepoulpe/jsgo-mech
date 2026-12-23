@@ -1,7 +1,7 @@
 //! checks FLAGFILE OUT EXTERNS: the warnings of the checks before the types, and what they leave
 //! for the passes after them, as check/DumpChecks.java writes it. With a number for OUT: only the
 //! time, so often.
-use jsgo_rs::checks::{Options, PASSES, check_names, check_references, protect};
+use jsgo_rs::checks::{Options, PASSES, check_jsdoc, check_names, check_references, metadata, protect};
 use jsgo_rs::convert::convert;
 use jsgo_rs::node::{Ast, File, Node};
 use jsgo_rs::token::Token::*;
@@ -70,10 +70,20 @@ fn run() {
         let t = Instant::now();
         check_references(&mut ast, root, end, true, &mut warnings);
         let references = t.elapsed().as_secs_f64() * 1e3;
-        let x = check_names(&mut ast, root, end, Options { suspicious: true }, &mut warnings);
+        let meta = metadata::gather(&mut ast, root, &mut warnings);
+        let gathered = t.elapsed().as_secs_f64() * 1e3;
+        check_jsdoc(&mut ast, end, &mut warnings);
+        let comments = t.elapsed().as_secs_f64() * 1e3;
+        let x = check_names(&mut ast, root, end, &meta, Options { suspicious: true }, &mut warnings);
         let sum = t.elapsed().as_secs_f64() * 1e3;
         if rounds.is_some() {
-            println!("{references:.1} ms checkVariableReferences, {:.1} ms the others, {sum:.1} ms together", sum - references);
+            println!(
+                "{references:.1} ms checkVariableReferences, {:.1} ms gatherModuleMetadata, {:.1} ms CheckJSDoc, \
+                 {:.1} ms the others, {sum:.1} ms together",
+                gathered - references,
+                comments - gathered,
+                sum - comments
+            );
             continue;
         }
         let mut b = String::from("gather\n");
@@ -93,6 +103,24 @@ fn run() {
             .map(|&(s, used)| format!("synthesized {}{}", text(s), if used { " used" } else { "" }))
             .collect();
         sorted.iter().for_each(|l| writeln!(b, "{l}").unwrap());
+        let kind = |m: u32| {
+            use metadata::Kind::*;
+            let m = &meta.modules[m as usize];
+            let kind = match m.kind {
+                Script => "SCRIPT",
+                Provide => "GOOG_PROVIDE",
+                Module => "GOOG_MODULE",
+                Legacy => "LEGACY_GOOG_MODULE",
+                Es6 => "ES6_MODULE",
+            };
+            format!("{kind} {}", place(&ast, m.root))
+        };
+        for (_, &m) in &meta.by_script {
+            writeln!(b, "file {}", kind(m)).unwrap();
+        }
+        for (&s, &m) in &meta.by_name {
+            writeln!(b, "namespace {} {}", text(s), kind(m)).unwrap();
+        }
         let accessors: BTreeSet<String> = x
             .accessors
             .iter()

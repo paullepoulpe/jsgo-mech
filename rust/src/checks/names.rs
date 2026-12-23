@@ -6,7 +6,9 @@
 //! externs come first in the walk: a global of the program that an extern has declared already is
 //! in `also_declared`.
 use super::references::declared_again;
-use super::{Known, Warning};
+use super::closure::Closure;
+use super::metadata::Metadata;
+use super::{Known, Warning, pass};
 use crate::effects::{Effects, is_simple_operator};
 use crate::jsdoc::bit;
 use crate::names::{Names, Str};
@@ -14,15 +16,6 @@ use crate::node::{Ast, Node, flag};
 use crate::token::Token::*;
 use crate::walk::{Found, VarKind, Visitor, Walk};
 use rustc_hash::{FxHashMap, FxHashSet};
-
-mod pass {
-    pub const TYPE_IMPORT: u8 = 0;
-    pub const VARS: u8 = 2;
-    pub const STRICT: u8 = 3;
-    pub const SUPER: u8 = 4;
-    pub const EFFECTS: u8 = 5;
-    pub const REGEXP: u8 = 6;
-}
 
 #[derive(Clone, Copy)]
 pub struct Options {
@@ -102,14 +95,15 @@ const REQUIRED: [&str; 33] = [
     "isNaN", "parseFloat", "parseInt", "self", "undefined", "window",
 ];
 
-pub fn check_names(ast: &mut Ast, root: Node, externs_end: u32, options: Options, out: &mut Vec<Warning>) -> Outcome {
+pub fn check_names(ast: &mut Ast, root: Node, externs_end: u32, meta: &Metadata, options: Options, out: &mut Vec<Warning>) -> Outcome {
     let k = Known::new(ast);
     let required = REQUIRED.map(|s| ast.names.add(s.as_bytes()));
-    let mut c = Checks {
+    let ast_js = ast.last(root);
+    let c = Checks {
         k,
         options,
         externs_end,
-        js: ast.last(root),
+        js: ast_js,
         in_js: false,
         also_declared: Default::default(),
         undeclared: Default::default(),
@@ -123,7 +117,10 @@ pub fn check_names(ast: &mut Ast, root: Node, externs_end: u32, options: Options
         found: Outcome::default(),
     };
     let mut w = Walk::new(ast);
-    w.run(root, &mut c);
+    let mut both = Both(c, Closure::new(k, meta, ast_js));
+    w.run(root, &mut both);
+    let Both(mut c, closure) = both;
+    c.out.extend(closure.out);
     let globals: FxHashSet<Str> = w.vars_of(0).map(|v| v.name).collect();
     c.needed.extend(required.iter().filter(|s| !globals.contains(s) && !c.undeclared.contains(s)));
     let mut seen = FxHashSet::default();
@@ -132,6 +129,30 @@ pub fn check_names(ast: &mut Ast, root: Node, externs_end: u32, options: Options
     c.found.synthesized.extend(c.used.iter().filter(|s| !needed.contains(s)).map(|&s| (s, true)));
     c.found.synthesized.extend(c.needed.iter().filter(|&&s| seen.insert(s)).map(|&s| (s, false)));
     c.found
+}
+
+/// Two visitors on one walk.
+struct Both<A, B>(A, B);
+impl<A: Visitor, B: Visitor> Visitor for Both<A, B> {
+    fn enter_scope(&mut self, w: &mut Walk) {
+        self.0.enter_scope(w);
+        self.1.enter_scope(w);
+    }
+    fn exit_scope(&mut self, w: &mut Walk) {
+        self.0.exit_scope(w);
+        self.1.exit_scope(w);
+    }
+    fn should_traverse(&mut self, w: &mut Walk, n: Node) -> bool {
+        self.0.should_traverse(w, n) && self.1.should_traverse(w, n)
+    }
+    fn visit(&mut self, w: &mut Walk, n: Node) {
+        self.0.visit(w, n);
+        self.1.visit(w, n);
+    }
+    fn redeclared(&mut self, w: &mut Walk, scope: u32, n: Node) {
+        self.0.redeclared(w, scope, n);
+        self.1.redeclared(w, scope, n);
+    }
 }
 
 /// CheckSideEffects.protectSideEffects: JSCOMPILER_PRESERVE(n) for n.

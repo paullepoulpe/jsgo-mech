@@ -10,7 +10,7 @@ use crate::token::Token::{self, *};
 use crate::walk::{Found, Scope, Var, VarKind, Visitor, Walk};
 
 const NONE: u32 = u32::MAX;
-const PASS: u8 = 1;
+
 
 mod is {
     pub const STARTED: u8 = 1;
@@ -238,7 +238,7 @@ impl Order<'_> {
     }
 
     fn warn(&mut self, code: &'static str, node: Node, text: String) {
-        self.warnings.push(Warning { pass: PASS, code, node, text });
+        self.warnings.push(Warning { pass: super::pass::REFERENCES, code, node, text });
     }
     fn warn_name(&mut self, code: &'static str, n: Node, name: Str) {
         let what = match code {
