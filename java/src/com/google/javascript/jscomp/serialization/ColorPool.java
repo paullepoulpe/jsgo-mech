@@ -288,9 +288,8 @@ public final class ColorPool {
         checkState(proto.hasObject());
         ObjectTypeProto objProto = proto.getObject();
 
-        var instanceTypeIds = objProto.getInstanceTypeList();
-        for (int i = 0; i < instanceTypeIds.size(); i++) {
-          Integer instanceTypePointer = instanceTypeIds.get(i);
+        for (int i = 0; i < objProto.getInstanceTypeCount(); i++) {
+          int instanceTypePointer = objProto.getInstanceType(i);
           instanceColors.add(this.lookupOrReconcileColor(shard.getId(instanceTypePointer)));
         }
 
@@ -305,9 +304,8 @@ public final class ColorPool {
         isInvalidating |= objProto.getIsInvalidating();
         propertiesKeepOriginalName |= objProto.getPropertiesKeepOriginalName();
 
-        var prototypeIds = objProto.getPrototypeList();
-        for (int i = 0; i < prototypeIds.size(); i++) {
-          Integer prototypePointer = prototypeIds.get(i);
+        for (int i = 0; i < objProto.getPrototypeCount(); i++) {
+          int prototypePointer = objProto.getPrototype(i);
           prototypes.add(this.lookupOrReconcileColor(shard.getId(prototypePointer)));
         }
         for (int i = 0; i < objProto.getOwnPropertyCount(); i++) {

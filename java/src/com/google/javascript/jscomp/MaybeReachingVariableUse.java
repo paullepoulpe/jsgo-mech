@@ -201,14 +201,17 @@ class MaybeReachingVariableUse extends DataFlowAnalysis<Node, ReachingUses> {
     return false;
   }
 
+  /** Of every node: flowing through a node changes a copy. */
+  private final ReachingUses initialEstimate = new ReachingUses();
+
   @Override
   ReachingUses createEntryLattice() {
-    return new ReachingUses();
+    return initialEstimate;
   }
 
   @Override
   ReachingUses createInitialEstimateLattice() {
-    return new ReachingUses();
+    return initialEstimate;
   }
 
   @Override

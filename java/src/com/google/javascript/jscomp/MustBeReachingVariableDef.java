@@ -186,9 +186,12 @@ final class MustBeReachingVariableDef
     return new MustDef(allVarsInFn.values());
   }
 
+  /** Of every node: flowing through a node changes a copy. */
+  private final MustDef initialEstimate = new MustDef();
+
   @Override
   MustDef createInitialEstimateLattice() {
-    return new MustDef();
+    return initialEstimate;
   }
 
   @Override

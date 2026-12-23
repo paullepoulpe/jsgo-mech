@@ -37,6 +37,9 @@ public final class FilePaths {
    * spellings and reads its arguments as if they were given in theirs.
    */
   public static String clean(String path) {
+    if (!path.contains("//") && (path.length() <= 1 || !path.endsWith("/"))) {
+      return path;
+    }
     StringBuilder plain = new StringBuilder(path.length());
     for (int i = 0; i < path.length(); i++) {
       char c = path.charAt(i);
@@ -113,6 +116,23 @@ public final class FilePaths {
     return path.toString();
   }
 
+  /** Whether one of the names of a plain spelling is "." or "..". */
+  private static boolean hasDotName(String plain) {
+    int start = 0; // of the name that i is in
+    for (int i = 0; i <= plain.length(); i++) {
+      if (i == plain.length() || plain.charAt(i) == '/') {
+        int length = i - start;
+        if ((length == 1 || length == 2)
+            && plain.charAt(start) == '.'
+            && plain.charAt(i - 1) == '.') {
+          return true;
+        }
+        start = i + 1;
+      }
+    }
+    return false;
+  }
+
   /**
    * The path without its "." names and without each "name/.." pair. A ".." with no name before it
    * stays in a relative path and is dropped from an absolute one. "" if nothing is left of a
@@ -120,6 +140,9 @@ public final class FilePaths {
    */
   public static String normalize(String path) {
     String plain = clean(path);
+    if (!hasDotName(plain)) {
+      return plain;
+    }
     boolean absolute = isAbsolute(plain);
     List<String> kept = new ArrayList<>();
     for (String name : names(plain)) {

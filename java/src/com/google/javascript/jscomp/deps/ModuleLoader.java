@@ -171,6 +171,9 @@ public final class ModuleLoader {
   public class ModulePath {
     private final String path;
 
+    /** What {@link #toModuleName} returns, once asked for. */
+    private String moduleName;
+
     private ModulePath(String path) {
       this.path = path;
     }
@@ -194,7 +197,10 @@ public final class ModuleLoader {
      * a "module$" prefix.
      */
     public String toModuleName() {
-      return ModuleNames.toModuleName(path);
+      if (moduleName == null) {
+        moduleName = ModuleNames.toModuleName(path);
+      }
+      return moduleName;
     }
 
     /**

@@ -252,7 +252,7 @@ public final class JSDocSerializer {
     TreeSet<String> suppressions = null;
 
     for (int i = 0; i < serializedJsdoc.getKindCount(); i++) {
-      JsdocTag tag = serializedJsdoc.getKindList().get(i);
+      JsdocTag tag = serializedJsdoc.getKind(i);
       switch (tag) {
         case JSDOC_CONST -> {
           builder.recordConstancy();
