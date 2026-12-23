@@ -1,0 +1,346 @@
+diff --git a/go/closure/g_0casts.go b/go/closure/g_0casts.go
+index 211badb0f..3ec3b8475 100644
+--- a/go/closure/g_0casts.go
++++ b/go/closure/g_0casts.go
+@@ -2839,22 +2839,6 @@ var tc_p_LinkedDirectedGraph_LinkedDiGraphNode_Node__p_ControlFlowGraph_Branch_
+ 	},
+ }
+ 
+-var tc_p_LinkedIdentityHashMap_Entry_K__V__single_ singles_
+-
+-func tc_p_LinkedIdentityHashMap_Entry_K__V_[K comparable, V comparable]() *tconv_[*LinkedIdentityHashMap_Entry[K, V]] {
+-	return single_(&tc_p_LinkedIdentityHashMap_Entry_K__V__single_, func() *tconv_[*LinkedIdentityHashMap_Entry[K, V]] {
+-		return &tconv_[*LinkedIdentityHashMap_Entry[K, V]]{
+-			box: func(v *LinkedIdentityHashMap_Entry[K, V]) any {
+-				if v == nil {
+-					return nil
+-				}
+-				return obj_(v)
+-			},
+-			unbox: cast_[*LinkedIdentityHashMap_Entry[K, V]],
+-		}
+-	})
+-}
+-
+ var tc_p_LinkedUndirectedGraph_LinkedUndirectedGraphNode_N__E__single_ singles_
+ 
+ func tc_p_LinkedUndirectedGraph_LinkedUndirectedGraphNode_N__E_[N comparable, E comparable]() *tconv_[*LinkedUndirectedGraph_LinkedUndirectedGraphNode[N, E]] {
+diff --git a/go/closure/g_IRFactory.go b/go/closure/g_IRFactory.go
+index df185fd3c..610e3cdc4 100644
+--- a/go/closure/g_IRFactory.go
++++ b/go/closure/g_IRFactory.go
+@@ -1571,18 +1571,14 @@ func (this *IRFactory_TransformDispatcher) newStringNodeFromIdentifier(type_ Tok
+ 	if !this.classScope.inScope() {
+ 		identifierType = IRFactory_TransformDispatcher_IdentifierType_STANDARD
+ 	}
+-	var value string
+ 	if identifierToken.isPrivateIdentifier() {
+ 		if identifierType == IRFactory_TransformDispatcher_IdentifierType_CAN_BE_PRIVATE {
+ 			this.outer_.maybeWarnForFeatureToken(identifierToken.up_Token_parser(), FeatureSet_Feature_PRIVATE_ELEMENTS)
+ 		} else {
+ 			this.outer_.errorReporter.error("Private identifiers may not be used in this context", this.outer_.sourceName_, IRFactory_linenoToken(identifierToken.up_Token_parser()), IRFactory_charnoToken(identifierToken.up_Token_parser()))
+ 		}
+-		value = identifierToken.getMaybePrivateValue()
+-	} else {
+-		value = identifierToken.getValue()
+ 	}
+-	var node Node = this.outer_.newStringNode_2(type_, value)
++	var node Node = Node_newString_Id_(type_, identifierToken.nameId_).clonePropsFrom(this.outer_.templateNode)
+ 	if (identifierType == IRFactory_TransformDispatcher_IdentifierType_CAN_BE_PRIVATE) && identifierToken.isPrivateIdentifier() {
+ 		node.setPrivateIdentifier()
+ 	}
+diff --git a/go/closure/g_IdentifierToken.go b/go/closure/g_IdentifierToken.go
+index edfcb971a..7a9257ada 100644
+--- a/go/closure/g_IdentifierToken.go
++++ b/go/closure/g_IdentifierToken.go
+@@ -6,7 +6,6 @@ import "strings"
+ 
+ type IdentifierToken struct {
+ 	Token_parser
+-	value_ string
+ }
+ 
+ var IdentifierToken_slab_ gslab_[IdentifierToken]
+@@ -19,12 +18,11 @@ func (this *IdentifierToken) up_Token_parser() *Token_parser {
+ }
+ 
+ func (this *IdentifierToken) zero_IdentifierToken() {
+-	this.value_ = nullstr_
+ }
+ 
+ func (this *IdentifierToken) init_IdentifierToken(location SourceRange, value string) {
+ 	this.Token_parser.init_Token_parser(TokenType_IDENTIFIER, location)
+-	this.value_ = value
++	this.nameId_ = strId_(strid_(value))
+ 	this.privateIdentifier = strings.HasPrefix(value, "#")
+ }
+ 
+@@ -37,26 +35,26 @@ func new_IdentifierToken(location SourceRange, value string) *IdentifierToken {
+ }
+ 
+ func (this *IdentifierToken) toString_impl() string {
+-	return this.value_
++	return strid_str_(uint32(this.nameId_))
+ }
+ 
+ func (this *IdentifierToken) isKeyword() bool {
+-	return Keywords_isKeywordString(this.value_)
++	return Keywords_isKeywordString(this.getMaybePrivateValue())
+ }
+ 
+ func (this *IdentifierToken) valueEquals(str string) bool {
+-	return (this.value_ == str)
++	return (this.getMaybePrivateValue() == str)
+ }
+ 
+ func (this *IdentifierToken) getValue() string {
+ 	if this.privateIdentifier {
+ 		panic(new_IllegalStateException_0())
+ 	}
+-	return this.value_
++	return strid_str_(uint32(this.nameId_))
+ }
+ 
+ func (this *IdentifierToken) getMaybePrivateValue() string {
+-	return this.value_
++	return strid_str_(uint32(this.nameId_))
+ }
+ 
+ func (this *IdentifierToken) isPrivateIdentifier() bool {
+diff --git a/go/closure/g_InvocationTemplateTypeMatcher.go b/go/closure/g_InvocationTemplateTypeMatcher.go
+index 2ba11a042..e7771645d 100644
+--- a/go/closure/g_InvocationTemplateTypeMatcher.go
++++ b/go/closure/g_InvocationTemplateTypeMatcher.go
+@@ -153,13 +153,13 @@ func (this *InvocationTemplateTypeMatcher) recordTemplateMatch(template *Templat
+ }
+ 
+ func (this *InvocationTemplateTypeMatcher) copyMatchedTypes() *TMap[*TemplateType, *JSType] {
+-	n := this.matchedTypes.iterationOrder.items
++	n := this.matchedTypes.innerMap.keys
+ 	if len(n) == 0 {
+ 		return tmapEmptyImm_(tch_p_TemplateType, tc_p_JSType)
+ 	}
+ 	copied := newTMapN_(tch_p_TemplateType, tc_p_JSType, int32(len(n)))
+-	for _, e := range n {
+-		copied.Put(e.key_, e.value_)
++	for i, key := range n {
++		copied.Put(key, this.matchedTypes.innerMap.vals[i])
+ 	}
+ 	if int(copied.Len()) == len(n) { // else two are equal, which the builder refuses (post-flip)
+ 		copied.imm = true
+diff --git a/go/closure/g_LinkedIdentityHashMap.go b/go/closure/g_LinkedIdentityHashMap.go
+index ee11ed879..c0df451b7 100644
+--- a/go/closure/g_LinkedIdentityHashMap.go
++++ b/go/closure/g_LinkedIdentityHashMap.go
+@@ -2,21 +2,19 @@
+ 
+ package closure
+ 
++// The entries are a typed map, which keeps its keys in the order they came in: no object for an entry
++// and no list of them beside it (post-flip). A key is never removed.
+ type LinkedIdentityHashMap[K comparable, V comparable] struct {
+-	innerMap       TMap[K, *LinkedIdentityHashMap_Entry[K, V]]
+-	iterationOrder TList[*LinkedIdentityHashMap_Entry[K, V]]
+-	slab_Entry_    slab_[LinkedIdentityHashMap_Entry[K, V]]
+-	keys8_         [8]K // the first room of innerMap and of iterationOrder (post-flip)
+-	vals8_         [8]*LinkedIdentityHashMap_Entry[K, V]
+-	order8_        [8]*LinkedIdentityHashMap_Entry[K, V]
++	innerMap TMap[K, V]
++	keys8_   [8]K // the first room of innerMap (post-flip)
++	vals8_   [8]V
+ }
+ 
+ func (this *LinkedIdentityHashMap[K, V]) isa_LinkedIdentityHashMap_() {}
+ 
+ func (this *LinkedIdentityHashMap[K, V]) finit_LinkedIdentityHashMap() {
+-	initTMap_(&this.innerMap, tconvIdT_[K](), tconvT_[*LinkedIdentityHashMap_Entry[K, V]]())
++	initTMap_(&this.innerMap, tconvIdT_[K](), tconvT_[V]())
+ 	this.innerMap.keys, this.innerMap.vals = this.keys8_[:0], this.vals8_[:0]
+-	initTListIn_(&this.iterationOrder, tc_p_LinkedIdentityHashMap_Entry_K__V_[K, V](), this.order8_[:0])
+ }
+ 
+ func (this *LinkedIdentityHashMap[K, V]) init_LinkedIdentityHashMap() {
+@@ -33,38 +31,30 @@ func place_new_LinkedIdentityHashMap[K comparable, V comparable](this *LinkedIde
+ 	this.init_LinkedIdentityHashMap()
+ }
+ 
+-// reset_ makes the map new, in the room it has; nothing may have its entries (post-flip).
++// reset_ makes the map new, in the room it has (post-flip).
+ func (this *LinkedIdentityHashMap[K, V]) reset_() {
+ 	if this.innerMap.kc == nil {
+ 		place_new_LinkedIdentityHashMap(this)
+ 		return
+ 	}
+ 	this.innerMap.Clear()
+-	this.iterationOrder.clear()
+-	clear(this.slab_Entry_.block)
+-	this.slab_Entry_.n = 0
+ }
+ 
+ func (this *LinkedIdentityHashMap[K, V]) get(key K) V {
+-	var entry *LinkedIdentityHashMap_Entry[K, V] = this.innerMap.Get(key)
+-	if entry == nil {
+-		return jnull_[V]()
++	if i := this.innerMap.find(key); i >= 0 {
++		return this.innerMap.vals[i]
+ 	}
+-	return entry.value_
++	return jnull_[V]()
+ }
+ 
+ func (this *LinkedIdentityHashMap[K, V]) put(key K, value V) V {
+-	var entry *LinkedIdentityHashMap_Entry[K, V] = this.innerMap.Get(key)
+-	if entry == nil {
+-		entry = place_new_LinkedIdentityHashMap_Entry[K, V](this.slab_Entry_.next(), key, value)
+-		this.innerMap.Put(key, entry)
+-		this.iterationOrder.add(entry)
+-		return jnull_[V]()
+-	} else {
+-		var oldValue V = entry.value_
+-		entry.value_ = value
++	if i := this.innerMap.find(key); i >= 0 {
++		var oldValue V = this.innerMap.vals[i]
++		this.innerMap.vals[i] = value
+ 		return oldValue
+ 	}
++	this.innerMap.insert_(key, value)
++	return jnull_[V]()
+ }
+ 
+ func (this *LinkedIdentityHashMap[K, V]) computeIfAbsent(key K, fn Function[K, V]) V {
+@@ -89,38 +79,7 @@ func (this *LinkedIdentityHashMap[K, V]) merge(key K, value V, fn BiFunction[V,
+ }
+ 
+ func (this *LinkedIdentityHashMap[K, V]) forEach(fn BiConsumer[K, V]) {
+-	for entry := range this.iterationOrder.All() {
+-		fn.accept(entry.key_, entry.value_)
++	for i, key := range this.innerMap.keys {
++		fn.accept(key, this.innerMap.vals[i])
+ 	}
+ }
+-
+-type LinkedIdentityHashMap_Entry[K comparable, V comparable] struct {
+-	key_   K
+-	value_ V
+-}
+-
+-func (this *LinkedIdentityHashMap_Entry[K, V]) isa_LinkedIdentityHashMap_Entry_() {}
+-
+-func (this *LinkedIdentityHashMap_Entry[K, V]) zero_LinkedIdentityHashMap_Entry() {
+-	this.key_ = jnull_[K]()
+-	this.value_ = jnull_[V]()
+-}
+-
+-func (this *LinkedIdentityHashMap_Entry[K, V]) init_LinkedIdentityHashMap_Entry(key K, value V) {
+-	this.key_ = key
+-	this.value_ = value
+-}
+-
+-func new_LinkedIdentityHashMap_Entry[K comparable, V comparable](key K, value V) *LinkedIdentityHashMap_Entry[K, V] {
+-	this := &LinkedIdentityHashMap_Entry[K, V]{}
+-	this.zero_LinkedIdentityHashMap_Entry()
+-	this.init_LinkedIdentityHashMap_Entry(key, value)
+-	return this
+-}
+-
+-// place_new_LinkedIdentityHashMap_Entry is new_LinkedIdentityHashMap_Entry on memory that nothing has used; it returns it.
+-func place_new_LinkedIdentityHashMap_Entry[K comparable, V comparable](this *LinkedIdentityHashMap_Entry[K, V], key K, value V) *LinkedIdentityHashMap_Entry[K, V] {
+-	this.zero_LinkedIdentityHashMap_Entry()
+-	this.init_LinkedIdentityHashMap_Entry(key, value)
+-	return this
+-}
+diff --git a/go/closure/g_Node.go b/go/closure/g_Node.go
+index ae263ca2c..3de58d3c3 100644
+--- a/go/closure/g_Node.go
++++ b/go/closure/g_Node.go
+@@ -320,6 +320,13 @@ func Node_newString_Token_String(token Token_rhino, str string) Node {
+ 	return n
+ }
+ 
++// Node_newString_Id_ is Node_newString_Token_String of the string with this id (post-flip).
++func Node_newString_Id_(token Token_rhino, str strId_) Node {
++	var n Node = new_Node_Token(token)
++	(*n.payload_c_()) = uint32(str)<<1 | 1
++	return n
++}
++
+ func Node_newString_Token_LazyInternedStringList_int(token Token_rhino, stringPool RhinoStringPool_LazyInternedStringList, offset int32) Node {
+ 	var n Node = new_Node_Token(token)
+ 	(*n.payload_c_()) = stringPool.getId_(offset)<<1 | 1
+diff --git a/go/closure/g_Token.go b/go/closure/g_Token.go
+index 333b39288..1160d8b27 100644
+--- a/go/closure/g_Token.go
++++ b/go/closure/g_Token.go
+@@ -5,8 +5,9 @@ package closure
+ type Token_parser struct {
+ 	location_         SourceRange
+ 	type__            TokenType
+-	class_            uint8 // see tokenSelf_ (post-flip)
+-	privateIdentifier bool  // of an IdentifierToken (post-flip)
++	class_            uint8  // see tokenSelf_ (post-flip)
++	privateIdentifier bool   // of an IdentifierToken (post-flip)
++	nameId_           strId_ // the value of an IdentifierToken, in what is left of the word (post-flip)
+ }
+ 
+ var Token_parser_slab_ gslab_[Token_parser]
+diff --git a/go/closure/rt_nameid_test.go b/go/closure/rt_nameid_test.go
+new file mode 100644
+index 000000000..3d5b30f8b
+--- /dev/null
++++ b/go/closure/rt_nameid_test.go
+@@ -0,0 +1,55 @@
++package closure
++
++import (
++	"testing"
++	"unsafe"
++)
++
++func TestIdentifierToken(t *testing.T) {
++	if n := unsafe.Sizeof(IdentifierToken{}); n != 24 {
++		t.Errorf("an IdentifierToken has %d bytes, want 24", n)
++	}
++	for _, name := range []string{"a", "goog", "#priv", "\u00e9t\u00e9", "constructor"} {
++		x := new_IdentifierToken(SourceRange{}, name)
++		if x.getMaybePrivateValue() != name || !x.valueEquals(name) || x.valueEquals(name+"x") || x.toString_impl() != name || x.isPrivateIdentifier() != (name[0] == '#') {
++			t.Errorf("%q reads as %q", name, x.getMaybePrivateValue())
++		}
++		if n := Node_newString_Id_(Token_rhino_NAME, x.nameId_); n.getString() != name || n.getString() != Node_newString_Token_String(Token_rhino_NAME, name).getString() {
++			t.Errorf("the node of %q is of %q", name, n.getString())
++		}
++	}
++}
++
++// TestLinkedIdentityHashMap: keys stay in the order they came in, also when put again or with null.
++func TestLinkedIdentityHashMap(t *testing.T) {
++	m := new_LinkedIdentityHashMap[Node, any]()
++	for round := 0; round < 2; round++ {
++		for i := 100; i > 0; i-- {
++			if old := m.put(Node(i), int32(i)); old != nil {
++				t.Fatalf("put of a new key gave %v", old)
++			}
++		}
++		if m.put(Node(50), nil) != any(int32(50)) || m.get(Node(50)) != nil || m.get(Node(101)) != nil {
++			t.Fatal("put of null")
++		}
++		if m.computeIfAbsent(Node(50), func(k Node) any { return int32(7) }) != any(int32(7)) {
++			t.Fatal("computeIfAbsent of a key with null")
++		}
++		m.merge(Node(50), int32(3), func(a, b any) any { return a.(int32) + b.(int32) })
++		want := 100
++		m.forEach(func(k Node, v any) {
++			w := int32(want)
++			if want == 50 {
++				w = 10
++			}
++			if k != Node(want) || v != any(w) {
++				t.Fatalf("key %d has %v, want key %d with %d", k, v, want, w)
++			}
++			want--
++		})
++		if want != 0 {
++			t.Fatal("not all keys")
++		}
++		m.reset_()
++	}
++}
