@@ -1,0 +1,240 @@
+package com.google.javascript.jscomp;
+
+import com.google.javascript.jscomp.modules.ModuleMapCreator;
+import com.google.javascript.rhino.Node;
+import com.google.javascript.rhino.jstype.FunctionType;
+import com.google.javascript.rhino.jstype.JSType;
+import com.google.javascript.rhino.jstype.ObjectType;
+import java.io.BufferedWriter;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeSet;
+
+/**
+ * DumpTypedScopes FLAGFILE OUT EXTERNS: what TypedScopeCreator makes of the --js files and the
+ * built-in externs, as rust/src/bin/typed_scopes.rs writes it. The externs go to the directory
+ * EXTERNS, with their names in EXTERNS/list. With a number for OUT: only the time, so often.
+ */
+public final class DumpTypedScopes {
+  static final Map<String, Integer> files = new HashMap<>();
+  static BufferedWriter b;
+  static List<JSError> errors;
+
+  static final class Quiet extends Compiler {
+    @Override
+    public void report(JSError e) {
+      if (errors != null) {
+        errors.add(e);
+      }
+    }
+  }
+
+  static void text(String s) throws Exception {
+    for (int i = 0; i < s.length(); i++) {
+      char c = s.charAt(i);
+      if (c >= 0x20 && c < 0x7F && c != '\\') {
+        b.append(c);
+      } else {
+        b.append(String.format("\\%04x", (int) c));
+      }
+    }
+  }
+
+  static void place(Node n) throws Exception {
+    if (n == null || n.getLineno() < 0) {
+      b.append(" -");
+      return;
+    }
+    b.append(' ').append(String.valueOf(files.get(n.getSourceFileName())));
+    b.append(':').append(String.valueOf(n.getLineno()));
+    b.append(':').append(String.valueOf(n.getCharno()));
+  }
+
+  static void type(JSType t) throws Exception {
+    b.append(' ');
+    text(t == null ? "-" : t.toString());
+  }
+
+  static void properties(String what, ObjectType t) throws Exception {
+    if (t == null) {
+      return;
+    }
+    b.append("  ").append(what);
+    type(t.getImplicitPrototype());
+    b.append('\n');
+    for (String name : new TreeSet<>(t.getOwnPropertyNames())) {
+      if (t.isFunctionType() && name.equals("prototype")) {
+        continue; // has its own section
+      }
+      b.append("    ");
+      text(name);
+      b.append(t.isPropertyTypeInferred(name) ? " ~" : " =");
+      type(t.getPropertyType(name));
+      place(t.getPropertyNode(name));
+      b.append('\n');
+    }
+  }
+
+  static void nodes(Node n) throws Exception {
+    JSType t = n.getJSType();
+    JSType d = n.getTypedefTypeProp();
+    boolean inferredConst = (n.isName() || n.isImportStar()) && n.isInferredConstantVar();
+    if (t != null || d != null || inferredConst) {
+      b.append(n.getToken().toString());
+      place(n);
+      type(t);
+      if (d != null) {
+        b.append(" typedef");
+        type(d);
+      }
+      if (inferredConst) {
+        b.append(" const");
+      }
+      b.append('\n');
+    }
+    for (Node c = n.getFirstChild(); c != null; c = c.getNext()) {
+      nodes(c);
+    }
+  }
+
+  static Compiler parse(List<SourceFile> externs, List<SourceFile> js) {
+    var options = new CompilerOptions();
+    options.setCodingConvention(new ClosureCodingConvention());
+    options.setCheckTypes(true);
+    var c = new Quiet();
+    c.disableThreads();
+    c.init(externs, js, options);
+    c.parse();
+    return c;
+  }
+
+  static TypedScopeCreator create(Compiler c, long[] times) {
+    Node externs = c.getRoot().getFirstChild();
+    Node js = c.getRoot().getLastChild();
+    new GatherModuleMetadata(c, false, c.getOptions().getModuleResolutionMode())
+        .process(externs, js);
+    new ModuleMapCreator(c, c.getModuleMetadataMap()).process(externs, js);
+    long start = System.nanoTime();
+    new InferConsts(c).process(externs, js);
+    times[0] = System.nanoTime() - start;
+    errors = new ArrayList<>();
+    start = System.nanoTime();
+    var creator = new TypedScopeCreator(c);
+    try (var closer = c.getTypeRegistry().getResolver().openForDefinition()) {
+      TypedScope top = creator.createScope(c.getRoot(), null);
+      NodeTraversal.builder()
+          .setCompiler(c)
+          .setCallback(
+              new NodeTraversal.AbstractScopedCallback() {
+                @Override
+                public void enterScope(NodeTraversal t) {
+                  t.getTypedScope();
+                }
+
+                @Override
+                public void visit(NodeTraversal t, Node n, Node parent) {}
+              })
+          .setScopeCreator(creator)
+          .traverseWithScope(c.getRoot(), top);
+      creator.resolveWeakImportsPreResolution();
+    }
+    creator.finishAndFreeze();
+    times[1] = System.nanoTime() - start;
+    return creator;
+  }
+
+  public static void main(String[] args) throws Exception {
+    Path dir = Path.of(args[2]);
+    Files.createDirectories(dir);
+    var names = new ArrayList<String>();
+    for (SourceFile f :
+        AbstractCommandLineRunner.getBuiltinExterns(CompilerOptions.Environment.BROWSER)) {
+      Path p = dir.resolve(names.size() + ".js");
+      Files.writeString(p, f.getCode());
+      names.add(p.toString());
+    }
+    Files.write(dir.resolve("list"), names);
+    int externs = names.size();
+    for (String line : Files.readAllLines(Path.of(args[0]))) {
+      if (line.startsWith("--js=")) {
+        names.add(line.substring(5));
+      }
+    }
+    int rounds = args[1].matches("\\d+") ? Integer.parseInt(args[1]) : 0;
+    long[] times = new long[2];
+    do {
+      var in = new ArrayList<List<SourceFile>>(List.of(new ArrayList<>(), new ArrayList<>()));
+      for (int i = 0; i < names.size(); i++) {
+        files.put(names.get(i), i);
+        in.get(i < externs ? 0 : 1).add(SourceFile.fromFile(names.get(i)));
+      }
+      Compiler c = parse(in.get(0), in.get(1));
+      TypedScopeCreator s = create(c, times);
+      if (rounds > 0) {
+        System.out.printf(
+            "%.1f ms InferConsts, %.1f ms typed scopes%n", times[0] / 1e6, times[1] / 1e6);
+      } else {
+        try (var out = Files.newBufferedWriter(Path.of(args[1]))) {
+          b = out;
+          dump(c, s);
+        }
+      }
+    } while (--rounds > 0);
+  }
+
+  static void dump(Compiler c, TypedScopeCreator creator) throws Exception {
+    for (JSError e : errors) {
+      String code = e.getType().key;
+      boolean rhino =
+          e.getType() == RhinoErrorReporter.TYPE_PARSE_ERROR
+              || e.getType() == RhinoErrorReporter.UNRECOGNIZED_TYPE_ERROR
+              || e.getType() == RhinoErrorReporter.CYCLIC_INHERITANCE_ERROR
+              || code.startsWith("JSC_BAD_")
+              || code.startsWith("JSC_TYPE_");
+      rhino &= e.getType() != FunctionTypeBuilder.TYPE_REDEFINITION;
+      b.append("! ").append(rhino ? "" : code);
+      b.append(' ').append(String.valueOf(files.get(e.getSourceName())));
+      b.append(':').append(String.valueOf(e.getLineno()));
+      b.append(':').append(String.valueOf(e.getCharno())).append(' ');
+      text(e.getDescription());
+      b.append('\n');
+    }
+    for (TypedScope s : creator.getAllMemoizedScopes()) {
+      b.append("scope ").append(s.getRootNode().getToken().toString());
+      place(s.getRootNode());
+      b.append('\n');
+      for (TypedVar v : s.getVarIterable()) {
+        text(v.getName());
+        place(v.getNode());
+        b.append(v.isTypeInferred() ? " ~" : " =").append(v.isMarkedEscaped() ? "e" : "");
+        b.append(v.isMarkedAssignedExactlyOnce() ? "1" : "");
+        type(v.getType());
+        b.append('\n');
+        ObjectType o = ObjectType.cast(v.getType());
+        FunctionType f = JSType.toMaybeFunctionType(o);
+        if (f != null && f.hasInstanceType()) {
+          properties("constructor", f);
+          properties("prototype", f.getPrototype());
+          properties("instance", f.getInstanceType());
+          for (ObjectType i : f.getImplementedInterfaces()) {
+            b.append("  implements");
+            type(i);
+            b.append('\n');
+          }
+          for (ObjectType i : f.getExtendedInterfaces()) {
+            b.append("  extends");
+            type(i);
+            b.append('\n');
+          }
+        } else if (o != null && f == null && !o.isInstanceType()) {
+          properties("object", o);
+        }
+      }
+    }
+    nodes(c.getRoot());
+  }
+}

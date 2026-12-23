@@ -1,0 +1,190 @@
+//! typed_scopes FLAGFILE OUT EXTERNS: what TypedScopeCreator makes of the --js files and the
+//! built-in externs, as check/DumpTypedScopes.java writes it. With a number for OUT: only the
+//! time, so often.
+use jsgo_rs::consts::infer_consts;
+use jsgo_rs::convert::convert;
+use jsgo_rs::node::{Ast, File, NOWHERE, Node, flag};
+use jsgo_rs::token::Token::*;
+use jsgo_rs::typed::{Typed, create};
+use jsgo_rs::types::{Type, Types};
+use oxc_allocator::Allocator;
+use oxc_parser::Parser;
+use oxc_span::SourceType;
+use std::fmt::Write as _;
+use std::time::Instant;
+
+fn text(out: &mut String, s: &[u8]) {
+    for c in String::from_utf8_lossy(s).encode_utf16() {
+        if (0x20..0x7F).contains(&c) && c != b'\\' as u16 {
+            out.push(c as u8 as char);
+        } else {
+            write!(out, "\\{c:04x}").unwrap();
+        }
+    }
+}
+
+fn position(out: &mut String, a: &Ast, at: u32) {
+    let i = a.files.partition_point(|f| f.base <= at) - 1;
+    let (line, column) = a.files[i].line_column(at - a.files[i].base);
+    write!(out, " {i}:{line}:{column}").unwrap();
+}
+
+fn place(out: &mut String, a: &Ast, n: Node) {
+    let at = if n.is_null() { NOWHERE } else { a.place(n)[0] };
+    if at == NOWHERE { out.push_str(" -") } else { position(out, a, at) }
+}
+
+fn ty(out: &mut String, t: &mut Types, x: Type) {
+    out.push(' ');
+    if x.is_null() { out.push('-') } else { text(out, &t.text_bytes(x)) }
+}
+
+fn properties(out: &mut String, t: &mut Types, what: &str, x: Type) {
+    write!(out, "  {what}").unwrap();
+    let p = t.implicit_prototype(x);
+    ty(out, t, p);
+    out.push('\n');
+    let mut keys: Vec<_> = t.own_keys(x).into_iter().filter(|k| k.as_str().is_some()).collect();
+    keys.sort_by(|a, b| {
+        let s = |k: &jsgo_rs::types::Key| t.ast.names.get(k.as_str().unwrap());
+        jsgo_rs::types::compare_strings(s(a), s(b))
+    });
+    for k in keys {
+        out.push_str("    ");
+        text(out, t.ast.names.get(k.as_str().unwrap()));
+        out.push_str(if t.is_property_inferred(x, k) { " ~" } else { " =" });
+        let of = t.property_type(x, k);
+        ty(out, t, of);
+        let n = t.property_node(x, k);
+        place(out, &t.ast, n);
+        out.push('\n');
+    }
+}
+
+fn nodes(out: &mut String, t: &mut Types, n: Node) {
+    let (x, d) = (t.node_type(n), t.typedef_of(n));
+    let is_const = t.ast.has(n, flag::INFERRED_CONST);
+    if !x.is_null() || !d.is_null() || is_const {
+        out.push_str(t.ast.token(n).name());
+        place(out, &t.ast, n);
+        ty(out, t, x);
+        if !d.is_null() {
+            out.push_str(" typedef");
+            ty(out, t, d);
+        }
+        out.push_str(if is_const { " const\n" } else { "\n" });
+    }
+    let mut c = t.ast.first(n);
+    while !c.is_null() {
+        nodes(out, t, c);
+        c = t.ast.next(c);
+    }
+}
+
+fn dump(x: &mut Typed, root: Node) -> String {
+    let mut out = String::new();
+    let t = &mut x.t;
+    for w in &t.warnings {
+        write!(out, "! {}", w.code).unwrap();
+        position(&mut out, &t.ast, w.at);
+        out.push(' ');
+        text(&mut out, w.text.as_bytes());
+        out.push('\n');
+    }
+    for &s in x.order.iter().rev() {
+        let r = t.scope_root(s);
+        out.push_str("scope ");
+        out.push_str(t.ast.token(r).name());
+        place(&mut out, &t.ast, r);
+        out.push('\n');
+        for v in t.vars_of(s).collect::<Vec<_>>() {
+            let v = *t.var(v);
+            text(&mut out, t.ast.names.get(v.name));
+            place(&mut out, &t.ast, v.node);
+            out.push_str(if v.inferred { " ~" } else { " =" });
+            out.push_str(if v.escaped { "e" } else { "" });
+            out.push_str(if v.assigned_once { "1" } else { "" });
+            ty(&mut out, t, v.ty);
+            out.push('\n');
+            let o = if v.ty.is_null() { v.ty } else { t.to_object(v.ty) };
+            if o.is_null() {
+                continue;
+            }
+            let f = t.function(o);
+            if !f.is_null() && t.has_instance_type(f) {
+                properties(&mut out, t, "constructor", f);
+                let p = t.prototype(f);
+                properties(&mut out, t, "prototype", p);
+                properties(&mut out, t, "instance", t.instance_type(f));
+                for (what, l) in [("implements", t.implemented_interfaces(f)), ("extends", t.extended_interfaces(f))] {
+                    for i in 0..l.len() {
+                        write!(out, "  {what}").unwrap();
+                        ty(&mut out, t, t.at(l, i));
+                        out.push('\n');
+                    }
+                }
+            } else if f.is_null() && !t.is_instance(o) {
+                properties(&mut out, t, "object", o);
+            }
+        }
+    }
+    nodes(&mut out, t, root);
+    out
+}
+
+fn parse(names: &[&str], externs: usize) -> (Ast, Node, u32) {
+    let mut arena = Allocator::default();
+    let mut ast = Ast::new();
+    let root = ast.make(ROOT);
+    let roots = [ast.make(ROOT), ast.make(ROOT)];
+    ast.add_back(root, roots[0]);
+    ast.add_back(root, roots[1]);
+    let (mut base, mut end) = (0, 0);
+    for (i, path) in names.iter().enumerate() {
+        let text = std::fs::read_to_string(path).expect(path);
+        let mut p = Parser::new(&arena, &text, SourceType::script()).parse();
+        if !p.diagnostics.is_empty() {
+            p = Parser::new(&arena, &text, SourceType::mjs()).parse();
+            assert!(p.diagnostics.is_empty(), "{path}");
+        }
+        let script = convert(&mut ast, File::new(path.to_string(), text.clone(), base), &p.program);
+        ast.add_back(roots[(i >= externs) as usize], script);
+        base += text.len() as u32 + 1;
+        if i < externs {
+            end = base;
+        }
+        drop(p);
+        arena.reset();
+    }
+    (ast, root, end)
+}
+
+fn run() {
+    let args: Vec<String> = std::env::args().collect();
+    let flags = std::fs::read_to_string(&args[1]).expect("flag file");
+    let list = std::fs::read_to_string(format!("{}/list", args[3])).expect("list of externs");
+    let mut names: Vec<&str> = list.lines().collect();
+    let externs = names.len();
+    names.extend(flags.lines().filter_map(|l| l.strip_prefix("--js=")));
+    let rounds = args[2].parse::<usize>().ok();
+    for _ in 0..rounds.unwrap_or(1) {
+        let (mut ast, root, end) = parse(&names, externs);
+        let t = Instant::now();
+        let js = ast.last(root);
+        infer_consts(&mut ast, js);
+        let consts = t.elapsed().as_secs_f64() * 1e3;
+        let t = Instant::now();
+        let mut x = create(ast, root, end);
+        let ms = t.elapsed().as_secs_f64() * 1e3;
+        if rounds.is_none() {
+            std::fs::write(&args[2], dump(&mut x, root)).unwrap();
+        } else {
+            let (n, m) = (x.t.len(), x.t.memory() >> 20);
+            println!("{consts:.1} ms InferConsts, {ms:.1} ms typed scopes: {} scopes, {n} types, {m} MB", x.order.len());
+        }
+    }
+}
+
+fn main() {
+    std::thread::Builder::new().stack_size(1 << 30).spawn(run).unwrap().join().unwrap();
+}

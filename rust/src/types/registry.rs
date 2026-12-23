@@ -414,7 +414,7 @@ impl Types {
         self.set_native(i, instance);
         (t, instance)
     }
-    fn templatized_with(&mut self, base: Type, types: &[Type]) -> Type {
+    pub fn templatized_with(&mut self, base: Type, types: &[Type]) -> Type {
         let l = self.list_of(types);
         self.templatize(base, l)
     }
@@ -924,7 +924,7 @@ impl Types {
     }
 
     /// getType with a place: a name that has no type yet gets a NamedType.
-    fn type_or_name(&mut self, s: Scope, name: Str, at: u32) -> Type {
+    pub fn type_or_name(&mut self, s: Scope, name: Str, at: u32) -> Type {
         let k = &self.reg.known;
         for (n, t) in [
             (k.boolean_value, Native::Boolean),

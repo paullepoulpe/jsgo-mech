@@ -5,7 +5,7 @@ use crate::jsdoc::{Doc, Docs, units_of};
 use crate::names::{Names, Str};
 use crate::token::Token;
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Hash)]
 pub struct Node(pub u32);
 
 impl Node {
@@ -50,6 +50,8 @@ pub mod flag {
     pub const INFERRED_CONST: u32 = 1 << 26;
     /// Of a function: it has a return with a value.
     pub const RETURNS_VALUE: u32 = 1 << 27;
+    /// Node.REFLECTED_OBJECT.
+    pub const REFLECTED: u32 = 1 << 28;
     /// The node has JSDoc: look for it in `Docs` only then.
     pub const HAS_DOC: u32 = 1 << 31;
 }

@@ -7,6 +7,7 @@
 //! - `props`: the properties of all objects, with one hash table by object and name.
 //! - `lists`: the parts of unions, parameters, template types. A list never changes.
 //! - `stack`: where a list is while it is made. Who pushes, truncates.
+pub mod function_type;
 mod registry;
 mod relate;
 mod scope;
@@ -996,6 +997,10 @@ impl Types {
         }
     }
     /// The same, as a list for the outside.
+    /// getExtendedInterfaces.
+    pub fn extended_interfaces(&self, f: Type) -> List {
+        self.fun(f).extended
+    }
     pub fn implemented_interfaces(&mut self, f: Type) -> List {
         let base = self.stack.len();
         self.push_implemented(f);
@@ -2133,6 +2138,10 @@ impl Types {
     }
     fn enum_of(&self, element: Type) -> Type {
         self.reg.enum_of[&element.0]
+    }
+    /// toMaybeKnownSymbolType, or null.
+    pub fn known_symbol(&self, t: Type) -> Type {
+        if t.is_null() { t } else { self.strip_if(t, Class::KnownSymbol) }
     }
     pub fn make_known_symbol(&mut self, name: Str) -> Type {
         let t = self.make(Class::KnownSymbol, Type::NULL, name.0, 0, 0);
