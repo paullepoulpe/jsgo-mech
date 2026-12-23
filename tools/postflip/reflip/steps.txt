@@ -1230,3 +1230,5 @@ ea521b4b0 patch 624-ea521b4b0-manual.patch
 983ecd8f9 patch 632-983ecd8f9-manual.patch
 # 633. postflip (runtime and manual): what passes read of a node is dense: properties and type in a record of 8 bytes, the name in its own column again, what is read seldom in one of 16
 b97f6d977 patch 633-b97f6d977-manual.patch
+# 634. postflip (runtime and manual): a walk down the tree reads a node's token (2 bytes) and its next and first (8); the parent has its own column: a node is 46 bytes
+5cc3cc21a patch 634-5cc3cc21a-manual.patch
