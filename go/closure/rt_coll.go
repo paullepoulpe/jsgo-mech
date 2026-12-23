@@ -100,6 +100,8 @@ func foreach_(c any) each_ {
 		return each_{t: x.t(), mode: hentries_}
 	case stepper_:
 		return each_{at: x}
+	case interface{ readAs_() any }: // (readAsT_ for erased code)
+		return foreach_(x.readAs_())
 	case nil:
 		panic(new_NullPointerException_0().self())
 	}

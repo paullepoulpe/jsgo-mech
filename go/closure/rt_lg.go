@@ -182,6 +182,9 @@ func keyStep_[K comparable, V any](m *TMap[K, V], i int) (k K, next int, ok bool
 	return k, i, false
 }
 
+// readAsT_ is a typed collection that a for-each reads as another one, without an iterator.
+type readAsT_[T any] interface{ readAsT_() IterableT[T] }
+
 // iterEach_ is the cursor of a for-each loop over an Iterable of T. Over a typed list it reads
 // the slice in place as jsliceEach_ does; over a wrapped erased collection it is the erased
 // loop's cursor (foreach_: in place for the runtime's own collections) and unboxes each
@@ -208,6 +211,8 @@ func jeachOf_[T any](x IterableT[T]) iterEach_[T] {
 		return iterEach_[T]{src: &l.items}
 	case stepperT_[T]:
 		return iterEach_[T]{at: l}
+	case readAsT_[T]:
+		return jeachOf_(l.readAsT_())
 	case *iterableAs[T]:
 		return iterEach_[T]{c: l.c, e: foreach_(l.Iterable)}
 	case *collectionAs[T]:

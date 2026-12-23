@@ -173,6 +173,16 @@ func (this *SimpleMultiset[E]) asList() ListT[E] {
 	return list.build().asListT()
 }
 
+// readAsT_ and readAs_ are what a for-each reads in place of iterator (post-flip).
+func (this *SimpleMultiset[E]) readAsT_() IterableT[E] {
+	if this.frozen && this.totalCount == this.counts.Len() {
+		return (*tkeysView_[E, any])(this.counts)
+	}
+	return this.asList()
+}
+
+func (this *SimpleMultiset[E]) readAs_() any { return Iterable_un_(this.readAsT_()) }
+
 func (this *SimpleMultiset[E]) iterator_t() IteratorT[E] {
 	if this.frozen && this.totalCount == this.counts.Len() {
 		return (*tkeysView_[E, any])(this.counts).iterator_t()

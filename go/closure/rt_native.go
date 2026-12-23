@@ -139,7 +139,15 @@ func sliceClear_[T any](s *[]T) {
 }
 
 // sliceFrom_ is new ArrayList<>(from) as a slice.
-func sliceFrom_[T any](c *tconv_[T], from Collection) []T { return unboxAll_(c, readSlice_(from)) }
+func sliceFrom_[T any](c *tconv_[T], from Collection) []T {
+	if xs, ok := typedCopy_[T](from); ok { // without the boxes
+		if xs == nil {
+			xs = []T{}
+		}
+		return xs
+	}
+	return unboxAll_(c, readSlice_(from))
+}
 
 // sliceImm_ is an ImmutableList (or nil) as a slice, which nothing changes. The typed copy is
 // kept on an immutable list from its second conversion to T on (the first one only notes T):

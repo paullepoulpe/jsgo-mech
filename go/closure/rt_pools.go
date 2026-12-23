@@ -21,29 +21,49 @@ type tpools_[T any] struct {
 }
 
 // pools_ are those whose elements refer to other objects; dropSlabs_ lets go of their open blocks.
-var pools_ = []interface{ drop_() }{
-	&tc_p_JSType.pools, &tch_p_JSType.pools, &tc_p_ObjectType.pools, &tch_p_ObjectType.pools,
-	&tc_p_TemplateType.pools, &tch_p_TemplateType.pools, &tc_p_FunctionType_Parameter.pools,
-	&tc_p_Property.pools, &tc_p_Color.pools, &tch_p_Color.pools,
-	&tc_p_ParseTree.pools, &tc_p_Comment.pools,
-	&tc_p_TypedVar.pools, &tc_SourcePosition_util.pools, &tc_p_VariableDeclarationTree.pools,
-	&tc_p_JSTypeExpression.pools, &tc_p_JSDocInfo_Marker.pools,
-	// what a pass finds and keeps until its end
-	&tc_p_GlobalNamespace_Ref.pools, &tc_p_GlobalNamespace_Name.pools, &tc_p_InlineFunctions_Reference.pools,
-	&tc_p_InlineFunctions_FunctionState.pools, &tc_p_Reference.pools, &tc_p_Var.pools,
-	&tc_p_ReferenceCollection.pools, &tc_p_RemoveUnusedCode_Removable.pools, &tc_p_PureFunctionIdentifier_AmbiguatedFunctionSummary.pools,
-	&tc_p_ColorGraphNode.pools, &tc_p_PropertyClustering.pools, &tc_p_FunctionArgumentInjector_ParamArgPair.pools,
-	&tc_p_CrossChunkCodeMotion_GlobalSymbol.pools, &tc_p_CrossChunkCodeMotion_DeclarationStatementGroup.pools, &tc_p_CrossChunkReferenceCollector_TopLevelStatement.pools,
-	&tc_p_DeadPropertyAssignmentElimination_PropertyWrite.pools, &tc_p_DeadPropertyAssignmentElimination_Property.pools, &tc_p_JSChunk.pools,
-	&tc_p_CompilerInput.pools, &tc_p_JSTypeReconserializer_SeenTypeRecord.pools, &tc_p_ColorId.pools,
-	&tc_p_DependencyInfo_Require.pools, &tc_p_ModuleMetadataMap_ModuleMetadata.pools, &tch_p_Var.pools,
-	&tch_p_ColorId.pools, &tch_p_DependencyInfo_Require.pools, &tch_p_ModuleMetadataMap_ModuleMetadata.pools,
+var pools_ []poolOf_
+
+type poolOf_ interface {
+	drop_()
+	has_(null any) bool // whether null is the null of the element type
+}
+
+func (p *tpools_[T]) has_(null any) bool { _, ok := null.(T); return ok }
+
+// poolLike_ turns on the blocks p of a converter that generic code has for its element type, if
+// the converters of the program for that type have them.
+func poolLike_(p poolOf_, null any) {
+	for _, q := range pools_ {
+		if q.has_(null) {
+			p.drop_()
+			pools_ = append(pools_, p)
+			return
+		}
+	}
 }
 
 func (p *tpools_[T]) drop_() { *p = tpools_[T]{on: true} }
 
 func init() {
 	tc_string.pools.on, tc_Node.pools.on, tc_strId.pools.on, tunit_.pools.on = true, true, true, true
+	pools_ = []poolOf_{
+		&tc_p_JSType.pools, &tch_p_JSType.pools, &tc_p_ObjectType.pools, &tch_p_ObjectType.pools,
+		&tc_p_TemplateType.pools, &tch_p_TemplateType.pools, &tc_p_FunctionType_Parameter.pools,
+		&tc_p_Property.pools, &tc_p_Color.pools, &tch_p_Color.pools,
+		&tc_p_ParseTree.pools, &tc_p_Comment.pools,
+		&tc_p_TypedVar.pools, &tc_SourcePosition_util.pools, &tc_p_VariableDeclarationTree.pools,
+		&tc_p_JSTypeExpression.pools, &tc_p_JSDocInfo_Marker.pools,
+		// what a pass finds and keeps until its end
+		&tc_p_GlobalNamespace_Ref.pools, &tc_p_GlobalNamespace_Name.pools, &tc_p_InlineFunctions_Reference.pools,
+		&tc_p_InlineFunctions_FunctionState.pools, &tc_p_Reference.pools, &tc_p_Var.pools,
+		&tc_p_ReferenceCollection.pools, &tc_p_RemoveUnusedCode_Removable.pools, &tc_p_PureFunctionIdentifier_AmbiguatedFunctionSummary.pools,
+		&tc_p_ColorGraphNode.pools, &tc_p_PropertyClustering.pools, &tc_p_FunctionArgumentInjector_ParamArgPair.pools,
+		&tc_p_CrossChunkCodeMotion_GlobalSymbol.pools, &tc_p_CrossChunkCodeMotion_DeclarationStatementGroup.pools, &tc_p_CrossChunkReferenceCollector_TopLevelStatement.pools,
+		&tc_p_DeadPropertyAssignmentElimination_PropertyWrite.pools, &tc_p_DeadPropertyAssignmentElimination_Property.pools, &tc_p_JSChunk.pools,
+		&tc_p_CompilerInput.pools, &tc_p_JSTypeReconserializer_SeenTypeRecord.pools, &tc_p_ColorId.pools,
+		&tc_p_DependencyInfo_Require.pools, &tc_p_ModuleMetadataMap_ModuleMetadata.pools, &tch_p_Var.pools,
+		&tch_p_ColorId.pools, &tch_p_DependencyInfo_Require.pools, &tch_p_ModuleMetadataMap_ModuleMetadata.pools,
+	}
 	for _, p := range pools_ {
 		p.drop_()
 	}
@@ -165,7 +185,8 @@ func strbox_(s string) any {
 // reachNothing_ reports whether values of z's type refer to nothing that a block could keep alive.
 func reachNothing_(z any) bool {
 	switch z.(type) {
-	case string, Node, strId_, int32, uint32, bool, float64:
+	case string, Node, strId_, int32, uint32, bool, float64,
+		*Color, *ColorPool_ShardView: // (or to what lives as long as they do)
 		return true
 	}
 	return false

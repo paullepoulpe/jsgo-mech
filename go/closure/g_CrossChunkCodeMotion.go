@@ -231,12 +231,14 @@ type CrossChunkCodeMotion_GlobalSymbol struct {
 	preorderNumber                               int32
 	hasBeenAssignedToAStronglyConnectedComponent bool
 	isMoveDeclarationStatementsDone              bool
+	dsgRoom_                                     [2]*CrossChunkCodeMotion_DeclarationStatementGroup // the first room of dsgStack (post-flip)
 }
 
 var CrossChunkCodeMotion_GlobalSymbol_slab_ gslab_[CrossChunkCodeMotion_GlobalSymbol]
 
 func (this *CrossChunkCodeMotion_GlobalSymbol) finit_CrossChunkCodeMotion_GlobalSymbol() {
 	this.dsgStack.c = tc_p_CrossChunkCodeMotion_DeclarationStatementGroup
+	this.dsgStack.buf = this.dsgRoom_[:]
 	initTSet_(&this.referencingGlobalSymbols, tc_p_CrossChunkCodeMotion_GlobalSymbol)
 	this.preorderNumber = -1
 	this.hasBeenAssignedToAStronglyConnectedComponent = false
@@ -406,6 +408,7 @@ type CrossChunkCodeMotion_DeclarationStatementGroup struct {
 	referencedGlobalSymbols TSet[*CrossChunkCodeMotion_GlobalSymbol]
 	currentChunk            *JSChunk
 	statementStack          TDeque[*CrossChunkReferenceCollector_TopLevelStatement]
+	statementRoom_          [2]*CrossChunkReferenceCollector_TopLevelStatement // the first room of statementStack (post-flip)
 }
 
 var CrossChunkCodeMotion_DeclarationStatementGroup_slab_ gslab_[CrossChunkCodeMotion_DeclarationStatementGroup]
@@ -413,6 +416,7 @@ var CrossChunkCodeMotion_DeclarationStatementGroup_slab_ gslab_[CrossChunkCodeMo
 func (this *CrossChunkCodeMotion_DeclarationStatementGroup) finit_CrossChunkCodeMotion_DeclarationStatementGroup() {
 	initTSet_(&this.referencedGlobalSymbols, tc_p_CrossChunkCodeMotion_GlobalSymbol)
 	this.statementStack.c = tc_p_CrossChunkReferenceCollector_TopLevelStatement
+	this.statementStack.buf = this.statementRoom_[:]
 }
 
 func (this *CrossChunkCodeMotion_DeclarationStatementGroup) init_CrossChunkCodeMotion_DeclarationStatementGroup(declaredGlobalSymbol *CrossChunkCodeMotion_GlobalSymbol, currentChunk *JSChunk) {

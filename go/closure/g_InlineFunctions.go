@@ -13,6 +13,7 @@ type InlineFunctions struct {
 	maxSizeAfterInlining        int32
 	reach                       CompilerOptions_Reach
 	enforceMaxSizeAfterInlining bool
+	references_                 TList[*FunctionInjector_Reference] // of injectorReferences_ (post-flip)
 }
 
 func (this *InlineFunctions) finit_InlineFunctions() {
@@ -281,8 +282,18 @@ func (this *InlineFunctions) minimizeCost(functionState *InlineFunctions_Functio
 	return true
 }
 
+// injectorReferences_ is getReferences as the injector sees them, in a list that is used again (post-flip).
+func (this *InlineFunctions) injectorReferences_(functionState *InlineFunctions_FunctionState) CollectionT[*FunctionInjector_Reference] {
+	refs := &this.references_
+	refs.c, refs.items = tc_p_FunctionInjector_Reference, refs.items[:0]
+	for ref := range functionState.getReferencesInternal().Values() {
+		refs.items = append(refs.items, ref.up_FunctionInjector_Reference())
+	}
+	return refs.asListT()
+}
+
 func (this *InlineFunctions) inliningLowersCost(functionState *InlineFunctions_FunctionState) bool {
-	return ((functionState.requireInlining() || functionState.encourageInlining()) || this.injector.inliningLowersCost(functionState.getChunk(), functionState.getFn().getFunctionNode(), collectionAs_(tc_p_FunctionInjector_Reference, Collection_un_(functionState.getReferences())), functionState.getNamesToAlias(), functionState.canRemove(), functionState.getReferencesThis()))
+	return ((functionState.requireInlining() || functionState.encourageInlining()) || this.injector.inliningLowersCost(functionState.getChunk(), functionState.getFn().getFunctionNode(), this.injectorReferences_(functionState), functionState.getNamesToAlias(), functionState.canRemove(), functionState.getReferencesThis()))
 }
 
 func (this *InlineFunctions) resolveInlineConflicts() {

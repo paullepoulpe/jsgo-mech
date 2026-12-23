@@ -110,7 +110,9 @@ func immutableListCopyOf_[T any](c *tconv_[T], from Iterable) *ImmutableList[T] 
 				throwNPE_("at index " + istr_(int64(i)))
 			}
 		}
-		return &TList[T]{items: xs, c: c, imm: true}
+		l := newTList_(c)
+		l.items, l.imm = xs, true
+		return l
 	}
 	src := copySlice_(from)
 	if len(src) == 0 {

@@ -255,8 +255,9 @@ func (this *ModuleLoader_Builder) build() *ModuleLoader {
 }
 
 type ModuleLoader_ModulePath struct {
-	outer_ *ModuleLoader
-	path_  string
+	outer_     *ModuleLoader
+	path_      string
+	moduleName string // "" until asked for
 }
 
 func (this *ModuleLoader_ModulePath) zero_ModuleLoader_ModulePath() {
@@ -284,7 +285,10 @@ func (this *ModuleLoader_ModulePath) equalsIgnoreLeadingSlash(other *ModuleLoade
 }
 
 func (this *ModuleLoader_ModulePath) toModuleName() string {
-	return ModuleNames_toModuleName(this.path_)
+	if this.moduleName == "" {
+		this.moduleName = ModuleNames_toModuleName(this.path_)
+	}
+	return this.moduleName
 }
 
 func (this *ModuleLoader_ModulePath) resolveJsModule(moduleAddress string, sourcename string, lineno int32, colno int32) *ModuleLoader_ModulePath {

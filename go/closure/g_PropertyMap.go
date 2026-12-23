@@ -219,10 +219,7 @@ func (this *PropertyMap) propertyNames_() *TSet[string] {
 			names = append(names, strid_str_(uint32(id)))
 		}
 		slices.SortFunc(names, func(a, b string) int { return int(utf16Compare_(a, b)) })
-		this.set_names__x_(newTSortedSet_(tc_string))
-		for _, name := range names {
-			this.names__x_().Add(name)
-		}
+		this.set_names__x_(newTSortedSetOf_(tc_string, names))
 	}
 	return this.names__x_()
 }

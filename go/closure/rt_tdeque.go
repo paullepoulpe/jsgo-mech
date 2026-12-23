@@ -124,6 +124,19 @@ func (d *TDeque[T]) peekLast() T {
 	return d.items[len(d.items)-1]
 }
 
+// removeLast is the tail, removed: NoSuchElementException when the deque is empty.
+func (d *TDeque[T]) removeLast() T {
+	n := len(d.items) - 1
+	if n < 0 {
+		panic(new_NoSuchElementException_0().self())
+	}
+	v := d.items[n]
+	var z T
+	d.items[n] = z
+	d.items = d.items[:n]
+	return v
+}
+
 // asDeque is the deque as an erased Deque (nil for null): one view per deque, its identity for
 // erased code.
 func (d *TDeque[T]) asDeque() Deque {

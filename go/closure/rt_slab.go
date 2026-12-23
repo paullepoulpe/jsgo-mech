@@ -1,7 +1,9 @@
 package closure
 
+import "unsafe"
+
 // slab_ hands out zeroed objects of one class from blocks of them: one allocation for many
-// objects (post-flip step slabs). The blocks grow from 4 objects to 32, so that a small graph
+// objects (post-flip step slabs). The blocks grow from 4 objects to 32 or a page of them, so that a small graph
 // does not pay for a large block. A block is garbage when none of its objects is reachable.
 type slab_[T any] struct {
 	block []T
@@ -19,8 +21,14 @@ func (s *slab_[T]) next() *T {
 
 //go:noinline
 func (s *slab_[T]) more() {
-	s.block = make([]T, min(max(2*len(s.block), 4), 32))
+	s.block = make([]T, min(max(2*len(s.block), 4), slabMax_[T]()))
 	s.n = 0
+}
+
+// slabMax_ is the size of the largest blocks of T: a page of small objects, 32 of larger ones.
+func slabMax_[T any]() int {
+	var z T
+	return max(32, min(128, 4096/max(int(unsafe.Sizeof(z)), 1)))
 }
 
 // gslab_ is slab_ for the block that a class keeps in a variable: dropSlabs_ lets go of it, else
@@ -68,6 +76,7 @@ func dropSlabs_() {
 		s.drop_()
 	}
 	openSlabs_ = openSlabs_[:0]
+	dropFlowSlabs_()
 }
 
 // rslab_ is slab_ for an owner that is used again: reset takes all its objects back, zeroed.

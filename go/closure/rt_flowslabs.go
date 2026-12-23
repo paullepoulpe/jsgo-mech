@@ -23,3 +23,49 @@ func newHamtNode_[K comparable, V comparable]() *HamtPMap[K, V] {
 	}
 	return n
 }
+
+// Their arrays of children are cut from blocks too: a new version of a map shares all but a few
+// of its nodes and arrays with the one before, so they live about as long as each other.
+var (
+	flowScopeKids_ hamtKids_[*TypedScope, *LinkedFlowScope_OverlayScope]
+	flowSlotKids_  hamtKids_[strId_, *LinkedFlowScope_OverlaySlot]
+)
+
+type hamtKids_[K comparable, V comparable] struct {
+	block []*HamtPMap[K, V] // what is left
+	size  int
+}
+
+func (r *hamtKids_[K, V]) of(n int) []*HamtPMap[K, V] {
+	if n > 16 {
+		return make([]*HamtPMap[K, V], n)
+	}
+	if len(r.block) < n {
+		r.size = min(max(2*r.size, 16), 256)
+		r.block = make([]*HamtPMap[K, V], r.size)
+	}
+	a := r.block[:n:n]
+	r.block = r.block[n:]
+	return a
+}
+
+// newHamtKids_ is a zero array of n children.
+func newHamtKids_[K comparable, V comparable](n int) []*HamtPMap[K, V] {
+	var a []*HamtPMap[K, V]
+	switch p := any(&a).(type) {
+	case *[]*HamtPMap[*TypedScope, *LinkedFlowScope_OverlayScope]:
+		*p = flowScopeKids_.of(n)
+	case *[]*HamtPMap[strId_, *LinkedFlowScope_OverlaySlot]:
+		*p = flowSlotKids_.of(n)
+	default:
+		a = make([]*HamtPMap[K, V], n)
+	}
+	return a
+}
+
+// dropFlowSlabs_ lets go of the open blocks (dropSlabs_).
+func dropFlowSlabs_() {
+	flowScopes_, flowOverlays_, flowSlots_ = slab_[LinkedFlowScope]{}, slab_[LinkedFlowScope_OverlayScope]{}, slab_[LinkedFlowScope_OverlaySlot]{}
+	flowScopeNodes_, flowSlotNodes_ = slab_[HamtPMap[*TypedScope, *LinkedFlowScope_OverlayScope]]{}, slab_[HamtPMap[strId_, *LinkedFlowScope_OverlaySlot]]{}
+	flowScopeKids_, flowSlotKids_ = hamtKids_[*TypedScope, *LinkedFlowScope_OverlayScope]{}, hamtKids_[strId_, *LinkedFlowScope_OverlaySlot]{}
+}

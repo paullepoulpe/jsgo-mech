@@ -4,9 +4,10 @@ package closure
 
 type MustBeReachingVariableDef struct {
 	DataFlowAnalysis[Node, *MustBeReachingVariableDef_MustDef]
-	compiler_   *AbstractCompiler
-	escaped     map[varKey_]struct{}
-	allVarsInFn *TMap[string, *Var]
+	compiler_       *AbstractCompiler
+	escaped         map[varKey_]struct{}
+	allVarsInFn     *TMap[string, *Var]
+	initialEstimate *MustBeReachingVariableDef_MustDef // of every node: flowing through a node changes a copy
 }
 
 func (this *MustBeReachingVariableDef) up_DataFlowAnalysis() *DataFlowAnalysis[Node, *MustBeReachingVariableDef_MustDef] {
@@ -39,7 +40,10 @@ func (this *MustBeReachingVariableDef) createEntryLattice_impl() *MustBeReaching
 }
 
 func (this *MustBeReachingVariableDef) createInitialEstimateLattice_impl() *MustBeReachingVariableDef_MustDef {
-	return new_MustBeReachingVariableDef_MustDef_0()
+	if this.initialEstimate == nil {
+		this.initialEstimate = new_MustBeReachingVariableDef_MustDef_0()
+	}
+	return this.initialEstimate
 }
 
 func (this *MustBeReachingVariableDef) createFlowJoiner_rMustDefJoin() *MustBeReachingVariableDef_MustDefJoin {

@@ -5,6 +5,11 @@ package closure
 type FixedPointGraphTraversal[N comparable, E comparable] struct {
 	callback           FixedPointGraphTraversal_EdgeCallback[N, E]
 	traversalDirection FixedPointGraphTraversal_TraversalDirection
+	workSet_           struct { // the work set of computeFixedPointSet and room for a small one (post-flip)
+		TSet[*LinkedDirectedGraph_LinkedDiGraphNode[N, E]]
+		ext  tmapExt_[*LinkedDirectedGraph_LinkedDiGraphNode[N, E], struct{}]
+		room [8]*LinkedDirectedGraph_LinkedDiGraphNode[N, E]
+	}
 }
 
 func (this *FixedPointGraphTraversal[N, E]) isa_FixedPointGraphTraversal_() {}
@@ -46,7 +51,10 @@ func (this *FixedPointGraphTraversal[N, E]) computeFixedPointSet(graph *DiGraph[
 	var cycleCount int64 = 0
 	var nodeCount int64 = Math_min_long_long(int64(graph.getNodeCount()), FixedPointGraphTraversal_MAX_NODE_COUNT_FOR_ITERATION_LIMIT)
 	var maxIterations int64 = Math_max_long_long(((nodeCount * nodeCount) * nodeCount), 100)
-	var workSet *TSet[*LinkedDirectedGraph_LinkedDiGraphNode[N, E]] = newTSet_(tc_p_LinkedDirectedGraph_LinkedDiGraphNode_N__E_[N, E]())
+	var workSet *TSet[*LinkedDirectedGraph_LinkedDiGraphNode[N, E]] = &this.workSet_.TSet
+	initTMap_(&workSet.TMap, tc_p_LinkedDirectedGraph_LinkedDiGraphNode_N__E_[N, E](), tunit_)
+	this.workSet_.ext = tmapExt_[*LinkedDirectedGraph_LinkedDiGraphNode[N, E], struct{}]{}
+	workSet.keys, workSet.x = this.workSet_.room[:0], &this.workSet_.ext
 	for n := range entrySet.All() {
 		workSet.Add(graph.getNode_Object_rDiGraphNode(n))
 	}

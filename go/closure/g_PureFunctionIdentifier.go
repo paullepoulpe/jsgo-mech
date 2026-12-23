@@ -249,7 +249,7 @@ func (this *PureFunctionIdentifier) populateFunctionDefinitions(name string, ref
 		panic(new_NullPointerException_0())
 	}
 	var invalid bool = false
-	var rvaluesAssignedToName []ListT[Node] = []ListT[Node]{}
+	var rvaluesAssignedToName []*TList[Node]
 	for reference := range elemsT_(references) {
 		if !PureFunctionIdentifier_isDefinitelyRValue(reference) {
 			var rvalue Node = NodeUtil_getRValueOfLValue(reference)
@@ -272,7 +272,7 @@ func (this *PureFunctionIdentifier) populateFunctionDefinitions(name string, ref
 						}
 					}
 				}
-				rvaluesAssignedToName = append(rvaluesAssignedToName, callables.asListT())
+				rvaluesAssignedToName = append(rvaluesAssignedToName, callables)
 			}
 		}
 	}
@@ -280,7 +280,7 @@ func (this *PureFunctionIdentifier) populateFunctionDefinitions(name string, ref
 		summaryForName.setMutatesGlobalStateAndAllOtherFlags(0)
 	} else {
 		for _, callables := range rvaluesAssignedToName {
-			for rvalue := range elemsT_(callables) {
+			for _, rvalue := range callables.items {
 				if rvalue.isFunction() {
 					this.summariesForAllNamesOfFunctionByNode.put(rvalue, summaryForName)
 				} else if NodeUtil_isUndefined(rvalue) {

@@ -245,8 +245,8 @@ func (this *strBuilder_) setLength(n int32) {
 		}
 	case n == this.n16:
 	case n == 0:
-		if this.shared {
-			this.b, this.shared = nil, false
+		if this.shared { // go on in the room behind the string
+			this.b, this.shared = this.b[len(this.b):], false
 		}
 		this.b, this.n16, this.wide = this.b[:0], 0, false
 	case !this.wide:

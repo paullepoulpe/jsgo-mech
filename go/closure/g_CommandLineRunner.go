@@ -123,6 +123,7 @@ func (this *CommandLineRunner) processFlagFile(flagFileString string) *Outcome_b
 	var flagFileText string = buffer.get()
 	var flagFileIndex int32 = 0
 	var builder strBuilder_
+	builder.grow(int32(len(flagFileText))) // all the tokens are cut from this (post-flip)
 	var tokens *[]string = &[]string{}
 	var quoted bool = false
 	var escaped bool = false

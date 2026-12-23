@@ -45,6 +45,21 @@ func newTSortedSetC_[K comparable](kc *tconv_[K], cmp Comparator_e) *TSet[K] {
 	return s
 }
 
+// newTSortedSetOf_ is new TreeSet<>() of the keys, which are different and in their natural
+// order; the set keeps the slice.
+func newTSortedSetOf_[K comparable](kc *tconv_[K], keys []K) *TSet[K] {
+	s := &struct {
+		TSet[K]
+		x tmapExt_[K, struct{}]
+		o tsort_[K]
+	}{}
+	initTMap_(&s.TMap, kc, tunit_)
+	s.keys, s.vals, s.live = keys, make([]struct{}, len(keys)), int32(len(keys))
+	s.TMap.x, s.x.sort = &s.x, &s.o
+	s.o.cmp = ttreeCmp_(kc, nil)
+	return &s.TSet
+}
+
 // newTSortedMap_ is new TreeMap<>().
 func newTSortedMap_[K comparable, V any](kc *tconv_[K], vc *tconv_[V]) *TMap[K, V] {
 	m := &struct { // as newTMap_ and setSorted_ make it, in one object with room for two

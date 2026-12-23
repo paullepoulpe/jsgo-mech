@@ -4,6 +4,7 @@ package closure
 
 import "unsafe"
 
+import "strconv"
 import "strings"
 
 type MakeDeclaredNamesUnique struct {
@@ -717,7 +718,8 @@ func (this *MakeDeclaredNamesUnique_ContextualRenamer) getReplacementName(oldNam
 }
 
 func MakeDeclaredNamesUnique_ContextualRenamer_getUniqueName(name string, id int32) string {
-	return (sstr_(name) + sstr_(MakeDeclaredNamesUnique_ContextualRenamer_UNIQUE_ID_SEPARATOR) + istr_(int64(id)))
+	var digits [12]byte // so that the number is no string of its own (post-flip)
+	return sstr_(name) + MakeDeclaredNamesUnique_ContextualRenamer_UNIQUE_ID_SEPARATOR + string(strconv.AppendInt(digits[:0], int64(id), 10))
 }
 
 func (this *MakeDeclaredNamesUnique_ContextualRenamer) reserveName(name string) {

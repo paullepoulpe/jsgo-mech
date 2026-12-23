@@ -148,7 +148,9 @@ func immSlot_(from any) *immTyped_ {
 
 // tlistFrom_ is new ArrayList<>(from) as a typed list.
 func tlistFrom_[T any](c *tconv_[T], from Collection) *TList[T] {
-	return &TList[T]{c: c, items: unboxAll_(c, readSlice_(from))}
+	l := newTList_(c)
+	l.items = sliceFrom_(c, from)
+	return l
 }
 
 // tlistCopy_ is new ArrayList<>(from) of another typed list of the same element type (j2go).
@@ -582,7 +584,9 @@ func (l *TList[T]) getFirst_() T {
 func tcT_[T any]() *tconv_[T] {
 	return single_(&tcT_single_, func() *tconv_[T] {
 		c := &tconv_[T]{box: boxT_[T], unbox: junboxT_[T], null: jnull_[T]()}
-		c.pools.on = reachNothing_(any(c.null))
+		if c.pools.on = reachNothing_(any(c.null)); !c.pools.on {
+			poolLike_(&c.pools, any(c.null))
+		}
 		return c
 	})
 }
@@ -600,6 +604,9 @@ func tchT_[T any]() *tconv_[T] {
 		if _, f := any(z).(float64); f || !(c.pools.on || goEquals_(any(z))) {
 			c.hash = func(v T) int32 { return objhash_(boxT_(v)) }
 			c.eq = func(a, b T) bool { return objequals_(boxT_(a), boxT_(b)) }
+		}
+		if !c.pools.on {
+			poolLike_(&c.pools, any(c.null))
 		}
 		return c
 	})

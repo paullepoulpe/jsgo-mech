@@ -304,6 +304,13 @@ type pbB_ interface {
 	pbb_() *AbstractMessageLite_Builder
 }
 
+// pbNew_ makes messages (or builders) of type X, whose header is the first thing in them, in blocks:
+// those of one file or pass are written, or read, and dropped together.
+func pbNew_[X any]() func() *pbData_ {
+	room := &gslab_[X]{}
+	return func() *pbData_ { return (*pbData_)(unsafe.Pointer(room.next())) }
+}
+
 func (d *pbDesc_) newMsg_() *pbData_ {
 	d.init_()
 	m := d.newM()

@@ -800,9 +800,9 @@ func (this *InlineVariables_InliningBehavior_StandardVarExpert) getNegativeInlin
 }
 
 func (this *InlineVariables_InliningBehavior_StandardVarExpert) createInlineWellDefinedVarAnalysis(initValue Node) *InlineVariables_InliningBehavior_PositiveInlineVarAnalysis {
-	return new_InlineVariables_InliningBehavior_PositiveInlineVarAnalysis(func() {
-		this.outer_.inlineWellDefinedVariable(this.v, initValue, &this.referenceInfo.references)
-	})
+	analysis := new_InlineVariables_InliningBehavior_PositiveInlineVarAnalysis(nil)
+	analysis.expert_, analysis.initValue_ = this, initValue
+	return analysis
 }
 
 func (this *InlineVariables_InliningBehavior_StandardVarExpert) reanalyzeAfterAliasedVar_impl(aliasedVar *Var, aliasedVarAnalysis *InlineVariables_InlineVarAnalysis) *InlineVariables_InlineVarAnalysis {
@@ -881,6 +881,9 @@ func (this *InlineVariables_InliningBehavior_StandardVarExpert_InitialValueAnaly
 type InlineVariables_InliningBehavior_PositiveInlineVarAnalysis struct {
 	InlineVariables_InlineVarAnalysis
 	inliner func()
+	// without an inliner: what createInlineWellDefinedVarAnalysis inlines (post-flip)
+	expert_    *InlineVariables_InliningBehavior_StandardVarExpert
+	initValue_ Node
 }
 
 var InlineVariables_InliningBehavior_PositiveInlineVarAnalysis_slab_ gslab_[InlineVariables_InliningBehavior_PositiveInlineVarAnalysis]
@@ -909,6 +912,10 @@ func (this *InlineVariables_InliningBehavior_PositiveInlineVarAnalysis) shouldIn
 }
 
 func (this *InlineVariables_InliningBehavior_PositiveInlineVarAnalysis) performInline_impl() {
+	if e := this.expert_; e != nil {
+		e.outer_.inlineWellDefinedVariable(e.v, this.initValue_, &e.referenceInfo.references)
+		return
+	}
 	this.inliner()
 }
 

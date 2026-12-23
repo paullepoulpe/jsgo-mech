@@ -5,7 +5,7 @@ package closure
 type ControlFlowAnalysis struct {
 	compiler_               *AbstractCompiler
 	cfg                     *ControlFlowGraph[Node]
-	astPosition             *LinkedIdentityHashMap[Node, any]
+	astPosition             *LinkedIdentityHashMap[Node, int32]
 	priorityComparator      Comparator[*LinkedDirectedGraph_LinkedDiGraphNode[Node, ControlFlowGraph_Branch]]
 	exceptionHandler        *[]Node
 	finallyMap              *SimpleSetMultimap[Node, Node]
@@ -14,7 +14,7 @@ type ControlFlowAnalysis struct {
 	root                    Node
 	shouldTraverseFunctions bool
 	edgeAnnotations         bool
-	astPosition_            LinkedIdentityHashMap[Node, any]                                               // what astPosition points to (post-flip)
+	astPosition_            LinkedIdentityHashMap[Node, int32]                                             // what astPosition points to (post-flip)
 	exceptionHandler_       []Node                                                                         // what exceptionHandler points to (post-flip)
 	worklist_               TPQueue[*LinkedDirectedGraph_LinkedDiGraphNode[Node, ControlFlowGraph_Branch]] // of prioritizeFromEntryNode, empty between calls (post-flip)
 	work_                   [8]*LinkedDirectedGraph_LinkedDiGraphNode[Node, ControlFlowGraph_Branch]
@@ -23,11 +23,12 @@ type ControlFlowAnalysis struct {
 
 // astPositionOf_ is the key of priorityComparator (post-flip).
 func (this *ControlFlowAnalysis) astPositionOf_(digraphNode *LinkedDirectedGraph_LinkedDiGraphNode[Node, ControlFlowGraph_Branch]) int32 {
-	nn_, nn1_ := this.astPosition.get(digraphNode.getValue()), digraphNode.getValue()
-	if nn_ == nil {
-		panic(new_NullPointerException_String(tostr_(nn1_)))
+	node := digraphNode.getValue()
+	i := this.astPosition.innerMap.find(node)
+	if i < 0 {
+		panic(new_NullPointerException_String(tostr_(node)))
 	}
-	return unbox_[int32](nn_)
+	return this.astPosition.innerMap.vals[i]
 }
 
 // finallies_ is finallyMap, made at the first put (post-flip).

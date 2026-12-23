@@ -4,6 +4,7 @@ import "testing"
 
 // TestRemoveIf: any part of the entries can go, and the order of the others stays.
 func TestRemoveIf(t *testing.T) {
+	tc_int32 := &tconv_[int32]{box: func(v int32) any { return v }, unbox: func(v any) int32 { return v.(int32) }}
 	for _, n := range []int32{0, 1, 5, 9, 40, 300} {
 		for _, mod := range []int32{1, 2, 3, 1000} {
 			m := newTMap_(tc_int32, tc_int32)

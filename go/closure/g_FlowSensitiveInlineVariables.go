@@ -64,7 +64,7 @@ func (this *FlowSensitiveInlineVariables) enterScope(t *NodeTraversal) {
 	this.reachingUses = new_MaybeReachingVariableUse(this.cfg, escaped, allVarsInFn)
 	this.reachingUses.analyze()
 	for !this.candidates.IsEmpty() {
-		var c *FlowSensitiveInlineVariables_Candidate = this.candidates.iterator_t().next_t()
+		var c *FlowSensitiveInlineVariables_Candidate = SequencedCollection_getFirstT_[*FlowSensitiveInlineVariables_Candidate](this.candidates.asSetT())
 		var candidateVar *Var = allVarsInFn.Get(c.varName_)
 		if candidateVar == nil {
 			panic(new_NullPointerException_0())
@@ -73,15 +73,9 @@ func (this *FlowSensitiveInlineVariables) enterScope(t *NodeTraversal) {
 			c.inlineVariable()
 			this.candidates.Delete(c)
 			if !c.defMetadata.depends.IsEmpty() {
-				{
-					var it IteratorT[*FlowSensitiveInlineVariables_Candidate] = this.candidates.iterator_t()
-					for it.hasNext() {
-						var other *FlowSensitiveInlineVariables_Candidate = it.next_t()
-						if other.defMetadata.depends.Has(t.getVar(c.varName_)) && !other.defMetadata.depends.asSetT().containsAll(Collection(c.defMetadata.depends.asSetT())) {
-							Iterator_remove(Iterator_un_(it))
-						}
-					}
-				}
+				this.candidates.removeIf_(func(other *FlowSensitiveInlineVariables_Candidate, _ struct{}) bool {
+					return other.defMetadata.depends.Has(t.getVar(c.varName_)) && !other.defMetadata.depends.asSetT().containsAll(Collection(c.defMetadata.depends.asSetT()))
+				})
 			}
 		} else {
 			this.candidates.Delete(c)

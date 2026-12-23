@@ -196,7 +196,7 @@ func JSDocSerializer_deserializeJsdoc(serializedJsdoc *OptimizationJsdoc, string
 	var suppressions *TSet[string] = nil
 L_1:
 	for i := int32(0); i < serializedJsdoc.getKindCount(); i++ {
-		var tag JsdocTag = listAs_(tc_p_JsdocTag, serializedJsdoc.getKindList()).get_t(i)
+		var tag JsdocTag = serializedJsdoc.getKind(i)
 		switch tag {
 		case JsdocTag_JSDOC_CONST:
 			builder.recordConstancy()

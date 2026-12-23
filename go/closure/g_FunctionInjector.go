@@ -579,6 +579,7 @@ func (this *FunctionInjector) setKnownConstantFunctions(knownConstantFunctions *
 		panic(new_IllegalStateException_0())
 	}
 	this.knownConstantFunctions = knownConstantFunctions
+	this.decomposer_ = nil // it was made with the set before (post-flip)
 }
 
 var FunctionInjector_NO_FUNCTIONS Node

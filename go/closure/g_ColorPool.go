@@ -308,10 +308,9 @@ func (this *ColorPool_Builder) reconcileObjectProtos(id *ColorId, viewToProto Ma
 			panic(new_IllegalStateException_0())
 		}
 		var objProto *ObjectTypeProto = proto.getObject()
-		var instanceTypeIds ListT[any] = listAs_(tc_Integer, objProto.getInstanceTypeList())
-		for i := int32(0); i < instanceTypeIds.size(); i++ {
-			var instanceTypePointer any = instanceTypeIds.get(i)
-			instanceColors.add(this.lookupOrReconcileColor(shard.getId(unbox_[int32](instanceTypePointer))))
+		for i := int32(0); i < objProto.getInstanceTypeCount(); i++ {
+			var instanceTypePointer int32 = objProto.getInstanceType(i)
+			instanceColors.add(this.lookupOrReconcileColor(shard.getId(instanceTypePointer)))
 		}
 		var isClosureAssertBool bool = objProto.getClosureAssert()
 		MalformedTypedAstException_checkWellFormed_boolean_String_Object((isClosureAssert.toBoolean(isClosureAssertBool) == isClosureAssertBool), "Inconsistent values for closure_assert", obj_(objProto))
@@ -319,10 +318,9 @@ func (this *ColorPool_Builder) reconcileObjectProtos(id *ColorId, viewToProto Ma
 		isConstructor = bor_(isConstructor, objProto.getMarkedConstructor())
 		isInvalidating = bor_(isInvalidating, objProto.getIsInvalidating())
 		propertiesKeepOriginalName = bor_(propertiesKeepOriginalName, objProto.getPropertiesKeepOriginalName())
-		var prototypeIds ListT[any] = listAs_(tc_Integer, objProto.getPrototypeList())
-		for i := int32(0); i < prototypeIds.size(); i++ {
-			var prototypePointer any = prototypeIds.get(i)
-			prototypes.add(this.lookupOrReconcileColor(shard.getId(unbox_[int32](prototypePointer))))
+		for i := int32(0); i < objProto.getPrototypeCount(); i++ {
+			var prototypePointer int32 = objProto.getPrototype(i)
+			prototypes.add(this.lookupOrReconcileColor(shard.getId(prototypePointer)))
 		}
 		for i := int32(0); i < objProto.getOwnPropertyCount(); i++ {
 			ownProperties.add(shard.stringPool.get(objProto.getOwnProperty(i)))

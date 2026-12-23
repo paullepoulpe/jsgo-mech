@@ -18,6 +18,9 @@ func new_FilePaths() *FilePaths {
 }
 
 func FilePaths_clean(path string) string {
+	if !strings.Contains(path, "//") && (len(path) <= 1 || !strings.HasSuffix(path, "/")) {
+		return path
+	}
 	var plain strBuilder_
 	plain.grow(int32(len(path)))
 	for _, c := range stringUnits_(path) {
@@ -101,8 +104,25 @@ func FilePaths_joinNames(names []string, from int32) string {
 	return path.toString()
 }
 
+func FilePaths_hasDotName(plain string) bool {
+	var start int32 = 0
+	for i := int32(0); i <= int32(len(plain)); i++ {
+		if i == int32(len(plain)) || plain[i] == '/' {
+			var length int32 = i - start
+			if (length == 1 || length == 2) && plain[start] == '.' && plain[i-1] == '.' {
+				return true
+			}
+			start = i + 1
+		}
+	}
+	return false
+}
+
 func FilePaths_normalize(path string) string {
 	var plain string = FilePaths_clean(path)
+	if !FilePaths_hasDotName(plain) {
+		return plain
+	}
 	var absolute bool = FilePaths_isAbsolute(plain)
 	var kept []string = []string{}
 	for _, name := range FilePaths_names(plain) {

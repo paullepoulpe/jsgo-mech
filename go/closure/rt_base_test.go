@@ -221,15 +221,15 @@ func TestCatchAssertion(t *testing.T) {
 		return nil
 	}
 	var v any
-	if ex := caught(func() { _ = v.(*Scope).depth }); !is_NullPointerException(ex) {
+	if ex := caught(func() { _ = v.(*Scope).parent }); !is_NullPointerException(ex) {
 		t.Errorf("assertion of nil: %T, want NullPointerException", ex)
 	}
 	var s StaticScope
-	if ex := caught(func() { _ = s.(*Scope).depth }); !is_NullPointerException(ex) {
+	if ex := caught(func() { _ = s.(*Scope).parent }); !is_NullPointerException(ex) {
 		t.Errorf("assertion of a nil interface: %T, want NullPointerException", ex)
 	}
 	v = "x"
-	if ex := caught(func() { _ = v.(*Scope).depth }); !is_[*ClassCastException](ex) {
+	if ex := caught(func() { _ = v.(*Scope).parent }); !is_[*ClassCastException](ex) {
 		t.Errorf("assertion of another type: %T, want ClassCastException", ex)
 	}
 }

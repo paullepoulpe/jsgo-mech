@@ -1216,9 +1216,9 @@ func (this *InlineAndCollapseProperties_CollapseProperties) collapseDeclarationO
 	var childNameInlinability GlobalNamespace_Inlinability = n.canCollapseOrInlineChildNames()
 	var canCollapseChildNames bool
 	if !childNameInlinability.canCollapse() {
-		this.logDecisionForNameSupplier(n, Supplier[string](func() string {
-			return ("child name inlinability: " + tostr_(childNameInlinability) + ": will not collapse child names")
-		}))
+		if this.outer_.decisionsLog.isLogging() { // else no message is made (post-flip)
+			this.logDecisionForName(n, "child name inlinability: "+tostr_(childNameInlinability)+": will not collapse child names")
+		}
 		canCollapseChildNames = false
 	} else if escaped.Has(n) {
 		this.logDecisionForName(n, "escapes: will not collapse child names")

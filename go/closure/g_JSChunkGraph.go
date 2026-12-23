@@ -158,8 +158,41 @@ func (this *JSChunkGraph) initSubtreeSize() []int32 {
 }
 
 func (this *JSChunkGraph) getAllInputs() IterableT[*CompilerInput] {
-	return iterableAs_(tc_p_CompilerInput, Iterables_concat_Iterable(Iterables_transform(Iterable(Arrays_asList(arrmap_(this.chunks, obj_[*JSChunk]))), Function_base[any, any](func(p0 any) any { return lgBox_(p0.(*JSChunk).getInputs().asListT()) }))))
+	return &iterViewT_[*CompilerInput]{func() IteratorT[*CompilerInput] { return &allInputsIter_{chunks: this.chunks} }}
 }
+
+// allInputsIter_ goes through the inputs of the chunks, of each chunk those it has when the
+// iterator gets to it, as the concatenation of the lists JSChunk.getInputs copies (post-flip).
+type allInputsIter_ struct {
+	chunks []*JSChunk
+	inputs []*CompilerInput // of the chunk the iterator is at; the room is used again for the next
+	i      int
+}
+
+func (it *allInputsIter_) hasNext() bool {
+	for it.i == len(it.inputs) {
+		if len(it.chunks) == 0 {
+			return false
+		}
+		it.inputs, it.i = it.inputs[:0], 0
+		for input := range it.chunks[0].inputs.Values() {
+			it.inputs = append(it.inputs, input)
+		}
+		it.chunks = it.chunks[1:]
+	}
+	return true
+}
+
+func (it *allInputsIter_) next_t() *CompilerInput {
+	if !it.hasNext() {
+		panic(new_NoSuchElementException_0().self())
+	}
+	it.i++
+	return it.inputs[it.i-1]
+}
+
+func (it *allInputsIter_) next() any { return it.next_t() }
+func (it *allInputsIter_) remove()   { throwUOE_() }
 
 func (this *JSChunkGraph) getInputCount() int32 {
 	var count int32 = 0

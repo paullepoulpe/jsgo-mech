@@ -4,8 +4,9 @@ package closure
 
 type MaybeReachingVariableUse struct {
 	DataFlowAnalysis[Node, *MaybeReachingVariableUse_ReachingUses]
-	escaped     map[varKey_]struct{}
-	allVarsInFn *TMap[string, *Var]
+	escaped         map[varKey_]struct{}
+	allVarsInFn     *TMap[string, *Var]
+	initialEstimate *MaybeReachingVariableUse_ReachingUses // of every node: flowing through a node changes a copy
 }
 
 func (this *MaybeReachingVariableUse) up_DataFlowAnalysis() *DataFlowAnalysis[Node, *MaybeReachingVariableUse_ReachingUses] {
@@ -33,11 +34,14 @@ func (this *MaybeReachingVariableUse) isForward_impl() bool {
 }
 
 func (this *MaybeReachingVariableUse) createEntryLattice_impl() *MaybeReachingVariableUse_ReachingUses {
-	return new_MaybeReachingVariableUse_ReachingUses_0()
+	return this.createInitialEstimateLattice_impl()
 }
 
 func (this *MaybeReachingVariableUse) createInitialEstimateLattice_impl() *MaybeReachingVariableUse_ReachingUses {
-	return new_MaybeReachingVariableUse_ReachingUses_0()
+	if this.initialEstimate == nil {
+		this.initialEstimate = new_MaybeReachingVariableUse_ReachingUses_0()
+	}
+	return this.initialEstimate
 }
 
 func (this *MaybeReachingVariableUse) createFlowJoiner_impl() DataFlowAnalysis_FlowJoiner[*MaybeReachingVariableUse_ReachingUses] {

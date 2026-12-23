@@ -328,7 +328,7 @@ func HamtPMap_reconcile[K comparable, V comparable](t1 *HamtPMap[K, V], t2 *Hamt
 }
 
 func HamtPMap_copyFirstChildren[K comparable, V comparable](children []*HamtPMap[K, V], count int32, length int32) []*HamtPMap[K, V] {
-	var result []*HamtPMap[K, V] = make([]*HamtPMap[K, V], length)
+	var result []*HamtPMap[K, V] = newHamtKids_[K, V](int(length))
 	copy(result, children[:count])
 	return result
 }
@@ -346,7 +346,8 @@ func HamtPMap_reconcileOneSided[K comparable, V comparable](t *HamtPMap[K, V], j
 		var newChild *HamtPMap[K, V] = HamtPMap_reconcileOneSided[K, V](child, joiner, isFirst)
 		if newChild != child {
 			if newChildren == nil {
-				newChildren = arrcopyOf_(children, int32(len(children)))
+				newChildren = newHamtKids_[K, V](len(children))
+				copy(newChildren, children)
 			}
 			newChildren[i] = newChild
 		}
@@ -532,7 +533,7 @@ func HamtPMap_deleteRoot[K comparable, V comparable](mask int32, children []*Ham
 }
 
 func HamtPMap_insertChild[K comparable, V comparable](children []*HamtPMap[K, V], index int32, child *HamtPMap[K, V]) []*HamtPMap[K, V] {
-	var newChildren []*HamtPMap[K, V] = make([]*HamtPMap[K, V], (int32(len(children)) + 1))
+	var newChildren []*HamtPMap[K, V] = newHamtKids_[K, V](len(children) + 1)
 	newChildren[index] = child
 	arraycopy_(children, 0, newChildren, 0, index)
 	arraycopy_(children, index, newChildren, (index + 1), (int32(len(children)) - index))
@@ -540,7 +541,8 @@ func HamtPMap_insertChild[K comparable, V comparable](children []*HamtPMap[K, V]
 }
 
 func HamtPMap_replaceChild[K comparable, V comparable](children []*HamtPMap[K, V], index int32, child *HamtPMap[K, V]) []*HamtPMap[K, V] {
-	var newChildren []*HamtPMap[K, V] = arrcopyOf_(children, int32(len(children)))
+	var newChildren []*HamtPMap[K, V] = newHamtKids_[K, V](len(children))
+	copy(newChildren, children)
 	newChildren[index] = child
 	return newChildren
 }
@@ -549,7 +551,7 @@ func HamtPMap_deleteChild[K comparable, V comparable](children []*HamtPMap[K, V]
 	if int32(len(children)) == 1 {
 		return HamtPMap_emptyChildren[K, V]()
 	}
-	var newChildren []*HamtPMap[K, V] = make([]*HamtPMap[K, V], (int32(len(children)) - 1))
+	var newChildren []*HamtPMap[K, V] = newHamtKids_[K, V](len(children) - 1)
 	arraycopy_(children, 0, newChildren, 0, index)
 	arraycopy_(children, (index + 1), newChildren, index, ((int32(len(children)) - index) - 1))
 	return newChildren

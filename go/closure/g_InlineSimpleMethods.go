@@ -218,7 +218,7 @@ func (this *InlineSimpleMethods_InlineTrivialAccessors) visit_4_impl(t *NodeTrav
 		this.outer_.nonInlineableProperties[callName] = struct{}{}
 		return
 	}
-	var firstDefinition Node = definitions.iterator_t().next_t()
+	var firstDefinition Node = SequencedCollection_getFirstT_[Node](definitions)
 	if !this.outer_.argsMayHaveSideEffects(callNode) && !NodeUtil_referencesSuper(callNode) {
 		var returned Node = InlineSimpleMethods_returnedExpression(firstDefinition)
 		if returned != 0 {

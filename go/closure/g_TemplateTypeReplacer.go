@@ -121,7 +121,9 @@ func (this *TemplateTypeReplacer) caseNoObjectType() *JSType {
 }
 
 func (this *TemplateTypeReplacer) caseFunctionType(type_ *FunctionType) *JSType {
-	return this.guardAgainstCycles(type_.up_JSType(), Function[*JSType, *JSType](func(p0 *JSType) *JSType { return this.caseFunctionTypeUnguarded(to_FunctionType(p0.self())) }))
+	return this.guardAgainstCycles(type_.up_JSType(), func(this *TemplateTypeReplacer, p0 *JSType) *JSType {
+		return this.caseFunctionTypeUnguarded(to_FunctionType(p0.self()))
+	})
 }
 
 func (this *TemplateTypeReplacer) caseFunctionTypeUnguarded(type_ *FunctionType) *JSType {
@@ -187,7 +189,9 @@ func (this *TemplateTypeReplacer) coerseToThisType(type_ *JSType) *JSType {
 }
 
 func (this *TemplateTypeReplacer) caseObjectType(objType *ObjectType) *JSType {
-	return this.guardAgainstCycles(objType.up_JSType(), Function[*JSType, *JSType](func(p0 *JSType) *JSType { return this.caseObjectTypeUnguarded(to_ObjectType(p0.self())) }))
+	return this.guardAgainstCycles(objType.up_JSType(), func(this *TemplateTypeReplacer, p0 *JSType) *JSType {
+		return this.caseObjectTypeUnguarded(to_ObjectType(p0.self()))
+	})
 }
 
 func (this *TemplateTypeReplacer) caseObjectTypeUnguarded(objType *ObjectType) *JSType {
@@ -220,7 +224,9 @@ func (this *TemplateTypeReplacer) caseObjectTypeUnguarded(objType *ObjectType) *
 }
 
 func (this *TemplateTypeReplacer) caseTemplatizedType(type_ *TemplatizedType) *JSType {
-	return this.guardAgainstCycles(type_.up_JSType(), Function[*JSType, *JSType](func(p0 *JSType) *JSType { return this.caseTemplatizedTypeUnguarded(cast_[*TemplatizedType](p0.self())) }))
+	return this.guardAgainstCycles(type_.up_JSType(), func(this *TemplateTypeReplacer, p0 *JSType) *JSType {
+		return this.caseTemplatizedTypeUnguarded(cast_[*TemplatizedType](p0.self()))
+	})
 }
 
 func (this *TemplateTypeReplacer) caseTemplatizedTypeUnguarded(type_ *TemplatizedType) *JSType {
@@ -273,7 +279,9 @@ func (this *TemplateTypeReplacer) caseVoidType() *JSType {
 }
 
 func (this *TemplateTypeReplacer) caseUnionType(type_ *UnionType) *JSType {
-	return this.guardAgainstCycles(type_.up_JSType(), Function[*JSType, *JSType](func(p0 *JSType) *JSType { return this.caseUnionTypeUnguarded(cast_[*UnionType](p0.self())) }))
+	return this.guardAgainstCycles(type_.up_JSType(), func(this *TemplateTypeReplacer, p0 *JSType) *JSType {
+		return this.caseUnionTypeUnguarded(cast_[*UnionType](p0.self()))
+	})
 }
 
 func (this *TemplateTypeReplacer) caseUnionTypeUnguarded(type_ *UnionType) *JSType {
@@ -338,7 +346,9 @@ func (this *TemplateTypeReplacer) caseNamedType(type_ *NamedType) *JSType {
 }
 
 func (this *TemplateTypeReplacer) caseProxyObjectType(type_ *ProxyObjectType) *JSType {
-	return this.guardAgainstCycles(type_.up_JSType(), Function[*JSType, *JSType](func(p0 *JSType) *JSType { return this.caseProxyObjectTypeUnguarded(to_ProxyObjectType(p0.self())) }))
+	return this.guardAgainstCycles(type_.up_JSType(), func(this *TemplateTypeReplacer, p0 *JSType) *JSType {
+		return this.caseProxyObjectTypeUnguarded(to_ProxyObjectType(p0.self()))
+	})
 }
 
 func (this *TemplateTypeReplacer) caseProxyObjectTypeUnguarded(type_ *ProxyObjectType) *JSType {
@@ -355,14 +365,14 @@ func (this *TemplateTypeReplacer) setKeyType(keyType *TemplateType, ownSubMapBou
 	this.ownSubMapBoundary = ownSubMapBoundary
 }
 
-func (this *TemplateTypeReplacer) guardAgainstCycles(type_ *JSType, mapper Function[*JSType, *JSType]) (ret_1 *JSType) {
+func (this *TemplateTypeReplacer) guardAgainstCycles(type_ *JSType, mapper func(this *TemplateTypeReplacer, p0 *JSType) *JSType) (ret_1 *JSType) {
 	this.initSeenTypes()
 	if slices.Contains(this.seenTypes, type_) {
 		return type_
 	}
 	this.seenTypes = append(this.seenTypes, type_)
 	defer this.unsee_(type_)
-	return mapper.apply(type_)
+	return mapper(this, type_)
 }
 
 func (this *TemplateTypeReplacer) getVisitedObjectTypeOrNull(type_ *JSType) *JSType {

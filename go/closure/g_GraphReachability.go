@@ -32,7 +32,9 @@ func new_GraphReachability_DiGraph_Predicate[N comparable, E comparable](graph *
 }
 
 func (this *GraphReachability[N, E]) compute(entry N) {
-	this.graph.clearNodeAnnotations()
+	for n := range elemsT_(this.graph.getNodes_rCollectionOf_DiGraphNode()) { // clearNodeAnnotations, without a view of the nodes as GraphNodes (post-flip)
+		n.setAnnotation(nil)
+	}
 	this.graph.getNode_Object_rDiGraphNode(entry).setAnnotation(GraphReachability_REACHABLE)
 	FixedPointGraphTraversal_newTraversal[N, E](func() FixedPointGraphTraversal_EdgeCallback[N, E] {
 		if v := this; v != nil {

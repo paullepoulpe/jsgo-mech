@@ -7,7 +7,7 @@ type LiveVariablesAnalysis struct {
 	jsScope        *Scope
 	jsScopeChild   *Scope
 	escaped        map[varKey_]struct{}
-	scopeVariables map[string]any
+	scopeVariables map[string]int32 // nil while allVarsInFn has every variable at its number (post-flip)
 	orderedVars    *[]*Var
 	allVarsInFn    *TMap[string, *Var]
 	gen_, kill_    BitSet                                     // of flowThrough_impl
@@ -30,7 +30,6 @@ func (this *LiveVariablesAnalysis) init_LiveVariablesAnalysis(cfg *ControlFlowGr
 	this.jsScope = jsScope
 	this.jsScopeChild = jsScopeChild
 	this.escaped = map[varKey_]struct{}{}
-	this.scopeVariables = map[string]any{}
 	this.orderedVars = allVarsDeclaredInFunction.getAllVariablesInOrder()
 	this.allVarsInFn = allVarsDeclaredInFunction.getAllVariables()
 	DataFlowAnalysis_computeEscaped(jsScope, this.escaped, compiler, scopeCreator, this.allVarsInFn)
@@ -45,6 +44,10 @@ func new_LiveVariablesAnalysis(cfg *ControlFlowGraph[Node], jsScope *Scope, jsSc
 }
 
 func (this *LiveVariablesAnalysis) addScopeVariables() {
+	if int(this.allVarsInFn.Len()) == len(*this.orderedVars) { // no name twice
+		return
+	}
+	this.scopeVariables = map[string]int32{}
 	var num int32 = 0
 	for v := range sliceAll_(this.orderedVars) {
 		this.scopeVariables[v.getName()] = int32(num)
@@ -65,7 +68,18 @@ func (this *LiveVariablesAnalysis) getAllVariablesInOrder() *[]*Var {
 }
 
 func (this *LiveVariablesAnalysis) getVarIndex(var_ string) int32 {
-	return unbox_[int32](this.scopeVariables[var_])
+	if this.scopeVariables != nil {
+		num, ok := this.scopeVariables[var_]
+		if !ok {
+			panic(new_NullPointerException_0().self())
+		}
+		return num
+	}
+	num := this.allVarsInFn.find(var_)
+	if num < 0 {
+		panic(new_NullPointerException_0().self())
+	}
+	return num
 }
 
 func (this *LiveVariablesAnalysis) isForward_impl() bool {

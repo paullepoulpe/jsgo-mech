@@ -145,7 +145,7 @@ func (this *Mapping_OriginalMapping_Builder) up_GeneratedMessage_Builder() *Gene
 }
 
 var Mapping_OriginalMapping_desc_ = pbReg_(&pbDesc_{name: "sourcemap.OriginalMapping", oneofs: []string{},
-	newM: func() *pbData_ { return &new(Mapping_OriginalMapping).pbData_ }, newB: func() *pbData_ { return &new(Mapping_OriginalMapping_Builder).pbData_ },
+	newM: pbNew_[Mapping_OriginalMapping](), newB: pbNew_[Mapping_OriginalMapping_Builder](),
 	asM: func(p unsafe.Pointer) any { return (*Mapping_OriginalMapping)(p) }, asB: func(p unsafe.Pointer) any { return (*Mapping_OriginalMapping_Builder)(p) },
 	cp:   func(dst, src unsafe.Pointer) { (*Mapping_OriginalMapping)(dst).x_ = (*Mapping_OriginalMapping)(src).x_ },
 	xoff: unsafe.Offsetof(Mapping_OriginalMapping{}.x_), hoff: unsafe.Offsetof(Mapping_OriginalMapping{}.x_.pbHas_),
@@ -423,7 +423,7 @@ func (this *AdditionalConformanceReport_Builder) up_GeneratedMessage_Builder() *
 }
 
 var AdditionalConformanceReport_desc_ = pbReg_(&pbDesc_{name: "jscomp.AdditionalConformanceReport", oneofs: []string{},
-	newM: func() *pbData_ { return &new(AdditionalConformanceReport).pbData_ }, newB: func() *pbData_ { return &new(AdditionalConformanceReport_Builder).pbData_ },
+	newM: pbNew_[AdditionalConformanceReport](), newB: pbNew_[AdditionalConformanceReport_Builder](),
 	asM: func(p unsafe.Pointer) any { return (*AdditionalConformanceReport)(p) }, asB: func(p unsafe.Pointer) any { return (*AdditionalConformanceReport_Builder)(p) },
 	cp: func(dst, src unsafe.Pointer) {
 		(*AdditionalConformanceReport)(dst).x_ = (*AdditionalConformanceReport)(src).x_
@@ -650,7 +650,7 @@ func (this *AdditionalConformanceReport_ReportByRuleId_Builder) up_GeneratedMess
 }
 
 var AdditionalConformanceReport_ReportByRuleId_desc_ = pbReg_(&pbDesc_{name: "jscomp.AdditionalConformanceReport.ReportByRuleId", oneofs: []string{},
-	newM: func() *pbData_ { return &new(AdditionalConformanceReport_ReportByRuleId).pbData_ }, newB: func() *pbData_ { return &new(AdditionalConformanceReport_ReportByRuleId_Builder).pbData_ },
+	newM: pbNew_[AdditionalConformanceReport_ReportByRuleId](), newB: pbNew_[AdditionalConformanceReport_ReportByRuleId_Builder](),
 	asM: func(p unsafe.Pointer) any { return (*AdditionalConformanceReport_ReportByRuleId)(p) }, asB: func(p unsafe.Pointer) any { return (*AdditionalConformanceReport_ReportByRuleId_Builder)(p) },
 	cp: func(dst, src unsafe.Pointer) {
 		(*AdditionalConformanceReport_ReportByRuleId)(dst).x_ = (*AdditionalConformanceReport_ReportByRuleId)(src).x_
@@ -916,7 +916,7 @@ func (this *AdditionalConformanceReport_ViolationLocation_Builder) up_GeneratedM
 }
 
 var AdditionalConformanceReport_ViolationLocation_desc_ = pbReg_(&pbDesc_{name: "jscomp.AdditionalConformanceReport.ViolationLocation", oneofs: []string{},
-	newM: func() *pbData_ { return &new(AdditionalConformanceReport_ViolationLocation).pbData_ }, newB: func() *pbData_ { return &new(AdditionalConformanceReport_ViolationLocation_Builder).pbData_ },
+	newM: pbNew_[AdditionalConformanceReport_ViolationLocation](), newB: pbNew_[AdditionalConformanceReport_ViolationLocation_Builder](),
 	asM: func(p unsafe.Pointer) any { return (*AdditionalConformanceReport_ViolationLocation)(p) }, asB: func(p unsafe.Pointer) any { return (*AdditionalConformanceReport_ViolationLocation_Builder)(p) },
 	cp: func(dst, src unsafe.Pointer) {
 		(*AdditionalConformanceReport_ViolationLocation)(dst).x_ = (*AdditionalConformanceReport_ViolationLocation)(src).x_
@@ -1762,7 +1762,7 @@ func (this *JSCompilerStateProto_Builder) up_GeneratedMessage_Builder() *Generat
 }
 
 var JSCompilerStateProto_desc_ = pbReg_(&pbDesc_{name: "jscomp.JSCompilerStateProto", oneofs: []string{},
-	newM: func() *pbData_ { return &new(JSCompilerStateProto).pbData_ }, newB: func() *pbData_ { return &new(JSCompilerStateProto_Builder).pbData_ },
+	newM: pbNew_[JSCompilerStateProto](), newB: pbNew_[JSCompilerStateProto_Builder](),
 	asM: func(p unsafe.Pointer) any { return (*JSCompilerStateProto)(p) }, asB: func(p unsafe.Pointer) any { return (*JSCompilerStateProto_Builder)(p) },
 	cp:   func(dst, src unsafe.Pointer) { (*JSCompilerStateProto)(dst).x_ = (*JSCompilerStateProto)(src).x_ },
 	xoff: unsafe.Offsetof(JSCompilerStateProto{}.x_), hoff: unsafe.Offsetof(JSCompilerStateProto{}.x_.pbHas_),
@@ -3180,7 +3180,7 @@ func (this *ChunkProto_Builder) up_GeneratedMessage_Builder() *GeneratedMessage_
 }
 
 var ChunkProto_desc_ = pbReg_(&pbDesc_{name: "jscomp.ChunkProto", oneofs: []string{},
-	newM: func() *pbData_ { return &new(ChunkProto).pbData_ }, newB: func() *pbData_ { return &new(ChunkProto_Builder).pbData_ },
+	newM: pbNew_[ChunkProto](), newB: pbNew_[ChunkProto_Builder](),
 	asM: func(p unsafe.Pointer) any { return (*ChunkProto)(p) }, asB: func(p unsafe.Pointer) any { return (*ChunkProto_Builder)(p) },
 	cp:   func(dst, src unsafe.Pointer) { (*ChunkProto)(dst).x_ = (*ChunkProto)(src).x_ },
 	xoff: unsafe.Offsetof(ChunkProto{}.x_),
@@ -3413,7 +3413,7 @@ func (this *UniqueIdProto_Builder) up_GeneratedMessage_Builder() *GeneratedMessa
 }
 
 var UniqueIdProto_desc_ = pbReg_(&pbDesc_{name: "jscomp.UniqueIdProto", oneofs: []string{},
-	newM: func() *pbData_ { return &new(UniqueIdProto).pbData_ }, newB: func() *pbData_ { return &new(UniqueIdProto_Builder).pbData_ },
+	newM: pbNew_[UniqueIdProto](), newB: pbNew_[UniqueIdProto_Builder](),
 	asM: func(p unsafe.Pointer) any { return (*UniqueIdProto)(p) }, asB: func(p unsafe.Pointer) any { return (*UniqueIdProto_Builder)(p) },
 	cp:   func(dst, src unsafe.Pointer) { (*UniqueIdProto)(dst).x_ = (*UniqueIdProto)(src).x_ },
 	xoff: unsafe.Offsetof(UniqueIdProto{}.x_),
@@ -3540,7 +3540,7 @@ func (this *AccessorSummaryEntryProto_Builder) up_GeneratedMessage_Builder() *Ge
 }
 
 var AccessorSummaryEntryProto_desc_ = pbReg_(&pbDesc_{name: "jscomp.AccessorSummaryEntryProto", oneofs: []string{},
-	newM: func() *pbData_ { return &new(AccessorSummaryEntryProto).pbData_ }, newB: func() *pbData_ { return &new(AccessorSummaryEntryProto_Builder).pbData_ },
+	newM: pbNew_[AccessorSummaryEntryProto](), newB: pbNew_[AccessorSummaryEntryProto_Builder](),
 	asM: func(p unsafe.Pointer) any { return (*AccessorSummaryEntryProto)(p) }, asB: func(p unsafe.Pointer) any { return (*AccessorSummaryEntryProto_Builder)(p) },
 	cp: func(dst, src unsafe.Pointer) {
 		(*AccessorSummaryEntryProto)(dst).x_ = (*AccessorSummaryEntryProto)(src).x_
@@ -3699,7 +3699,7 @@ func (this *AccessorSummaryProto_Builder) up_GeneratedMessage_Builder() *Generat
 }
 
 var AccessorSummaryProto_desc_ = pbReg_(&pbDesc_{name: "jscomp.AccessorSummaryProto", oneofs: []string{},
-	newM: func() *pbData_ { return &new(AccessorSummaryProto).pbData_ }, newB: func() *pbData_ { return &new(AccessorSummaryProto_Builder).pbData_ },
+	newM: pbNew_[AccessorSummaryProto](), newB: pbNew_[AccessorSummaryProto_Builder](),
 	asM: func(p unsafe.Pointer) any { return (*AccessorSummaryProto)(p) }, asB: func(p unsafe.Pointer) any { return (*AccessorSummaryProto_Builder)(p) },
 	cp:   func(dst, src unsafe.Pointer) { (*AccessorSummaryProto)(dst).x_ = (*AccessorSummaryProto)(src).x_ },
 	xoff: unsafe.Offsetof(AccessorSummaryProto{}.x_),
@@ -3913,7 +3913,7 @@ func (this *VariableMapEntryProto_Builder) up_GeneratedMessage_Builder() *Genera
 }
 
 var VariableMapEntryProto_desc_ = pbReg_(&pbDesc_{name: "jscomp.VariableMapEntryProto", oneofs: []string{},
-	newM: func() *pbData_ { return &new(VariableMapEntryProto).pbData_ }, newB: func() *pbData_ { return &new(VariableMapEntryProto_Builder).pbData_ },
+	newM: pbNew_[VariableMapEntryProto](), newB: pbNew_[VariableMapEntryProto_Builder](),
 	asM: func(p unsafe.Pointer) any { return (*VariableMapEntryProto)(p) }, asB: func(p unsafe.Pointer) any { return (*VariableMapEntryProto_Builder)(p) },
 	cp:   func(dst, src unsafe.Pointer) { (*VariableMapEntryProto)(dst).x_ = (*VariableMapEntryProto)(src).x_ },
 	xoff: unsafe.Offsetof(VariableMapEntryProto{}.x_),
@@ -4072,7 +4072,7 @@ func (this *ConformanceViolationsProto_Builder) up_GeneratedMessage_Builder() *G
 }
 
 var ConformanceViolationsProto_desc_ = pbReg_(&pbDesc_{name: "jscomp.ConformanceViolationsProto", oneofs: []string{},
-	newM: func() *pbData_ { return &new(ConformanceViolationsProto).pbData_ }, newB: func() *pbData_ { return &new(ConformanceViolationsProto_Builder).pbData_ },
+	newM: pbNew_[ConformanceViolationsProto](), newB: pbNew_[ConformanceViolationsProto_Builder](),
 	asM: func(p unsafe.Pointer) any { return (*ConformanceViolationsProto)(p) }, asB: func(p unsafe.Pointer) any { return (*ConformanceViolationsProto_Builder)(p) },
 	cp: func(dst, src unsafe.Pointer) {
 		(*ConformanceViolationsProto)(dst).x_ = (*ConformanceViolationsProto)(src).x_
@@ -4320,7 +4320,7 @@ func (this *ViolationProto_Builder) up_GeneratedMessage_Builder() *GeneratedMess
 }
 
 var ViolationProto_desc_ = pbReg_(&pbDesc_{name: "jscomp.ViolationProto", oneofs: []string{},
-	newM: func() *pbData_ { return &new(ViolationProto).pbData_ }, newB: func() *pbData_ { return &new(ViolationProto_Builder).pbData_ },
+	newM: pbNew_[ViolationProto](), newB: pbNew_[ViolationProto_Builder](),
 	asM: func(p unsafe.Pointer) any { return (*ViolationProto)(p) }, asB: func(p unsafe.Pointer) any { return (*ViolationProto_Builder)(p) },
 	cp:   func(dst, src unsafe.Pointer) { (*ViolationProto)(dst).x_ = (*ViolationProto)(src).x_ },
 	xoff: unsafe.Offsetof(ViolationProto{}.x_), hoff: unsafe.Offsetof(ViolationProto{}.x_.pbHas_),
@@ -5234,7 +5234,7 @@ func (this *ConformanceConfig_Builder) up_GeneratedMessage_Builder() *GeneratedM
 }
 
 var ConformanceConfig_desc_ = pbReg_(&pbDesc_{name: "jscomp.ConformanceConfig", oneofs: []string{},
-	newM: func() *pbData_ { return &new(ConformanceConfig).pbData_ }, newB: func() *pbData_ { return &new(ConformanceConfig_Builder).pbData_ },
+	newM: pbNew_[ConformanceConfig](), newB: pbNew_[ConformanceConfig_Builder](),
 	asM: func(p unsafe.Pointer) any { return (*ConformanceConfig)(p) }, asB: func(p unsafe.Pointer) any { return (*ConformanceConfig_Builder)(p) },
 	cp:   func(dst, src unsafe.Pointer) { (*ConformanceConfig)(dst).x_ = (*ConformanceConfig)(src).x_ },
 	xoff: unsafe.Offsetof(ConformanceConfig{}.x_), hoff: unsafe.Offsetof(ConformanceConfig{}.x_.pbHas_),
@@ -5477,7 +5477,7 @@ func (this *Requirement_Builder) up_GeneratedMessage_ExtendableBuilder() *Genera
 }
 
 var Requirement_desc_ = pbReg_(&pbDesc_{name: "jscomp.Requirement", oneofs: []string{},
-	newM: func() *pbData_ { return &new(Requirement).pbData_ }, newB: func() *pbData_ { return &new(Requirement_Builder).pbData_ },
+	newM: pbNew_[Requirement](), newB: pbNew_[Requirement_Builder](),
 	asM: func(p unsafe.Pointer) any { return (*Requirement)(p) }, asB: func(p unsafe.Pointer) any { return (*Requirement_Builder)(p) },
 	cp:   func(dst, src unsafe.Pointer) { (*Requirement)(dst).x_ = (*Requirement)(src).x_ },
 	xoff: unsafe.Offsetof(Requirement{}.x_), hoff: unsafe.Offsetof(Requirement{}.x_.pbHas_),
@@ -6649,7 +6649,7 @@ func (this *RequirementScopeEntry_Builder) up_GeneratedMessage_Builder() *Genera
 }
 
 var RequirementScopeEntry_desc_ = pbReg_(&pbDesc_{name: "jscomp.RequirementScopeEntry", oneofs: []string{},
-	newM: func() *pbData_ { return &new(RequirementScopeEntry).pbData_ }, newB: func() *pbData_ { return &new(RequirementScopeEntry_Builder).pbData_ },
+	newM: pbNew_[RequirementScopeEntry](), newB: pbNew_[RequirementScopeEntry_Builder](),
 	asM: func(p unsafe.Pointer) any { return (*RequirementScopeEntry)(p) }, asB: func(p unsafe.Pointer) any { return (*RequirementScopeEntry_Builder)(p) },
 	cp:   func(dst, src unsafe.Pointer) { (*RequirementScopeEntry)(dst).x_ = (*RequirementScopeEntry)(src).x_ },
 	xoff: unsafe.Offsetof(RequirementScopeEntry{}.x_), hoff: unsafe.Offsetof(RequirementScopeEntry{}.x_.pbHas_),
@@ -7064,7 +7064,7 @@ func (this *RequirementScope_Builder) up_GeneratedMessage_Builder() *GeneratedMe
 }
 
 var RequirementScope_desc_ = pbReg_(&pbDesc_{name: "jscomp.RequirementScope", oneofs: []string{},
-	newM: func() *pbData_ { return &new(RequirementScope).pbData_ }, newB: func() *pbData_ { return &new(RequirementScope_Builder).pbData_ },
+	newM: pbNew_[RequirementScope](), newB: pbNew_[RequirementScope_Builder](),
 	asM: func(p unsafe.Pointer) any { return (*RequirementScope)(p) }, asB: func(p unsafe.Pointer) any { return (*RequirementScope_Builder)(p) },
 	cp:   func(dst, src unsafe.Pointer) { (*RequirementScope)(dst).x_ = (*RequirementScope)(src).x_ },
 	xoff: unsafe.Offsetof(RequirementScope{}.x_), hoff: unsafe.Offsetof(RequirementScope{}.x_.pbHas_),
@@ -7636,7 +7636,7 @@ func (this *InstrumentationPoint_Builder) up_GeneratedMessage_Builder() *Generat
 }
 
 var InstrumentationPoint_desc_ = pbReg_(&pbDesc_{name: "third_party.java_src.jscomp.java.com.google.javascript.jscomp.instrumentation.reporter.proto.InstrumentationPoint", oneofs: []string{},
-	newM: func() *pbData_ { return &new(InstrumentationPoint).pbData_ }, newB: func() *pbData_ { return &new(InstrumentationPoint_Builder).pbData_ },
+	newM: pbNew_[InstrumentationPoint](), newB: pbNew_[InstrumentationPoint_Builder](),
 	asM: func(p unsafe.Pointer) any { return (*InstrumentationPoint)(p) }, asB: func(p unsafe.Pointer) any { return (*InstrumentationPoint_Builder)(p) },
 	cp:   func(dst, src unsafe.Pointer) { (*InstrumentationPoint)(dst).x_ = (*InstrumentationPoint)(src).x_ },
 	xoff: unsafe.Offsetof(InstrumentationPoint{}.x_), hoff: unsafe.Offsetof(InstrumentationPoint{}.x_.pbHas_),
@@ -7914,7 +7914,7 @@ func (this *InstrumentationPointStats_Builder) up_GeneratedMessage_Builder() *Ge
 }
 
 var InstrumentationPointStats_desc_ = pbReg_(&pbDesc_{name: "third_party.java_src.jscomp.java.com.google.javascript.jscomp.instrumentation.reporter.proto.InstrumentationPointStats", oneofs: []string{},
-	newM: func() *pbData_ { return &new(InstrumentationPointStats).pbData_ }, newB: func() *pbData_ { return &new(InstrumentationPointStats_Builder).pbData_ },
+	newM: pbNew_[InstrumentationPointStats](), newB: pbNew_[InstrumentationPointStats_Builder](),
 	asM: func(p unsafe.Pointer) any { return (*InstrumentationPointStats)(p) }, asB: func(p unsafe.Pointer) any { return (*InstrumentationPointStats_Builder)(p) },
 	cp: func(dst, src unsafe.Pointer) {
 		(*InstrumentationPointStats)(dst).x_ = (*InstrumentationPointStats)(src).x_
@@ -8121,7 +8121,7 @@ func (this *FileProfile_Builder) up_GeneratedMessage_Builder() *GeneratedMessage
 }
 
 var FileProfile_desc_ = pbReg_(&pbDesc_{name: "third_party.java_src.jscomp.java.com.google.javascript.jscomp.instrumentation.reporter.proto.FileProfile", oneofs: []string{},
-	newM: func() *pbData_ { return &new(FileProfile).pbData_ }, newB: func() *pbData_ { return &new(FileProfile_Builder).pbData_ },
+	newM: pbNew_[FileProfile](), newB: pbNew_[FileProfile_Builder](),
 	asM: func(p unsafe.Pointer) any { return (*FileProfile)(p) }, asB: func(p unsafe.Pointer) any { return (*FileProfile_Builder)(p) },
 	cp:   func(dst, src unsafe.Pointer) { (*FileProfile)(dst).x_ = (*FileProfile)(src).x_ },
 	xoff: unsafe.Offsetof(FileProfile{}.x_), hoff: unsafe.Offsetof(FileProfile{}.x_.pbHas_),
@@ -8360,7 +8360,7 @@ func (this *ReportProfile_Builder) up_GeneratedMessage_Builder() *GeneratedMessa
 }
 
 var ReportProfile_desc_ = pbReg_(&pbDesc_{name: "third_party.java_src.jscomp.java.com.google.javascript.jscomp.instrumentation.reporter.proto.ReportProfile", oneofs: []string{},
-	newM: func() *pbData_ { return &new(ReportProfile).pbData_ }, newB: func() *pbData_ { return &new(ReportProfile_Builder).pbData_ },
+	newM: pbNew_[ReportProfile](), newB: pbNew_[ReportProfile_Builder](),
 	asM: func(p unsafe.Pointer) any { return (*ReportProfile)(p) }, asB: func(p unsafe.Pointer) any { return (*ReportProfile_Builder)(p) },
 	cp:   func(dst, src unsafe.Pointer) { (*ReportProfile)(dst).x_ = (*ReportProfile)(src).x_ },
 	xoff: unsafe.Offsetof(ReportProfile{}.x_),
@@ -8662,7 +8662,7 @@ func (this *JsCompilerConformanceReportWrapper_Builder) up_GeneratedMessage_Buil
 }
 
 var JsCompilerConformanceReportWrapper_desc_ = pbReg_(&pbDesc_{name: "jscomp.JsCompilerConformanceReportWrapper", oneofs: []string{},
-	newM: func() *pbData_ { return &new(JsCompilerConformanceReportWrapper).pbData_ }, newB: func() *pbData_ { return &new(JsCompilerConformanceReportWrapper_Builder).pbData_ },
+	newM: pbNew_[JsCompilerConformanceReportWrapper](), newB: pbNew_[JsCompilerConformanceReportWrapper_Builder](),
 	asM: func(p unsafe.Pointer) any { return (*JsCompilerConformanceReportWrapper)(p) }, asB: func(p unsafe.Pointer) any { return (*JsCompilerConformanceReportWrapper_Builder)(p) },
 	cp: func(dst, src unsafe.Pointer) {
 		(*JsCompilerConformanceReportWrapper)(dst).x_ = (*JsCompilerConformanceReportWrapper)(src).x_
@@ -9053,7 +9053,7 @@ func (this *JsCompilerConformanceReport_Builder) up_GeneratedMessage_Builder() *
 }
 
 var JsCompilerConformanceReport_desc_ = pbReg_(&pbDesc_{name: "jscomp.JsCompilerConformanceReport", oneofs: []string{},
-	newM: func() *pbData_ { return &new(JsCompilerConformanceReport).pbData_ }, newB: func() *pbData_ { return &new(JsCompilerConformanceReport_Builder).pbData_ },
+	newM: pbNew_[JsCompilerConformanceReport](), newB: pbNew_[JsCompilerConformanceReport_Builder](),
 	asM: func(p unsafe.Pointer) any { return (*JsCompilerConformanceReport)(p) }, asB: func(p unsafe.Pointer) any { return (*JsCompilerConformanceReport_Builder)(p) },
 	cp: func(dst, src unsafe.Pointer) {
 		(*JsCompilerConformanceReport)(dst).x_ = (*JsCompilerConformanceReport)(src).x_
@@ -9394,7 +9394,7 @@ func (this *JsCompilerConformanceReport_ConformanceViolation_Builder) up_Generat
 }
 
 var JsCompilerConformanceReport_ConformanceViolation_desc_ = pbReg_(&pbDesc_{name: "jscomp.JsCompilerConformanceReport.ConformanceViolation", oneofs: []string{},
-	newM: func() *pbData_ { return &new(JsCompilerConformanceReport_ConformanceViolation).pbData_ }, newB: func() *pbData_ { return &new(JsCompilerConformanceReport_ConformanceViolation_Builder).pbData_ },
+	newM: pbNew_[JsCompilerConformanceReport_ConformanceViolation](), newB: pbNew_[JsCompilerConformanceReport_ConformanceViolation_Builder](),
 	asM: func(p unsafe.Pointer) any { return (*JsCompilerConformanceReport_ConformanceViolation)(p) }, asB: func(p unsafe.Pointer) any { return (*JsCompilerConformanceReport_ConformanceViolation_Builder)(p) },
 	cp: func(dst, src unsafe.Pointer) {
 		(*JsCompilerConformanceReport_ConformanceViolation)(dst).x_ = (*JsCompilerConformanceReport_ConformanceViolation)(src).x_
@@ -10069,7 +10069,7 @@ func (this *OptimizationJsdoc_Builder) up_GeneratedMessage_Builder() *GeneratedM
 }
 
 var OptimizationJsdoc_desc_ = pbReg_(&pbDesc_{name: "jscomp.OptimizationJsdoc", oneofs: []string{},
-	newM: func() *pbData_ { return &new(OptimizationJsdoc).pbData_ }, newB: func() *pbData_ { return &new(OptimizationJsdoc_Builder).pbData_ },
+	newM: pbNew_[OptimizationJsdoc](), newB: pbNew_[OptimizationJsdoc_Builder](),
 	asM: func(p unsafe.Pointer) any { return (*OptimizationJsdoc)(p) }, asB: func(p unsafe.Pointer) any { return (*OptimizationJsdoc_Builder)(p) },
 	cp:   func(dst, src unsafe.Pointer) { (*OptimizationJsdoc)(dst).x_ = (*OptimizationJsdoc)(src).x_ },
 	xoff: unsafe.Offsetof(OptimizationJsdoc{}.x_),
@@ -10439,7 +10439,7 @@ func (this *SourceFilePool_Builder) up_GeneratedMessage_Builder() *GeneratedMess
 }
 
 var SourceFilePool_desc_ = pbReg_(&pbDesc_{name: "jscomp.SourceFilePool", oneofs: []string{},
-	newM: func() *pbData_ { return &new(SourceFilePool).pbData_ }, newB: func() *pbData_ { return &new(SourceFilePool_Builder).pbData_ },
+	newM: pbNew_[SourceFilePool](), newB: pbNew_[SourceFilePool_Builder](),
 	asM: func(p unsafe.Pointer) any { return (*SourceFilePool)(p) }, asB: func(p unsafe.Pointer) any { return (*SourceFilePool_Builder)(p) },
 	cp:   func(dst, src unsafe.Pointer) { (*SourceFilePool)(dst).x_ = (*SourceFilePool)(src).x_ },
 	xoff: unsafe.Offsetof(SourceFilePool{}.x_),
@@ -10641,7 +10641,7 @@ func (this *SourceFileProto_Builder) up_GeneratedMessage_Builder() *GeneratedMes
 }
 
 var SourceFileProto_desc_ = pbReg_(&pbDesc_{name: "jscomp.SourceFileProto", oneofs: []string{"loader"},
-	newM: func() *pbData_ { return &new(SourceFileProto).pbData_ }, newB: func() *pbData_ { return &new(SourceFileProto_Builder).pbData_ },
+	newM: pbNew_[SourceFileProto](), newB: pbNew_[SourceFileProto_Builder](),
 	asM: func(p unsafe.Pointer) any { return (*SourceFileProto)(p) }, asB: func(p unsafe.Pointer) any { return (*SourceFileProto_Builder)(p) },
 	cp:   func(dst, src unsafe.Pointer) { (*SourceFileProto)(dst).x_ = (*SourceFileProto)(src).x_ },
 	xoff: unsafe.Offsetof(SourceFileProto{}.x_), hoff: unsafe.Offsetof(SourceFileProto{}.x_.pbHas_),
@@ -11187,7 +11187,7 @@ func (this *SourceFileProto_FileOnDisk_Builder) up_GeneratedMessage_Builder() *G
 }
 
 var SourceFileProto_FileOnDisk_desc_ = pbReg_(&pbDesc_{name: "jscomp.SourceFileProto.FileOnDisk", oneofs: []string{},
-	newM: func() *pbData_ { return &new(SourceFileProto_FileOnDisk).pbData_ }, newB: func() *pbData_ { return &new(SourceFileProto_FileOnDisk_Builder).pbData_ },
+	newM: pbNew_[SourceFileProto_FileOnDisk](), newB: pbNew_[SourceFileProto_FileOnDisk_Builder](),
 	asM: func(p unsafe.Pointer) any { return (*SourceFileProto_FileOnDisk)(p) }, asB: func(p unsafe.Pointer) any { return (*SourceFileProto_FileOnDisk_Builder)(p) },
 	cp: func(dst, src unsafe.Pointer) {
 		(*SourceFileProto_FileOnDisk)(dst).x_ = (*SourceFileProto_FileOnDisk)(src).x_
@@ -11349,7 +11349,7 @@ func (this *SourceFileProto_ZipEntryOnDisk_Builder) up_GeneratedMessage_Builder(
 }
 
 var SourceFileProto_ZipEntryOnDisk_desc_ = pbReg_(&pbDesc_{name: "jscomp.SourceFileProto.ZipEntryOnDisk", oneofs: []string{},
-	newM: func() *pbData_ { return &new(SourceFileProto_ZipEntryOnDisk).pbData_ }, newB: func() *pbData_ { return &new(SourceFileProto_ZipEntryOnDisk_Builder).pbData_ },
+	newM: pbNew_[SourceFileProto_ZipEntryOnDisk](), newB: pbNew_[SourceFileProto_ZipEntryOnDisk_Builder](),
 	asM: func(p unsafe.Pointer) any { return (*SourceFileProto_ZipEntryOnDisk)(p) }, asB: func(p unsafe.Pointer) any { return (*SourceFileProto_ZipEntryOnDisk_Builder)(p) },
 	cp: func(dst, src unsafe.Pointer) {
 		(*SourceFileProto_ZipEntryOnDisk)(dst).x_ = (*SourceFileProto_ZipEntryOnDisk)(src).x_
@@ -12646,7 +12646,7 @@ func (this *TypedAst_Builder) up_GeneratedMessage_Builder() *GeneratedMessage_Bu
 }
 
 var TypedAst_desc_ = pbReg_(&pbDesc_{name: "jscomp.TypedAst", oneofs: []string{},
-	newM: func() *pbData_ { return &new(TypedAst).pbData_ }, newB: func() *pbData_ { return &new(TypedAst_Builder).pbData_ },
+	newM: pbNew_[TypedAst](), newB: pbNew_[TypedAst_Builder](),
 	asM: func(p unsafe.Pointer) any { return (*TypedAst)(p) }, asB: func(p unsafe.Pointer) any { return (*TypedAst_Builder)(p) },
 	cp:   func(dst, src unsafe.Pointer) { (*TypedAst)(dst).x_ = (*TypedAst)(src).x_ },
 	xoff: unsafe.Offsetof(TypedAst{}.x_),
@@ -13233,7 +13233,7 @@ func (this *TypedAst_List_Builder) up_GeneratedMessage_Builder() *GeneratedMessa
 }
 
 var TypedAst_List_desc_ = pbReg_(&pbDesc_{name: "jscomp.TypedAst.List", oneofs: []string{},
-	newM: func() *pbData_ { return &new(TypedAst_List).pbData_ }, newB: func() *pbData_ { return &new(TypedAst_List_Builder).pbData_ },
+	newM: pbNew_[TypedAst_List](), newB: pbNew_[TypedAst_List_Builder](),
 	asM: func(p unsafe.Pointer) any { return (*TypedAst_List)(p) }, asB: func(p unsafe.Pointer) any { return (*TypedAst_List_Builder)(p) },
 	cp:   func(dst, src unsafe.Pointer) { (*TypedAst_List)(dst).x_ = (*TypedAst_List)(src).x_ },
 	xoff: unsafe.Offsetof(TypedAst_List{}.x_),
@@ -13428,7 +13428,7 @@ func (this *LazyAst_Builder) up_GeneratedMessage_Builder() *GeneratedMessage_Bui
 }
 
 var LazyAst_desc_ = pbReg_(&pbDesc_{name: "jscomp.LazyAst", oneofs: []string{},
-	newM: func() *pbData_ { return &new(LazyAst).pbData_ }, newB: func() *pbData_ { return &new(LazyAst_Builder).pbData_ },
+	newM: pbNew_[LazyAst](), newB: pbNew_[LazyAst_Builder](),
 	asM: func(p unsafe.Pointer) any { return (*LazyAst)(p) }, asB: func(p unsafe.Pointer) any { return (*LazyAst_Builder)(p) },
 	cp:   func(dst, src unsafe.Pointer) { (*LazyAst)(dst).x_ = (*LazyAst)(src).x_ },
 	xoff: unsafe.Offsetof(LazyAst{}.x_),
@@ -13607,7 +13607,7 @@ func (this *NonLazyTypedAst_Builder) up_GeneratedMessage_Builder() *GeneratedMes
 }
 
 var NonLazyTypedAst_desc_ = pbReg_(&pbDesc_{name: "jscomp.NonLazyTypedAst", oneofs: []string{},
-	newM: func() *pbData_ { return &new(NonLazyTypedAst).pbData_ }, newB: func() *pbData_ { return &new(NonLazyTypedAst_Builder).pbData_ },
+	newM: pbNew_[NonLazyTypedAst](), newB: pbNew_[NonLazyTypedAst_Builder](),
 	asM: func(p unsafe.Pointer) any { return (*NonLazyTypedAst)(p) }, asB: func(p unsafe.Pointer) any { return (*NonLazyTypedAst_Builder)(p) },
 	cp:   func(dst, src unsafe.Pointer) { (*NonLazyTypedAst)(dst).x_ = (*NonLazyTypedAst)(src).x_ },
 	xoff: unsafe.Offsetof(NonLazyTypedAst{}.x_),
@@ -14157,7 +14157,7 @@ func (this *NonLazyTypedAst_List_Builder) up_GeneratedMessage_Builder() *Generat
 }
 
 var NonLazyTypedAst_List_desc_ = pbReg_(&pbDesc_{name: "jscomp.NonLazyTypedAst.List", oneofs: []string{},
-	newM: func() *pbData_ { return &new(NonLazyTypedAst_List).pbData_ }, newB: func() *pbData_ { return &new(NonLazyTypedAst_List_Builder).pbData_ },
+	newM: pbNew_[NonLazyTypedAst_List](), newB: pbNew_[NonLazyTypedAst_List_Builder](),
 	asM: func(p unsafe.Pointer) any { return (*NonLazyTypedAst_List)(p) }, asB: func(p unsafe.Pointer) any { return (*NonLazyTypedAst_List_Builder)(p) },
 	cp:   func(dst, src unsafe.Pointer) { (*NonLazyTypedAst_List)(dst).x_ = (*NonLazyTypedAst_List)(src).x_ },
 	xoff: unsafe.Offsetof(NonLazyTypedAst_List{}.x_),
@@ -14361,7 +14361,7 @@ func (this *NonLazyAst_Builder) up_GeneratedMessage_Builder() *GeneratedMessage_
 }
 
 var NonLazyAst_desc_ = pbReg_(&pbDesc_{name: "jscomp.NonLazyAst", oneofs: []string{},
-	newM: func() *pbData_ { return &new(NonLazyAst).pbData_ }, newB: func() *pbData_ { return &new(NonLazyAst_Builder).pbData_ },
+	newM: pbNew_[NonLazyAst](), newB: pbNew_[NonLazyAst_Builder](),
 	asM: func(p unsafe.Pointer) any { return (*NonLazyAst)(p) }, asB: func(p unsafe.Pointer) any { return (*NonLazyAst_Builder)(p) },
 	cp:   func(dst, src unsafe.Pointer) { (*NonLazyAst)(dst).x_ = (*NonLazyAst)(src).x_ },
 	xoff: unsafe.Offsetof(NonLazyAst{}.x_),
@@ -14570,7 +14570,7 @@ func (this *StringPoolProto_Builder) up_GeneratedMessage_Builder() *GeneratedMes
 }
 
 var StringPoolProto_desc_ = pbReg_(&pbDesc_{name: "jscomp.StringPoolProto", oneofs: []string{},
-	newM: func() *pbData_ { return &new(StringPoolProto).pbData_ }, newB: func() *pbData_ { return &new(StringPoolProto_Builder).pbData_ },
+	newM: pbNew_[StringPoolProto](), newB: pbNew_[StringPoolProto_Builder](),
 	asM: func(p unsafe.Pointer) any { return (*StringPoolProto)(p) }, asB: func(p unsafe.Pointer) any { return (*StringPoolProto_Builder)(p) },
 	cp:   func(dst, src unsafe.Pointer) { (*StringPoolProto)(dst).x_ = (*StringPoolProto)(src).x_ },
 	xoff: unsafe.Offsetof(StringPoolProto{}.x_),
@@ -14726,7 +14726,7 @@ func (this *ExternsSummary_Builder) up_GeneratedMessage_Builder() *GeneratedMess
 }
 
 var ExternsSummary_desc_ = pbReg_(&pbDesc_{name: "jscomp.ExternsSummary", oneofs: []string{},
-	newM: func() *pbData_ { return &new(ExternsSummary).pbData_ }, newB: func() *pbData_ { return &new(ExternsSummary_Builder).pbData_ },
+	newM: pbNew_[ExternsSummary](), newB: pbNew_[ExternsSummary_Builder](),
 	asM: func(p unsafe.Pointer) any { return (*ExternsSummary)(p) }, asB: func(p unsafe.Pointer) any { return (*ExternsSummary_Builder)(p) },
 	cp:   func(dst, src unsafe.Pointer) { (*ExternsSummary)(dst).x_ = (*ExternsSummary)(src).x_ },
 	xoff: unsafe.Offsetof(ExternsSummary{}.x_),
@@ -15542,7 +15542,7 @@ func (this *TemplateStringValue_Builder) up_GeneratedMessage_Builder() *Generate
 }
 
 var TemplateStringValue_desc_ = pbReg_(&pbDesc_{name: "jscomp.TemplateStringValue", oneofs: []string{},
-	newM: func() *pbData_ { return &new(TemplateStringValue).pbData_ }, newB: func() *pbData_ { return &new(TemplateStringValue_Builder).pbData_ },
+	newM: pbNew_[TemplateStringValue](), newB: pbNew_[TemplateStringValue_Builder](),
 	asM: func(p unsafe.Pointer) any { return (*TemplateStringValue)(p) }, asB: func(p unsafe.Pointer) any { return (*TemplateStringValue_Builder)(p) },
 	cp:   func(dst, src unsafe.Pointer) { (*TemplateStringValue)(dst).x_ = (*TemplateStringValue)(src).x_ },
 	xoff: unsafe.Offsetof(TemplateStringValue{}.x_),
@@ -15807,7 +15807,7 @@ func (this *TypePool_Builder) up_GeneratedMessage_Builder() *GeneratedMessage_Bu
 }
 
 var TypePool_desc_ = pbReg_(&pbDesc_{name: "jscomp.TypePool", oneofs: []string{},
-	newM: func() *pbData_ { return &new(TypePool).pbData_ }, newB: func() *pbData_ { return &new(TypePool_Builder).pbData_ },
+	newM: pbNew_[TypePool](), newB: pbNew_[TypePool_Builder](),
 	asM: func(p unsafe.Pointer) any { return (*TypePool)(p) }, asB: func(p unsafe.Pointer) any { return (*TypePool_Builder)(p) },
 	cp:   func(dst, src unsafe.Pointer) { (*TypePool)(dst).x_ = (*TypePool)(src).x_ },
 	xoff: unsafe.Offsetof(TypePool{}.x_),
@@ -16163,7 +16163,7 @@ func (this *TypePool_DebugInfo_Builder) up_GeneratedMessage_Builder() *Generated
 }
 
 var TypePool_DebugInfo_desc_ = pbReg_(&pbDesc_{name: "jscomp.TypePool.DebugInfo", oneofs: []string{},
-	newM: func() *pbData_ { return &new(TypePool_DebugInfo).pbData_ }, newB: func() *pbData_ { return &new(TypePool_DebugInfo_Builder).pbData_ },
+	newM: pbNew_[TypePool_DebugInfo](), newB: pbNew_[TypePool_DebugInfo_Builder](),
 	asM: func(p unsafe.Pointer) any { return (*TypePool_DebugInfo)(p) }, asB: func(p unsafe.Pointer) any { return (*TypePool_DebugInfo_Builder)(p) },
 	cp:   func(dst, src unsafe.Pointer) { (*TypePool_DebugInfo)(dst).x_ = (*TypePool_DebugInfo)(src).x_ },
 	xoff: unsafe.Offsetof(TypePool_DebugInfo{}.x_),
@@ -16357,7 +16357,7 @@ func (this *TypePool_DebugInfo_Mismatch_Builder) up_GeneratedMessage_Builder() *
 }
 
 var TypePool_DebugInfo_Mismatch_desc_ = pbReg_(&pbDesc_{name: "jscomp.TypePool.DebugInfo.Mismatch", oneofs: []string{},
-	newM: func() *pbData_ { return &new(TypePool_DebugInfo_Mismatch).pbData_ }, newB: func() *pbData_ { return &new(TypePool_DebugInfo_Mismatch_Builder).pbData_ },
+	newM: pbNew_[TypePool_DebugInfo_Mismatch](), newB: pbNew_[TypePool_DebugInfo_Mismatch_Builder](),
 	asM: func(p unsafe.Pointer) any { return (*TypePool_DebugInfo_Mismatch)(p) }, asB: func(p unsafe.Pointer) any { return (*TypePool_DebugInfo_Mismatch_Builder)(p) },
 	cp: func(dst, src unsafe.Pointer) {
 		(*TypePool_DebugInfo_Mismatch)(dst).x_ = (*TypePool_DebugInfo_Mismatch)(src).x_
@@ -16529,7 +16529,7 @@ func (this *SubtypingEdge_Builder) up_GeneratedMessage_Builder() *GeneratedMessa
 }
 
 var SubtypingEdge_desc_ = pbReg_(&pbDesc_{name: "jscomp.SubtypingEdge", oneofs: []string{},
-	newM: func() *pbData_ { return &new(SubtypingEdge).pbData_ }, newB: func() *pbData_ { return &new(SubtypingEdge_Builder).pbData_ },
+	newM: pbNew_[SubtypingEdge](), newB: pbNew_[SubtypingEdge_Builder](),
 	asM: func(p unsafe.Pointer) any { return (*SubtypingEdge)(p) }, asB: func(p unsafe.Pointer) any { return (*SubtypingEdge_Builder)(p) },
 	cp:   func(dst, src unsafe.Pointer) { (*SubtypingEdge)(dst).x_ = (*SubtypingEdge)(src).x_ },
 	xoff: unsafe.Offsetof(SubtypingEdge{}.x_),
@@ -16655,7 +16655,7 @@ func (this *UnionTypeProto_Builder) up_GeneratedMessage_Builder() *GeneratedMess
 }
 
 var UnionTypeProto_desc_ = pbReg_(&pbDesc_{name: "jscomp.UnionTypeProto", oneofs: []string{},
-	newM: func() *pbData_ { return &new(UnionTypeProto).pbData_ }, newB: func() *pbData_ { return &new(UnionTypeProto_Builder).pbData_ },
+	newM: pbNew_[UnionTypeProto](), newB: pbNew_[UnionTypeProto_Builder](),
 	asM: func(p unsafe.Pointer) any { return (*UnionTypeProto)(p) }, asB: func(p unsafe.Pointer) any { return (*UnionTypeProto_Builder)(p) },
 	cp:   func(dst, src unsafe.Pointer) { (*UnionTypeProto)(dst).x_ = (*UnionTypeProto)(src).x_ },
 	xoff: unsafe.Offsetof(UnionTypeProto{}.x_),
@@ -16796,7 +16796,7 @@ func (this *ObjectTypeProto_Builder) up_GeneratedMessage_Builder() *GeneratedMes
 }
 
 var ObjectTypeProto_desc_ = pbReg_(&pbDesc_{name: "jscomp.ObjectTypeProto", oneofs: []string{},
-	newM: func() *pbData_ { return &new(ObjectTypeProto).pbData_ }, newB: func() *pbData_ { return &new(ObjectTypeProto_Builder).pbData_ },
+	newM: pbNew_[ObjectTypeProto](), newB: pbNew_[ObjectTypeProto_Builder](),
 	asM: func(p unsafe.Pointer) any { return (*ObjectTypeProto)(p) }, asB: func(p unsafe.Pointer) any { return (*ObjectTypeProto_Builder)(p) },
 	cp:   func(dst, src unsafe.Pointer) { (*ObjectTypeProto)(dst).x_ = (*ObjectTypeProto)(src).x_ },
 	xoff: unsafe.Offsetof(ObjectTypeProto{}.x_),
@@ -17191,7 +17191,7 @@ func (this *ObjectTypeProto_DebugInfo_Builder) up_GeneratedMessage_Builder() *Ge
 }
 
 var ObjectTypeProto_DebugInfo_desc_ = pbReg_(&pbDesc_{name: "jscomp.ObjectTypeProto.DebugInfo", oneofs: []string{},
-	newM: func() *pbData_ { return &new(ObjectTypeProto_DebugInfo).pbData_ }, newB: func() *pbData_ { return &new(ObjectTypeProto_DebugInfo_Builder).pbData_ },
+	newM: pbNew_[ObjectTypeProto_DebugInfo](), newB: pbNew_[ObjectTypeProto_DebugInfo_Builder](),
 	asM: func(p unsafe.Pointer) any { return (*ObjectTypeProto_DebugInfo)(p) }, asB: func(p unsafe.Pointer) any { return (*ObjectTypeProto_DebugInfo_Builder)(p) },
 	cp: func(dst, src unsafe.Pointer) {
 		(*ObjectTypeProto_DebugInfo)(dst).x_ = (*ObjectTypeProto_DebugInfo)(src).x_
@@ -17334,7 +17334,7 @@ func (this *TypeProto_Builder) up_GeneratedMessage_Builder() *GeneratedMessage_B
 }
 
 var TypeProto_desc_ = pbReg_(&pbDesc_{name: "jscomp.TypeProto", oneofs: []string{"kind"},
-	newM: func() *pbData_ { return &new(TypeProto).pbData_ }, newB: func() *pbData_ { return &new(TypeProto_Builder).pbData_ },
+	newM: pbNew_[TypeProto](), newB: pbNew_[TypeProto_Builder](),
 	asM: func(p unsafe.Pointer) any { return (*TypeProto)(p) }, asB: func(p unsafe.Pointer) any { return (*TypeProto_Builder)(p) },
 	cp:   func(dst, src unsafe.Pointer) { (*TypeProto)(dst).x_ = (*TypeProto)(src).x_ },
 	xoff: unsafe.Offsetof(TypeProto{}.x_),
@@ -17643,7 +17643,7 @@ func (this *TypePoolList_Builder) up_GeneratedMessage_Builder() *GeneratedMessag
 }
 
 var TypePoolList_desc_ = pbReg_(&pbDesc_{name: "jscomp.TypePoolList", oneofs: []string{},
-	newM: func() *pbData_ { return &new(TypePoolList).pbData_ }, newB: func() *pbData_ { return &new(TypePoolList_Builder).pbData_ },
+	newM: pbNew_[TypePoolList](), newB: pbNew_[TypePoolList_Builder](),
 	asM: func(p unsafe.Pointer) any { return (*TypePoolList)(p) }, asB: func(p unsafe.Pointer) any { return (*TypePoolList_Builder)(p) },
 	cp:   func(dst, src unsafe.Pointer) { (*TypePoolList)(dst).x_ = (*TypePoolList)(src).x_ },
 	xoff: unsafe.Offsetof(TypePoolList{}.x_),

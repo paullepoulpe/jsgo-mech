@@ -117,7 +117,7 @@ func (this *FeatureSet) containsFeatureSet(other *FeatureSet) bool {
 }
 
 func (this *FeatureSet) contains(feature FeatureSet_Feature) bool {
-	return this.features_.asSetT().containsAll(EnumSet_as_Collection(EnumSet_of(feature.enum_())))
+	return this.features_.Has(feature)
 }
 
 func FeatureSet_emptyEnumSet() *TSet[FeatureSet_Feature] {

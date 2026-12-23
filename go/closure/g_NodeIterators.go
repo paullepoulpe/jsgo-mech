@@ -2,6 +2,8 @@
 
 package closure
 
+import "slices"
+
 type NodeIterators struct {
 }
 
@@ -16,13 +18,15 @@ func new_NodeIterators() *NodeIterators {
 }
 
 type NodeIterators_FunctionlessLocalScope struct {
-	ancestors *TDeque[Node]
+	ancestors TDeque[Node]
+	room_     [8]Node // the first room of ancestors (post-flip)
 }
 
 var NodeIterators_FunctionlessLocalScope_slab_ gslab_[NodeIterators_FunctionlessLocalScope]
 
 func (this *NodeIterators_FunctionlessLocalScope) finit_NodeIterators_FunctionlessLocalScope() {
-	this.ancestors = newTDequeRoom_(tc_Node)
+	this.ancestors.c = tc_Node
+	this.ancestors.items = this.room_[:0]
 }
 
 func (this *NodeIterators_FunctionlessLocalScope) init_NodeIterators_FunctionlessLocalScope(ancestors []Node) {
@@ -34,8 +38,10 @@ func (this *NodeIterators_FunctionlessLocalScope) init_NodeIterators_Functionles
 		if n.isFunction() {
 			break
 		}
-		this.ancestors.push(n)
+		this.ancestors.items = append(this.ancestors.items, n) // turned round below: push (post-flip)
 	}
+	slices.Reverse(this.ancestors.items)
+
 }
 
 func new_NodeIterators_FunctionlessLocalScope(ancestors []Node) *NodeIterators_FunctionlessLocalScope {
@@ -49,7 +55,7 @@ func (this *NodeIterators_FunctionlessLocalScope) hasNext() bool {
 }
 
 func (this *NodeIterators_FunctionlessLocalScope) next_t() Node {
-	var current Node = SequencedCollection_removeLastT_[Node](this.ancestors.asCollT())
+	var current Node = this.ancestors.removeLast()
 	if current.getNext() == 0 {
 		current = this.ancestors.peekLast()
 		if current.isFunction() {

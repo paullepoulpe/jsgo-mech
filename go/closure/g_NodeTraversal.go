@@ -923,15 +923,16 @@ func (this *NodeTraversal) initTraversal(traversalRoot Node) {
 }
 
 func (this *NodeTraversal) initScopeRoots(n Node) {
-	var queuedScopeRoots []Node = []Node{}
+	var room [16]Node // (post-flip)
+	var queuedScopeRoots []Node = room[:0]
 	for n != 0 {
 		if this.isScopeRoot(n) {
 			queuedScopeRoots = append(queuedScopeRoots, n)
 		}
 		n = n.getParent()
 	}
-	for queuedScopeRoot := range sliceAllRev_(&queuedScopeRoots) {
-		this.pushScope(queuedScopeRoot)
+	for i := len(queuedScopeRoots) - 1; i >= 0; i-- {
+		this.pushScope(queuedScopeRoots[i])
 	}
 }
 
