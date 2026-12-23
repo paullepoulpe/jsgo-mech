@@ -440,8 +440,8 @@ what is left is small objects in many places, and large tables. By bytes, after 
     scopes                               49   scopes                               97
     the source text                      48   experts of InlineVariables           66
 
-Nearly all nodes are of the program itself (60 bytes each, never traversed by the collector). Step 630 is for the
-rest of the right column: a reference has 16 bytes instead of 32 and one pointer instead of three, the largest
+Nearly all nodes are of the program itself (60 bytes each, never traversed by the collector). Step 630 is for three
+lines of the right column: a reference has 16 bytes instead of 32 and one pointer instead of three, the largest
 tables of passes that run again start at their last size, and experts are used again from scope to scope.
 
 **Next, by bytes:**
