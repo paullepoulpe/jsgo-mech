@@ -14,8 +14,7 @@ import java.nio.file.Path;
 
 /**
  * PrintFiles FLAGFILE OUT LINE_LENGTH LINE_BREAK SINGLE_QUOTES TRUSTED: the source the Java printer
- * makes of the tree of each --js file, as rust/src/bin/printfiles.rs writes it. CAST nodes, which come
- * from JSDoc, are taken out of the tree first.
+ * makes of the tree of each --js file, as rust/src/bin/printfiles.rs writes it.
  */
 public final class PrintFiles {
   static final ErrorReporter ERRORS =
@@ -48,23 +47,9 @@ public final class PrintFiles {
                       file, Files.readString(Path.of(name)), config, ERRORS)
                   .ast;
           out.write("== " + name + "\n");
-          removeCasts(n);
           out.write(new CodePrinter.Builder(n).setCompilerOptions(options).build());
           out.write("\n");
         }
-      }
-    }
-  }
-
-  static void removeCasts(Node n) {
-    for (Node c = n.getFirstChild(); c != null; ) {
-      if (c.isCast()) {
-        Node x = c.removeFirstChild();
-        c.replaceWith(x);
-        c = x;
-      } else {
-        removeCasts(c);
-        c = c.getNext();
       }
     }
   }

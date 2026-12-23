@@ -1,6 +1,7 @@
 //! The tree the compiler works on: com.google.javascript.rhino.Node as a number, with its fields
 //! in columns. What a walk down the tree reads of many nodes (token; next and first) is packed
 //! densely; the rest has columns of its own.
+use crate::jsdoc::{Doc, Docs, units_of};
 use crate::names::{Names, Str};
 use crate::token::Token;
 
@@ -45,6 +46,8 @@ pub mod flag {
     pub const START_OF_OPT_CHAIN: u32 = 1 << 23;
     pub const TRAILING_COMMA: u32 = 1 << 24;
     pub const PRIVATE_IDENTIFIER: u32 = 1 << 25;
+    /// The node has JSDoc: look for it in `Docs` only then.
+    pub const HAS_DOC: u32 = 1 << 31;
 }
 
 /// A source file. The files of a program follow each other in one range of positions, so a
@@ -84,7 +87,11 @@ impl File {
         if self.ascii || start >= end {
             return end.saturating_sub(start);
         }
-        self.text[start as usize..end as usize].chars().map(|c| c.len_utf16() as u32).sum()
+        // The name a JSDoc type gets by default can go past the end.
+        let b = self.text.as_bytes();
+        let to = b.len().min(end as usize);
+        let past = end as usize - to;
+        (b[start as usize..to].iter().map(|&b| units_of(b)).sum::<usize>() + past) as u32
     }
 
     /// The line, from 1, and the column, from 0, of an offset.
@@ -102,6 +109,7 @@ pub struct Ast {
     pub names: Names,
     pub files: Vec<File>,
     pub numbers: Vec<f64>,
+    pub docs: Docs,
     /// TEMPLATELIT_STRING: the raw text and the cooked one, if the escapes are valid.
     pub templates: Vec<(Str, Option<Str>)>,
     token: Vec<Token>,
@@ -150,6 +158,25 @@ impl Ast {
         self.payload[n.i()] = self.templates.len() as u32;
         self.templates.push((raw, cooked));
         n
+    }
+
+    /// Takes away the nodes from `len` on, which nothing refers to.
+    pub fn truncate(&mut self, len: usize) {
+        self.token.truncate(len);
+        self.links.truncate(len);
+        self.parent.truncate(len);
+        self.prev.truncate(len);
+        self.payload.truncate(len);
+        self.flags.truncate(len);
+        self.place.truncate(len);
+    }
+
+    pub fn doc(&self, n: Node) -> Option<Doc> {
+        if self.has(n, flag::HAS_DOC) { self.docs.of(n.0) } else { None }
+    }
+    pub fn set_doc(&mut self, n: Node, d: Doc) {
+        self.set(n, flag::HAS_DOC, true);
+        self.docs.put(n.0, d);
     }
 
     pub fn len(&self) -> usize {
@@ -293,6 +320,7 @@ impl Ast {
                 + self.flags.capacity())
             + 8 * (self.links.capacity() + self.place.capacity());
         let side = self.names.memory() + 8 * self.numbers.capacity() + 12 * self.templates.capacity();
+        let side = side + self.docs.memory();
         (columns, side)
     }
 }

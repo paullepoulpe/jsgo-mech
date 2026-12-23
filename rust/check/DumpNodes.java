@@ -4,12 +4,16 @@ import com.google.common.collect.ImmutableSet;
 import com.google.javascript.jscomp.parsing.Config;
 import com.google.javascript.jscomp.parsing.ParserRunner;
 import java.io.BufferedWriter;
+import java.lang.reflect.Field;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Collection;
+import java.util.Map;
 
 /**
  * DumpNodes FLAGFILE OUT: the tree the Java parser makes of each --js file, one node a line, as
- * rust/src/bin/dump.rs writes it. A CAST node is left out: it comes from JSDoc.
+ * rust/src/bin/dump.rs writes it. After a node with JSDoc come its bits, its properties and the
+ * trees of its types; after the tree, the warnings.
  */
 public final class DumpNodes {
   // By bit: rust/src/node.rs, flag.
@@ -39,38 +43,104 @@ public final class DumpNodes {
         if (line.startsWith("--js=")) {
           String name = line.substring(5);
           var file = new SimpleSourceFile(name, StaticSourceFile.SourceKind.STRONG);
-          var result =
-              ParserRunner.parse(
-                  file, Files.readString(Path.of(name)), config, ErrorReporter.NULL_INSTANCE);
+          var problems = new StringBuilder();
+          var errors =
+              new ErrorReporter() {
+                @Override
+                public void warning(String message, String source, int line, int column) {
+                  problems.append("! ").append(line).append(':').append(column);
+                  text(problems, message);
+                  problems.append('\n');
+                }
+
+                @Override
+                public void error(String message, String source, int line, int column) {}
+              };
+          var result = ParserRunner.parse(file, Files.readString(Path.of(name)), config, errors);
           out.write("== " + name + "\n");
           if (result.ast == null) {
             out.write("error\n");
             continue;
           }
           var b = new StringBuilder();
-          int depth = 0;
-          Node n = result.ast;
-          while (true) {
-            if (n.getToken() != Token.CAST) {
-              write(b, n, depth);
-            }
-            if (n.getFirstChild() != null) {
-              depth += n.getToken() == Token.CAST ? 0 : 1;
-              n = n.getFirstChild();
-              continue;
-            }
-            while (n != result.ast && n.getNext() == null) {
-              n = n.getParent();
-              depth -= n.getToken() == Token.CAST ? 0 : 1;
-            }
-            if (n == result.ast) {
-              break;
-            }
-            n = n.getNext();
-          }
+          tree(b, result.ast, 0);
+          b.append(problems);
           out.append(b);
         }
       }
+    }
+  }
+
+  static void tree(StringBuilder b, Node root, int depth) {
+    Node n = root;
+    while (true) {
+      write(b, n, depth);
+      if (n.getJSDocInfo() != null) {
+        doc(b, n.getJSDocInfo());
+      }
+      if (n.getFirstChild() != null) {
+        depth++;
+        n = n.getFirstChild();
+        continue;
+      }
+      while (n != root && n.getNext() == null) {
+        n = n.getParent();
+        depth--;
+      }
+      if (n == root) {
+        return;
+      }
+      n = n.getNext();
+    }
+  }
+
+  static long field(JSDocInfo info, String name) {
+    try {
+      Field f = JSDocInfo.class.getDeclaredField(name);
+      f.setAccessible(true);
+      return f.getLong(info);
+    } catch (ReflectiveOperationException e) {
+      throw new AssertionError(e);
+    }
+  }
+
+  static void doc(StringBuilder b, JSDocInfo info) {
+    long keys = field(info, "propertyKeysBitset");
+    b.append("* ").append(Long.toHexString(field(info, "propertyBits"))).append('\n');
+    int i = 0;
+    for (int key = 0; key < 64; key++) {
+      if ((keys >> key & 1) != 0) {
+        b.append("* ").append(key);
+        value(b, info.getPropertyValueByIndex(i++));
+        b.append('\n');
+      }
+    }
+  }
+
+  static void value(StringBuilder b, Object v) {
+    if (v == null) {
+      b.append(" none");
+    } else if (v instanceof JSTypeExpression t) {
+      value(b, t.getRoot());
+    } else if (v instanceof Node n) {
+      b.append(" {\n");
+      tree(b, n, 0);
+      b.append('}');
+    } else if (v instanceof String s) {
+      text(b, s);
+    } else if (v instanceof Enum<?> e) {
+      b.append(' ').append(e.ordinal());
+    } else if (v instanceof Map<?, ?> m) {
+      for (var e : m.entrySet()) {
+        value(b, e.getKey());
+        value(b, e.getValue());
+      }
+    } else {
+      b.append(" [");
+      for (Object o : (Collection<?>) v) {
+        value(b, o);
+      }
+      b.append(']');
     }
   }
 

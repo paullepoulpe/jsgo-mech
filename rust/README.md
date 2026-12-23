@@ -8,15 +8,21 @@ The output has to stay the same, byte for byte, as with the Go version.
 | scanner, parser, arena | oxc 0.158.0 (the last version for Rust 1.97) |
 | nodes (`node.rs`, `names.rs`) | new: columns of numbers, one table of strings |
 | oxc's tree to nodes (`convert.rs`) | port of `IRFactory`, same nodes, properties and positions |
+| JSDoc (`jsdoc.rs`) | port of `JsDocInfoParser`, `JSDocInfo`, `TypeTransformationParser`; oxc only finds the comments |
 | printer (`print.rs`) | port of `CodeGenerator` and the compact `CodePrinter`; oxc's prints other text |
-| JSDoc, scopes, checks, types, optimizations | to be ported; oxc's own make other choices |
+| scopes, checks, types, optimizations | to be ported; oxc's own make other choices |
 
 ## State
 
 `check/check.sh JAR FLAGFILE WORK` compares the trees with those of the Java compiler (v20261104), node by
-node: kind, position, length, 26 boolean properties, value. All 4,319 files of the benchmark (3,102,460
-nodes) are the same, and so are the 12 files in `check/js`, which have the rarer syntax.
-CAST nodes are left out of the comparison: they come from JSDoc.
+node: kind, position, length, 26 boolean properties, value, and the JSDoc: its bits, its properties, the trees
+of its types; then the warnings about JSDoc. All 4,319 files of the benchmark (113,895 JSDoc comments on nodes
+or files) are the same, and so are the 14 files in `check/js`, which have the rarer syntax.
+
+`check/fuzz.py` makes copies of real files with damaged comments, for the errors. Of 9,500 such files 8 are not
+the same, in the place of a type that is itself an error: Java can give a column after the end of the line,
+which a position in the text cannot. Also not the same: the length of a type name that has an invisible
+character in it, or that goes on in the next line with two dots.
 
 `check/print.sh JAR FLAGFILE WORK` compares what the two printers write, with the options of the command line
 and with all of them changed (lines of 80, line breaks, single quotes, strings not trusted). It is the same
@@ -28,21 +34,24 @@ collector, 8 GB heap), one after the other on the same machine, 23 December:
 | | Rust, every round | Java, first round | Java, after 5 rounds |
 |---|---|---|---|
 | parser | 0.10 s | | |
-| nodes | 0.15 to 0.18 s | | |
-| parser and nodes | **0.27 s** | 3.3 s | 1.5 to 2.0 s |
-| printer | **0.08 s** | 0.87 s | 0.28 to 0.73 s |
+| nodes and JSDoc | 0.26 to 0.31 s | | |
+| parser, nodes and JSDoc | **0.36 to 0.43 s** | 3.7 s | 2.2 s |
+| printer | **0.08 s** | 0.69 s | 0.28 to 0.34 s |
 
-Java's parser also reads JSDoc and records the features of a file and its errors; the Rust one does not yet.
+JSDoc is about 0.11 s of it. Java also records the features of a file and the errors that are not about JSDoc;
+the Rust one does not yet.
 Go was not measured beside them. In a CPU profile of a CHECKS run (step 630) its parser had 0.73 s and
 `IRFactory` 1.01 s, of which 0.35 s for JSDoc. Parser and nodes are 13% of the CPU time of CHECKS there, so
 this says little about the whole compiler.
 
-A node has 33 bytes (Go: 46), without what the columns have in reserve while they grow.
+A node has 33 bytes (Go: 46), without what the columns have in reserve while they grow. What a comment says is
+24 bytes and a number for each property; its types are nodes in the same columns. A node with JSDoc has a bit
+for it, so the table of nodes with JSDoc is only read for those. Names, numbers and JSDoc of all files have 9 MB.
 
 ## Next
 
-1. JSDoc: `JsDocInfoParser`, `JSDocInfo`, and the place of each comment in the tree; CAST nodes.
-2. Features, errors and warnings of `Parser` and `IRFactory`. oxc's messages are not Closure's: a file that
+1. Features, errors and the other warnings of `Parser` and `IRFactory`. oxc's messages are not Closure's: a file that
    oxc rejects needs Closure's message. A few things oxc accepts and Closure does not (`export {a as "b"}`).
-3. Scopes, then the passes in the order of the compiler, each compared with Java after it runs.
-4. The rest of the printer: pretty printing, licenses, source maps.
+2. Scopes, then the passes in the order of the compiler, each compared with Java after it runs.
+3. The rest of the printer: pretty printing, licenses, source maps.
+4. `@closureUnaware`, and the errors in the text of a `@template T := ... =:`.

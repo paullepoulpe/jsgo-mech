@@ -50,8 +50,8 @@ fn run() {
         let print = t.elapsed().as_secs_f64();
         let (columns, side) = ast.memory();
         println!(
-            "round {round}: parse {parse:.3} s, nodes {nodes:.3} s, print {print:.3} s ({printed} bytes); {} nodes, columns {} MB, names and numbers {} MB, {} names",
-            ast.len(), columns >> 20, side >> 20, ast.names.len()
+            "round {round}: parse {parse:.3} s, nodes {nodes:.3} s, print {print:.3} s ({printed} bytes); {} nodes, columns {} MB, names, numbers and JSDoc {} MB, {} names, {} JSDoc",
+            ast.len(), columns >> 20, side >> 20, ast.names.len(), ast.docs.len()
         );
     }
 }

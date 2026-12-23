@@ -3,7 +3,7 @@
 Status 2026-12-23, measured after step 630, 1,800 files, wall time, one compiler thread: **2.05x the stock release, 1.81x
 pre-flip Java. The goal, 2x in every stage, is not reached.** CHECKS decides: 1.76x stock and 1.54x pre-flip Java
 (section 4c). The Go work is paused since 23 December; an
-experiment in Rust, with oxc's parser, is in `rust/` (see `rust/README.md`). Sections 2 and 3 are from the start of the work and explain where the gap was.
+experiment in Rust, with oxc's parser, is in `rust/`: so far parser, nodes, JSDoc and printer (see `rust/README.md`). Sections 2 and 3 are from the start of the work and explain where the gap was.
 
 ## 0. To continue from here
 
@@ -533,6 +533,10 @@ hardware counters.
 **Two lessons for the gates.** A test run killed at its time limit printed nothing, and looked like one that had
 passed: the scripts now say `UNIT TESTS PASS` or that there is no result. Two builds at the same time do not fit
 in 16 GB: run one after the other.
+
+**Step 634, the layout of the nodes.** One node has 46 bytes in columns. Two layouts were tried against step 630, ten
+rounds each. In the one that was kept, wall time is 0.99 and CPU time 2% less, faster in 7 of 10 rounds. The other
+one took 1.01 and was dropped. The gate was not run (section 0).
 
 ## 5. Gates
 
