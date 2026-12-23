@@ -1,0 +1,1 @@
+goog.module('mod.late'); const one = goog.require('mod.one'); class LateC extends one.Cls {} /** @typedef {{a: LateC}} */ let LateT; /** @enum {string} */ const LateE = {A: ''}; exports.LateC = LateC; exports.LateT = LateT; exports.LateE = LateE;

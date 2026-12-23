@@ -1,6 +1,6 @@
 //! NodeUtil and the names of nodes: questions that only need the tree.
 use crate::jsdoc::Doc;
-use crate::names::Str;
+use crate::names::{Names, Str};
 use crate::node::{Ast, Node, flag};
 use crate::token::Token::{self, *};
 
@@ -83,8 +83,8 @@ impl Ast {
     pub fn qualified_name(&mut self, n: Node) -> Str {
         match self.token(n) {
             NAME => self.string(n),
-            THIS => self.names.add(b"this"),
-            SUPER => self.names.add(b"super"),
+            THIS => Names::THIS,
+            SUPER => Names::SUPER,
             GETPROP => {
                 let owner = self.qualified_name(self.first(n));
                 if owner == Str(0) { owner } else { self.names.join(owner, self.string(n)) }
@@ -317,8 +317,7 @@ impl Ast {
                 return class;
             }
             if !self.has(n, flag::STATIC_MEMBER) {
-                let prototype = self.names.add(b"prototype");
-                class = self.names.join(class, prototype);
+                class = self.names.join(class, Names::PROTOTYPE);
             }
             return self.names.join(class, self.string(n));
         }

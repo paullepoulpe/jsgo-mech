@@ -233,6 +233,10 @@ impl Builder {
 
     /// maybeUseNativeClassTemplateNames.
     fn use_native_templates(&mut self, t: &mut Types, d: Doc) -> bool {
+        let none = |p| t.ast.docs.list(d, p).is_empty();
+        if self.templates.is_empty() && none(prop::TEMPLATE_TYPE_NAMES) && none(prop::TYPE_TRANSFORMATIONS) {
+            return true; // there are none either way
+        }
         let ty = t.type_by_name(self.scope, self.name);
         let ty = if ty.is_null() { ty } else { t.to_object(ty) };
         if ty.is_null() || !t.is_native_object(ty) {

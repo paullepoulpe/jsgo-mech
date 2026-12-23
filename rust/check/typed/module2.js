@@ -1,0 +1,1 @@
+goog.module('mod.legacy'); goog.module.declareLegacyNamespace(); class Cls {} exports.Cls = Cls; /** @typedef {number} */ exports.Td; /** @const */ exports.k = 1; exports.f = function() {}; /** @enum */ exports.E = {A: 1}; exports.obj = {}; exports.obj.deep = 1; function local() { exports.inner = 1; }

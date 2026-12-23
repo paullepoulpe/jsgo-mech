@@ -810,19 +810,18 @@ impl Types {
         if self.reg.namespaces.is_empty() {
             return Type::NULL;
         }
-        let text = self.ast.names.get(name).to_vec();
-        let mut end = text.len();
+        let mut prefix = name;
         loop {
-            let prefix = self.ast.names.add(&text[..end]);
             match self.reg.namespaces.get(&prefix.0) {
                 Some(None) => return Type::NULL,
-                Some(&Some((node, ty))) => return self.by_properties(ty, node, name, end),
+                Some(&Some((node, ty))) => {
+                    let end = self.ast.names.get(prefix).len();
+                    return self.by_properties(ty, node, name, end);
+                }
                 None => {}
             }
-            match text[..end].iter().rposition(|&c| c == b'.') {
-                None => return Type::NULL,
-                Some(i) => end = i,
-            }
+            let Some(p) = self.ast.names.parts(prefix) else { return Type::NULL };
+            prefix = p.owner;
         }
     }
     /// resolveViaPropertyGivenSlot, for the parts of the name after `from`.

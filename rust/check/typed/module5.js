@@ -1,0 +1,2 @@
+goog.loadModule(function(exports) { 'use strict'; goog.module('mod.bundled'); const one = goog.require('mod.one'); class InB {} exports.InB = InB; var x = new one.Cls; return exports; });
+goog.loadModule(function(exports) { 'use strict'; goog.module('mod.bundled2'); goog.module.declareLegacyNamespace(); const {InB} = goog.require('mod.bundled'); /** @constructor */ exports = function() {}; /** @type {InB} */ var u; return exports; });

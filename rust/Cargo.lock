@@ -185,6 +185,7 @@ name = "jsgo-rs"
 version = "0.0.0"
 dependencies = [
  "hashbrown",
+ "memchr",
  "oxc_allocator",
  "oxc_ast",
  "oxc_parser",

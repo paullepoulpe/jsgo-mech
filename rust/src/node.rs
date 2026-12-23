@@ -71,19 +71,14 @@ impl File {
         let b = text.as_bytes();
         let ascii = b.is_ascii();
         let mut lines = vec![0];
-        let mut i = 0;
-        while i < b.len() {
+        for i in memchr::memchr3_iter(b'\n', b'\r', 0xE2, b) {
             let n = match b[i] {
-                b'\r' if b.get(i + 1) == Some(&b'\n') => 2,
+                b'\r' if b.get(i + 1) == Some(&b'\n') => continue, // the \n is next
                 b'\n' | b'\r' => 1,
-                0xE2 if b[i + 1] == 0x80 && (b[i + 2] == 0xA8 || b[i + 2] == 0xA9) => 3,
-                _ => {
-                    i += 1;
-                    continue;
-                }
+                _ if b[i + 1] == 0x80 && (b[i + 2] == 0xA8 || b[i + 2] == 0xA9) => 3,
+                _ => continue,
             };
-            i += n;
-            lines.push(i as u32);
+            lines.push((i + n) as u32);
         }
         File { name, text, base, ascii, lines }
     }

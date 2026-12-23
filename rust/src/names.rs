@@ -42,13 +42,18 @@ fn spread(h: u32) -> u64 {
 impl Default for Names {
     fn default() -> Self {
         let mut n = Names { table: HashTable::new(), ends: vec![0], bytes: Vec::new(), ..Names::none() };
-        assert!(n.add(b"") == Str(0));
+        for (i, s) in ["", "this", "super", "prototype"].into_iter().enumerate() {
+            assert!(n.add(s.as_bytes()) == Str(i as u32));
+        }
         n
     }
 }
 
 impl Names {
     pub const EMPTY: Str = Str(0);
+    pub const THIS: Str = Str(1);
+    pub const SUPER: Str = Str(2);
+    pub const PROTOTYPE: Str = Str(3);
 
     fn none() -> Names {
         Names {
