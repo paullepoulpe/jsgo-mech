@@ -1,6 +1,6 @@
 # Plan: 2x Java on googleapis-bench, in incremental gated steps
 
-Status 2026-12-23, after step 630, 1,800 files, wall time, one compiler thread: **2.05x the stock release, 1.81x
+Status 2026-12-23, measured after step 630, 1,800 files, wall time, one compiler thread: **2.05x the stock release, 1.81x
 pre-flip Java. The goal, 2x in every stage, is not reached.** CHECKS decides: 1.76x stock and 1.54x pre-flip Java
 (section 4c). Sections 2 and 3 are from the start of the work and explain where the gap was.
 
@@ -8,7 +8,7 @@ pre-flip Java. The goal, 2x in every stage, is not reached.** CHECKS decides: 1.
 
 **The state.** Branch `lean`. `java/` is the pre-flip tree with preps 1 to 42, each a commit that passed gate 0.
 `go/` is the eighth flip's output (Java with preps 1 to 20) with the steps of `tools/postflip/reflip/steps.txt`
-applied, 1 to 630. Preps 21 to 42 are in `go/` as ports made by hand, recorded as patches.
+applied, 1 to 631. Preps 21 to 42 are in `go/` as ports made by hand, recorded as patches.
 
 **It can be replayed.** On 2026-12-23 the whole list, 342 commits from the frozen output of the eighth flip, was replayed
 by `tools/perf/replay-all.sh`, with a type check after each commit: no patch had to be changed, and `go/` is identical
@@ -498,6 +498,21 @@ tables of passes that run again start at their last size, and experts are used a
     need not read). It needs a table of the open files, and a rule for when a file leaves it;
  2. the control flow graph of the whole program in CHECKS, whose tables still grow by doubling;
  3. the references of GlobalNamespace names and of OptimizeCalls, one small map or list for each name.
+
+**Step 631** (after the milestone): nearly every visit asks a node for its JSDoc, and went to the node's second record to
+find none; a byte beside the token, unused until now, answers that. A map that is emptied starts again at the front of
+its arrays, and the two tables of the whole program's flow graph start at their last size. 7.2 M objects, 4.84 GB.
+**No measured gain in time**: 0.99 of step 630's speed, 8 rounds, 0.89 to 1.08. The profile promised 1.5% of CHECKS, and
+this host cannot show that (rounds differ by 10%, and it has no hardware counters). The first version stopped the
+`advanced` project: an iterator foresees when a removal moves the entries, and did not know the new case. The smoke run
+found it.
+
+**What is left in CHECKS.** 2x needs 11% less time there against stock, 23% against pre-flip Java. The CPU profile names
+no single function or call site that large: type inference is 18% of it, parsing 15%, scopes and their types 9%,
+checkTypes 9%, saving 8%, each spread over many functions. Two ways are open, and neither has a measured limit:
+removing more of the 1.9 GB that CHECKS allocates (the list "Next, by bytes" above), whose effect on cache misses a CPU
+profile does not show by cause; and prep patches for work that need not be done. To judge small steps, use a machine with
+hardware counters.
 
 **Two lessons for the gates.** A test run killed at its time limit printed nothing, and looked like one that had
 passed: the scripts now say `UNIT TESTS PASS` or that there is no result. Two builds at the same time do not fit
