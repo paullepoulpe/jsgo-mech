@@ -12,6 +12,19 @@ pub struct Names {
     table: HashTable<(u32, u32)>, // hash, index
     ends: Vec<u32>,               // string i is bytes[ends[i]..ends[i + 1]]
     bytes: Vec<u8>,
+    /// Of a.b.c, by its number: 0 if it was not split yet, 1 if it has no dot, else 2 more than
+    /// its place in `parts`.
+    split: Vec<u32>,
+    parts: Vec<Parts>,
+    joined: rustc_hash::FxHashMap<(u32, u32), u32>,
+}
+
+/// a.b.c: a.b, c and a.
+#[derive(Clone, Copy)]
+pub struct Parts {
+    pub owner: Str,
+    pub last: Str,
+    pub root: Str,
 }
 
 fn hash(s: &[u8]) -> u32 {
@@ -28,7 +41,7 @@ fn spread(h: u32) -> u64 {
 
 impl Default for Names {
     fn default() -> Self {
-        let mut n = Names { table: HashTable::new(), ends: vec![0], bytes: Vec::new() };
+        let mut n = Names { table: HashTable::new(), ends: vec![0], bytes: Vec::new(), ..Names::none() };
         assert!(n.add(b"") == Str(0));
         n
     }
@@ -37,8 +50,54 @@ impl Default for Names {
 impl Names {
     pub const EMPTY: Str = Str(0);
 
+    fn none() -> Names {
+        Names {
+            table: HashTable::new(),
+            ends: Vec::new(),
+            bytes: Vec::new(),
+            split: Vec::new(),
+            parts: Vec::new(),
+            joined: Default::default(),
+        }
+    }
+
+    /// owner.last
+    pub fn join(&mut self, owner: Str, last: Str) -> Str {
+        if let Some(&s) = self.joined.get(&(owner.0, last.0)) {
+            return Str(s);
+        }
+        let mut s = self.get(owner).to_vec();
+        s.push(b'.');
+        s.extend_from_slice(self.get(last));
+        let r = self.add(&s);
+        self.joined.insert((owner.0, last.0), r.0);
+        r
+    }
+    /// The parts of a name with dots, split at the last one.
+    pub fn parts(&mut self, s: Str) -> Option<Parts> {
+        let i = s.0 as usize;
+        if i >= self.split.len() {
+            self.split.resize(self.len(), 0);
+        }
+        if self.split[i] == 0 {
+            let t = self.get(s);
+            self.split[i] = match t.iter().rposition(|&c| c == b'.') {
+                None => 1,
+                Some(dot) => {
+                    let first = t.iter().position(|&c| c == b'.').unwrap_or(dot);
+                    let (owner, last, root) = (t[..dot].to_vec(), t[dot + 1..].to_vec(), t[..first].to_vec());
+                    let p = Parts { owner: self.add(&owner), last: self.add(&last), root: self.add(&root) };
+                    self.joined.insert((p.owner.0, p.last.0), s.0);
+                    self.parts.push(p);
+                    self.parts.len() as u32 + 1
+                }
+            };
+        }
+        self.split[i].checked_sub(2).map(|p| self.parts[p as usize])
+    }
+
     pub fn add(&mut self, s: &[u8]) -> Str {
-        let Names { table, ends, bytes } = self;
+        let Names { table, ends, bytes, .. } = self;
         let h = hash(s);
         let eq = |&(g, i): &(u32, u32)| {
             g == h && bytes[ends[i as usize] as usize..ends[i as usize + 1] as usize] == *s
@@ -57,6 +116,11 @@ impl Names {
         &self.bytes[self.ends[s.0 as usize] as usize..self.ends[s.0 as usize + 1] as usize]
     }
 
+    /// For messages.
+    pub fn text(&self, s: Str) -> String {
+        String::from_utf8_lossy(self.get(s)).into_owned()
+    }
+
     pub fn len(&self) -> usize {
         self.ends.len() - 1
     }
@@ -66,6 +130,10 @@ impl Names {
     }
 
     pub fn memory(&self) -> usize {
-        self.table.allocation_size() + self.ends.capacity() * 4 + self.bytes.capacity()
+        self.table.allocation_size()
+            + (self.ends.capacity() + self.split.capacity()) * 4
+            + self.bytes.capacity()
+            + self.parts.capacity() * size_of::<Parts>()
+            + self.joined.capacity() * 13
     }
 }

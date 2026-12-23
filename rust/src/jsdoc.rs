@@ -130,6 +130,27 @@ impl Docs {
             &self.data[at + 1..at + 1 + self.data[at] as usize]
         })
     }
+    pub fn has(&self, d: Doc, bits: u64) -> bool {
+        self.bits(d) & bits != 0
+    }
+    /// The root of a type expression, or null.
+    pub fn ty(&self, d: Doc, p: usize) -> crate::node::Node {
+        crate::node::Node(self.get(d, p).unwrap_or(0))
+    }
+    /// The names of all @suppress.
+    pub fn suppressions(&self, d: Doc) -> impl Iterator<Item = Str> {
+        let mut rest = self.list(d, prop::SUPPRESSIONS);
+        let mut left = 0;
+        std::iter::from_fn(move || {
+            while left == 0 {
+                let (&n, tail) = rest.split_first()?;
+                (left, rest) = (n, tail);
+            }
+            let (&s, tail) = rest.split_first()?;
+            (left, rest) = (left - 1, tail);
+            Some(Str(s))
+        })
+    }
     pub fn memory(&self) -> usize {
         self.infos.capacity() * size_of::<Info>()
             + self.data.capacity() * 4

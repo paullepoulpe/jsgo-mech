@@ -46,6 +46,10 @@ pub mod flag {
     pub const START_OF_OPT_CHAIN: u32 = 1 << 23;
     pub const TRAILING_COMMA: u32 = 1 << 24;
     pub const PRIVATE_IDENTIFIER: u32 = 1 << 25;
+    /// InferConsts: the name is assigned once.
+    pub const INFERRED_CONST: u32 = 1 << 26;
+    /// Of a function: it has a return with a value.
+    pub const RETURNS_VALUE: u32 = 1 << 27;
     /// The node has JSDoc: look for it in `Docs` only then.
     pub const HAS_DOC: u32 = 1 << 31;
 }

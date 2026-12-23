@@ -68,6 +68,10 @@ impl Types {
     pub fn equal(&mut self, a: Type, b: Type) -> bool {
         a == b || self.equal_by(a, b, false)
     }
+    /// hasEqualCallType.
+    pub fn equal_signatures(&mut self, f: Type, g: Type) -> bool {
+        self.equal(arrow(f), arrow(g))
+    }
     /// !differsFrom.
     pub fn similar(&mut self, a: Type, b: Type) -> bool {
         a == b || self.equal_by(a, b, true)

@@ -15,7 +15,7 @@ mod text;
 use crate::names::Str;
 use crate::node::{Ast, Node};
 use hashbrown::HashTable;
-pub use registry::{Defined, Keys, Native};
+pub use registry::{Defined, Keys, Native, Validator};
 use registry::{Named, Registry};
 pub use relate::Tri;
 pub use scope::{Scope, Var};
@@ -271,6 +271,8 @@ pub enum Context {
 pub struct Warning {
     /// A position in the files of the program.
     pub at: u32,
+    /// The key of its DiagnosticType; empty for what the registry says of a type in JSDoc.
+    pub code: &'static str,
     pub text: String,
 }
 
@@ -559,7 +561,7 @@ impl Types {
     pub fn is_ordinary_function(&self, t: Type) -> bool {
         self.kind(t) == Kind::Ordinary
     }
-    fn has_instance_type(&self, f: Type) -> bool {
+    pub fn has_instance_type(&self, f: Type) -> bool {
         matches!(self.fun(f).kind, Kind::Constructor | Kind::Interface)
     }
     pub fn is_instance(&self, t: Type) -> bool {
@@ -682,7 +684,7 @@ impl Types {
             }
         }
     }
-    fn is_structural_interface(&self, f: Type) -> bool {
+    pub fn is_structural_interface(&self, f: Type) -> bool {
         let f = self.fun(f);
         f.kind == Kind::Interface && f.structural
     }
@@ -917,7 +919,7 @@ impl Types {
         }
     }
     /// clearCachedValues.
-    fn clear_cached(&mut self, t: Type) {
+    pub fn clear_cached(&mut self, t: Type) {
         self.set(t, bit::KNOWN, false);
         if self.is_function_class(t) && !self.has(t, bit::NATIVE) {
             if self.has_instance_type(t) {
@@ -1599,6 +1601,34 @@ impl Types {
         }
         self.with_templates_of(f, l.part(from, l.len()), ret)
     }
+    /// forgetParameterAndReturnTypes: `new (function(new:Foo, ...?))`.
+    pub fn forget_params(&mut self, f: Type) -> Type {
+        let mut b = FunctionBuilder::new(self);
+        b.name = self.reference_name(f);
+        (b.source, b.kind) = (self.fun(f).source, self.fun(f).kind);
+        (b.this, b.canonical) = (self.instance_type(f), f);
+        let instance = b.this;
+        let r = b.build(self);
+        self.set_prototype_based_on(r, instance, Node::NULL);
+        r
+    }
+    /// setSource.
+    pub fn set_source(&mut self, f: Type, n: Node) {
+        let p = self.fun(f).prototype;
+        if p != 0 && (n.is_null() || self.props[p as usize].node.is_null()) {
+            self.props[p as usize].node = n;
+        }
+        self.fun_mut(f).source = n;
+    }
+    /// The node of the property "prototype".
+    pub fn set_prototype_node(&mut self, f: Type, n: Node) {
+        self.prototype(f);
+        let p = self.fun(f).prototype;
+        self.props[p as usize].node = n;
+    }
+    pub fn is_abstract(&self, f: Type) -> bool {
+        self.fun(f).is_abstract
+    }
     fn call_or_bind(&mut self, f: Type, call: bool) -> Type {
         let ret = if call { self.fun(f).ret } else { self.bind_return_type(f, -1) };
         let (void, null) = (self.native(Native::Void), self.native(Native::Null));
@@ -1640,6 +1670,21 @@ impl Types {
     }
     pub fn is_raw_templatized(&self, t: Type) -> bool {
         self.template_param_count(t) > 0 && !self.is_templatized(t)
+    }
+    /// The keys of the TemplateTypeMap, added to `out`.
+    pub fn template_keys(&self, t: Type, out: &mut Vec<Type>) {
+        let keys = self.maps[self.map_of(t) as usize].keys;
+        out.extend((0..keys.len()).map(|i| self.key(keys, i)));
+    }
+    /// getTypeParameters.
+    pub fn own_template_keys(&self, t: Type) -> Vec<Type> {
+        let l = self.type_parameters(t);
+        (0..l.len()).map(|i| self.key(l, i)).collect()
+    }
+    /// The type with what the map of `of` has for the template types.
+    pub fn replace_with_map_of(&mut self, of: Type, t: Type) -> Type {
+        let m = self.map_of(of);
+        if self.maps[m as usize].keys.is_empty() { t } else { self.replace_partially(m, t) }
     }
     pub fn template_types(&self, t: Type) -> List {
         match self.class(t) {
@@ -2254,7 +2299,10 @@ impl Types {
     }
 
     pub fn warn_at_node(&mut self, n: Node, text: String) {
-        self.warnings.push(Warning { at: self.ast.place(n)[0], text });
+        self.warn("", n, text);
+    }
+    pub fn warn(&mut self, code: &'static str, n: Node, text: String) {
+        self.warnings.push(Warning { at: self.ast.place(n)[0], code, text });
     }
 }
 
@@ -2305,7 +2353,7 @@ pub struct FunctionBuilder {
     pub ctor_keys: List,
     returns_own: bool,
     native: bool,
-    ambiguous: bool,
+    pub ambiguous: bool,
     canonical: Type,
     implicit: Type,
     map: u32,

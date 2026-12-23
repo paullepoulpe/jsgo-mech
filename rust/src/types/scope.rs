@@ -25,6 +25,14 @@ pub(super) struct ScopeRec {
     pub templates: Option<List>,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum State {
+    Declared,
+    /// `this`, `arguments` and `super`: they are not among the variables of the scope.
+    Implicit,
+    Gone,
+}
+
 /// TypedVar. 0 is Java's null.
 #[derive(Clone, Copy)]
 pub struct Var {
@@ -33,9 +41,10 @@ pub struct Var {
     pub ty: Type,
     pub scope: Scope,
     pub inferred: bool,
-    /// `this`, `arguments` and `super`: they are not among the variables of the scope.
-    pub implicit: bool,
-    gone: bool,
+    /// Assigned in another function than the one that declares it.
+    pub escaped: bool,
+    pub assigned_once: bool,
+    state: State,
     next: u32,
 }
 
@@ -44,7 +53,7 @@ pub(super) struct Scopes {
     recs: Vec<ScopeRec>,
     vars: Vec<Var>,
     by_name: HashTable<u32>,
-    /// Names that a scope will declare (TypedScope.reservedNames).
+    /// Names that a scope will declare, by the root of the scope (TypedScope.reservedNames).
     reserved: rustc_hash::FxHashSet<(u32, u32)>,
 }
 
@@ -99,8 +108,11 @@ impl Types {
         }
         s
     }
-    pub fn reserve(&mut self, s: Scope, name: Str) {
-        self.scopes.reserved.insert((s.0, name.0));
+    pub fn reserve(&mut self, root: Node, name: Str) {
+        self.scopes.reserved.insert((root.0, name.0));
+    }
+    pub fn unreserve(&mut self, root: Node, name: Str) {
+        self.scopes.reserved.remove(&(root.0, name.0));
     }
 
     pub fn var(&self, v: u32) -> &Var {
@@ -118,10 +130,11 @@ impl Types {
     }
     /// TypedScope.declare. A name that is there already gets a new variable in its place.
     pub fn declare(&mut self, s: Scope, name: Str, node: Node, ty: Type, inferred: bool) -> u32 {
-        self.scopes.reserved.remove(&(s.0, name.0));
-        let v = Var { name, node, ty, scope: s, inferred, implicit: false, gone: false, next: 0 };
+        let root = self.scope_root(s);
+        self.scopes.reserved.remove(&(root.0, name.0));
+        let v = Var { name, node, ty, scope: s, inferred, escaped: false, assigned_once: false, state: State::Declared, next: 0 };
         let old = self.find_var(s, name);
-        if old != 0 && !self.var(old).implicit {
+        if old != 0 && self.var(old).state != State::Implicit {
             let next = self.var(old).next;
             *self.var_mut(old) = Var { next, ..v };
             return old;
@@ -152,13 +165,13 @@ impl Types {
         if let Ok(e) = self.scopes.by_name.find_entry(spread(s.0, name.0), |&i| i == v) {
             e.remove();
         }
-        self.var_mut(v).gone = true;
+        self.var_mut(v).state = State::Gone;
     }
     /// The variables of a scope in the order they were declared.
     pub fn vars_of(&self, s: Scope) -> impl Iterator<Item = u32> {
         let mut v = self.scope_rec(s).first;
         std::iter::from_fn(move || {
-            while v != 0 && self.var(v).gone {
+            while v != 0 && self.var(v).state == State::Gone {
                 v = self.var(v).next;
             }
             let r = v;
@@ -209,12 +222,13 @@ impl Types {
             ty,
             scope: s,
             inferred: false,
-            implicit: true,
-            gone: false,
+            escaped: false,
+            assigned_once: false,
+            state: State::Implicit,
             next: 0,
         })
     }
-    fn is_extern(&self, n: Node) -> bool {
+    pub fn is_extern(&self, n: Node) -> bool {
         !n.is_null() && self.ast.place(n)[0] < self.externs_end
     }
     /// ObjectType.getSuperClassConstructor.
@@ -230,8 +244,7 @@ impl Types {
         if own != 0 {
             return own;
         }
-        let text = self.ast.names.get(name);
-        let Some(dot) = text.iter().position(|&c| c == b'.') else {
+        let Some(p) = self.ast.names.parts(name) else {
             while !s.is_null() {
                 let v = self.own_var(s, name);
                 if v != 0 {
@@ -241,9 +254,7 @@ impl Types {
             }
             return 0;
         };
-        let root = text[..dot].to_vec();
-        let root = self.ast.names.add(&root);
-        let v = self.find(s, root);
+        let v = self.find(s, p.root);
         let of = if v == 0 { self.global_scope(s) } else { self.var(v).scope };
         self.own_var(of, name)
     }
@@ -257,7 +268,7 @@ impl Types {
             s = self.real_scope(s);
         }
         while !s.is_null() {
-            if self.own_var(s, name) != 0 || self.scopes.reserved.contains(&(s.0, name.0)) {
+            if self.own_var(s, name) != 0 || self.scopes.reserved.contains(&(self.scope_root(s).0, name.0)) {
                 return s;
             }
             s = self.scope_rec(s).parent;
@@ -307,14 +318,52 @@ impl Types {
         if v != 0 && !self.var(v).inferred {
             return self.var(v).ty;
         }
-        let text = self.ast.names.get(name);
-        let Some(dot) = text.iter().rposition(|&c| c == b'.') else { return Type::NULL };
-        let (owner, last) = (text[..dot].to_vec(), text[dot + 1..].to_vec());
-        let (owner, last) = (self.ast.names.add(&owner), self.ast.names.add(&last));
-        let t = self.look_up(s, owner);
+        let Some(p) = self.ast.names.parts(name) else { return Type::NULL };
+        let t = self.look_up(s, p.owner);
         if t.is_null() || self.is_unknown(t) {
             return Type::NULL;
         }
-        self.find_property_type(t, last.into())
+        self.find_property_type(t, p.last.into())
+    }
+
+    /// getScopeOfThis.
+    pub fn scope_of_this(&self, s: Scope) -> Scope {
+        let mut s = self.container_scope(s);
+        while !self.scope_parent(s).is_null() && !self.ast.is_ordinary_function(self.scope_root(s)) {
+            s = self.container_scope(self.scope_parent(s));
+        }
+        s
+    }
+    /// getClosestHoistScope.
+    pub fn hoist_scope(&self, mut s: Scope) -> Scope {
+        loop {
+            let ScopeRec { root, parent, .. } = *self.scope_rec(s);
+            let a = &self.ast;
+            let hoists = parent.is_null()
+                || matches!(a.token(root), Token::FUNCTION | Token::MODULE_BODY)
+                || a.is_function_block(root)
+                || a.is_static_block(root);
+            if hoists {
+                return s;
+            }
+            s = parent;
+        }
+    }
+    /// getClosestContainerScope.
+    pub fn container_scope(&self, s: Scope) -> Scope {
+        let s = self.hoist_scope(s);
+        if self.ast.is_function_block(self.scope_root(s)) { self.scope_parent(s) } else { s }
+    }
+    pub fn can_declare(&mut self, s: Scope, name: Str) -> bool {
+        if self.own_var(s, name) != 0 {
+            return false;
+        }
+        if !self.ast.is_function_block(self.scope_root(s)) || self.own_var(self.scope_parent(s), name) == 0 {
+            return true;
+        }
+        // The name of a function expression can be declared again.
+        let v = self.find(s, name);
+        let n = if v == 0 { Node::NULL } else { self.var(v).node };
+        !n.is_null() && self.ast.token(self.ast.parent(n)) == Token::FUNCTION
     }
 }

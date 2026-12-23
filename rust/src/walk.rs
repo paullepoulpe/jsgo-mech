@@ -76,6 +76,8 @@ pub struct Walk<'a> {
     visible: Vec<u32>, // by name
     redeclared: Vec<(u32, Node)>,
     known: Known,
+    /// Goes to a value before the pattern or the name that gets it.
+    pub execution_order: bool,
 }
 
 pub fn is_declaration_parent(t: Token) -> bool {
@@ -157,7 +159,7 @@ impl<'a> Walk<'a> {
             arguments: names.add(b"arguments"),
         };
         let visible = vec![NONE; ast.names.len()];
-        Walk { ast, scopes: vec![], vars: vec![], scope: NONE, visible, redeclared: vec![], known }
+        Walk { ast, scopes: vec![], vars: vec![], scope: NONE, visible, redeclared: vec![], known, execution_order: false }
     }
 
     /// Goes through the whole program, whose root has no parent.
@@ -481,6 +483,14 @@ impl<'a> Walk<'a> {
                     }
                     c = next;
                 }
+            }
+            DEFAULT_VALUE | DESTRUCTURING_LHS if self.execution_order => {
+                let first = self.ast.first(n);
+                let second = self.ast.next(first);
+                if !second.is_null() {
+                    self.branch(second, v);
+                }
+                self.branch(first, v);
             }
             _ => self.all(n, v),
         }

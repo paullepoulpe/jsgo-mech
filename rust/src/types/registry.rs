@@ -190,6 +190,15 @@ impl Default for Named {
     }
 }
 
+/// What FunctionTypeBuilder asks of the type of @extends or @implements, once it is known.
+#[derive(Clone, Copy)]
+pub struct Validator {
+    pub implements: bool,
+    pub at: Node,
+    /// The name of the function.
+    pub of: Str,
+}
+
 struct Later {
     of: Type,
     key: Key,
@@ -221,6 +230,7 @@ pub(super) struct Registry {
     pub forward_declared: FxHashSet<u32>,
     pub typedefs: FxHashMap<u32, Type>,
     later: Vec<Later>,
+    validators: FxHashMap<u32, Validator>,
     plain_with: TypeSets,
     named_with: TypeSets,
     sentinel: Type,
@@ -311,6 +321,7 @@ impl Types {
                 forward_declared: FxHashSet::default(),
                 typedefs: FxHashMap::default(),
                 later: Vec::new(),
+                validators: FxHashMap::default(),
                 plain_with: TypeSets::default(),
                 named_with: TypeSets::default(),
                 sentinel: none,
@@ -748,14 +759,7 @@ impl Types {
         if root.is_null() || matches!(self.ast.token(root), Token::ROOT | Token::SCRIPT) { 0 } else { root.0 }
     }
     fn first_part(&mut self, name: Str) -> Str {
-        let s = self.ast.names.get(name);
-        match s.iter().position(|&c| c == b'.') {
-            None => name,
-            Some(i) => {
-                let s = s[..i].to_vec();
-                self.ast.names.add(&s)
-            }
-        }
+        self.ast.names.parts(name).map_or(name, |p| p.root)
     }
     fn lookup_scope(&mut self, s: Scope, name: Str) -> Scope {
         if s.is_null() || self.scope_parent(s).is_null() {
@@ -867,7 +871,7 @@ impl Types {
         let t = self.strip(t);
         self.is_function_class(t) && self.fun(t).prototype != 0
     }
-    fn typedef_of(&self, n: Node) -> Type {
+    pub fn typedef_of(&self, n: Node) -> Type {
         if n.is_null() { Type::NULL } else { self.reg.typedefs.get(&n.0).copied().unwrap_or(Type::NULL) }
     }
     pub fn set_typedef(&mut self, n: Node, t: Type) {
@@ -904,6 +908,13 @@ impl Types {
     pub fn is_non_nullable(&mut self, s: Scope, name: Str) -> bool {
         let s = self.lookup_scope(s, name);
         self.reg.non_nullable.contains(&(self.table_of(s), name.0))
+    }
+    /// The same two before there are typed scopes: by the root of the scope that has the name.
+    pub fn set_non_nullable_in(&mut self, table: u32, name: Str) {
+        self.reg.non_nullable.insert((table, name.0));
+    }
+    pub fn is_non_nullable_in(&self, table: u32, name: Str) -> bool {
+        self.reg.non_nullable.contains(&(table, name.0))
     }
     pub fn declare_forward(&mut self, name: Str) {
         self.reg.forward_declared.insert(name.0);
@@ -1016,7 +1027,7 @@ impl Types {
                 return self.name_is_missing(t, n);
             }
             let text = "Missing type for `typeof` value. The value must be declared and const.";
-            self.warnings.push(Warning { at: n.at, text: text.into() });
+            self.warnings.push(Warning { at: n.at, code: "", text: text.into() });
             to = self.native(Native::Unknown);
         } else if self.is_literal_object(to) {
             to = self.make_named(Named { reference: n.reference, ..Named::default() }, to);
@@ -1047,13 +1058,14 @@ impl Types {
                 text += &format!("\nIt's possible that '{name}' refers to a value, not a type.");
             }
         }
-        self.warnings.push(Warning { at: n.at, text });
+        self.warnings.push(Warning { at: n.at, code: "", text });
     }
     /// setReferencedAndResolvedType.
     fn name_is(&mut self, t: Type, n: Named, mut to: Type) {
         if n.not_null {
             to = self.restrict_not_null_or_undefined(to);
         }
+        self.validate_name(t, to);
         self.rec_mut(t).link = to;
         if (self.class(to) == Class::EnumElement && self.link(to) == t) || to == t {
             self.name_is_cyclic(t);
@@ -1064,7 +1076,7 @@ impl Types {
         let n = self.named[self.rec(t).data as usize];
         let name = String::from_utf8_lossy(self.ast.names.get(n.reference));
         let text = format!("Cycle detected in inheritance chain of type {name}");
-        self.warnings.push(Warning { at: n.at, text });
+        self.warnings.push(Warning { at: n.at, code: "", text });
     }
     fn name_is_missing(&mut self, t: Type, n: Named) {
         let row = self.named.len() as u32;
@@ -1072,6 +1084,59 @@ impl Types {
         let to = self.make(Class::NoResolved, Type::NULL, row, 0, 0);
         self.done_at_once(to);
         self.rec_mut(t).link = to;
+        self.validate_name(t, to);
+    }
+    fn validate_name(&mut self, t: Type, to: Type) {
+        if let Some(&v) = self.reg.validators.get(&t.0) {
+            self.validate(v, to);
+        }
+    }
+    /// setValidator: false if the type is not what the tag needs.
+    pub fn set_validator(&mut self, t: Type, v: Validator) -> bool {
+        match self.class(t) {
+            Class::Named if !self.is_resolved(t) => {
+                self.reg.validators.insert(t.0, v);
+                true
+            }
+            Class::Named | Class::Templatized => self.set_validator(self.link(t), v),
+            _ => self.validate(v, t),
+        }
+    }
+    fn validate(&mut self, v: Validator, t: Type) -> bool {
+        let of = if v.of == Str(0) { "<anonymous>".into() } else { self.ast.names.text(v.of) };
+        let empty = |x: &mut Types| {
+            let tag = if v.implements { "@implements" } else { "@extends" };
+            x.warn("JSC_RESOLVED_TAG_EMPTY", v.at, format!("Could not resolve type in {tag} tag of {of}"));
+            false
+        };
+        if !self.is_object_class(t) {
+            if v.implements {
+                self.warn("JSC_IMPLEMENTS_NON_INTERFACE", v.at, "can only implement interfaces".into());
+            } else {
+                let text = format!("{of} @extends non-object type {}", self.text(t));
+                self.warn("JSC_EXTENDS_NON_OBJECT", v.at, text);
+            }
+            return false;
+        }
+        if self.is_empty_type(t) {
+            return empty(self);
+        }
+        if self.is_unknown(t) && !self.has_more_to_resolve(t) && (v.implements || !self.is_template(t)) {
+            return empty(self);
+        }
+        true
+    }
+    /// FunctionTypeBuilder.hasMoreTagsToResolve.
+    fn has_more_to_resolve(&mut self, t: Type) -> bool {
+        let c = self.constructor(t);
+        if !c.is_null() {
+            let l = self.fun(c).extended;
+            if (0..l.len()).any(|i| !self.is_resolved(self.at(l, i))) {
+                return true;
+            }
+        }
+        let p = self.implicit_prototype(t);
+        !p.is_null() && !self.is_resolved(p)
     }
     pub(super) fn define_later(&mut self, t: Type, key: Key, ty: Type, inferred: bool, node: Node) {
         self.reg.later.push(Later { of: t, key, ty, inferred, node });
@@ -1094,7 +1159,7 @@ impl Types {
 
     // --- types by property
 
-    pub(super) fn register_property(&mut self, name: Str, mut t: Type) {
+    pub fn register_property(&mut self, name: Str, mut t: Type) {
         let u = self.union(t);
         if !u.is_null() {
             let l = self.alternates(u);
