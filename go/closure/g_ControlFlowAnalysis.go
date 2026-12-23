@@ -78,6 +78,10 @@ func (this *ControlFlowAnalysis) computeCfg(root Node) {
 	this.astPosition = &this.astPosition_
 	this.astPositionCounter = 0
 	this.cfg = new_ControlFlowAnalysis_AstControlFlowGraph(ControlFlowAnalysis_computeFallThrough(root), this.edgeAnnotations).up_ControlFlowGraph()
+	if root.isRoot() { // the graph of the whole program: its tables start at their last size (post-flip)
+		this.astPosition_.innerMap.presize_(sizeHint_("ControlFlowAnalysis.astPosition"))
+		this.cfg.nodes_.presize_(sizeHint_("ControlFlowAnalysis.nodes"))
+	}
 	this.traversal_ = NodeTraversal{} // as NodeTraversal_traverse, but for where the traversal is (post-flip)
 	this.traversal_.init_NodeTraversal(NodeTraversal_builder().setCompiler(this.compiler_).setCallback(NodeTraversal_Callback(this)))
 	this.traversal_.traverse(root)
@@ -96,6 +100,10 @@ func (this *ControlFlowAnalysis) computeCfg(root Node) {
 		}
 	}
 	this.astPosition = nil
+	if root.isRoot() {
+		keepSizeHint_("ControlFlowAnalysis.astPosition", this.astPosition_.innerMap.Len())
+		keepSizeHint_("ControlFlowAnalysis.nodes", this.cfg.nodes_.Len())
+	}
 	this.astPosition_.reset_()
 	for el_3 := range elemsT_(this.cfg.getNodes_rCollectionOf_DiGraphNode_rCollectionOf_LinkedDiGraphNode()) {
 		var candidate *LinkedDirectedGraph_LinkedDiGraphNode[Node, ControlFlowGraph_Branch] = el_3

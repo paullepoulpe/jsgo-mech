@@ -16,6 +16,7 @@ type Node_ns_ struct {
 	first  Node
 	parent Node
 	token  uint8
+	ext_   uint8 // may have a side entry of properties (rt_node_props.go)
 }
 
 var Node_ns_chunks_ [handleChunks_]*[handleChunkSize_]Node_ns_
@@ -1345,7 +1346,7 @@ func (this Node) setInputId(inputId *InputId) {
 }
 
 func (this Node) getInputId() *InputId {
-	if this.propListHead_p_().aux&1 == 0 {
+	if this.ns_().ext_ == 0 {
 		return nil
 	}
 	return cast_[*InputId](this.getProp(Node_Prop_INPUT_ID))
@@ -2093,7 +2094,7 @@ func (this Node) copyTypeFrom(other Node) Node {
 }
 
 func (this Node) getJSDocInfo() *JSDocInfo {
-	if this.propListHead_p_().aux&1 == 0 { // a node without a list has none (post-flip)
+	if this.ns_().ext_ == 0 { // a node without a side entry has none (post-flip)
 		return nil
 	}
 	return cast_[*JSDocInfo](this.getProp(Node_Prop_JSDOC_INFO))

@@ -323,6 +323,15 @@ func (r *Node_props_) setRaw(l *Node_PropListItem) {
 
 // ---------------------------------------------------------------- Node's methods
 
+// noteExt_ marks a node that has got a side entry in the record that holds its token: JSDoc and the input id
+// are only ever in a side entry, and nearly every visit of a node asks for its JSDoc, so a node without the mark
+// answers from the record the visit has read already. The mark is never taken back: a marked node looks at its list.
+func (this Node) noteExt_(r *Node_props_) {
+	if r.aux&1 != 0 {
+		this.ns_().ext_ = 1
+	}
+}
+
 func (this Node) getIntProp(propType *Node_Prop) int32 {
 	r := this.propListHead_p_()
 	o := uint8(propType.ordinal_)
@@ -402,6 +411,7 @@ func (this Node) putIntProp(prop *Node_Prop, value int32) {
 		return
 	}
 	r.putInt(o, value)
+	this.noteExt_(r)
 }
 
 // putInt puts int property o (absent) at the head of the list.
@@ -437,6 +447,7 @@ func (this Node) putProp(prop *Node_Prop, value any) {
 		return
 	}
 	r.putObj(o, value)
+	this.noteExt_(r)
 }
 
 // putObj puts object property o (absent) at the head of the list.
@@ -482,6 +493,7 @@ func (this Node) propListHead_copy_(o Node) {
 		e.order = append(e.order[:0], fe.order...)
 		e.vals = append(e.vals[:0], fe.vals...)
 		e.raw = fe.raw
+		this.noteExt_(r)
 	}
 }
 
@@ -557,6 +569,7 @@ func (this Node) propListHead_set_(l *Node_PropListItem) {
 	if dup {
 		r.toExt()
 		r.setRaw(l)
+		this.noteExt_(r)
 		return
 	}
 	for i := len(items) - 1; i >= 0; i-- {
@@ -569,6 +582,7 @@ func (this Node) propListHead_set_(l *Node_PropListItem) {
 			r.putObj(o, it.objectValue)
 		}
 	}
+	this.noteExt_(r)
 }
 
 // pushIntProp_ is propListHead_set_(new IntPropListItem(prop, value, propListHead_get_())): it puts an
@@ -578,6 +592,7 @@ func (this Node) pushIntProp_(prop *Node_Prop, value int32) {
 	if r.rawList() == nil && value != 0 {
 		if kind, _, _ := r.lookup(o); kind == 0 {
 			r.putInt(o, value)
+			this.noteExt_(r)
 			return
 		}
 	}

@@ -15,7 +15,7 @@ func keepSizeHint_(key any, n int32) { sizeHints_[key] = n }
 // presize_ makes room in an empty map for n entries, and a few more, index included. Below 64
 // entries it does nothing: those tables come from blocks.
 func (m *TMap[K, V]) presize_(n int32) {
-	if n < 64 || len(m.keys) != 0 || m.imm || m.x != nil && m.x.sort != nil {
+	if n < 64 || len(m.keys) != 0 || cap(m.keys) >= int(n) || m.imm || m.x != nil && m.x.sort != nil {
 		return
 	}
 	n += n / 16

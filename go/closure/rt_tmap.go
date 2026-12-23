@@ -524,6 +524,12 @@ func (m *TMap[K, V]) removeAt(i int32) V {
 	m.keys[i] = zk
 	m.vals[i] = zv
 	m.live--
+	if m.live == 0 && len(x.slots) <= 64 { // empty: it starts again at the front (a work queue would only move on; post-flip)
+		clear(x.slots)
+		m.keys, m.vals, x.hs = m.keys[:0], m.vals[:0], x.hs[:0]
+		x.dead, x.ndead, x.head = nil, 0, 0
+		return old
+	}
 	x.ndead++
 	if x.ndead > tsmall_ && x.ndead > m.live {
 		m.compact()
@@ -1094,6 +1100,10 @@ func (it *tmapIter_[K, V]) remove() {
 		}
 	}
 	it.m.removeAt(it.last)
+	if len(it.m.keys) == 0 { // the only entry: the map starts again at the front (removeAt)
+		it.i = 0
+		return
+	}
 	if it.m.x == nil || it.m.x.dead == nil { // compacted: the live positions moved down
 		if live < 0 && len(it.m.keys) == int(it.last) { // the last entry, which left no gap
 			it.i = int(it.last)
