@@ -277,6 +277,17 @@ pub struct Warning {
     pub text: String,
 }
 
+/// A join that was made when `Types::version` was this.
+#[derive(Clone, Copy, Default)]
+struct Joined {
+    a: u32,
+    b: u32,
+    result: u32,
+    version: u32,
+}
+
+const JOINS: usize = 1 << 12;
+
 pub struct Types {
     pub ast: Ast,
     pub warnings: Vec<Warning>,
@@ -299,6 +310,10 @@ pub struct Types {
     seen: Vec<Type>,
     /// How often an object got a new property, for `all_keys`.
     changes: u32,
+    /// Goes up with `changes`, and when a property gets another type.
+    version: u32,
+    /// What two types were found to join to: one place for each hash.
+    joins: Vec<Joined>,
     all_keys: FxHashMap<u32, (u32, List)>,
     reg: Registry,
 }
@@ -1320,6 +1335,7 @@ impl Types {
         let old = self.own_of(h, k);
         if old != 0 {
             let p = &mut self.props[old as usize];
+            self.version += (p.ty != ty) as u32;
             p.next = p.next & !INFERRED | mark;
             (p.ty, p.node) = (ty, node);
             if k.0 & SYMBOL != 0 {
@@ -1327,7 +1343,7 @@ impl Types {
             }
             return;
         }
-        self.changes += 1;
+        (self.changes, self.version) = (self.changes + 1, self.version + 1);
         let i = self.props.len() as u32;
         self.props.push(Prop { owner: h, key: k, ty, node, doc: NONE, next: mark });
         let props = &self.props;
@@ -1515,7 +1531,7 @@ impl Types {
         let key = self.reg.known.prototype.into();
         self.fun_mut(f).prototype = self.props.len() as u32;
         self.props.push(Prop { owner: f, key, ty: p, node, doc: NONE, next: INFERRED });
-        self.changes += 1;
+        (self.changes, self.version) = (self.changes + 1, self.version + 1);
         self.set_owner(p, f);
         if !old.is_null() {
             self.set_owner(old, Type::NULL);
@@ -1575,7 +1591,7 @@ impl Types {
         self.merge_interfaces(f, l);
     }
     fn merge_interfaces(&mut self, f: Type, l: List) {
-        self.changes += 1;
+        (self.changes, self.version) = (self.changes + 1, self.version + 1);
         for i in 0..l.len() {
             self.merge_supertype_templates(self.fun(f).this, self.at(l, i));
         }

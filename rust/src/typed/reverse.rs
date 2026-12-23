@@ -214,7 +214,7 @@ impl Typed {
         if !is_name && self.t.ast.token(n) != GETPROP {
             return Type::NULL;
         }
-        let name = self.t.ast.qualified_name(n);
+        let name = self.name_of(n);
         if name == Str(0) && !is_name {
             return Type::NULL;
         }
@@ -241,7 +241,7 @@ impl Typed {
                 self.flows.infer(&mut self.t, s.flow, v, name, ty)
             }
             GETPROP => {
-                let name = self.t.ast.qualified_name(n);
+                let name = self.name_of(n);
                 self.refined.note(s.by, name);
                 let from = self.type_of(n);
                 self.flows.infer_qualified(&mut self.t, s.flow, n, name, [from, ty], false)
@@ -343,7 +343,7 @@ impl Typed {
                 return s;
             }
         }
-        let name = self.t.ast.qualified_name(object);
+        let name = self.name_of(object);
         if name == Str(0) {
             return s;
         }

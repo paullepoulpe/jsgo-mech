@@ -920,6 +920,24 @@ impl Types {
         if a == b {
             return a;
         }
+        if self.reg.open {
+            return self.join_now(a, b);
+        }
+        let i = spread(a.0, b.0) as usize % JOINS;
+        let j = self.joins[i];
+        if (j.a, j.b, j.version) == (a.0, b.0, self.version) {
+            return Type(j.result);
+        }
+        let before = self.len();
+        let r = self.join_now(a, b);
+        // Not a type that was made for this join, such as that of two functions: it can get
+        // properties of its own.
+        if self.len() == before + (r.0 as usize >= before) as usize && (self.is_union(r) || (r.0 as usize) < before) {
+            self.joins[i] = Joined { a: a.0, b: b.0, result: r.0, version: self.version };
+        }
+        r
+    }
+    fn join_now(&mut self, a: Type, b: Type) -> Type {
         if self.class(a) == Class::Union {
             return self.join_with_union(a, b);
         }

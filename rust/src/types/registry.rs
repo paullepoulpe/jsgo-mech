@@ -306,6 +306,8 @@ impl Types {
             stack: Vec::new(),
             seen: Vec::new(),
             changes: 0,
+            version: 1,
+            joins: vec![Joined::default(); JOINS],
             all_keys: FxHashMap::default(),
             reg: Registry {
                 native: [none; Native::COUNT],

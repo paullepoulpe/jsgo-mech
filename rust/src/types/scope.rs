@@ -55,6 +55,21 @@ pub(super) struct Scopes {
     by_name: HashTable<u32>,
     /// Names that a scope will declare, by the root of the scope (TypedScope.reservedNames).
     reserved: rustc_hash::FxHashSet<(u32, u32)>,
+    /// A bit for each name that some scope has a variable of.
+    known: Vec<u64>,
+}
+
+impl Scopes {
+    fn is_known(&self, name: Str) -> bool {
+        self.known.get(name.0 as usize / 64).is_some_and(|w| w >> (name.0 % 64) & 1 != 0)
+    }
+    fn add_known(&mut self, name: Str) {
+        let i = name.0 as usize / 64;
+        if self.known.len() <= i {
+            self.known.resize(i + 1, 0);
+        }
+        self.known[i] |= 1 << (name.0 % 64);
+    }
 }
 
 impl Types {
@@ -163,6 +178,7 @@ impl Types {
     fn add_var(&mut self, v: Var) -> u32 {
         let (scope, name) = (v.scope, v.name);
         self.scopes.vars.push(v);
+        self.scopes.add_known(name);
         let i = self.scopes.vars.len() as u32;
         let Scopes { by_name, vars, .. } = &mut self.scopes;
         by_name.insert_unique(spread(scope.0, name.0), i, |&i| {
@@ -191,12 +207,15 @@ impl Types {
         })
     }
 
-    fn has_implicit(&self, s: Scope, name: Str) -> bool {
+    fn is_implicit(&self, name: Str) -> bool {
         let k = &self.reg.known;
-        let arguments = name == k.arguments;
-        if !arguments && name != k.this && name != k.super_ {
+        name == k.arguments || name == k.this || name == k.super_
+    }
+    fn has_implicit(&self, s: Scope, name: Str) -> bool {
+        if !self.is_implicit(name) {
             return false;
         }
+        let arguments = name == self.reg.known.arguments;
         let root = self.scope_rec(s).root;
         let t = self.ast.token(root);
         (t == Token::FUNCTION && !self.ast.has(root, flag::ARROW_FN))
@@ -250,6 +269,9 @@ impl Types {
     }
     /// getVar, getSlot.
     pub fn find(&mut self, s: Scope, name: Str) -> u32 {
+        if !self.scopes.is_known(name) && !self.is_implicit(name) {
+            return 0; // most names with dots
+        }
         let mut s = self.real_scope(s);
         let own = self.own_var(s, name);
         if own != 0 {

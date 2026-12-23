@@ -62,6 +62,8 @@ pub struct Typed {
     /// unconditionalScope of the optional chains around.
     chains: Vec<flow::Flow>,
     unbound: Vec<u32>,
+    /// The qualified name of a GETPROP and one, 0: not looked up yet.
+    qualified: Vec<u32>,
     object_or_null: Type,
     array_of_unknown: Type,
 }
@@ -242,6 +244,7 @@ pub fn create(ast: Ast, root: Node, externs_end: u32) -> Typed {
         run: infer::Run::default(),
         chains: vec![],
         unbound: vec![],
+        qualified: vec![],
         object_or_null: Type::NULL,
         array_of_unknown: Type::NULL,
     };

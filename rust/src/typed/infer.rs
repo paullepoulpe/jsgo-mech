@@ -110,6 +110,7 @@ impl Typed {
     pub fn infer(&mut self) {
         let root = self.t.scope_root(self.global);
         self.flows.bottom_scope = self.t.new_scope(root, Scope::NULL);
+        self.qualified = vec![0; self.t.ast.len()];
         for s in std::mem::take(&mut self.to_infer) {
             self.infer_scope(s);
         }
@@ -366,6 +367,21 @@ impl Typed {
 
     // --- nodes
 
+    /// getQualifiedName, looked up once for each GETPROP.
+    pub(super) fn name_of(&mut self, n: Node) -> Str {
+        if self.t.ast.token(n) != GETPROP {
+            return self.t.ast.qualified_name(n);
+        }
+        let known = self.qualified[n.0 as usize];
+        if known != 0 {
+            return Str(known - 1);
+        }
+        let owner = self.name_of(self.t.ast.first(n));
+        let last = self.t.ast.string(n);
+        let name = if owner == Str(0) { owner } else { self.t.ast.names.join(owner, last) };
+        self.qualified[n.0 as usize] = name.0 + 1;
+        name
+    }
     /// getJSType: unknown if the node has none.
     pub(super) fn type_of(&self, n: Node) -> Type {
         let t = self.t.node_type(n);
@@ -793,7 +809,7 @@ impl Typed {
                 }
             }
             GETPROP => {
-                let name = self.t.ast.qualified_name(target);
+                let name = self.name_of(target);
                 if name != Str(0) {
                     let mut declared = false;
                     let of = self.t.node_type(self.t.ast.first(target));
@@ -892,7 +908,7 @@ impl Typed {
     }
     /// ensurePropertyDeclaredHelper.
     fn declare_property_of_var(&mut self, get: Node, of: Type, f: Flow) -> bool {
-        let qualified = self.t.ast.qualified_name(get);
+        let qualified = self.name_of(get);
         self.declare_property_of(get, qualified, of, f)
     }
     fn declare_property_of(&mut self, get: Node, qualified: Str, of: Type, f: Flow) -> bool {
@@ -1310,7 +1326,7 @@ impl Typed {
         match self.t.ast.token(n) {
             THIS => f,
             GETPROP => {
-                let name = self.t.ast.qualified_name(n);
+                let name = self.name_of(n);
                 let from = self.type_of(n);
                 self.flows.infer_qualified(&mut self.t, f, n, name, [from, ty], false)
             }
@@ -1379,7 +1395,7 @@ impl Typed {
     /// getPropertyType.
     fn property(&mut self, n: Node, of: Type, f: Flow) -> Type {
         let unknown = self.t.native(Native::Unknown);
-        let qualified = self.t.ast.qualified_name(n);
+        let qualified = self.name_of(n);
         let (mut ty, mut local) = (Type::NULL, false);
         if qualified != Str(0) {
             let (v, own) = self.flows.look_up(&mut self.t, f, qualified);
