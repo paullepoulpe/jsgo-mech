@@ -21,14 +21,14 @@ impl Typed {
     // --- arguments
 
     /// getInvocationArgsAsIterable: the first argument, then the one after `n`. Null: no more.
-    fn first_arg(&self, call: Node) -> Node {
+    pub(super) fn first_arg(&self, call: Node) -> Node {
         let a = &self.t.ast;
         if a.token(call) != TAGGED_TEMPLATELIT {
             return a.second(call);
         }
         self.substitution(a.first(a.last(call)))
     }
-    fn next_arg(&self, call: Node, arg: Node) -> Node {
+    pub(super) fn next_arg(&self, call: Node, arg: Node) -> Node {
         let a = &self.t.ast;
         if a.token(call) != TAGGED_TEMPLATELIT {
             return a.next(arg);
@@ -396,8 +396,8 @@ impl Typed {
         let thenable = self.t.native(Native::Thenable);
         if self.t.is_subtype(ty, thenable) { self.t.native(Native::Unknown) } else { ty }
     }
-    /// maybeBoxIterableOrAsyncIterable: the type of the elements, or unknown.
-    pub(super) fn elements_of(&mut self, ty: Type) -> Type {
+    /// maybeBoxIterableOrAsyncIterable: the type of the elements.
+    pub(super) fn elements_if_iterable(&mut self, ty: Type) -> Option<Type> {
         let u = self.t.union(ty);
         let l = if u.is_null() { self.t.list_of(&[ty]) } else { self.t.alternates(u) };
         let mut all = Vec::with_capacity(l.len());
@@ -412,11 +412,14 @@ impl Typed {
             } else if self.t.is_subtype(x, self.t.native(Native::Iterable)) {
                 key
             } else {
-                return self.t.native(Native::Unknown);
+                return None;
             };
             all.push(self.t.resolved_template(x, key));
         }
-        self.t.join_all(&all)
+        Some(self.t.join_all(&all))
+    }
+    pub(super) fn elements_of(&mut self, ty: Type) -> Type {
+        self.elements_if_iterable(ty).unwrap_or(self.t.native(Native::Unknown))
     }
     /// getReturnElementType.
     pub(super) fn returned_by(&mut self, iterable: Type) -> Type {
@@ -582,7 +585,7 @@ impl Typed {
         let d = if node.is_null() { None } else { self.t.ast.best_doc(node) };
         match d {
             Some(d) if self.t.ast.docs.get(d, prop::TYPEDEF_TYPE).is_some() => {
-                self.t.from_doc(self.t.ast.docs.ty(d, prop::TYPEDEF_TYPE), x.scope)
+                self.t.evaluate(self.t.ast.docs.ty(d, prop::TYPEDEF_TYPE), x.scope)
             }
             _ => Type::NULL,
         }

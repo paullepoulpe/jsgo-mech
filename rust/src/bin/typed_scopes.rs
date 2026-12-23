@@ -1,6 +1,6 @@
-//! typed_scopes FLAGFILE OUT EXTERNS [infer]: what TypedScopeCreator makes of the --js files and the
+//! typed_scopes FLAGFILE OUT EXTERNS [infer|check]: what TypedScopeCreator makes of the --js files and the
 //! built-in externs, as check/DumpTypedScopes.java writes it. With a number for OUT: only the
-//! time, so often. With "infer": after TypeInference.
+//! time, so often. With "infer": after TypeInference; with "check": after TypeCheck too.
 use jsgo_rs::consts::infer_consts;
 use jsgo_rs::convert::convert;
 use jsgo_rs::node::{Ast, File, NOWHERE, Node, flag};
@@ -66,7 +66,7 @@ fn properties(out: &mut String, t: &mut Types, what: &str, x: Type) {
     write!(out, "  {what}").unwrap();
     let p = t.implicit_prototype(x);
     ty(out, t, p);
-    out.push('\n');
+    out.push_str(if t.doc(x).is_some() { " doc\n" } else { "\n" });
     let mut keys: Vec<_> = t.own_keys(x).into_iter().filter(|k| k.as_str().is_some()).collect();
     keys.sort_by(|a, b| {
         let s = |k: &jsgo_rs::types::Key| t.ast.names.get(k.as_str().unwrap());
@@ -80,7 +80,8 @@ fn properties(out: &mut String, t: &mut Types, what: &str, x: Type) {
         ty(out, t, of);
         let n = t.property_node(x, k);
         place(out, &t.ast, n);
-        out.push('\n');
+        let p = t.own_slot(x, k);
+        out.push_str(if p != 0 && t.prop_doc(p).is_some() { " doc\n" } else { "\n" });
     }
 }
 
@@ -104,7 +105,7 @@ fn nodes(out: &mut String, t: &mut Types, n: Node) {
     }
 }
 
-fn dump(x: &mut Typed, root: Node) -> String {
+fn dump(x: &mut Typed, root: Node, checks: bool) -> String {
     let mut out = String::new();
     let t = &mut x.t;
     for w in &t.warnings {
@@ -152,6 +153,17 @@ fn dump(x: &mut Typed, root: Node) -> String {
         }
     }
     nodes(&mut out, t, root);
+    if checks {
+        let c = &x.checked;
+        for &(n, found, required) in &c.mismatches {
+            out.push_str("mismatch");
+            place(&mut out, &t.ast, n);
+            ty(&mut out, t, found);
+            ty(&mut out, t, required);
+            out.push('\n');
+        }
+        writeln!(out, "{}\n{}\n{}", c.typed, c.untyped, c.unknown).unwrap();
+    }
     out
 }
 
@@ -204,11 +216,18 @@ fn run() {
             x.infer();
         }
         let infer = t.elapsed().as_secs_f64() * 1e3;
+        let t = Instant::now();
+        let checks = args.get(4).is_some_and(|a| a == "check");
+        if checks {
+            x.checked.all_warnings = true;
+            x.check();
+        }
+        let check = t.elapsed().as_secs_f64() * 1e3;
         if rounds.is_none() {
-            std::fs::write(&args[2], dump(&mut x, root)).unwrap();
+            std::fs::write(&args[2], dump(&mut x, root, checks)).unwrap();
         } else {
             let (n, m) = (x.t.len(), x.t.memory() >> 20);
-            println!("{consts:.1} ms InferConsts, {ms:.1} ms typed scopes, {infer:.1} ms inference: {} scopes, {n} types, {m} MB", x.order.len());
+            println!("{consts:.1} ms InferConsts, {ms:.1} ms typed scopes, {infer:.1} ms inference, {check:.1} ms check: {} scopes, {n} types, {m} MB", x.order.len());
         }
     }
 }

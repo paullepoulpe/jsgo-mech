@@ -10,7 +10,7 @@ use crate::util::{Target, Value};
 
 macro_rules! names {
     ($($field:ident $text:literal)*) => {
-        pub(super) struct Names { $($field: Str,)* suppress: [Str; 3] }
+        pub(super) struct Names { $($field: Str,)* pub(super) suppress: [Str; 3] }
         impl Names {
             pub fn new(a: &mut Ast) -> Names {
                 Names {
@@ -616,7 +616,7 @@ impl Typed {
 
     /// JSTypeExpression.evaluate in the current scope, for the property p of the comment.
     fn doc_type(&mut self, b: &Build, d: Doc, p: usize) -> Type {
-        self.t.from_doc(self.t.ast.docs.ty(d, p), b.scope)
+        self.t.evaluate(self.t.ast.docs.ty(d, p), b.scope)
     }
     fn has(&self, d: Option<Doc>, p: usize) -> bool {
         d.is_some_and(|d| self.t.ast.docs.get(d, p).is_some())
@@ -625,7 +625,7 @@ impl Typed {
     fn annotated_type(&mut self, b: &Build, n: Node, d: Doc) -> Type {
         let keys = self.owner_keys(b, n);
         let s = if keys.is_empty() { b.scope } else { self.t.with_templates(b.scope, &keys) };
-        self.t.from_doc(self.t.ast.docs.ty(d, prop::TYPE), s)
+        self.t.evaluate(self.t.ast.docs.ty(d, prop::TYPE), s)
     }
     /// findOwnerTypeKeys.
     fn owner_keys(&mut self, b: &Build, n: Node) -> Vec<Type> {
@@ -1015,6 +1015,7 @@ impl Typed {
             let shown = self.type_name(b, n, name);
             let element = self.doc_type(b, d, prop::ENUM_PARAMETER_TYPE);
             e = self.t.make_enum((shown != Str(0)).then_some(shown), element);
+            self.t.set_enum_source(e, value);
             if token == OBJECTLIT {
                 let mut k = self.t.ast.first(value);
                 while !k.is_null() {

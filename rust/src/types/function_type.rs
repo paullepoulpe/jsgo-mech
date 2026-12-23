@@ -266,7 +266,7 @@ impl Builder {
                 bounds.push(t.native(Native::Unknown));
                 continue;
             }
-            let ty = t.from_doc(bound, self.template_scope);
+            let ty = t.evaluate(bound, self.template_scope);
             if t.ast.token(bound) == Token::QMARK && t.ast.first(bound).is_null() {
                 let text = format!(
                     "Illegal upper bound '{}' on template type parameter {}",
@@ -335,7 +335,7 @@ impl Builder {
         let base = d.map_or(Node::NULL, |d| t.ast.docs.ty(d, prop::BASE_TYPE));
         if !base.is_null() {
             if self.is_constructor || self.is_interface {
-                let ty = t.from_doc(base, self.template_scope);
+                let ty = t.evaluate(base, self.template_scope);
                 let object = t.to_object(ty);
                 let same = extends.is_null() || object == extends || {
                     let x = if object.is_null() { object } else { t.templatized(object) };
@@ -360,7 +360,7 @@ impl Builder {
             if self.is_constructor {
                 let mut all = Vec::with_capacity(implemented.len());
                 for n in implemented {
-                    let ty = t.from_doc(n, self.template_scope);
+                    let ty = t.evaluate(n, self.template_scope);
                     if t.set_validator(ty, as_interface) {
                         all.push(ty);
                     }
@@ -376,7 +376,7 @@ impl Builder {
         if self.is_interface {
             let mut all = vec![];
             for n in nodes(t, prop::EXTENDED_INTERFACES) {
-                let ty = t.from_doc(n, self.template_scope);
+                let ty = t.evaluate(n, self.template_scope);
                 let valid = t.set_validator(ty, as_base);
                 let object = t.to_object(ty);
                 if valid && !object.is_null() {
@@ -400,7 +400,7 @@ impl Builder {
         let p = if inline { prop::TYPE } else { prop::RETURN_TYPE };
         let n = d.map_or(Node::NULL, |d| t.ast.docs.ty(d, p));
         if !n.is_null() {
-            self.ret = t.from_doc(n, self.template_scope);
+            self.ret = t.evaluate(n, self.template_scope);
             self.ret_inferred = false;
         }
     }
@@ -408,7 +408,7 @@ impl Builder {
     pub fn this(&mut self, t: &mut Types, d: Option<Doc>, fallback: Type) {
         let n = d.map_or(Node::NULL, |d| t.ast.docs.ty(d, prop::THIS_TYPE));
         if !n.is_null() {
-            let ty = t.from_doc(n, self.template_scope);
+            let ty = t.evaluate(n, self.template_scope);
             self.this = t.restrict_not_null_or_undefined(ty);
         }
         if self.this.is_null() && !fallback.is_null() && d.is_none_or(|d| t.ast.docs.get(d, prop::TYPE).is_none()) {
@@ -448,10 +448,10 @@ impl Builder {
             let ty = if !named.is_null() {
                 optional |= is(named, Token::EQUALS);
                 variadic |= is(named, Token::ITER_REST);
-                t.from_doc(named, self.template_scope)
+                t.evaluate(named, self.template_scope)
             } else if !inline.is_null() {
                 (optional, variadic) = (is(inline, Token::EQUALS), is(inline, Token::ITER_REST));
-                t.from_doc(inline, self.template_scope)
+                t.evaluate(inline, self.template_scope)
             } else if let Some(p) = before.get(i).filter(|p| !p.ty.is_null()) {
                 (optional, variadic) = (p.optional, p.variadic);
                 p.ty

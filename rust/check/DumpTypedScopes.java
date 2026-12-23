@@ -17,9 +17,10 @@ import java.util.Map;
 import java.util.TreeSet;
 
 /**
- * DumpTypedScopes FLAGFILE OUT EXTERNS [infer]: what TypedScopeCreator makes of the --js files and the
+ * DumpTypedScopes FLAGFILE OUT EXTERNS [infer|check]: what TypedScopeCreator makes of the --js files and the
  * built-in externs, as rust/src/bin/typed_scopes.rs writes it. The externs go to the directory
- * EXTERNS, with their names in EXTERNS/list. With "infer": what it is after TypeInference. With a number for OUT: only the time, so often.
+ * EXTERNS, with their names in EXTERNS/list. With "infer": what it is after TypeInference; with "check":
+ * after TypeCheck too. With a number for OUT: only the time, so often.
  */
 public final class DumpTypedScopes {
   static final Map<String, Integer> files = new HashMap<>();
@@ -76,7 +77,7 @@ public final class DumpTypedScopes {
     }
     b.append("  ").append(what);
     type(t.getImplicitPrototype());
-    b.append('\n');
+    b.append(t.getJSDocInfo() != null ? " doc\n" : "\n");
     for (String name : new TreeSet<>(t.getOwnPropertyNames())) {
       if (t.isFunctionType() && name.equals("prototype")) {
         continue; // has its own section
@@ -86,7 +87,7 @@ public final class DumpTypedScopes {
       b.append(t.isPropertyTypeInferred(name) ? " ~" : " =");
       type(t.getPropertyType(name));
       place(t.getPropertyNode(name));
-      b.append('\n');
+      b.append(t.getOwnPropertyJSDocInfo(name) != null ? " doc\n" : "\n");
     }
   }
 
@@ -194,6 +195,18 @@ public final class DumpTypedScopes {
     }
   }
 
+  static TypeCheck check(Compiler c, TypedScopeCreator creator) {
+    var check =
+        new TypeCheck(
+            c,
+            c.getReverseAbstractInterpreter(),
+            c.getTypeRegistry(),
+            creator.createScope(c.getRoot(), null),
+            creator);
+    check.process(c.getRoot().getFirstChild(), c.getRoot().getLastChild());
+    return check;
+  }
+
   public static void main(String[] args) throws Exception {
     Path dir = Path.of(args[2]);
     Files.createDirectories(dir);
@@ -213,6 +226,7 @@ public final class DumpTypedScopes {
     }
     int rounds = args[1].matches("\\d+") ? Integer.parseInt(args[1]) : 0;
     boolean infers = args.length > 3;
+    boolean checks = infers && args[3].equals("check");
     long[] times = new long[2];
     do {
       var in = new ArrayList<List<SourceFile>>(List.of(new ArrayList<>(), new ArrayList<>()));
@@ -227,14 +241,31 @@ public final class DumpTypedScopes {
         infer(c, s);
       }
       double ms = (System.nanoTime() - start) / 1e6;
+      start = System.nanoTime();
+      TypeCheck check = checks ? check(c, s) : null;
+      double checkMs = (System.nanoTime() - start) / 1e6;
       if (rounds > 0) {
         System.out.printf(
-            "%.1f ms InferConsts, %.1f ms typed scopes, %.1f ms inference%n",
-            times[0] / 1e6, times[1] / 1e6, ms);
+            "%.1f ms InferConsts, %.1f ms typed scopes, %.1f ms inference, %.1f ms check%n",
+            times[0] / 1e6, times[1] / 1e6, ms, checkMs);
       } else {
         try (var out = Files.newBufferedWriter(Path.of(args[1]))) {
           b = out;
           dump(c, s);
+          if (check != null) {
+            for (TypeMismatch m : c.getTypeValidator().getMismatches()) {
+              b.append("mismatch");
+              place(m.location());
+              type(m.found());
+              type(m.required());
+              b.append('\n');
+            }
+            for (String name : List.of("typedCount", "nullCount", "unknownCount")) {
+              var f = TypeCheck.class.getDeclaredField(name);
+              f.setAccessible(true);
+              b.append(String.valueOf(f.get(check))).append('\n');
+            }
+          }
         }
       }
     } while (--rounds > 0);
@@ -249,7 +280,12 @@ public final class DumpTypedScopes {
               || e.getType() == RhinoErrorReporter.CYCLIC_INHERITANCE_ERROR
               || code.startsWith("JSC_BAD_")
               || code.startsWith("JSC_TYPE_");
-      rhino &= e.getType() != FunctionTypeBuilder.TYPE_REDEFINITION;
+      rhino &=
+          e.getType() != FunctionTypeBuilder.TYPE_REDEFINITION
+              && e.getType() != TypeCheck.BIT_OPERATION
+              && e.getType() != TypeCheck.UNARY_OPERATION
+              && e.getType() != TypeCheck.BINARY_OPERATION
+              && !TypeValidator.ALL_DIAGNOSTICS.matches(e);
       b.append("! ").append(rhino ? "" : code);
       b.append(' ').append(String.valueOf(files.get(e.getSourceName())));
       b.append(':').append(String.valueOf(e.getLineno()));

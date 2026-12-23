@@ -221,6 +221,10 @@ pub(super) struct Registry {
     pub keys: Keys,
     pub covariant: Vec<(Str, Type)>,
     pub enum_of: FxHashMap<u32, Type>,
+    /// The value that an enum was made for.
+    pub enum_source: FxHashMap<u32, Node>,
+    /// The comments of the types of enum elements.
+    pub enum_docs: FxHashMap<u32, crate::jsdoc::Doc>,
     pub open: bool,
     pub queue: Vec<u32>,
     /// By the root of the scope, 0 for the global one, and the name.
@@ -315,6 +319,8 @@ impl Types {
                 keys,
                 covariant: Vec::new(),
                 enum_of: FxHashMap::default(),
+                enum_source: FxHashMap::default(),
+                enum_docs: FxHashMap::default(),
                 open: true,
                 queue: Vec::new(),
                 names: FxHashMap::default(),
@@ -1229,6 +1235,12 @@ impl Types {
 
     // --- types from JSDoc
 
+    /// JSTypeExpression.evaluate: keeps the type at the node.
+    pub fn evaluate(&mut self, n: Node, s: Scope) -> Type {
+        let t = self.from_doc(n, s);
+        self.set_node_type(n, t);
+        t
+    }
     /// createTypeFromCommentNode.
     pub fn from_doc(&mut self, n: Node, s: Scope) -> Type {
         let first = self.ast.first(n);

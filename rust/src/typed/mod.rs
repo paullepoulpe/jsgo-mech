@@ -6,10 +6,12 @@
 //! Not in it: ES modules.
 mod builder;
 mod calls;
+pub mod check;
 mod flow;
 mod infer;
 pub mod modules;
 mod reverse;
+mod validate;
 
 use crate::jsdoc::{bit, prop};
 use crate::names::Str;
@@ -66,6 +68,10 @@ pub struct Typed {
     qualified: Vec<u32>,
     object_or_null: Type,
     array_of_unknown: Type,
+
+    // For the check.
+    check_names: check::CheckNames,
+    pub checked: check::Checked,
 }
 
 /// FirstOrderFunctionAnalyzer and IdentifyEnumsAndTypedefsAsNonNullable, in one walk.
@@ -225,6 +231,7 @@ pub fn create(ast: Ast, root: Node, externs_end: u32) -> Typed {
     let words = Words::new(&mut t.ast);
     let names = builder::Names::new(&mut t.ast);
     let infer_names = infer::InferNames::new(&mut t.ast);
+    let check_names = check::CheckNames::new(&mut t.ast);
     let modules = modules::gather(&t.ast, &words);
     t.open();
     let mut x = Typed {
@@ -252,6 +259,8 @@ pub fn create(ast: Ast, root: Node, externs_end: u32) -> Typed {
         qualified: vec![],
         object_or_null: Type::NULL,
         array_of_unknown: Type::NULL,
+        check_names,
+        checked: check::Checked::default(),
     };
     x.make_global(root);
     x.to_infer.push(x.global);

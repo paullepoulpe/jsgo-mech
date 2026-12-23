@@ -600,7 +600,7 @@ impl Typed {
                 let d = self.t.ast.doc(n).filter(|&d| self.t.ast.docs.get(d, prop::TYPE).is_some());
                 let ty = match d {
                     Some(d) => {
-                        let ty = self.t.from_doc(self.t.ast.docs.ty(d, prop::TYPE), f.scope);
+                        let ty = self.t.evaluate(self.t.ast.docs.ty(d, prop::TYPE), f.scope);
                         self.t.resolve(ty)
                     }
                     None => self.t.native(Native::Unknown),

@@ -611,6 +611,10 @@ impl Types {
         }
         Some(false)
     }
+    /// containsReferenceAncestor.
+    pub fn has_bound_above(&mut self, t: Type, template: Type) -> bool {
+        self.bounds_contain(t, template, &mut Vec::new()) == Some(true)
+    }
     /// TemplateType.containsCycle.
     pub fn is_bound_cyclic(&mut self, t: Type) -> bool {
         self.bounds_contain(t, Type::NULL, &mut Vec::new()).is_none()

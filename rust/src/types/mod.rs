@@ -8,7 +8,7 @@
 //! - `lists`: the parts of unions, parameters, template types. A list never changes.
 //! - `stack`: where a list is while it is made. Who pushes, truncates.
 pub mod function_type;
-mod registry;
+pub mod registry;
 mod relate;
 mod scope;
 mod text;
@@ -22,7 +22,7 @@ pub use relate::Tri;
 pub use scope::{Scope, Var};
 use rustc_hash::FxHashMap;
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug, Hash)]
+#[derive(Default, Clone, Copy, PartialEq, Eq, Debug, Hash)]
 pub struct Type(pub u32);
 
 impl Type {
@@ -594,6 +594,14 @@ impl Types {
             && self.has(self.link(t), bit::NATIVE)
             && self.reference_name_of_instance(t) == Some(name)
     }
+    pub fn is_array(&self, t: Type) -> bool {
+        self.is_native_instance(t, self.reg.known.array)
+    }
+    /// Array, Boolean, Date or RegExp: its text says something.
+    pub fn is_plain_native(&self, t: Type) -> bool {
+        let k = self.reg.known;
+        [k.array, k.boolean, k.date, k.reg_exp].iter().any(|&n| self.is_native_instance(t, n))
+    }
     fn reference_name_of_instance(&self, t: Type) -> Option<Str> {
         let n = self.obj(self.link(t)).name;
         (n != NONE).then_some(Str(n))
@@ -1020,6 +1028,41 @@ impl Types {
     pub fn extended_interfaces(&self, f: Type) -> List {
         self.fun(f).extended
     }
+    pub fn own_implemented(&self, f: Type) -> List {
+        self.fun(f).implemented
+    }
+    /// getAllImplementedInterfaces, on the stack: where they start.
+    pub fn push_all_interfaces(&mut self, f: Type) -> usize {
+        let base = self.stack.len();
+        let l = self.implemented_interfaces(f);
+        for i in 0..l.len() {
+            self.push_related(base, self.at(l, i));
+        }
+        base
+    }
+    fn push_related(&mut self, base: usize, t: Type) {
+        let c = self.constructor(t);
+        if c.is_null() || !self.is_interface(c) || (base..self.stack.len()).any(|i| self.equal(Type(self.stack[i]), t)) {
+            return;
+        }
+        self.stack.push(t.0);
+        let l = self.ctor_extended_interfaces(t);
+        for i in 0..l.len() {
+            self.push_related(base, self.at(l, i));
+        }
+    }
+    pub fn stack_len(&self) -> usize {
+        self.stack.len()
+    }
+    pub fn stack_at(&self, i: usize) -> Type {
+        Type(self.stack[i])
+    }
+    pub fn stack_key(&self, i: usize) -> Key {
+        Key(self.stack[i])
+    }
+    pub fn pop_to(&mut self, len: usize) {
+        self.stack.truncate(len);
+    }
     pub fn implemented_interfaces(&mut self, f: Type) -> List {
         let base = self.stack.len();
         self.push_implemented(f);
@@ -1038,6 +1081,9 @@ impl Types {
 
     pub fn doc(&self, t: Type) -> Option<crate::jsdoc::Doc> {
         let t = self.strip(t);
+        if self.class(t) == Class::EnumElement {
+            return self.reg.enum_docs.get(&t.0).copied();
+        }
         if !self.is_holder(t) || self.obj(t).doc == NONE {
             return None;
         }
@@ -1047,6 +1093,8 @@ impl Types {
         let t = self.strip(t);
         if self.is_holder(t) {
             self.obj_mut(t).doc = d.map_or(NONE, |d| d.0);
+        } else if let (Class::EnumElement, Some(d)) = (self.class(t), d) {
+            self.reg.enum_docs.insert(t.0, d);
         }
     }
 
@@ -1082,6 +1130,14 @@ impl Types {
             return self.fun(t).prototype;
         }
         self.find_closest(self.holder(t), k)
+    }
+    /// findClosestDefinition: unlike `slot`, no `prototype` of a function.
+    pub fn closest(&mut self, t: Type, k: Key) -> u32 {
+        self.find_closest(self.holder(t), k)
+    }
+    pub fn prop_doc(&self, p: u32) -> Option<crate::jsdoc::Doc> {
+        let d = self.props[p as usize].doc;
+        (d != NONE).then_some(crate::jsdoc::Doc(d))
     }
     /// PropertyMap.findClosest: the prototypes first, then the interfaces of each.
     fn find_closest(&mut self, h: Type, k: Key) -> u32 {
@@ -1240,7 +1296,7 @@ impl Types {
 
     /// The names of its own properties, on the stack: the strings in their order, then the
     /// symbols in the order they came.
-    fn push_own_keys(&mut self, t: Type) {
+    pub fn push_own_keys(&mut self, t: Type) {
         let h = self.holder(t);
         if h.is_null() {
             return;
@@ -2162,6 +2218,12 @@ impl Types {
         self.reg.enum_of.insert(e.0, of);
         self.done(e);
         e
+    }
+    pub fn enum_source(&self, e: Type) -> Node {
+        self.reg.enum_source.get(&e.0).copied().unwrap_or(Node::NULL)
+    }
+    pub fn set_enum_source(&mut self, e: Type, n: Node) {
+        self.reg.enum_source.insert(e.0, n);
     }
     pub fn elements_type(&self, e: Type) -> Type {
         self.link(e)

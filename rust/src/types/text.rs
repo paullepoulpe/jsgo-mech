@@ -231,7 +231,7 @@ impl Types {
         x.push("}");
         self.set(t, bit::PRETTY, true);
     }
-    fn shown_name(&self, k: Key) -> Str {
+    pub fn shown_name(&self, k: Key) -> Str {
         k.as_str().unwrap_or_else(|| Str(self.rec(k.as_symbol().unwrap()).data))
     }
     fn shown_properties(&mut self, t: Type) -> Vec<(Key, Type)> {
