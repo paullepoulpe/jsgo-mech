@@ -1216,3 +1216,5 @@ ea521b4b0 patch 624-ea521b4b0-manual.patch
 # 627. postflip step: slabs: top level statements, parameters and candidate traversals come from blocks too
 12719a676 tools 12719a676
 12719a676 run t slabs && f
+# 628. postflip (runtime and manual): what lives as long as the program comes from no block (shared empty collections, default messages, the empty persistent map), and kept analyses, message arrays and maps of strings are dropped after each pass: blocks no longer keep the scopes of every pass and the whole save file alive; short message fields are copied; the last entry of a map can be removed through an iterator; port of prep 42
+781352602 patch 628-781352602-manual.patch
