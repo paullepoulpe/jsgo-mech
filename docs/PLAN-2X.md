@@ -393,6 +393,28 @@ Objects of a run (1,800 files), CHECKS / OPTIMIZATIONS / FINALIZATIONS:
     627                     3.2 / 3.6 / 3.3         2.01 / 2.50 / 0.73
     628                     3.1 / 3.5 / 1.8         2.00 / 2.50 / 0.66
     629                     2.7 / 3.0 / 1.8         1.99 / 2.50 / 0.66
+    630                     2.5 / 2.9 / 1.8         1.92 / 2.28 / 0.64
+
+**Milestone after step 630**, 5 rounds with an idle host, one compiler thread, the same output from all three,
+medians:
+
+                                    CHECKS   OPT     FIN    total   CPU
+    stock release v20261104, s      23.5     22.9    7.4    55.3    135.9
+    pre-flip Java, preps 1 to 42    20.6     22.0    6.4    50.1    125.9
+    this tree                       13.3     11.7    2.4    27.0     28.4
+    stock / this tree               1.76     2.03    3.13   2.05    4.80     (medians of the ratios per round)
+    pre-flip Java / this tree       1.54     1.89    2.64   1.81    4.30
+    peak MB, stock                  2984     4084    834
+    peak MB, pre-flip Java          2296     3299    803
+    peak MB, this tree              1026      882    290
+
+Per round, stock / this tree: 2.05, 2.07, 1.90, 1.85, 2.13; pre-flip Java / this tree: 1.98, 1.79, 1.81, 1.67,
+1.92. After step 611 they were 1.91 and 1.67. So **2x is reached against the stock release in total, in
+OPTIMIZATIONS and in FINALIZATIONS, and not in CHECKS; against pre-flip Java, only in FINALIZATIONS.** For 2x in
+CHECKS this tree needs 11.8 s there against stock, 10.3 s against pre-flip Java, from 13.3.
+
+Preps 37 to 42 did not slow Java down: stock / pre-flip Java is 1.11 here (1.03 to 1.16), and was 1.07 (from the
+medians) with preps 1 to 36. The two were not timed against each other.
 
 What the steps are: `steps.txt` has one line each. In kind:
 
