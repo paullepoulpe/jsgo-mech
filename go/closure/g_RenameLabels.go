@@ -103,7 +103,7 @@ func (this *RenameLabels_ProcessLabels) shouldTraverse(nodeTraversal *NodeTraver
 		var currentDepth int32 = (int32(len(current.renameMap)) + 1)
 		var name string = node.getFirstChild().getString()
 		var li *RenameLabels_LabelInfo = new_RenameLabels_LabelInfo(currentDepth)
-		if has_(current.renameMap, name) {
+		if _, ok := current.renameMap[name]; ok {
 			panic(new_IllegalStateException_0())
 		}
 		if current.renameMap == nil {

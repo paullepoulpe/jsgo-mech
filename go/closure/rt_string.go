@@ -211,7 +211,7 @@ func asciiPrefix_(s string, n int) bool {
 }
 
 func allASCII_(s string) bool {
-	if len(s) < 256 {
+	if len(s) < 4096 {
 		return isASCII_(s)
 	}
 	return indexOf_(s).ascii

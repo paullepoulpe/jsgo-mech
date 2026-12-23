@@ -2,6 +2,11 @@
 
 package closure
 
+import (
+	"unicode/utf8"
+	"unsafe"
+)
+
 type TextFiles struct {
 }
 
@@ -27,6 +32,9 @@ func TextFiles_readStrict(path string, charset string) *Outcome_base[string] {
 	var bytes *Outcome_base[[]int8] = Io_readBytes(path)
 	if bytes.isErr() {
 		return Outcome_base_err[string](bytes.error())
+	}
+	if b := bytes.get(); len(b) > 0 && Charsets_name(charset) == Charsets_UTF_8 && utf8.Valid(u8_(b)) {
+		return Outcome_base_ok_Object[string](unsafe.String((*byte)(unsafe.Pointer(&b[0])), len(b))) // nothing else has the bytes (post-flip)
 	}
 	var text string = Charsets_decodeStrict(bytes.get(), charset)
 	if text == nullstr_ {

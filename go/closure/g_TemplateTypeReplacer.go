@@ -41,8 +41,12 @@ func new_TemplateTypeReplacer(registry *JSTypeRegistry, bindings *TemplateTypeMa
 }
 
 func TemplateTypeReplacer_forInference(registry *JSTypeRegistry, bindings *TMap[*TemplateType, *JSType]) *TemplateTypeReplacer {
-	var keys *ImmutableList_Builder[*TemplateType] = immutableListBuilderN_(tc_p_TemplateType, bindings.Len())
-	var values *ImmutableList_Builder[*JSType] = immutableListBuilderN_(tc_p_JSType, bindings.Len())
+	keys := &ImmutableList_Builder[*TemplateType]{c: tc_p_TemplateType} // (post-flip: on the stack)
+	values := &ImmutableList_Builder[*JSType]{c: tc_p_JSType}
+	if n := bindings.Len(); n > 0 {
+		keys.start(n)
+		values.start(n)
+	}
 	for key, value := range bindings.All() {
 		keys.add(key)
 		values.add(func() *JSType {

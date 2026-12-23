@@ -581,7 +581,9 @@ func (l *TList[T]) getFirst_() T {
 // of the class: g_0casts.go.)
 func tcT_[T any]() *tconv_[T] {
 	return single_(&tcT_single_, func() *tconv_[T] {
-		return &tconv_[T]{box: boxT_[T], unbox: junboxT_[T], null: jnull_[T]()}
+		c := &tconv_[T]{box: boxT_[T], unbox: junboxT_[T], null: jnull_[T]()}
+		c.pools.on = reachNothing_(any(c.null))
+		return c
 	})
 }
 
@@ -593,8 +595,9 @@ func tcT_[T any]() *tconv_[T] {
 func tchT_[T any]() *tconv_[T] {
 	return single_(&tchT_single_, func() *tconv_[T] {
 		c := &tconv_[T]{box: boxT_[T], unbox: junboxT_[T], null: jnull_[T]()}
+		c.pools.on = reachNothing_(any(c.null))
 		var z T
-		if !goEquals_(any(z)) {
+		if _, f := any(z).(float64); f || !(c.pools.on || goEquals_(any(z))) {
 			c.hash = func(v T) int32 { return objhash_(boxT_(v)) }
 			c.eq = func(a, b T) bool { return objequals_(boxT_(a), boxT_(b)) }
 		}

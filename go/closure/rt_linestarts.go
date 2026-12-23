@@ -10,6 +10,9 @@ type lineStarts_ struct {
 }
 
 func (l *lineStarts_) add(line, start int32) {
+	if l.at == nil {
+		l.at = make([]int32, 0, 256)
+	}
 	if int(line) == len(l.at) { // else the scanner was rewound
 		l.at = append(l.at, start)
 	}

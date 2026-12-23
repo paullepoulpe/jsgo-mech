@@ -255,6 +255,22 @@ func (b *ImmutableList_Builder[T]) build() *ImmutableList[T] {
 	return l
 }
 
+// subListImm_ is subList of an immutable list, over the same elements (post-flip).
+func subListImm_[T any](l *ImmutableList[T], from, to int32) *ImmutableList[T] {
+	if from < 0 || to > l.size() || from > to {
+		panic(new_IndexOutOfBoundsException_0().self())
+	}
+	if from == 0 && to == l.size() {
+		return l
+	}
+	if from == to {
+		return tlistEmptyImm_(l.c)
+	}
+	s := newTList_(l.c)
+	s.items, s.imm = l.items[from:to:to], true
+	return s
+}
+
 // ---- sets
 
 // tsetEmptyImm_ is ImmutableSet.of(): one empty set per element type, whose twin is the
@@ -1001,7 +1017,7 @@ func tsetAddAllOf_[K comparable](s *TSet[K], c Collection) bool {
 		throwUOE_()
 	}
 	changed := false
-	for _, x := range toSlice_(c) {
+	for _, x := range readSlice_(c) {
 		if s.Add(s.kc.unbox(x)) {
 			changed = true
 		}

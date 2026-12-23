@@ -174,6 +174,9 @@ func (this *SimpleMultiset[E]) asList() ListT[E] {
 }
 
 func (this *SimpleMultiset[E]) iterator_t() IteratorT[E] {
+	if this.frozen && this.totalCount == this.counts.Len() {
+		return (*tkeysView_[E, any])(this.counts).iterator_t()
+	}
 	return this.asList().iterator_t()
 }
 

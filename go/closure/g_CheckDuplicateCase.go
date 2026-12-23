@@ -34,6 +34,10 @@ func (this *CheckDuplicateCase) visit_impl(t *NodeTraversal, n Node, parent Node
 	if n.isSwitch() {
 		var switchBody Node = n.getSecondChild()
 		var cases map[string]struct{} = map[string]struct{}{}
+		var plain bool = true // a cast may print as what is in it
+		for curr := switchBody.getFirstChild(); curr != 0; curr = curr.getNext() {
+			plain = plain && (curr.isDefaultCase() || !curr.getFirstChild().isCast())
+		}
 		{
 			var curr Node = switchBody.getFirstChild()
 			for ; curr != 0; curr = curr.getNext() {
@@ -42,8 +46,8 @@ func (this *CheckDuplicateCase) visit_impl(t *NodeTraversal, n Node, parent Node
 				}
 				var expr Node = curr.getFirstChild()
 				var source string
-				if expr.isStringLit() {
-					source = "\x00" + expr.getString() // no source starts so
+				if plain {
+					source = this.plainSource(expr)
 				} else {
 					source = this.compiler_.toSource_1(expr)
 				}
@@ -53,6 +57,20 @@ func (this *CheckDuplicateCase) visit_impl(t *NodeTraversal, n Node, parent Node
 			}
 		}
 	}
+}
+
+// plainSource is what two expressions have in common just when they print alike; no other source starts so.
+func (this *CheckDuplicateCase) plainSource(expr Node) string {
+	if expr.isStringLit() {
+		return "\x00" + expr.getString()
+	}
+	if expr.isNumber() && expr.getDouble() == float64(f2i_[int32](expr.getDouble())) {
+		return "\x01" + istr_(int64(f2i_[int32](expr.getDouble())))
+	}
+	if expr.isName() && isASCII_(expr.getString()) {
+		return expr.getString()
+	}
+	return this.compiler_.toSource_1(expr)
 }
 
 var CheckDuplicateCase_DUPLICATE_CASE *DiagnosticType

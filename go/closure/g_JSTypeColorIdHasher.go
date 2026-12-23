@@ -2,6 +2,8 @@
 
 package closure
 
+import "strings"
+
 type JSTypeColorIdHasher struct {
 	standardColorObjectIds *TMap[*ObjectType, *ColorId]
 }
@@ -79,6 +81,10 @@ func JSTypeColorIdHasher_sourceRefFor(type_ *ObjectType) JSType_WithSourceRef {
 }
 
 func JSTypeColorIdHasher_putUtf8(hasher Hasher, s string) {
+	if h, ok := hasher.(*bufferHasher_); ok && strings.IndexByte(s, 0xED) < 0 { // (post-flip) the string holds the bytes
+		h.buf = append(h.buf, s...)
+		return
+	}
 	hasher.putBytes(Io_utf8Bytes(s))
 }
 

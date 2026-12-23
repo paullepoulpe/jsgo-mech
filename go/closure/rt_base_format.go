@@ -533,6 +533,7 @@ func MessageFormat_format(pattern string, args []any) string {
 		panic(new_NullPointerException_0().self())
 	}
 	var sb strings.Builder
+	sb.Grow(2 * len(pattern))
 	inQuote := false
 	n := len(pattern)
 	for i := 0; i < n; i++ {

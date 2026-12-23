@@ -670,12 +670,12 @@ func (this *PureFunctionIdentifier_FunctionBodyAnalyzer) exitScope(t *NodeTraver
 		}
 		for v := range elemsT_(t.getScope().getVarIterable_rIterableOf_Var()) {
 			var isFromDestructuring bool = NodeUtil_isLhsByDestructuring(v.getNameNode())
-			if ((v.isParam() && !isFromDestructuring) && !has_(functionEntry.skiplistedVars, vkey_(v))) && has_(functionEntry.taintedVars, vkey_(v)) {
+			if ((v.isParam() && !isFromDestructuring) && !hasVar_(functionEntry.skiplistedVars, vkey_(v))) && hasVar_(functionEntry.taintedVars, vkey_(v)) {
 				sideEffectInfo.setMutatesArgumentAt(PureFunctionIdentifier_getParamIndex(v), v.getNode())
 				continue
 			}
 			if !functionEntry.isLocalVar(v, t.getScope()) {
-				if has_(functionEntry.taintedVars, vkey_(v)) {
+				if hasVar_(functionEntry.taintedVars, vkey_(v)) {
 					sideEffectInfo.setMutatesGlobalStateAndAllOtherFlags(v.getNode())
 					break
 				}
@@ -789,7 +789,7 @@ func new_PureFunctionIdentifier_FunctionBodyAnalyzer_FunctionStackEntry(root Nod
 }
 
 func (this *PureFunctionIdentifier_FunctionBodyAnalyzer_FunctionStackEntry) isLocalVar(v *Var, scope *Scope) bool {
-	return (((PureFunctionIdentifier_FunctionBodyAnalyzer_isVarDeclaredInSameContainerScope(v, scope) && !has_(this.skiplistedVars, vkey_(v))) && !v.isParam()) && !v.isCatch())
+	return (((PureFunctionIdentifier_FunctionBodyAnalyzer_isVarDeclaredInSameContainerScope(v, scope) && !hasVar_(this.skiplistedVars, vkey_(v))) && !v.isParam()) && !v.isCatch())
 }
 
 type PureFunctionIdentifier_SideEffectPropagation struct {
@@ -1109,3 +1109,6 @@ func addVar_(vars *map[varKey_]struct{}, v varKey_) {
 	}
 	(*vars)[v] = struct{}{}
 }
+
+// hasVar_ is contains of a set that addVar_ makes: nil is the empty one, not Java's null (has_).
+func hasVar_(vars map[varKey_]struct{}, v varKey_) bool { _, ok := vars[v]; return ok }

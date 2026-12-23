@@ -117,7 +117,7 @@ func (this *CheckJSDoc) validateSuppress(n Node, info *JSDocInfo) {
 
 func CheckJSDoc_containsOnlySuppressionFor(jsdoc *JSDocInfo, allowedSuppression string) bool {
 	var suppressions *TSet[string] = jsdoc.getSuppressions()
-	return ((suppressions.Len() == 1) && (Iterables_getOnlyElementT_[string](suppressions.asIterable()) == allowedSuppression))
+	return ((suppressions.Len() == 1) && suppressions.Has(allowedSuppression))
 }
 
 func (this *CheckJSDoc) validateTypedefs(n Node, info *JSDocInfo) {

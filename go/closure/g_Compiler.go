@@ -3028,10 +3028,9 @@ func (this *Compiler) saveState() []int8 {
 		var stateProto *JSCompilerStateProto = this.getCompilerStateProtoBuilder().buildLastT_()
 		this.stopTracer(tracer, "serializeCompilerState")
 		tracer = this.newTracer("serializeTypedAst")
-		var typedAstList ListT[[]int8] = listAs_(tc___int8, List(new_ArrayList_0()))
-		SerializeTypedAstPass_createFromConsumer(this.up_AbstractCompiler(), Consumer[[]int8](func(p0 []int8) { typedAstList.add_t(p0) }), SerializationOptions_builder().setRuntimeLibraries(tlistEmptyImm_(tc_string)).setIncludeDebugInfo(this.getOptions().shouldSerializeExtraDebugInfo()).build()).process_2(this.externsRoot, this.jsRoot)
+		var typedAsts *TypedAst_List // written when compressed (post-flip)
+		new_SerializeTypedAstPass(this.up_AbstractCompiler(), Consumer[*TypedAst](func(ast *TypedAst) { typedAsts = TypedAst_List_newBuilder().addTypedAsts(ast).buildLastT_() }), SerializationOptions_builder().setRuntimeLibraries(tlistEmptyImm_(tc_string)).setIncludeDebugInfo(this.getOptions().shouldSerializeExtraDebugInfo()).build()).process_2(this.externsRoot, this.jsRoot)
 		this.stopTracer(tracer, "serializeTypedAst")
-		var typedAsts []int8 = Iterables_getOnlyElementT_[[]int8](typedAstList)
 		var stateSize int32 = stateProto.getSerializedSize()
 		var head []int8 = make([]int8, CodedOutputStream_computeUInt32SizeNoTag(stateSize)+stateSize)
 		var out *CodedOutputStream = CodedOutputStream_newInstance(head)
@@ -3040,9 +3039,9 @@ func (this *Compiler) saveState() []int8 {
 		out.flush()
 		var wrapper Function[[]int8, []int8] = this.options_.getStateCompressionWrapper()
 		if wrapper != nil {
-			return wrapper.apply(slices.Concat(head, typedAsts))
+			return wrapper.apply(slices.Concat(head, typedAsts.toByteArray()))
 		}
-		return ioGzipParts_(head, typedAsts) // not copied behind the head first (post-flip)
+		return ioGzipParts_(head, &typedAsts.pbData_) // not copied behind the head first (post-flip)
 	})
 }
 

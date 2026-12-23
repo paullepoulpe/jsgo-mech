@@ -45,7 +45,7 @@ func (s *gslab_[T]) next() *T {
 // cut is a zeroed list of n elements, its room apart from the next one's.
 func (s *gslab_[T]) cut(n int) []T {
 	if len(s.block)-s.n < n {
-		if s.block, s.n = make([]T, max(n, 256)), 0; !s.open {
+		if s.block, s.n = make([]T, max(n, 16, min(2*len(s.block), 256))), 0; !s.open {
 			s.open = true
 			openSlabs_ = append(openSlabs_, s)
 		}

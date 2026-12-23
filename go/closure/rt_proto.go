@@ -26,6 +26,7 @@ package closure
 
 import (
 	"bytes"
+	"io"
 	"math"
 	"math/bits"
 	"slices"
@@ -1292,7 +1293,11 @@ func pbValueSize_(f *pbField_, p unsafe.Pointer) int {
 // pbGoNaN_ is the bit pattern of Go's math.NaN(), which differs from Java's.
 var pbGoNaN_ = math.Float64bits(math.NaN())
 
-func pbAppendMsg_(b []byte, m *pbData_) []byte {
+func pbAppendMsg_(b []byte, m *pbData_) []byte { return pbWriteMsg_(nil, b, m) }
+
+// pbWriteMsg_ is pbAppendMsg_ that hands b to w, if there is one, whenever it has got long: the
+// bytes of a message of messages are written without an array of them all (post-flip).
+func pbWriteMsg_(w io.Writer, b []byte, m *pbData_) []byte {
 	for _, f := range m.d_.sorted {
 		p := unsafe.Add(unsafe.Pointer(m), f.off)
 		switch f.pm {
@@ -1312,7 +1317,11 @@ func pbAppendMsg_(b []byte, m *pbData_) []byte {
 				for _, e := range unsafe.Slice((**pbData_)(s.p), s.n) {
 					b = pbAppendVarint_(b, f.tag)
 					b = pbAppendVarint_(b, uint64(pbSizeOf_(e)))
-					b = pbAppendMsg_(b, e)
+					b = pbWriteMsg_(w, b, e)
+					if w != nil && len(b) >= 1<<15 {
+						w.Write(b)
+						b = b[:0]
+					}
 				}
 			default:
 				for i := 0; i < s.n; i++ {

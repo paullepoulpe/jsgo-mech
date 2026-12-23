@@ -757,7 +757,7 @@ func (this *JSType) getTemplateTypeMap_impl() *TemplateTypeMap {
 
 func (this *JSType) getTypeParameters() *TList[*TemplateType] {
 	var map_ *TemplateTypeMap = this.getTemplateTypeMap()
-	return tlistImm_(tc_p_TemplateType, cast_[*ErasedImmutableList](map_.getTemplateKeys().asImm().subList((map_.size()-this.getTemplateParamCount()), map_.size())))
+	return subListImm_(map_.getTemplateKeys(), map_.size()-this.getTemplateParamCount(), map_.size())
 }
 
 func (this *JSType) getTemplateParamCount_impl() int32 {

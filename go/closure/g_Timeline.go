@@ -6,6 +6,13 @@ type Timeline[T comparable] struct {
 	eventsByTime  TMap[*Timeline_Time, *Timeline_Event[any]]
 	eventsByValue TMap[T, *Timeline_Event[any]]
 	headEvent     *Timeline_Event[any]
+	events_       slab_[Timeline_Event[any]] // (post-flip)
+}
+
+func (this *Timeline[T]) newEvent_(value any) *Timeline_Event[any] {
+	e := this.events_.next()
+	e.init_Timeline_Event(value)
+	return e
 }
 
 func (this *Timeline[T]) isa_Timeline_() {}
@@ -33,7 +40,7 @@ func place_new_Timeline[T comparable](this *Timeline[T]) {
 func (this *Timeline[T]) add(value T) {
 	var event *Timeline_Event[any] = this.eventsByValue.Get(value)
 	if event == nil {
-		event = new_Timeline_Event(boxT_(value))
+		event = this.newEvent_(boxT_(value))
 		this.eventsByValue.Put(value, event)
 	}
 	this.addEvent(event)
@@ -57,7 +64,7 @@ func (this *Timeline[T]) mark(timeName string) {
 	var time *Timeline_Time = new_Timeline_Time(timeName)
 	var event *Timeline_Event[any] = this.eventsByTime.Get(time)
 	if event == nil {
-		event = new_Timeline_Event(any(time))
+		event = this.newEvent_(any(time))
 		this.eventsByTime.Put(time, event)
 	}
 	this.addEvent(event)

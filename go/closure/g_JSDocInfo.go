@@ -2,12 +2,16 @@
 
 package closure
 
-import "encoding/binary"
+import (
+	"encoding/binary"
+	"math/bits"
+	"unsafe"
+)
 
 type JSDocInfo struct {
 	propertyBits       int64
 	propertyKeysBitset int64
-	propertyValues     any
+	propertyValues     *any // the first of as many as the keys' bits (post-flip)
 }
 
 var JSDocInfo_slab_ gslab_[JSDocInfo]
@@ -764,24 +768,19 @@ func (this *JSDocInfo) getPropertyValueByIndex(index int32) any {
 	if this.propertyValues == nil {
 		panic(new_IllegalArgumentException_String("no property value"))
 	}
-	if array, ok := this.propertyValues.([]any); ok {
-		return array[index]
-	}
-	if index != 0 {
-		panic(new_ArrayIndexOutOfBoundsException_int(index).self())
-	}
-	return this.propertyValues
+	return unsafe.Slice(this.propertyValues, bits.OnesCount64(uint64(this.propertyKeysBitset)))[index]
 }
 
-func JSDocInfo_packPropertyValues(values []any) any {
+func JSDocInfo_packPropertyValues(values []any) *any {
 	if len(values) == 0 {
 		return nil
 	}
-	if int32(len(values)) == 1 {
-		return sliceAt_(values, 0)
-	}
-	return any(append([]any(nil), values...))
+	room := jsdocValues_.cut(len(values))
+	copy(room, values)
+	return &room[0]
 }
+
+var jsdocValues_ gslab_[any]
 
 // JSDocInfo_suppressionsOf is the map of one set of suppressions without a description: one map for
 // all comments with the same names in the same order.

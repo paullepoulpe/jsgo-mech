@@ -839,7 +839,7 @@ func TypeCheck_isDeclaredLocally(ctorType *FunctionType, propertyName Property_K
 func (this *TypeCheck) checkDeclaredPropertyAgainstPrototypalInheritance(n Node, receiverType *ObjectType, propertyName Property_Key, info *JSDocInfo, propertyType *JSType) {
 	var declaredOverride bool = TypeCheck_declaresOverride(info)
 	var supertypeWithProperty *ObjectType = nil
-	for type_ := range elemsT_(receiverType.getImplicitPrototypeChain()) {
+	for type_ := receiverType.getImplicitPrototype(); type_ != nil; type_ = type_.getImplicitPrototype() {
 		if type_.hasOwnPropertyKey(propertyName) {
 			supertypeWithProperty = type_
 			break

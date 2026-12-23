@@ -37,6 +37,7 @@ type tmapExt_[K comparable, V any] struct {
 	hs    []int32
 	slots []uint64
 	hk    uint8
+	dead8 [8]bool // the first room of dead
 	// Of an immutable map or set: the ImmutableMap or ImmutableSet erased code sees (rt_timm.go).
 	twin any
 	// Of an immutable set: its hash code, once computed (tsetHash_; Guava computes it once).
@@ -295,10 +296,12 @@ func (m *TMap[K, V]) findH(k K) int32 {
 // putH records the hash code of the key just appended at position n (keys compared by equals).
 func (m *TMap[K, V]) putH(n int32) {
 	if m.x == nil { // made with room for the hash codes of a small map
-		x := &struct {
-			tmapExt_[K, V]
-			a [4]int32
-		}{}
+		var x *textH_[K, V]
+		if m.kc.pools.on && m.vc.pools.on {
+			x = textNext_[K, V](m.kc)
+		} else {
+			x = &textH_[K, V]{}
+		}
 		x.hs = x.a[:0]
 		m.x = &x.tmapExt_
 	}
@@ -486,13 +489,28 @@ func (m *TMap[K, V]) removeAt(i int32) V {
 	old := m.vals[i]
 	var zk K
 	var zv V
-	x := m.ext()
-	if x.sort != nil {
+	x := m.x
+	if x != nil && x.sort != nil {
 		m.removeSorted(int(i))
 		return old
 	}
+	if int(i) == len(m.keys)-1 && (x == nil || x.dead == nil && x.slots == nil) { // the last entry of a small map leaves no gap
+		m.keys[i], m.vals[i] = zk, zv
+		m.keys, m.vals = m.keys[:i], m.vals[:i]
+		if x != nil && x.hs != nil {
+			x.hs = x.hs[:i]
+		}
+		m.live--
+		return old
+	}
+	x = m.ext()
 	if x.dead == nil {
-		x.dead = make([]bool, len(m.keys), cap(m.keys))
+		if n := len(m.keys); n <= len(x.dead8) {
+			x.dead8 = [8]bool{}
+			x.dead = x.dead8[:n]
+		} else {
+			x.dead = make([]bool, n, cap(m.keys))
+		}
 		x.head = 0
 	}
 	x.dead[i] = true

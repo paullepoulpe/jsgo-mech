@@ -6,6 +6,7 @@ package closure
 import (
 	"encoding/binary"
 	"math/bits"
+	"sync/atomic"
 )
 
 type HashCode struct {
@@ -83,7 +84,15 @@ func (this *bufferHasher_) putUnencodedChars(seq any) PrimitiveSink {
 	return this
 }
 
-func (this *bufferHasher_) hash() *HashCode { return this.finish(this.buf) }
+// hash ends the use of the hasher, as in Guava: the next newHasher takes it.
+func (this *bufferHasher_) hash() *HashCode {
+	h := this.finish(this.buf)
+	this.buf = this.buf[:0]
+	hasherFree_.Store(this)
+	return h
+}
+
+var hasherFree_ atomic.Pointer[bufferHasher_]
 
 type hashFunction_ struct {
 	name   string
@@ -91,7 +100,12 @@ type hashFunction_ struct {
 }
 
 func (this *hashFunction_) newHasher() Hasher {
-	h := &bufferHasher_{finish: this.finish}
+	h := hasherFree_.Swap(nil)
+	if h != nil {
+		h.finish = this.finish
+		return h
+	}
+	h = &bufferHasher_{finish: this.finish}
 	h.buf = h.room[:0]
 	return h
 }

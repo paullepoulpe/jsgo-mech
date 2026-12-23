@@ -99,7 +99,8 @@ func (this *TemplateTypeMap) copyFilledWithValues(values *TList[*JSType]) *Templ
 		return this
 	}
 	if !this.templateValues.isEmpty() || requiredUnknownCount > 0 {
-		var extendedValues *ImmutableList_Builder[*JSType] = immutableListBuilderN_(tc_p_JSType, this.templateKeys.size())
+		extendedValues := &ImmutableList_Builder[*JSType]{c: tc_p_JSType} // (post-flip: on the stack)
+		extendedValues.start(this.templateKeys.size())
 		extendedValues.addAllT(this.templateValues)
 		extendedValues.addAllT(values)
 		for i := this.templateValues.size() + values.size(); i < this.templateKeys.size(); i++ {

@@ -17,6 +17,7 @@ type tpools_[T any] struct {
 	arrays troom_[T]
 	sets   any   // *slab_[tset4_[T]] (T has to be comparable for the type)
 	maps   []any // *slab_[TMap[T, V]] of the value types met so far
+	exts   []any // *slab_[textH_[T, V]] likewise
 }
 
 // pools_ are those whose elements refer to other objects; dropSlabs_ lets go of their open blocks.
@@ -25,6 +26,8 @@ var pools_ = []interface{ drop_() }{
 	&tc_p_TemplateType.pools, &tch_p_TemplateType.pools, &tc_p_FunctionType_Parameter.pools,
 	&tc_p_Property.pools, &tc_p_Color.pools, &tch_p_Color.pools,
 	&tc_p_ParseTree.pools, &tc_p_Comment.pools,
+	&tc_p_TypedVar.pools, &tc_SourcePosition_util.pools, &tc_p_VariableDeclarationTree.pools,
+	&tc_p_JSTypeExpression.pools, &tc_p_JSDocInfo_Marker.pools,
 	// what a pass finds and keeps until its end
 	&tc_p_GlobalNamespace_Ref.pools, &tc_p_GlobalNamespace_Name.pools, &tc_p_InlineFunctions_Reference.pools,
 	&tc_p_InlineFunctions_FunctionState.pools, &tc_p_Reference.pools, &tc_p_Var.pools,
@@ -105,16 +108,31 @@ func tsetRoom_[K comparable](kc *tconv_[K]) *TSet[K] {
 
 // tmapNext_ is a zero map header.
 func tmapNext_[K comparable, V any](kc *tconv_[K]) *TMap[K, V] {
-	for i, x := range kc.pools.maps {
-		if p, ok := x.(*slab_[TMap[K, V]]); ok {
+	return poolNext_[TMap[K, V]](kc.pools.maps, &kc.pools.maps)
+}
+
+// textH_ is what a small map keyed by equals needs beside its arrays: the hash codes.
+type textH_[K comparable, V any] struct {
+	tmapExt_[K, V]
+	a [4]int32
+}
+
+func textNext_[K comparable, V any](kc *tconv_[K]) *textH_[K, V] {
+	return poolNext_[textH_[K, V]](kc.pools.exts, &kc.pools.exts)
+}
+
+// poolNext_ is a zero X from the block for its type in l, which is *in.
+func poolNext_[X any](l []any, in *[]any) *X {
+	for i, x := range l {
+		if p, ok := x.(*slab_[X]); ok {
 			if i > 0 { // the types asked for most stay in front
-				kc.pools.maps[i], kc.pools.maps[i-1] = kc.pools.maps[i-1], x
+				l[i], l[i-1] = l[i-1], x
 			}
 			return p.next()
 		}
 	}
-	p := &slab_[TMap[K, V]]{}
-	kc.pools.maps = append(kc.pools.maps, p)
+	p := &slab_[X]{}
+	*in = append(l, p)
 	return p.next()
 }
 
@@ -142,4 +160,13 @@ func strbox_(s string) any {
 	v := strProto_
 	(*eface_)(unsafe.Pointer(&v)).data = unsafe.Pointer(p)
 	return v
+}
+
+// reachNothing_ reports whether values of z's type refer to nothing that a block could keep alive.
+func reachNothing_(z any) bool {
+	switch z.(type) {
+	case string, Node, strId_, int32, uint32, bool, float64:
+		return true
+	}
+	return false
 }

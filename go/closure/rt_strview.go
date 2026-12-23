@@ -32,7 +32,7 @@ var utf16Long_ = []uint16{}
 // with the string's index, so that a function called for every token of a text does not read
 // the text again.
 func utf16Of_(s string) utf16_ {
-	if len(s) < 256 {
+	if len(s) < 4096 {
 		if asciiPrefix_(s, len(s)) {
 			return utf16_{s: s, n: int32(len(s))}
 		}

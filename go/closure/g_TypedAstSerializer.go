@@ -210,8 +210,8 @@ func (this *TypedAstSerializer) getTemplateStringValue(n Node) *TemplateStringVa
 func (this *TypedAstSerializer) getSourceFilePointer(n Node) int32 {
 	var sourceFile *SourceFile_jscomp = cast_[*SourceFile_jscomp](n.getStaticSourceFile())
 	if sourceFile == nil {
-		if ok_, a1_, a2_ := slicePeekTop_(tc_p_SourceFile_jscomp, this.subtreeSourceFiles).isExtern(), n.toStringTree(), n.getParent(); !ok_ {
-			panic(new_IllegalStateException_String(Strings_lenientFormat("Unexpected null SourceFile for node %s with parent %s", a1_, a2_.box_())))
+		if !slicePeekTop_(tc_p_SourceFile_jscomp, this.subtreeSourceFiles).isExtern() {
+			panic(new_IllegalStateException_String(Strings_lenientFormat("Unexpected null SourceFile for node %s with parent %s", n.toStringTree(), n.getParent().box_())))
 		}
 		return 0
 	}

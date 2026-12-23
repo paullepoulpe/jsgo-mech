@@ -102,13 +102,13 @@ func (this *ColorId) hashCode() int32 {
 }
 
 func (this *ColorId) asByteString() *ByteString {
-	var copy_ int64 = this.rightAligned
-	var out []int8 = make([]int8, 8)
-	for i := int32(7); i >= 0; i-- {
-		out[i] = int8(copy_)
-		copy_ = int64(uint64(copy_) >> 8)
-	}
-	return ByteString_copyFrom(out)
+	out := &struct { // the string and its bytes in one object (post-flip)
+		ByteString
+		room [8]byte
+	}{}
+	binary.BigEndian.PutUint64(out.room[:], uint64(this.rightAligned))
+	out.b_ = out.room[:]
+	return &out.ByteString
 }
 
 func (this *ColorId) toString() string {
