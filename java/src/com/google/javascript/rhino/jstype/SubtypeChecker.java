@@ -42,9 +42,8 @@ package com.google.javascript.rhino.jstype;
 import static com.google.common.base.Preconditions.checkNotNull;
 import static com.google.common.base.Preconditions.checkState;
 import static com.google.javascript.jscomp.base.JSCompObjects.identical;
-import static com.google.javascript.rhino.jstype.JSTypeIterations.allTypesMatch;
-import static com.google.javascript.rhino.jstype.JSTypeIterations.anyTypeMatches;
 
+import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableSet;
 import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import com.google.javascript.rhino.jstype.JSType.MatchStatus;
@@ -229,8 +228,20 @@ final class SubtypeChecker {
       return true;
     }
 
-    // Reflexive case.
-    if (Objects.equals(subtype, supertype)) {
+    boolean isSubtypePlain = JSType.isNeitherUnionNorProxy(subtype);
+    boolean isSupertypePlain = JSType.isNeitherUnionNorProxy(supertype);
+    if (isSubtypePlain
+        && isSupertypePlain
+        && (subtype instanceof ValueType || supertype instanceof ValueType)) {
+      return false; // A value type is not equal to another type, and not an object type.
+    }
+
+    // Reflexive case. (A union and a type that stands for no other: any alternate that is equal is
+    // found below.)
+    boolean isUnionAndPlain =
+        (isSubtypePlain && supertype instanceof UnionType)
+            || (isSupertypePlain && subtype instanceof UnionType);
+    if (!isUnionAndPlain && Objects.equals(subtype, supertype)) {
       return true;
     }
 
@@ -252,12 +263,27 @@ final class SubtypeChecker {
     // Union decomposition.
     if (subtype.isUnionType()) {
       // All alternates must be subtypes.
-      return allTypesMatch(
-          (sub) -> this.isSubtypeCaching(sub, supertype), subtype.toMaybeUnionType());
+      ImmutableList<JSType> alternates = subtype.toMaybeUnionType().getAlternates();
+      for (int i = 0; i < alternates.size(); i++) {
+        if (!this.isSubtypeCaching(alternates.get(i), supertype)) {
+          return false;
+        }
+      }
+      return true;
     } else if (supertype.isUnionType()) {
       // Some alternate must be a supertype.
-      return anyTypeMatches(
-          (sup) -> this.isSubtypeCaching(subtype, sup), supertype.toMaybeUnionType());
+      ImmutableList<JSType> alternates = supertype.toMaybeUnionType().getAlternates();
+      for (int i = 0; i < alternates.size(); i++) {
+        if (identical(subtype, alternates.get(i))) {
+          return true;
+        }
+      }
+      for (int i = 0; i < alternates.size(); i++) {
+        if (this.isSubtypeCaching(subtype, alternates.get(i))) {
+          return true;
+        }
+      }
+      return false;
     }
 
     if (!subtype.isObjectType() || !supertype.isObjectType()) {

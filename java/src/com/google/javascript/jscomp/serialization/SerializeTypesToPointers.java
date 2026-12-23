@@ -87,8 +87,7 @@ final class SerializeTypesToPointers {
 
   void gatherTypesOnAst(Node root) {
     checkState(this.typePool == null, "Cannot call process() twice");
-    NodeTraversal.traverse(this.compiler, root, new PropertySearchCallback());
-    NodeTraversal.traverse(this.compiler, root, new TypeSearchCallback());
+    NodeTraversal.traverse(this.compiler, root, new SearchCallback(/* isInShadow= */ false));
 
     // these types are only used when debug logging is enabled, but we always serialize them as not
     // to have a different TypePool with and without debug logging.
@@ -109,7 +108,13 @@ final class SerializeTypesToPointers {
    * properties". Properties referenced only inside `@typeSummary` files may be excluded because
    * they don't matter for optimization of this library's srcs.
    */
-  private final class PropertySearchCallback implements NodeTraversal.Callback {
+  private final class SearchCallback implements NodeTraversal.Callback {
+    private final boolean isInShadow;
+
+    SearchCallback(boolean isInShadow) {
+      this.isInShadow = isInShadow;
+    }
+
     @Override
     public boolean shouldTraverse(NodeTraversal t, Node n, Node parent) {
       return !n.isScript() || !NodeUtil.isFromTypeSummary(n);
@@ -117,32 +122,9 @@ final class SerializeTypesToPointers {
 
     @Override
     public void visit(NodeTraversal t, Node n, Node parent) {
-      switch (n.getToken()) {
-        case GETPROP, // "name" from (someObject.name)
-            OPTCHAIN_GETPROP -> // "name" from (someObject?.name)
-            propertiesReferencedInAst.add(n.getString());
-        case STRING_KEY, // "name" from obj = {name: 0}
-            MEMBER_FUNCTION_DEF, // "name" from class C { name() {} }
-            MEMBER_FIELD_DEF, // "name" from class C { name = 0; }
-            GETTER_DEF, // "name" from class C { get name() {} }
-            SETTER_DEF -> { // "name" from class C { set name(n) {} }
-          if (!n.isQuotedStringKey()) {
-            propertiesReferencedInAst.add(n.getString());
-          }
-        }
-        default -> {}
+      if (!this.isInShadow) {
+        this.addReferencedProperty(n);
       }
-    }
-  }
-
-  private final class TypeSearchCallback implements NodeTraversal.Callback {
-    @Override
-    public boolean shouldTraverse(NodeTraversal t, Node n, Node parent) {
-      return !n.isScript() || !NodeUtil.isFromTypeSummary(n);
-    }
-
-    @Override
-    public void visit(NodeTraversal t, Node n, Node parent) {
       if (n.isRoot()) {
         // the ROOT node is given the 'global this' type for use during typechecking, but this is
         // not needed for optimizations. (The 'global this' type will still be serialized if
@@ -158,7 +140,27 @@ final class SerializeTypesToPointers {
         // Shadow roots are structured as
         // ROOT -> SCRIPT -> EXPR_RESULT -> FUNCTION
         NodeTraversal.traverse(
-            compiler, shadow.getFirstFirstChild().getFirstChild(), new TypeSearchCallback());
+            compiler,
+            shadow.getFirstFirstChild().getFirstChild(),
+            new SearchCallback(/* isInShadow= */ true));
+      }
+    }
+
+    private void addReferencedProperty(Node n) {
+      switch (n.getToken()) {
+        case GETPROP, // "name" from (someObject.name)
+            OPTCHAIN_GETPROP -> // "name" from (someObject?.name)
+            propertiesReferencedInAst.add(n.getString());
+        case STRING_KEY, // "name" from obj = {name: 0}
+            MEMBER_FUNCTION_DEF, // "name" from class C { name() {} }
+            MEMBER_FIELD_DEF, // "name" from class C { name = 0; }
+            GETTER_DEF, // "name" from class C { get name() {} }
+            SETTER_DEF -> { // "name" from class C { set name(n) {} }
+          if (!n.isQuotedStringKey()) {
+            propertiesReferencedInAst.add(n.getString());
+          }
+        }
+        default -> {}
       }
     }
   }

@@ -384,14 +384,9 @@ public class Scanner {
 
   private void skipMultiLineComment() {
     int startOffset = index;
-    nextChar(); // '/'
-    nextChar(); // '*'
-    while (!isAtEnd() && (peekChar() != '*' || peekChar(1) != '/')) {
-      nextChar();
-    }
-    if (!isAtEnd()) {
-      nextChar();
-      nextChar();
+    int end = this.contents.indexOf("*/", startOffset + 2);
+    index = end < 0 ? contentsLength : end + 2;
+    if (end >= 0) {
       Comment.Type type = Comment.Type.BLOCK;
       if (index - startOffset > 4) {
         if (this.contents.charAt(startOffset + 2) == '*') {

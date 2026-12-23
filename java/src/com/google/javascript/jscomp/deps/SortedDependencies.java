@@ -68,16 +68,15 @@ public final class SortedDependencies<InputT extends DependencyInfo> {
    *     original order they were passed to the compiler.
    */
   public ImmutableList<InputT> getStrongDependenciesOf(List<InputT> rootInputs, boolean sorted) {
-    Set<InputT> includedInputs = new LinkedHashSet<>();
-    Deque<InputT> worklist = new ArrayDeque<>(rootInputs);
+    Set<InputT> includedInputs = new LinkedHashSet<>(rootInputs);
+    // Each input is in the worklist once, when it is first included.
+    Deque<InputT> worklist = new ArrayDeque<>(includedInputs);
     while (!worklist.isEmpty()) {
       InputT input = worklist.pop();
-      if (includedInputs.add(input)) {
-        for (String symbolName : input.getRequiredSymbols()) {
-          InputT importedSymbolName = exportingInputBySymbolName.get(symbolName);
-          if (importedSymbolName != null) {
-            worklist.add(importedSymbolName);
-          }
+      for (String symbolName : input.getRequiredSymbols()) {
+        InputT importedSymbolName = exportingInputBySymbolName.get(symbolName);
+        if (importedSymbolName != null && includedInputs.add(importedSymbolName)) {
+          worklist.add(importedSymbolName);
         }
       }
     }

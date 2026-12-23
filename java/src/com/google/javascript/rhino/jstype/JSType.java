@@ -1137,6 +1137,11 @@ public abstract class JSType {
     return result;
   }
 
+  /** Whether this type stands for no other type, so that it can be compared as it is. */
+  static boolean isNeitherUnionNorProxy(JSType type) {
+    return !(type instanceof UnionType || type instanceof ProxyObjectType);
+  }
+
   /**
    * A generic implementation meant to be used as a helper for common getLeastSupertype
    * implementations.

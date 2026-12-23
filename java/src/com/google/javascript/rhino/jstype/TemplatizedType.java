@@ -61,7 +61,8 @@ public final class TemplatizedType extends ProxyObjectType {
   /** Whether all type parameter values for this specialization are `?`. */
   private final boolean isSpecializedOnlyWithUnknown;
 
-  private final TemplateTypeReplacer replacer;
+  /** Made for the first property looked up. */
+  private @Nullable TemplateTypeReplacer replacer;
 
   TemplatizedType(
       JSTypeRegistry registry, ObjectType objectType,
@@ -69,23 +70,39 @@ public final class TemplatizedType extends ProxyObjectType {
     super(
         registry, objectType, objectType.getTemplateTypeMap().copyFilledWithValues(templateTypes));
 
-    ImmutableList.Builder<JSType> builder = ImmutableList.builder();
+    // the given values, unless one resolves to another type
+    ImmutableList.Builder<JSType> builder = null;
+    int i = 0;
     boolean maybeIsSpecializedOnlyWithUnknown = true;
     for (TemplateType newlyFilledTemplateKey : objectType.getTypeParameters()) {
       JSType resolvedType = getTemplateTypeMap().getResolvedTemplateType(newlyFilledTemplateKey);
 
-      builder.add(resolvedType);
+      if (builder == null
+          && (i >= templateTypes.size() || !identical(resolvedType, templateTypes.get(i)))) {
+        builder =
+            ImmutableList.builderWithExpectedSize(objectType.getTypeParameters().size());
+        builder.addAll(templateTypes.subList(0, i));
+      }
+      if (builder != null) {
+        builder.add(resolvedType);
+      }
+      i++;
       if (maybeIsSpecializedOnlyWithUnknown) {
         maybeIsSpecializedOnlyWithUnknown =
             this.getNativeType(JSTypeNative.UNKNOWN_TYPE).equals(resolvedType);
       }
     }
-    this.templateTypes = builder.build();
+    this.templateTypes = builder != null ? builder.build() : templateTypes.subList(0, i);
     this.isSpecializedOnlyWithUnknown = maybeIsSpecializedOnlyWithUnknown;
 
-    this.replacer = TemplateTypeReplacer.forPartialReplacement(registry, getTemplateTypeMap());
-
     registry.getResolver().resolveIfClosed(this, TYPE_CLASS_FIELD);
+  }
+
+  private TemplateTypeReplacer replacer() {
+    if (replacer == null) {
+      replacer = TemplateTypeReplacer.forPartialReplacement(registry, getTemplateTypeMap());
+    }
+    return replacer;
   }
 
   @Override
@@ -102,7 +119,7 @@ public final class TemplatizedType extends ProxyObjectType {
   public Iterable<ObjectType> getCtorImplementedInterfaces() {
     LinkedHashSet<ObjectType> resolvedImplementedInterfaces = new LinkedHashSet<>();
     for (ObjectType obj : getReferencedObjTypeInternal().getCtorImplementedInterfaces()) {
-      resolvedImplementedInterfaces.add(obj.visit(replacer).toObjectType());
+      resolvedImplementedInterfaces.add(obj.visit(replacer()).toObjectType());
     }
     return resolvedImplementedInterfaces;
   }
@@ -111,7 +128,7 @@ public final class TemplatizedType extends ProxyObjectType {
   public Iterable<ObjectType> getCtorExtendedInterfaces() {
     LinkedHashSet<ObjectType> resolvedExtendedInterfaces = new LinkedHashSet<>();
     for (ObjectType obj : getReferencedObjTypeInternal().getCtorExtendedInterfaces()) {
-      resolvedExtendedInterfaces.add(obj.visit(replacer).toObjectType());
+      resolvedExtendedInterfaces.add(obj.visit(replacer()).toObjectType());
     }
     return resolvedExtendedInterfaces;
   }
@@ -157,7 +174,7 @@ public final class TemplatizedType extends ProxyObjectType {
   @Override
   public @Nullable JSType getPropertyTypeKey(Property.Key propertyName) {
     JSType result = super.getPropertyTypeKey(propertyName);
-    return result == null ? null : result.visit(replacer);
+    return result == null ? null : result.visit(replacer());
   }
 
   boolean wrapsSameRawType(JSType that) {

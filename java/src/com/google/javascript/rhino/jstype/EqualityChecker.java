@@ -178,6 +178,12 @@ final class EqualityChecker {
       return false;
     }
 
+    if ((left instanceof ValueType && JSType.isNeitherUnionNorProxy(right))
+        || (right instanceof ValueType && JSType.isNeitherUnionNorProxy(left))) {
+      // A value type has no parts to compare: only the type itself equals it.
+      return false;
+    }
+
     if (left.isNoResolvedType() && right.isNoResolvedType()) {
       return left.toObjectType().getReferenceName().equals(right.toObjectType().getReferenceName());
     }

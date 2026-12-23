@@ -169,13 +169,18 @@ public final class TemplateTypeMap {
       return this; // Nothing will change.
     }
 
-    ArrayList<JSType> extendedValues = new ArrayList<>();
-    extendedValues.addAll(this.templateValues);
-    extendedValues.addAll(values);
-    padToSameLength(this.templateKeys, extendedValues);
+    if (!this.templateValues.isEmpty() || requiredUnknownCount > 0) {
+      ImmutableList.Builder<JSType> extendedValues =
+          ImmutableList.builderWithExpectedSize(this.templateKeys.size());
+      extendedValues.addAll(this.templateValues);
+      extendedValues.addAll(values);
+      for (int i = this.templateValues.size() + values.size(); i < this.templateKeys.size(); i++) {
+        extendedValues.add(defaultValueType(this.templateKeys.get(i)));
+      }
+      values = extendedValues.build();
+    }
 
-    return new TemplateTypeMap(
-        this.registry, this.templateKeys, ImmutableList.copyOf(extendedValues), subMapStarts);
+    return new TemplateTypeMap(this.registry, this.templateKeys, values, subMapStarts);
   }
 
   /**

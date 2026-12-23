@@ -64,6 +64,8 @@ import com.google.javascript.rhino.jstype.UnionType;
 import com.google.javascript.rhino.jstype.UnknownType;
 import com.google.javascript.rhino.jstype.Visitor;
 import java.io.Serializable;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.Map;
@@ -92,6 +94,10 @@ class TypeValidator implements Serializable {
   private SubtypingMode subtypingMode = SubtypingMode.NORMAL;
 
   private final TypeMismatch.Accumulator mismatches = new TypeMismatch.Accumulator();
+
+  // Types that expectWellFormedTemplatizedType found well formed.
+  private final transient Set<JSType> wellFormedTypes =
+      Collections.newSetFromMap(new IdentityHashMap<>());
 
   // User warnings
   private static final String FOUND_REQUIRED =
@@ -1218,9 +1224,13 @@ class TypeValidator implements Serializable {
   }
 
   void expectWellFormedTemplatizedType(Node n) {
-    WellFormedTemplatizedTypeVerifier verifier = new WellFormedTemplatizedTypeVerifier(n);
-    if (n.getJSType() != null) {
-      n.getJSType().visit(verifier);
+    JSType type = n.getJSType();
+    if (type == null || this.wellFormedTypes.contains(type)) {
+      return;
+    }
+    // Resolved types do not change any more, and most nodes have one of a few types.
+    if (type.visit(new WellFormedTemplatizedTypeVerifier(n)) && type.isResolved()) {
+      this.wellFormedTypes.add(type);
     }
   }
 
