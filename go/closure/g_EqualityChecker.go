@@ -86,6 +86,9 @@ func (this *EqualityChecker) areEqualInternal(left *JSType, right *JSType) bool 
 	} else if (left == nil) || (right == nil) {
 		return false
 	}
+	if (left.isValueType_() && JSType_isNeitherUnionNorProxy(right)) || (right.isValueType_() && JSType_isNeitherUnionNorProxy(left)) {
+		return false
+	}
 	if left.isNoResolvedType() && right.isNoResolvedType() {
 		return left.toObjectType().getReferenceName() == right.toObjectType().getReferenceName()
 	}

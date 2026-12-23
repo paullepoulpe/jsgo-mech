@@ -916,9 +916,8 @@ func (this *JSType) isBoxableScalar() bool {
 }
 
 func (this *JSType) toObjectType() *ObjectType {
-	if p, ok := this.self().(ObjectType_as); ok {
-		objectType := p.as_ObjectType()
-		return objectType
+	if JSType_kinds_[this.class_]&JSType_kindObject_ != 0 {
+		return JSType_asObjectType_(this)
 	}
 	return nil
 }
@@ -1040,6 +1039,10 @@ func (this *JSType) getLeastSupertype_impl(that *JSType) *JSType {
 	}
 	this.registry.rememberJoin(this, that, result)
 	return result
+}
+
+func JSType_isNeitherUnionNorProxy(type_ *JSType) bool {
+	return JSType_kinds_[type_.class_]&(JSType_kindUnion_|JSType_kindProxy_) == 0
 }
 
 func JSType_getLeastSupertype(thisType *JSType, thatType *JSType) *JSType {

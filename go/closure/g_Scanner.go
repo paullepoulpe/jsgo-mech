@@ -332,14 +332,13 @@ func (this *Scanner_parser) recordComment(type_ Comment_Type, range_ SourceRange
 
 func (this *Scanner_parser) skipMultiLineComment() {
 	var startOffset int32 = this.index_
-	this.nextChar()
-	this.nextChar()
-	for !this.isAtEnd() && ((this.peekChar() != '*') || (this.peekChar_1(1) != '/')) {
-		this.nextChar()
+	var end int32 = this.contentsU16.indexOf_String_int("*/", (startOffset + 2))
+	if end < 0 {
+		this.index_ = this.contentsLength
+	} else {
+		this.index_ = (end + 2)
 	}
-	if !this.isAtEnd() {
-		this.nextChar()
-		this.nextChar()
+	if end >= 0 {
 		var type_ Comment_Type = Comment_Type_BLOCK
 		if (this.index_ - startOffset) > 4 {
 			if this.contentsU16.charAt((startOffset + 2)) == '*' {

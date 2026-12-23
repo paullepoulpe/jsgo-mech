@@ -99,11 +99,10 @@ func (this *SubtypeChecker) isSubtypeCaching(subtype *JSType, supertype *JSType)
 		}
 	}
 	if this.subtypeCache == nil {
-		defer func() {
-			this.recursionDepth--
-		}()
 		this.recursionDepth++
-		return this.isSubtypeDispatching(subtype, supertype)
+		var result bool = this.isSubtypeDispatching(subtype, supertype)
+		this.recursionDepth-- // no one uses a checker that threw (post-flip)
+		return result
 	}
 	var key *SubtypeChecker_CacheKey = new_SubtypeChecker_CacheKey(subtype, supertype)
 	var cached JSType_MatchStatus = this.subtypeCache.PutIfAbsent(key, JSType_MatchStatus_PROCESSING)
@@ -159,7 +158,13 @@ func (this *SubtypeChecker) isSubtypeHelper(subtype *JSType, supertype *JSType) 
 	if (this.subtypingMode == JSType_SubtypingMode_IGNORE_NULL_UNDEFINED) && (subtype.isNullType() || subtype.isVoidType()) {
 		return true
 	}
-	if objequalsBy_(subtype, supertype.self(), (*JSType).equals) {
+	var isSubtypePlain bool = JSType_isNeitherUnionNorProxy(subtype)
+	var isSupertypePlain bool = JSType_isNeitherUnionNorProxy(supertype)
+	if (isSubtypePlain && isSupertypePlain) && (subtype.isValueType_() || supertype.isValueType_()) {
+		return false
+	}
+	var isUnionAndPlain bool = (isSubtypePlain && supertype.isUnionType()) || (isSupertypePlain && subtype.isUnionType())
+	if !isUnionAndPlain && subtype.equals_JSType(supertype) {
 		return true
 	}
 	if subtype.isNamedType() {
@@ -168,13 +173,26 @@ func (this *SubtypeChecker) isSubtypeHelper(subtype *JSType, supertype *JSType) 
 		return this.isSubtypeDispatching(subtype, supertype.toMaybeNamedType().getReferencedType())
 	}
 	if subtype.isUnionType() {
-		return JSTypeIterations_allTypesMatch(Predicate[*JSType](func(sub *JSType) bool {
-			return this.isSubtypeCaching(sub, supertype)
-		}), subtype.toMaybeUnionType())
+		var alternates *TList[*JSType] = subtype.toMaybeUnionType().getAlternates()
+		for i := int32(0); i < alternates.size(); i++ {
+			if !this.isSubtypeCaching(alternates.get(i), supertype) {
+				return false
+			}
+		}
+		return true
 	} else if supertype.isUnionType() {
-		return JSTypeIterations_anyTypeMatches(Predicate[*JSType](func(sup *JSType) bool {
-			return this.isSubtypeCaching(subtype, sup)
-		}), supertype.toMaybeUnionType())
+		var alternates *TList[*JSType] = supertype.toMaybeUnionType().getAlternates()
+		for i := int32(0); i < alternates.size(); i++ {
+			if subtype == alternates.get(i) {
+				return true
+			}
+		}
+		for i := int32(0); i < alternates.size(); i++ {
+			if this.isSubtypeCaching(subtype, alternates.get(i)) {
+				return true
+			}
+		}
+		return false
 	}
 	if !subtype.isObjectType() || !supertype.isObjectType() {
 		return false

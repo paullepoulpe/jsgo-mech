@@ -43,16 +43,14 @@ func new_SortedDependencies[InputT interface {
 }
 
 func (this *SortedDependencies[InputT]) getStrongDependenciesOf(rootInputs ListT[InputT], sorted bool) *TList[InputT] {
-	var includedInputs *TSet[InputT] = newTSet_(tchT_[InputT]())
-	var worklist *TList[InputT] = tlistFrom_(tcT_[InputT](), Collection(List_un_(rootInputs)))
+	var includedInputs *TSet[InputT] = tsetFrom_(tchT_[InputT](), Collection(List_un_(rootInputs)), false)
+	var worklist *TList[InputT] = tlistFrom_(tcT_[InputT](), Collection(includedInputs.asSet()))
 	for !worklist.isEmpty() {
 		var input InputT = worklist.popFirst_()
-		if includedInputs.Add(input) {
-			for symbolName := range requiredSymbolsOf_(input) {
-				var importedSymbolName InputT = this.exportingInputBySymbolName.Get(symbolName)
-				if !jisnull_(importedSymbolName) {
-					worklist.add(importedSymbolName)
-				}
+		for symbolName := range requiredSymbolsOf_(input) {
+			var importedSymbolName InputT = this.exportingInputBySymbolName.Get(symbolName)
+			if !jisnull_(importedSymbolName) && includedInputs.Add(importedSymbolName) {
+				worklist.add(importedSymbolName)
 			}
 		}
 	}

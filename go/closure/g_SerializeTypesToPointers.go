@@ -41,8 +41,7 @@ func (this *SerializeTypesToPointers) gatherTypesOnAst(root Node) {
 	if this.typePool != nil {
 		panic(new_IllegalStateException_String(objstr_("Cannot call process() twice")))
 	}
-	NodeTraversal_traverse(this.compiler_, root, NodeTraversal_Callback(new_SerializeTypesToPointers_PropertySearchCallback(this)))
-	NodeTraversal_traverse(this.compiler_, root, NodeTraversal_Callback(new_SerializeTypesToPointers_TypeSearchCallback(this)))
+	NodeTraversal_traverse(this.compiler_, root, NodeTraversal_Callback(new_SerializeTypesToPointers_SearchCallback(this, false)))
 	for mismatch := range elemsT_(this.compiler_.getTypeMismatches()) {
 		this.jstypeReconserializer.serializeType(mismatch.found())
 		this.jstypeReconserializer.serializeType(mismatch.required())
@@ -95,57 +94,30 @@ func SerializeTypesToPointers_typeMismatchesToJson(typeMismatches SetT[*Serializ
 	return writer.toString()
 }
 
-type SerializeTypesToPointers_PropertySearchCallback struct {
-	outer_ *SerializeTypesToPointers
+type SerializeTypesToPointers_SearchCallback struct {
+	outer_     *SerializeTypesToPointers
+	isInShadow bool
 }
 
-func (this *SerializeTypesToPointers_PropertySearchCallback) init_SerializeTypesToPointers_PropertySearchCallback() {
-
+func (this *SerializeTypesToPointers_SearchCallback) init_SerializeTypesToPointers_SearchCallback(isInShadow bool) {
+	this.isInShadow = isInShadow
 }
 
-func new_SerializeTypesToPointers_PropertySearchCallback(outer_ *SerializeTypesToPointers) *SerializeTypesToPointers_PropertySearchCallback {
-	this := &SerializeTypesToPointers_PropertySearchCallback{}
+func new_SerializeTypesToPointers_SearchCallback(outer_ *SerializeTypesToPointers, isInShadow bool) *SerializeTypesToPointers_SearchCallback {
+	this := &SerializeTypesToPointers_SearchCallback{}
 	this.outer_ = outer_
-	this.init_SerializeTypesToPointers_PropertySearchCallback()
+	this.init_SerializeTypesToPointers_SearchCallback(isInShadow)
 	return this
 }
 
-func (this *SerializeTypesToPointers_PropertySearchCallback) shouldTraverse(t *NodeTraversal, n Node, parent Node) bool {
+func (this *SerializeTypesToPointers_SearchCallback) shouldTraverse(t *NodeTraversal, n Node, parent Node) bool {
 	return (!n.isScript() || !NodeUtil_isFromTypeSummary(n))
 }
 
-func (this *SerializeTypesToPointers_PropertySearchCallback) visit(t *NodeTraversal, n Node, parent Node) {
-	switch n.ns_().token {
-	case tokOrd1_GETPROP, tokOrd1_OPTCHAIN_GETPROP:
-		this.outer_.propertiesReferencedInAst.Add(strId_(n.getStringId_()))
-	case tokOrd1_STRING_KEY, tokOrd1_MEMBER_FUNCTION_DEF, tokOrd1_MEMBER_FIELD_DEF, tokOrd1_GETTER_DEF, tokOrd1_SETTER_DEF:
-		if !n.isQuotedStringKey() {
-			this.outer_.propertiesReferencedInAst.Add(strId_(n.getStringId_()))
-		}
-	default:
+func (this *SerializeTypesToPointers_SearchCallback) visit(t *NodeTraversal, n Node, parent Node) {
+	if !this.isInShadow {
+		this.addReferencedProperty(n)
 	}
-}
-
-type SerializeTypesToPointers_TypeSearchCallback struct {
-	outer_ *SerializeTypesToPointers
-}
-
-func (this *SerializeTypesToPointers_TypeSearchCallback) init_SerializeTypesToPointers_TypeSearchCallback() {
-
-}
-
-func new_SerializeTypesToPointers_TypeSearchCallback(outer_ *SerializeTypesToPointers) *SerializeTypesToPointers_TypeSearchCallback {
-	this := &SerializeTypesToPointers_TypeSearchCallback{}
-	this.outer_ = outer_
-	this.init_SerializeTypesToPointers_TypeSearchCallback()
-	return this
-}
-
-func (this *SerializeTypesToPointers_TypeSearchCallback) shouldTraverse(t *NodeTraversal, n Node, parent Node) bool {
-	return (!n.isScript() || !NodeUtil_isFromTypeSummary(n))
-}
-
-func (this *SerializeTypesToPointers_TypeSearchCallback) visit(t *NodeTraversal, n Node, parent Node) {
 	if n.isRoot() {
 		return
 	}
@@ -155,7 +127,19 @@ func (this *SerializeTypesToPointers_TypeSearchCallback) visit(t *NodeTraversal,
 	}
 	var shadow Node = n.getClosureUnawareShadow()
 	if shadow != 0 {
-		NodeTraversal_traverse(this.outer_.compiler_, shadow.getFirstFirstChild().getFirstChild(), NodeTraversal_Callback(new_SerializeTypesToPointers_TypeSearchCallback(this.outer_)))
+		NodeTraversal_traverse(this.outer_.compiler_, shadow.getFirstFirstChild().getFirstChild(), NodeTraversal_Callback(new_SerializeTypesToPointers_SearchCallback(this.outer_, true)))
+	}
+}
+
+func (this *SerializeTypesToPointers_SearchCallback) addReferencedProperty(n Node) {
+	switch n.ns_().token {
+	case tokOrd1_GETPROP, tokOrd1_OPTCHAIN_GETPROP:
+		this.outer_.propertiesReferencedInAst.Add(strId_(n.getStringId_()))
+	case tokOrd1_STRING_KEY, tokOrd1_MEMBER_FUNCTION_DEF, tokOrd1_MEMBER_FIELD_DEF, tokOrd1_GETTER_DEF, tokOrd1_SETTER_DEF:
+		if !n.isQuotedStringKey() {
+			this.outer_.propertiesReferencedInAst.Add(strId_(n.getStringId_()))
+		}
+	default:
 	}
 }
 

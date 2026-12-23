@@ -652,14 +652,17 @@ func TypeValidator_hasDuplicateDeclarationSuppression(compiler *AbstractCompiler
 }
 
 func (this *TypeValidator) expectWellFormedTemplatizedType(n Node) {
-	if n.getJSType() != nil {
+	var type_ *JSType = n.getJSType()
+	if type_ != nil && type_.const_&JSType_wellFormed_ == 0 {
 		var verifier *TypeValidator_WellFormedTemplatizedTypeVerifier = this.verifier_
 		if verifier == nil {
 			verifier = new_TypeValidator_WellFormedTemplatizedTypeVerifier(this, n)
 			this.verifier_ = verifier
 		}
 		verifier.node_ = n
-		JSType_visit(n.getJSType(), TypeValidator_WellFormedTemplatizedTypeVerifier_as_Visitor(verifier))
+		if JSType_visit(type_, TypeValidator_WellFormedTemplatizedTypeVerifier_as_Visitor(verifier)) && type_.isResolved() {
+			type_.const_ |= JSType_wellFormed_
+		}
 	}
 }
 
