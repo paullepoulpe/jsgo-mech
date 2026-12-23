@@ -1,0 +1,1040 @@
+diff --git a/go/closure/g_AbstractScope.go b/go/closure/g_AbstractScope.go
+index f75654c59..3d7fdee9b 100644
+--- a/go/closure/g_AbstractScope.go
++++ b/go/closure/g_AbstractScope.go
+@@ -7,7 +7,8 @@ import "unsafe"
+ type AbstractScope struct {
+ 	rootNode_ Node
+ 	class_    uint8 // the most derived class: see real_ (post-flip)
+-	depth     int32 // of both kinds of scopes, beside the node (post-flip)
++	depthHi_  uint8 // see getDepth_ (post-flip)
++	depthLo_  uint16
+ }
+ 
+ // The classes of AbstractScope, as class_ tells them (post-flip).
+@@ -417,3 +418,14 @@ func AbstractScope_ImplicitVar_clinit() {
+ 	registerEnum_("com.google.javascript.jscomp.AbstractScope.ImplicitVar", enumValues_(AbstractScope_ImplicitVar_values_))
+ 
+ }
++
++// The depth of either kind of scope has 24 bits beside the class: the node, the class and the
++// depth are one word (post-flip).
++func (this *AbstractScope) depth_() int32 { return int32(this.depthHi_)<<16 | int32(this.depthLo_) }
++
++func (this *AbstractScope) setDepth_(depth int32) {
++	if uint32(depth) >= 1<<24 {
++		panic("scopes nested too deep")
++	}
++	this.depthHi_, this.depthLo_ = uint8(depth>>16), uint16(depth)
++}
+diff --git a/go/closure/g_AbstractVar.go b/go/closure/g_AbstractVar.go
+index b178d23cb..aff38e5ba 100644
+--- a/go/closure/g_AbstractVar.go
++++ b/go/closure/g_AbstractVar.go
+@@ -4,15 +4,10 @@ package closure
+ 
+ type AbstractVar struct {
+ 	ScopedName
+-	input                         *CompilerInput
+-	nameId_                       strId_ // the name (post-flip)
+-	nameNode_                     Node
+-	index_                        int32
+-	implicitGoogNamespaceStrength StaticSourceFile_SourceKind
+-	// of a TypedVar, in what is left of the word (post-flip)
+-	markedEscaped             bool
+-	markedAssignedExactlyOnce bool
+-	typeInferred              bool
++	nameId_   strId_ // the name (post-flip)
++	nameNode_ Node
++	index_    int32
++	input     *CompilerInput // after the words, that nothing is left between them
+ }
+ 
+ // AbstractVar_as is implemented by AbstractVar and the classes that extend it: a cast to AbstractVar asserts to it
+@@ -284,3 +279,20 @@ func (this *AbstractVar) getName() string {
+ 	}
+ 	return this.real_().getName_impl()
+ }
++
++// varFlags_ are the booleans of a TypedVar (post-flip).
++type varFlags_ uint8
++
++const (
++	markedEscaped_ varFlags_ = 1 << iota
++	markedAssignedExactlyOnce_
++	typeInferred_
++)
++
++func (f varFlags_) has(b varFlags_) bool { return f&b != 0 }
++
++func (f *varFlags_) set(b varFlags_, on bool) {
++	if *f &^= b; on {
++		*f |= b
++	}
++}
+diff --git a/go/closure/g_CrossChunkCodeMotion.go b/go/closure/g_CrossChunkCodeMotion.go
+index 74a1b5a83..1f692dfdd 100644
+--- a/go/closure/g_CrossChunkCodeMotion.go
++++ b/go/closure/g_CrossChunkCodeMotion.go
+@@ -3,6 +3,7 @@
+ package closure
+ 
+ type CrossChunkCodeMotion struct {
++	immovable_                                 *BitSet // of moveDeclarationStatements (post-flip)
+ 	cccmLog                                    *LogFile
+ 	compiler_                                  *AbstractCompiler
+ 	graph                                      *JSChunkGraph
+@@ -48,7 +49,7 @@ func (this *CrossChunkCodeMotion) process_2(externs Node, root Node) {
+ 
+ func (this *CrossChunkCodeMotion) addInstanceofGuards(globalSymbols CollectionT[*CrossChunkCodeMotion_GlobalSymbol]) {
+ 	for globalSymbol := range elemsT_(globalSymbols) {
+-		for instanceofReference := range sliceAllRev_(globalSymbol.instanceofReferencesToGuard) {
++		for instanceofReference := range sliceAllRev_(&globalSymbol.instanceofReferencesToGuard) {
+ 			if !globalSymbol.declarationsCoverChunk(instanceofReference.getChunk()) {
+ 				this.addGuardToInstanceofReference(instanceofReference.getReference().getNode())
+ 			}
+@@ -176,7 +177,7 @@ func (this *CrossChunkCodeMotion_GlobalSymbolCollector) processImmovableReferenc
+ 			return
+ 		} else if this.outer_.isUnguardedInstanceofReference(n) {
+ 			var instanceofReference *CrossChunkCodeMotion_ImmovableInstanceofReference = new_CrossChunkCodeMotion_ImmovableInstanceofReference(chunk, ref)
+-			*globalSymbol.instanceofReferencesToGuard = append(*globalSymbol.instanceofReferencesToGuard, CrossChunkCodeMotion_ImmovableInstanceofReference_as_CrossChunkCodeMotion_InstanceofReference(instanceofReference))
++			globalSymbol.instanceofReferencesToGuard = append(globalSymbol.instanceofReferencesToGuard, CrossChunkCodeMotion_ImmovableInstanceofReference_as_CrossChunkCodeMotion_InstanceofReference(instanceofReference))
+ 			return
+ 		}
+ 	}
+@@ -201,7 +202,7 @@ func (this *CrossChunkCodeMotion_GlobalSymbolCollector) processDeclarationStatem
+ 				continue
+ 			} else if this.outer_.isUnguardedInstanceofReference(n) {
+ 				var instanceofReference *CrossChunkCodeMotion_MovableInstanceofReference = new_CrossChunkCodeMotion_MovableInstanceofReference(dsg, ref)
+-				*refSymbol.instanceofReferencesToGuard = append(*refSymbol.instanceofReferencesToGuard, CrossChunkCodeMotion_MovableInstanceofReference_as_CrossChunkCodeMotion_InstanceofReference(instanceofReference))
++				refSymbol.instanceofReferencesToGuard = append(refSymbol.instanceofReferencesToGuard, CrossChunkCodeMotion_MovableInstanceofReference_as_CrossChunkCodeMotion_InstanceofReference(instanceofReference))
+ 				continue
+ 			}
+ 		}
+@@ -223,10 +224,10 @@ func (this *CrossChunkCodeMotion_GlobalSymbolCollector) getGlobalSymbol(var_ *Va
+ type CrossChunkCodeMotion_GlobalSymbol struct {
+ 	outer_                                       *CrossChunkCodeMotion
+ 	var_                                         *Var
+-	dsgStack                                     *TDeque[*CrossChunkCodeMotion_DeclarationStatementGroup]
+-	chunksWithImmovableReferences                *BitSet
++	dsgStack                                     TDeque[*CrossChunkCodeMotion_DeclarationStatementGroup]
++	chunksWithImmovableReferences                BitSet // its words are made with the first (post-flip)
+ 	referencingGlobalSymbols                     TSet[*CrossChunkCodeMotion_GlobalSymbol]
+-	instanceofReferencesToGuard                  *[]CrossChunkCodeMotion_InstanceofReference
++	instanceofReferencesToGuard                  []CrossChunkCodeMotion_InstanceofReference
+ 	preorderNumber                               int32
+ 	hasBeenAssignedToAStronglyConnectedComponent bool
+ 	isMoveDeclarationStatementsDone              bool
+@@ -235,10 +236,8 @@ type CrossChunkCodeMotion_GlobalSymbol struct {
+ var CrossChunkCodeMotion_GlobalSymbol_slab_ gslab_[CrossChunkCodeMotion_GlobalSymbol]
+ 
+ func (this *CrossChunkCodeMotion_GlobalSymbol) finit_CrossChunkCodeMotion_GlobalSymbol() {
+-	this.dsgStack = newTDeque_(tc_p_CrossChunkCodeMotion_DeclarationStatementGroup)
+-	this.chunksWithImmovableReferences = new_BitSet_int(this.outer_.graph.getChunkCount())
++	this.dsgStack.c = tc_p_CrossChunkCodeMotion_DeclarationStatementGroup
+ 	initTSet_(&this.referencingGlobalSymbols, tc_p_CrossChunkCodeMotion_GlobalSymbol)
+-	this.instanceofReferencesToGuard = &[]CrossChunkCodeMotion_InstanceofReference{}
+ 	this.preorderNumber = -1
+ 	this.hasBeenAssignedToAStronglyConnectedComponent = false
+ 	this.isMoveDeclarationStatementsDone = false
+@@ -261,6 +260,9 @@ func (this *CrossChunkCodeMotion_GlobalSymbol) toString() string {
+ }
+ 
+ func (this *CrossChunkCodeMotion_GlobalSymbol) addImmovableReference(chunk *JSChunk) {
++	if this.chunksWithImmovableReferences.w == nil {
++		this.chunksWithImmovableReferences.w = make([]uint64, 0, (this.outer_.graph.getChunkCount()+63)/64)
++	}
+ 	this.chunksWithImmovableReferences.set(chunk.getIndex())
+ }
+ 
+@@ -329,11 +331,16 @@ func (this *CrossChunkCodeMotion_GlobalSymbolCycle) moveDeclarationStatements()
+ 			panic(new_IllegalStateException_String(Strings_lenientFormat("duplicate attempt to move %s", symbol)))
+ 		}
+ 	}
+-	var chunksWithImmovableReferences *BitSet = new_BitSet_int(this.outer_.graph.getChunkCount())
++	// of this method alone, so one serves all the cycles (post-flip)
++	if this.outer_.immovable_ == nil {
++		this.outer_.immovable_ = new_BitSet_int(this.outer_.graph.getChunkCount())
++	}
++	var chunksWithImmovableReferences *BitSet = this.outer_.immovable_
++	chunksWithImmovableReferences.clear()
+ 	var cyclesLatestFirst []*CrossChunkCodeMotion_DeclarationStatementGroupCycle = this.getDsgCyclesLatestFirst()
+ 	for _, dsgCycle := range cyclesLatestFirst {
+ 		for _, symbol := range this.symbols {
+-			chunksWithImmovableReferences.or(symbol.chunksWithImmovableReferences)
++			chunksWithImmovableReferences.or(&symbol.chunksWithImmovableReferences)
+ 		}
+ 		dsgCycle.moveToPreferredChunk(chunksWithImmovableReferences)
+ 	}
+@@ -353,16 +360,19 @@ func (this *CrossChunkCodeMotion_GlobalSymbolCycle) getDsgCyclesLatestFirst() []
+ 			cycle = new_CrossChunkCodeMotion_DeclarationStatementGroupCycle(this.outer_, dsg.currentChunk)
+ 			cyclesLatestFirst = append(cyclesLatestFirst, cycle)
+ 		}
+-		*cycle.dsgs = append(*cycle.dsgs, dsg)
++		cycle.dsgs = append(cycle.dsgs, dsg)
+ 	}
+ 	return cyclesLatestFirst
+ }
+ 
+ func (this *CrossChunkCodeMotion_GlobalSymbolCycle) getDsgsLatestFirst() *TDeque[*CrossChunkCodeMotion_DeclarationStatementGroup] {
++	if len(this.symbols) == 1 {
++		return &this.symbols[0].dsgStack // only read
++	}
+ 	var resultStack *TDeque[*CrossChunkCodeMotion_DeclarationStatementGroup] = newTDeque_(tc_p_CrossChunkCodeMotion_DeclarationStatementGroup)
+ 	for symbol := range sliceAll_(&this.symbols) {
+ 		var stack1 *TDeque[*CrossChunkCodeMotion_DeclarationStatementGroup] = resultStack
+-		var stack2 *TDeque[*CrossChunkCodeMotion_DeclarationStatementGroup] = tdequeCopy_(tc_p_CrossChunkCodeMotion_DeclarationStatementGroup, symbol.dsgStack)
++		var stack2 *TDeque[*CrossChunkCodeMotion_DeclarationStatementGroup] = tdequeCopy_(tc_p_CrossChunkCodeMotion_DeclarationStatementGroup, &symbol.dsgStack)
+ 		resultStack = newTDequeN_(tc_p_CrossChunkCodeMotion_DeclarationStatementGroup, (stack1.size() + stack2.size()))
+ 		for {
+ 			if stack1.isEmpty() {
+@@ -395,14 +405,14 @@ type CrossChunkCodeMotion_DeclarationStatementGroup struct {
+ 	declaredGlobalSymbol    *CrossChunkCodeMotion_GlobalSymbol
+ 	referencedGlobalSymbols TSet[*CrossChunkCodeMotion_GlobalSymbol]
+ 	currentChunk            *JSChunk
+-	statementStack          *TDeque[*CrossChunkReferenceCollector_TopLevelStatement]
++	statementStack          TDeque[*CrossChunkReferenceCollector_TopLevelStatement]
+ }
+ 
+ var CrossChunkCodeMotion_DeclarationStatementGroup_slab_ gslab_[CrossChunkCodeMotion_DeclarationStatementGroup]
+ 
+ func (this *CrossChunkCodeMotion_DeclarationStatementGroup) finit_CrossChunkCodeMotion_DeclarationStatementGroup() {
+ 	initTSet_(&this.referencedGlobalSymbols, tc_p_CrossChunkCodeMotion_GlobalSymbol)
+-	this.statementStack = newTDeque_(tc_p_CrossChunkReferenceCollector_TopLevelStatement)
++	this.statementStack.c = tc_p_CrossChunkReferenceCollector_TopLevelStatement
+ }
+ 
+ func (this *CrossChunkCodeMotion_DeclarationStatementGroup) init_CrossChunkCodeMotion_DeclarationStatementGroup(declaredGlobalSymbol *CrossChunkCodeMotion_GlobalSymbol, currentChunk *JSChunk) {
+@@ -514,14 +524,15 @@ func (this *CrossChunkCodeMotion_OrderAndCombineGlobalSymbols) processGlobalSymb
+ type CrossChunkCodeMotion_DeclarationStatementGroupCycle struct {
+ 	outer_       *CrossChunkCodeMotion
+ 	currentChunk *JSChunk
+-	dsgs         *[]*CrossChunkCodeMotion_DeclarationStatementGroup
++	dsgs         []*CrossChunkCodeMotion_DeclarationStatementGroup
++	room_        [2]*CrossChunkCodeMotion_DeclarationStatementGroup // the first of dsgs (post-flip)
+ }
+ 
+ var CrossChunkCodeMotion_DeclarationStatementGroupCycle_slab_ gslab_[CrossChunkCodeMotion_DeclarationStatementGroupCycle]
+ 
+ func (this *CrossChunkCodeMotion_DeclarationStatementGroupCycle) init_CrossChunkCodeMotion_DeclarationStatementGroupCycle(currentChunk *JSChunk) {
+ 	this.currentChunk = currentChunk
+-	this.dsgs = &[]*CrossChunkCodeMotion_DeclarationStatementGroup{}
++	this.dsgs = this.room_[:0]
+ }
+ 
+ func new_CrossChunkCodeMotion_DeclarationStatementGroupCycle(outer_ *CrossChunkCodeMotion, currentChunk *JSChunk) *CrossChunkCodeMotion_DeclarationStatementGroupCycle {
+@@ -544,7 +555,7 @@ func (this *CrossChunkCodeMotion_DeclarationStatementGroupCycle) moveToPreferred
+ 		}
+ 		this.moveStatementsToChunk(preferredChunk)
+ 	}
+-	for dsg := range sliceAll_(this.dsgs) {
++	for dsg := range sliceAll_(&this.dsgs) {
+ 		dsg.currentChunk = preferredChunk
+ 		dsg.makeReferencesImmovable()
+ 	}
+@@ -552,7 +563,7 @@ func (this *CrossChunkCodeMotion_DeclarationStatementGroupCycle) moveToPreferred
+ 
+ func (this *CrossChunkCodeMotion_DeclarationStatementGroupCycle) getGlobalSymbolNames() *TList[string] {
+ 	var builder *ImmutableList_Builder[string] = immutableListBuilder_(tc_string)
+-	for dsg := range sliceAll_(this.dsgs) {
++	for dsg := range sliceAll_(&this.dsgs) {
+ 		builder.add(dsg.declaredGlobalSymbol.var_.getName())
+ 	}
+ 	return builder.build()
+@@ -575,9 +586,12 @@ func (this *CrossChunkCodeMotion_DeclarationStatementGroupCycle) moveStatementsT
+ }
+ 
+ func (this *CrossChunkCodeMotion_DeclarationStatementGroupCycle) getStatementsLastFirst() *TDeque[*CrossChunkReferenceCollector_TopLevelStatement] {
++	if len(this.dsgs) == 1 {
++		return &this.dsgs[0].statementStack // only read
++	}
+ 	var result *TDeque[*CrossChunkReferenceCollector_TopLevelStatement] = newTDeque_(tc_p_CrossChunkReferenceCollector_TopLevelStatement)
+-	for dsg := range sliceAll_(this.dsgs) {
+-		var stack1 *TDeque[*CrossChunkReferenceCollector_TopLevelStatement] = tdequeCopy_(tc_p_CrossChunkReferenceCollector_TopLevelStatement, dsg.statementStack)
++	for dsg := range sliceAll_(&this.dsgs) {
++		var stack1 *TDeque[*CrossChunkReferenceCollector_TopLevelStatement] = tdequeCopy_(tc_p_CrossChunkReferenceCollector_TopLevelStatement, &dsg.statementStack)
+ 		var stack2 *TDeque[*CrossChunkReferenceCollector_TopLevelStatement] = result
+ 		result = newTDequeN_(tc_p_CrossChunkReferenceCollector_TopLevelStatement, (stack1.size() + stack2.size()))
+ 		for {
+@@ -618,7 +632,7 @@ func (this *CrossChunkCodeMotion_DeclarationStatementGroupCycle) getPreferredChu
+ }
+ 
+ func (this *CrossChunkCodeMotion_DeclarationStatementGroupCycle) allStatementsCanMove() bool {
+-	for dsg := range sliceAll_(this.dsgs) {
++	for dsg := range sliceAll_(&this.dsgs) {
+ 		if !dsg.allStatementsCanMove() {
+ 			return false
+ 		}
+diff --git a/go/closure/g_InlineAndCollapseProperties.go b/go/closure/g_InlineAndCollapseProperties.go
+index 0a45828bd..454902cef 100644
+--- a/go/closure/g_InlineAndCollapseProperties.go
++++ b/go/closure/g_InlineAndCollapseProperties.go
+@@ -1308,6 +1308,9 @@ func (this *InlineAndCollapseProperties_CollapseProperties) updateGlobalNameDecl
+ }
+ 
+ func (this *InlineAndCollapseProperties_CollapseProperties) logDeclarationAction(name *GlobalNamespace_Name, declarationNode Node, message string) {
++	if !this.outer_.decisionsLog.isLogging() {
++		return
++	}
+ 	this.logDecisionForNameSupplier(name, Supplier[string](func() string {
+ 		return (objstr_(declarationNode.box_()) + ": " + sstr_(message))
+ 	}))
+diff --git a/go/closure/g_InlineFunctions.go b/go/closure/g_InlineFunctions.go
+index 3d463363f..49703c93c 100644
+--- a/go/closure/g_InlineFunctions.go
++++ b/go/closure/g_InlineFunctions.go
+@@ -809,16 +809,10 @@ func (this *InlineFunctions_FunctionState) hasInnerClosures() bool {
+ }
+ 
+ func (this *InlineFunctions_FunctionState) removeBlockInliningReferences() {
+-	var i IteratorT[Map_EntryT[Node, *InlineFunctions_Reference]]
+-	{
+-		i = this.getReferencesInternal().entrySetT().iterator_t()
+-		for i.hasNext() {
+-			var entry Map_EntryT[Node, *InlineFunctions_Reference] = i.next_t()
+-			if entry.getValue_t().mode_ == FunctionInjector_InliningMode_BLOCK {
+-				Iterator_remove(Iterator_un_(i))
+-			}
+-		}
+-	}
++	refs := this.getReferencesInternal()
++	refs.removeIf_(func(_ Node, ref *InlineFunctions_Reference) bool {
++		return ref.mode_ == FunctionInjector_InliningMode_BLOCK
++	})
+ }
+ 
+ func (this *InlineFunctions_FunctionState) hasBlockInliningReferences() bool {
+diff --git a/go/closure/g_InlineObjectLiterals.go b/go/closure/g_InlineObjectLiterals.go
+index c1df21d88..8c3295a6a 100644
+--- a/go/closure/g_InlineObjectLiterals.go
++++ b/go/closure/g_InlineObjectLiterals.go
+@@ -150,7 +150,7 @@ func (this *InlineObjectLiterals_InliningBehavior) isVarInlineForbidden(var_ *Va
+ 	return ((((var_.isGlobal() || var_.isExtern()) || this.outer_.compiler_.getCodingConvention().isExported_2(var_.getName(), true)) || this.outer_.compiler_.getCodingConvention().isPropertyRenameFunction(var_.getNameNode())) || has_(this.staleVars, vkey_(var_)))
+ }
+ 
+-func (this *InlineObjectLiterals_InliningBehavior) isInlinableObject(refs *TList[*Reference]) bool {
++func (this *InlineObjectLiterals_InliningBehavior) isInlinableObject(refs *refs_) bool {
+ 	var ret bool = false
+ 	var validProperties map[string]struct{} = map[string]struct{}{}
+ 	for i_1 := 0; i_1 < len(refs.items); i_1++ {
+diff --git a/go/closure/g_InlineVariables.go b/go/closure/g_InlineVariables.go
+index fbc0aeff8..1a12fa1f8 100644
+--- a/go/closure/g_InlineVariables.go
++++ b/go/closure/g_InlineVariables.go
+@@ -404,7 +404,7 @@ func (this *InlineVariables_InliningBehavior) inline(decl *Reference, init_ *Ref
+ 	}
+ }
+ 
+-func (this *InlineVariables_InliningBehavior) inlineWellDefinedVariable(v *Var, value Node, refSet *TList[*Reference]) {
++func (this *InlineVariables_InliningBehavior) inlineWellDefinedVariable(v *Var, value Node, refSet *refs_) {
+ 	for r := range refSet.All() {
+ 		if r.getNode() == v.getNameNode() {
+ 			this.removeDeclaration(r)
+diff --git a/go/closure/g_JSChunkGraph.go b/go/closure/g_JSChunkGraph.go
+index a1d56941c..f0ab0f9ac 100644
+--- a/go/closure/g_JSChunkGraph.go
++++ b/go/closure/g_JSChunkGraph.go
+@@ -3,6 +3,7 @@
+ package closure
+ 
+ type JSChunkGraph struct {
++	candidates_            *BitSet // of getSmallestCoveringSubtree (post-flip)
+ 	chunks                 []*JSChunk
+ 	selfPlusTransitiveDeps []*BitSet
+ 	subtreeSize            []int32
+@@ -235,7 +236,10 @@ func (this *JSChunkGraph) getSmallestCoveringSubtree(parentTree *JSChunk, depend
+ 		panic(new_IllegalStateException_0())
+ 	}
+ 	var minDependentChunkIndex int32 = int32(len(this.chunks))
+-	var candidates *BitSet = new_BitSet_int(int32(len(this.chunks)))
++	if this.candidates_ == nil {
++		this.candidates_ = new_BitSet_int(int32(len(this.chunks)))
++	}
++	var candidates *BitSet = this.candidates_
+ 	candidates.set_int_int_boolean(0, int32(len(this.chunks)), true)
+ 	for dependentIndex := int32(dependentChunks.nextSetBit(0)); dependentIndex >= 0; dependentIndex = dependentChunks.nextSetBit((dependentIndex + 1)) {
+ 		minDependentChunkIndex = Math_min(minDependentChunkIndex, dependentIndex)
+diff --git a/go/closure/g_LinkedDirectedGraph.go b/go/closure/g_LinkedDirectedGraph.go
+index 5dc3070b6..e96e64e03 100644
+--- a/go/closure/g_LinkedDirectedGraph.go
++++ b/go/closure/g_LinkedDirectedGraph.go
+@@ -7,6 +7,8 @@ type LinkedDirectedGraph[N comparable, E comparable] struct {
+ 	nodes_                           TMap[N, *LinkedDirectedGraph_LinkedDiGraphNode[N, E]]
+ 	useNodeAnnotations               bool
+ 	useEdgeAnnotations               bool
++	slab_LinkedDiGraphEdge_          slab_[LinkedDirectedGraph_LinkedDiGraphEdge[N, E]] // of a graph without annotations
++	slab_LinkedDiGraphNode_          slab_[LinkedDirectedGraph_LinkedDiGraphNode[N, E]]
+ 	slab_AnnotatedLinkedDiGraphEdge_ rslab_[LinkedDirectedGraph_AnnotatedLinkedDiGraphEdge[N, E]]
+ 	slab_AnnotatedLinkedDiGraphNode_ rslab_[LinkedDirectedGraph_AnnotatedLinkedDiGraphNode[N, E]]
+ 	keys8_                           [8]N // the first room of nodes_ (post-flip)
+@@ -98,7 +100,7 @@ func (this *LinkedDirectedGraph[N, E]) connect_impl(srcValue N, edgeValue E, des
+ 	if this.useEdgeAnnotations {
+ 		edge = place_new_LinkedDirectedGraph_AnnotatedLinkedDiGraphEdge[N, E](this.slab_AnnotatedLinkedDiGraphEdge_.next(), src, edgeValue, dest).up_LinkedDirectedGraph_LinkedDiGraphEdge()
+ 	} else {
+-		edge = new_LinkedDirectedGraph_LinkedDiGraphEdge[N, E](src, edgeValue, dest)
++		edge = place_new_LinkedDirectedGraph_LinkedDiGraphEdge[N, E](this.slab_LinkedDiGraphEdge_.next(), src, edgeValue, dest)
+ 	}
+ 	src.getOutEdges_rListOf_LinkedDiGraphEdge().add(edge)
+ 	dest.getInEdges_rListOf_LinkedDiGraphEdge().add(edge)
+@@ -111,7 +113,7 @@ func (this *LinkedDirectedGraph[N, E]) connectDiGraphNode(src *LinkedDirectedGra
+ 	if this.useEdgeAnnotations {
+ 		edge = place_new_LinkedDirectedGraph_AnnotatedLinkedDiGraphEdge[N, E](this.slab_AnnotatedLinkedDiGraphEdge_.next(), lSrc, edgeValue, lDest).up_LinkedDirectedGraph_LinkedDiGraphEdge()
+ 	} else {
+-		edge = new_LinkedDirectedGraph_LinkedDiGraphEdge[N, E](lSrc, edgeValue, lDest)
++		edge = place_new_LinkedDirectedGraph_LinkedDiGraphEdge[N, E](this.slab_LinkedDiGraphEdge_.next(), lSrc, edgeValue, lDest)
+ 	}
+ 	lSrc.getOutEdges_rListOf_LinkedDiGraphEdge().add(edge)
+ 	lDest.getInEdges_rListOf_LinkedDiGraphEdge().add(edge)
+@@ -189,7 +191,7 @@ func (this *LinkedDirectedGraph[N, E]) createNode_Object_rDiGraphNode_rLinkedDiG
+ 		if this.useNodeAnnotations {
+ 			return place_new_LinkedDirectedGraph_AnnotatedLinkedDiGraphNode[N, E](this.slab_AnnotatedLinkedDiGraphNode_.next(), k).up_LinkedDirectedGraph_LinkedDiGraphNode()
+ 		}
+-		return new_LinkedDirectedGraph_LinkedDiGraphNode[N, E](k)
++		return place_new_LinkedDirectedGraph_LinkedDiGraphNode[N, E](this.slab_LinkedDiGraphNode_.next(), k)
+ 	}))
+ }
+ 
+@@ -491,8 +493,7 @@ func (this *LinkedDirectedGraph_LinkedDiGraphNode[N, E]) init_LinkedDirectedGrap
+ 	this.value_ = nodeValue
+ }
+ 
+-func new_LinkedDirectedGraph_LinkedDiGraphNode[N comparable, E comparable](nodeValue N) *LinkedDirectedGraph_LinkedDiGraphNode[N, E] {
+-	this := &LinkedDirectedGraph_LinkedDiGraphNode[N, E]{}
++func place_new_LinkedDirectedGraph_LinkedDiGraphNode[N comparable, E comparable](this *LinkedDirectedGraph_LinkedDiGraphNode[N, E], nodeValue N) *LinkedDirectedGraph_LinkedDiGraphNode[N, E] {
+ 	this.self_ = this
+ 	this.zero_LinkedDirectedGraph_LinkedDiGraphNode()
+ 	this.init_LinkedDirectedGraph_LinkedDiGraphNode(nodeValue)
+@@ -683,8 +684,7 @@ func (this *LinkedDirectedGraph_LinkedDiGraphEdge[N, E]) init_LinkedDirectedGrap
+ 	this.destNode = destNode
+ }
+ 
+-func new_LinkedDirectedGraph_LinkedDiGraphEdge[N comparable, E comparable](sourceNode *LinkedDirectedGraph_LinkedDiGraphNode[N, E], edgeValue E, destNode *LinkedDirectedGraph_LinkedDiGraphNode[N, E]) *LinkedDirectedGraph_LinkedDiGraphEdge[N, E] {
+-	this := &LinkedDirectedGraph_LinkedDiGraphEdge[N, E]{}
++func place_new_LinkedDirectedGraph_LinkedDiGraphEdge[N comparable, E comparable](this *LinkedDirectedGraph_LinkedDiGraphEdge[N, E], sourceNode *LinkedDirectedGraph_LinkedDiGraphNode[N, E], edgeValue E, destNode *LinkedDirectedGraph_LinkedDiGraphNode[N, E]) *LinkedDirectedGraph_LinkedDiGraphEdge[N, E] {
+ 	this.self_ = this
+ 	this.zero_LinkedDirectedGraph_LinkedDiGraphEdge()
+ 	this.init_LinkedDirectedGraph_LinkedDiGraphEdge(sourceNode, edgeValue, destNode)
+diff --git a/go/closure/g_OptimizeCalls.go b/go/closure/g_OptimizeCalls.go
+index 3fdaa7195..2daee0efb 100644
+--- a/go/closure/g_OptimizeCalls.go
++++ b/go/closure/g_OptimizeCalls.go
+@@ -201,90 +201,104 @@ func (this *OptimizeCalls_ReferenceMap) getPropReferences() *TMap[strId_, ListT[
+ 
+ func OptimizeCalls_ReferenceMap_getFunctionNodes(definitionSites ListT[Node]) *SimpleListMultimap[Node, Node] {
+ 	var result *SimpleListMultimap[Node, Node] = SimpleListMultimap_create[Node, Node]()
++	var room [4]Node
+ 	for def := range elemsT_(definitionSites) {
+-		result.putAll(def, OptimizeCalls_ReferenceMap_definitionFunctionNodesFor(def).asIterable())
++		if fns := OptimizeCalls_ReferenceMap_definitionFunctionNodesFor(room[:0], def); len(fns) != 0 {
++			for _, fn := range fns {
++				result.put(def, fn)
++			}
++		}
+ 	}
+ 	result.frozen = true // nobody else has it: not copied (post-flip)
+ 	return result
+ }
+ 
+-func OptimizeCalls_ReferenceMap_definitionFunctionNodesFor(definitionSite Node) *TList[Node] {
++// functionNodesOf_ is the values of getFunctionNodes, added to fns (post-flip).
++func functionNodesOf_(fns []Node, definitionSites ListT[Node]) []Node {
++	for def := range elemsT_(definitionSites) {
++		fns = OptimizeCalls_ReferenceMap_definitionFunctionNodesFor(fns, def)
++	}
++	return fns
++}
++
++// definitionFunctionNodesFor adds the functions to fns (post-flip: a list of its own in Java).
++func OptimizeCalls_ReferenceMap_definitionFunctionNodesFor(fns []Node, definitionSite Node) []Node {
+ 	if definitionSite.isGetterDef() || definitionSite.isSetterDef() {
+-		return tlistEmptyImm_(tc_Node)
++		return fns
+ 	}
+ 	var parent Node = definitionSite.getParent()
+ 	if parent == 0 {
+-		return tlistEmptyImm_(tc_Node)
++		return fns
+ 	}
+ 	switch parent.ns_().token {
+ 	case tokOrd1_CLASS, tokOrd1_FUNCTION, tokOrd1_CLASS_MEMBERS, tokOrd1_OBJECTLIT, tokOrd1_ASSIGN, tokOrd1_CONST, tokOrd1_LET, tokOrd1_VAR:
+ 	default:
+-		return tlistEmptyImm_(tc_Node) // (post-flip)
++		return fns // (post-flip)
+ 	}
+-	var fns *ImmutableList_Builder[Node] = immutableListBuilder_(tc_Node)
+ 	switch parent.ns_().token {
+ 	case tokOrd1_CLASS:
+ 		if definitionSite.isFirstChildOf(parent) {
+ 			var constructorFnDef Node = NodeUtil_getEs6ClassConstructorMemberFunctionDef(parent)
+ 			if constructorFnDef != 0 {
+-				fns.add(constructorFnDef.getOnlyChild())
++				fns = append(fns, constructorFnDef.getOnlyChild())
+ 			}
+ 		}
+ 	case tokOrd1_FUNCTION:
+-		fns.add(parent)
++		fns = append(fns, parent)
+ 	case tokOrd1_CLASS_MEMBERS:
+ 		if definitionSite.isMemberFunctionDef() {
+-			fns.add(definitionSite.getLastChild())
++			fns = append(fns, definitionSite.getLastChild())
+ 		} else {
+ 			if !definitionSite.isMemberFieldDef() {
+ 				panic(new_IllegalArgumentException_String(tostr_(definitionSite)))
+ 			}
+ 			var value Node = definitionSite.getFirstChild()
+ 			if value != 0 {
+-				OptimizeCalls_ReferenceMap_addValueFunctionNodes(fns, value)
++				fns = OptimizeCalls_ReferenceMap_addValueFunctionNodes(fns, value)
+ 			}
+ 		}
+ 	case tokOrd1_OBJECTLIT:
+ 		if !definitionSite.isStringKey() && !definitionSite.isMemberFunctionDef() {
+ 			panic(new_IllegalArgumentException_String(tostr_(definitionSite)))
+ 		}
+-		OptimizeCalls_ReferenceMap_addValueFunctionNodes(fns, definitionSite.getLastChild())
++		fns = OptimizeCalls_ReferenceMap_addValueFunctionNodes(fns, definitionSite.getLastChild())
+ 	case tokOrd1_ASSIGN:
+ 		var target Node = parent.getFirstChild()
+ 		var value Node = parent.getLastChild()
+ 		if definitionSite == target {
+-			OptimizeCalls_ReferenceMap_addValueFunctionNodes(fns, value)
++			fns = OptimizeCalls_ReferenceMap_addValueFunctionNodes(fns, value)
+ 		}
+ 	case tokOrd1_CONST, tokOrd1_LET, tokOrd1_VAR:
+ 		if definitionSite.isName() && definitionSite.hasChildren() {
+-			OptimizeCalls_ReferenceMap_addValueFunctionNodes(fns, definitionSite.getFirstChild())
++			fns = OptimizeCalls_ReferenceMap_addValueFunctionNodes(fns, definitionSite.getFirstChild())
+ 		}
+ 	default:
+ 	}
+-	return fns.build()
++	return fns
+ }
+ 
+-func OptimizeCalls_ReferenceMap_addValueFunctionNodes(fns *ImmutableList_Builder[Node], n Node) {
++func OptimizeCalls_ReferenceMap_addValueFunctionNodes(fns []Node, n Node) []Node {
+ 	switch n.ns_().token {
+ 	case tokOrd1_CLASS:
+ 		{
+ 			var constructorFnDef Node = NodeUtil_getEs6ClassConstructorMemberFunctionDef(n)
+ 			if constructorFnDef != 0 {
+-				fns.add(constructorFnDef.getOnlyChild())
++				fns = append(fns, constructorFnDef.getOnlyChild())
+ 			}
+ 		}
+ 	case tokOrd1_FUNCTION:
+-		fns.add(n)
++		fns = append(fns, n)
+ 	case tokOrd1_HOOK:
+-		OptimizeCalls_ReferenceMap_addValueFunctionNodes(fns, n.getSecondChild())
+-		OptimizeCalls_ReferenceMap_addValueFunctionNodes(fns, n.getLastChild())
++		fns = OptimizeCalls_ReferenceMap_addValueFunctionNodes(fns, n.getSecondChild())
++		fns = OptimizeCalls_ReferenceMap_addValueFunctionNodes(fns, n.getLastChild())
+ 	case tokOrd1_OR, tokOrd1_AND, tokOrd1_COALESCE:
+-		OptimizeCalls_ReferenceMap_addValueFunctionNodes(fns, n.getFirstChild())
+-		OptimizeCalls_ReferenceMap_addValueFunctionNodes(fns, n.getLastChild())
++		fns = OptimizeCalls_ReferenceMap_addValueFunctionNodes(fns, n.getFirstChild())
++		fns = OptimizeCalls_ReferenceMap_addValueFunctionNodes(fns, n.getLastChild())
+ 	case tokOrd1_CAST, tokOrd1_COMMA:
+-		OptimizeCalls_ReferenceMap_addValueFunctionNodes(fns, n.getLastChild())
++		fns = OptimizeCalls_ReferenceMap_addValueFunctionNodes(fns, n.getLastChild())
+ 	default:
+ 	}
++	return fns
+ }
+ 
+ func OptimizeCalls_ReferenceMap_isNormalOrOptChainCallOrNewTarget(n Node) bool {
+diff --git a/go/closure/g_OptimizeParameters.go b/go/closure/g_OptimizeParameters.go
+index 870b31454..983188837 100644
+--- a/go/closure/g_OptimizeParameters.go
++++ b/go/closure/g_OptimizeParameters.go
+@@ -291,7 +291,8 @@ func (this *OptimizeParameters) tryEliminateOptionalArgs(refs ListT[Node]) {
+ 			}
+ 		}
+ 	}
+-	for fn := range OptimizeCalls_ReferenceMap_getFunctionNodes(refs).values_ {
++	var room [4]Node
++	for _, fn := range functionNodesOf_(room[:0], refs) {
+ 		this.eliminateParamsAfterInt(fn, maxArgs)
+ 	}
+ }
+@@ -301,11 +302,12 @@ func (this *OptimizeParameters) tryEliminateConstantArgs(refs ListT[Node]) {
+ 	if parameters == nil {
+ 		return
+ 	}
+-	var fns *SimpleListMultimap[Node, Node] = OptimizeCalls_ReferenceMap_getFunctionNodes(refs)
+-	if fns.size() > 1 {
++	var room [4]Node
++	fns := functionNodesOf_(room[:0], refs)
++	if len(fns) > 1 {
+ 		return
+ 	}
+-	var fn Node = Iterables_getOnlyElementT_[Node](fns.values())
++	var fn Node = fns[0]
+ 	var continueLooking bool = OptimizeParameters_adjustForConstraints(fn, parameters)
+ 	if !continueLooking {
+ 		return
+@@ -710,14 +712,15 @@ func new_OptimizeParameters_UnusedParameterOptimizer(outer_ *OptimizeParameters)
+ }
+ 
+ func (this *OptimizeParameters_UnusedParameterOptimizer) tryEliminateUnusedArgs(refs ListT[Node]) {
+-	var fns *SimpleListMultimap[Node, Node] = OptimizeCalls_ReferenceMap_getFunctionNodes(refs)
+-	if fns.isEmpty() {
++	var room [4]Node
++	fns := functionNodesOf_(room[:0], refs)
++	if len(fns) == 0 {
+ 		panic(new_IllegalStateException_0())
+ 	}
+ 	var maxFormalsCount int32 = 0
+ 	var lowestUsedRest int32 = int32(2147483647)
+ 	var used *BitSet = new_BitSet()
+-	for fn := range fns.values_ {
++	for _, fn := range fns {
+ 		var paramList Node = NodeUtil_getFunctionParameters(fn)
+ 		var index int32 = -1
+ 		{
+@@ -785,7 +788,7 @@ func (this *OptimizeParameters_UnusedParameterOptimizer) tryEliminateUnusedArgs(
+ 			this.recordRemovalCallArguments(lowestUsedRest, removeAllAfterIndex, unused, unremovable, arg, 0)
+ 		}
+ 	}
+-	for fn := range fns.values_ {
++	for _, fn := range fns {
+ 		var paramList Node = NodeUtil_getFunctionParameters(fn)
+ 		var param Node = paramList.getFirstChild()
+ 		this.removeUnusedFunctionParameters(unremovable, param, 0)
+diff --git a/go/closure/g_OptimizeReturns.go b/go/closure/g_OptimizeReturns.go
+index e88046039..d469cbf34 100644
+--- a/go/closure/g_OptimizeReturns.go
++++ b/go/closure/g_OptimizeReturns.go
+@@ -44,7 +44,8 @@ func (this *OptimizeReturns) process_3(externs Node, root Node, definitions *Opt
+ 		}
+ 	}
+ 	for _, refs := range toOptimize {
+-		for fn := range OptimizeCalls_ReferenceMap_getFunctionNodes(refs).values_ {
++		var room [4]Node
++		for _, fn := range functionNodesOf_(room[:0], refs) {
+ 			this.rewriteReturns(fn)
+ 		}
+ 	}
+diff --git a/go/closure/g_ReferenceCollection.go b/go/closure/g_ReferenceCollection.go
+index 47c59f5f6..ba80b0971 100644
+--- a/go/closure/g_ReferenceCollection.go
++++ b/go/closure/g_ReferenceCollection.go
+@@ -3,12 +3,12 @@
+ package closure
+ 
+ type ReferenceCollection struct {
+-	references TList[*Reference]
++	references refs_         // no list header (post-flip)
+ 	first_     [4]*Reference // the room of the first of them (post-flip)
+ }
+ 
+ func (this *ReferenceCollection) finit_ReferenceCollection() {
+-	initTListIn_(&this.references, tc_p_Reference, this.first_[:0])
++	this.references.items = this.first_[:0]
+ }
+ 
+ func (this *ReferenceCollection) init_ReferenceCollection() {
+@@ -28,7 +28,7 @@ func place_new_ReferenceCollection(this *ReferenceCollection) *ReferenceCollecti
+ }
+ 
+ func (this *ReferenceCollection) iterator_t() IteratorT[*Reference] {
+-	return this.references.iterator_t()
++	return this.references.view_().iterator_t()
+ }
+ 
+ func (this *ReferenceCollection) iterator() Iterator {
+@@ -226,5 +226,5 @@ func (this *ReferenceCollection) firstReferenceIsAssigningDeclaration() bool {
+ }
+ 
+ func (this *ReferenceCollection) toString() string {
+-	return tostrR_(MoreObjects_toStringHelper(this).add("initRef", obj_(this.getInitializingReference())).add("references", this.references.asList()).add_String_boolean("wellDefined", this.isWellDefined()).add_String_boolean("assignedOnce", this.isAssignedOnceInLifetime()))
++	return tostrR_(MoreObjects_toStringHelper(this).add("initRef", obj_(this.getInitializingReference())).add("references", sliceViewP_(tc_p_Reference, &this.references.items)).add_String_boolean("wellDefined", this.isWellDefined()).add_String_boolean("assignedOnce", this.isAssignedOnceInLifetime()))
+ }
+diff --git a/go/closure/g_RenameLabels.go b/go/closure/g_RenameLabels.go
+index 76cc9bfee..6c091bc79 100644
+--- a/go/closure/g_RenameLabels.go
++++ b/go/closure/g_RenameLabels.go
+@@ -106,6 +106,9 @@ func (this *RenameLabels_ProcessLabels) shouldTraverse(nodeTraversal *NodeTraver
+ 		if has_(current.renameMap, name) {
+ 			panic(new_IllegalStateException_0())
+ 		}
++		if current.renameMap == nil {
++			current.renameMap = map[string]*RenameLabels_LabelInfo{}
++		}
+ 		current.renameMap[name] = li
+ 		if int32(len(this.names_)) < currentDepth {
+ 			this.names_ = append(this.names_, this.outer_.nameSupplier.get())
+@@ -209,7 +212,7 @@ type RenameLabels_LabelNamespace struct {
+ var RenameLabels_LabelNamespace_slab_ gslab_[RenameLabels_LabelNamespace]
+ 
+ func (this *RenameLabels_LabelNamespace) finit_RenameLabels_LabelNamespace() {
+-	this.renameMap = map[string]*RenameLabels_LabelInfo{}
++	this.renameMap = nil // made with the first label (post-flip)
+ }
+ 
+ func (this *RenameLabels_LabelNamespace) init_RenameLabels_LabelNamespace() {
+diff --git a/go/closure/g_Scope.go b/go/closure/g_Scope.go
+index d5557b902..48f463449 100644
+--- a/go/closure/g_Scope.go
++++ b/go/closure/g_Scope.go
+@@ -25,7 +25,7 @@ func (this *Scope) init_Scope_Scope_Node(parent *Scope, rootNode Node) {
+ 	this.finit_Scope()
+ 	this.checkChildScope(parent)
+ 	this.parent = parent
+-	this.depth = (parent.getDepth() + 1)
++	this.setDepth_((parent.getDepth() + 1))
+ }
+ 
+ func new_Scope_Scope_Node(parent *Scope, rootNode Node) *Scope {
+@@ -40,7 +40,7 @@ func (this *Scope) init_Scope_Node(rootNode Node) {
+ 	this.finit_Scope()
+ 	this.checkRootScope()
+ 	this.parent = nil
+-	this.depth = 0
++	this.setDepth_(0)
+ }
+ 
+ func new_Scope_Node(rootNode Node) *Scope {
+@@ -69,7 +69,7 @@ func (this *Scope) untyped_impl() *Scope {
+ }
+ 
+ func (this *Scope) getDepth_impl() int32 {
+-	return this.depth
++	return this.depth_()
+ }
+ 
+ func (this *Scope) getParent_rScope() *Scope {
+diff --git a/go/closure/g_ScopedName.go b/go/closure/g_ScopedName.go
+index ba7f0773a..147d120f2 100644
+--- a/go/closure/g_ScopedName.go
++++ b/go/closure/g_ScopedName.go
+@@ -7,7 +7,10 @@ import "unsafe"
+ type ScopedName struct {
+ 	hashMemo_ int32 // hashCode, once computed, when it is not 0 (post-flip step hashmemo)
+ 	class_    uint8 // the most derived class: see real_ (post-flip)
+-	place_    int32 // of a Var: see tconv_.place (post-flip)
++	// of an AbstractVar, in what is left of the word (post-flip)
++	implicitGoogNamespaceStrength StaticSourceFile_SourceKind
++	varFlags_                     varFlags_
++	place_                        int32 // of a Var: see tconv_.place (post-flip)
+ }
+ 
+ // The classes of ScopedName, as class_ tells them (post-flip).
+diff --git a/go/closure/g_TypedScope.go b/go/closure/g_TypedScope.go
+index 9047dae07..0a832ca48 100644
+--- a/go/closure/g_TypedScope.go
++++ b/go/closure/g_TypedScope.go
+@@ -33,7 +33,7 @@ func (this *TypedScope) init_TypedScope_TypedScope_Node_Set_Module(parent *Typed
+ 	this.finit_TypedScope()
+ 	this.checkChildScope(parent)
+ 	this.parent = parent
+-	this.depth = (parent.depth + 1)
++	this.setDepth_((parent.depth_() + 1))
+ 	this.isBottomField = false
+ 	this.reservedNames.copyOf_(reservedNames)
+ 	this.module_ = module
+@@ -51,7 +51,7 @@ func (this *TypedScope) init_TypedScope_Node_boolean(rootNode Node, isBottom boo
+ 	this.finit_TypedScope()
+ 	this.checkRootScope()
+ 	this.parent = nil
+-	this.depth = 0
++	this.setDepth_(0)
+ 	this.isBottomField = isBottom
+ 	this.reservedNames = reservedNames_{}
+ 	this.module_ = nil
+@@ -96,7 +96,7 @@ func (this *TypedScope) getModule() *Module {
+ }
+ 
+ func (this *TypedScope) getDepth_impl() int32 {
+-	return this.depth
++	return this.depth_()
+ }
+ 
+ func (this *TypedScope) getParent_rTypedScope() *TypedScope {
+diff --git a/go/closure/g_TypedVar.go b/go/closure/g_TypedVar.go
+index 4b6dbb92d..08b9fe583 100644
+--- a/go/closure/g_TypedVar.go
++++ b/go/closure/g_TypedVar.go
+@@ -29,8 +29,8 @@ func (this *TypedVar) zero_TypedVar() {
+ }
+ 
+ func (this *TypedVar) finit_TypedVar() {
+-	this.markedEscaped = false
+-	this.markedAssignedExactlyOnce = false
++	this.varFlags_.set(markedEscaped_, false)
++	this.varFlags_.set(markedAssignedExactlyOnce_, false)
+ }
+ 
+ func (this *TypedVar) init_TypedVar(inferred bool, name string, nameNode Node, type_ *JSType, scope *TypedScope, index int32, input *CompilerInput) {
+@@ -43,7 +43,7 @@ func (this *TypedVar) init_TypedVar(inferred bool, name string, nameNode Node, t
+ 		}
+ 	}
+ 	this.type__ = type_
+-	this.typeInferred = inferred
++	this.varFlags_.set(typeInferred_, inferred)
+ }
+ 
+ func new_TypedVar(inferred bool, name string, nameNode Node, type_ *JSType, scope *TypedScope, index int32, input *CompilerInput) *TypedVar {
+@@ -69,7 +69,7 @@ func (this *TypedVar) resolveType(errorReporter ErrorReporter_rhino) {
+ }
+ 
+ func (this *TypedVar) isTypeInferred() bool {
+-	return this.typeInferred
++	return this.varFlags_.has(typeInferred_)
+ }
+ 
+ func (this *TypedVar) getInputName() string {
+@@ -84,19 +84,19 @@ func (this *TypedVar) toString() string {
+ }
+ 
+ func (this *TypedVar) markEscaped() {
+-	this.markedEscaped = true
++	this.varFlags_.set(markedEscaped_, true)
+ }
+ 
+ func (this *TypedVar) isMarkedEscaped() bool {
+-	return this.markedEscaped
++	return this.varFlags_.has(markedEscaped_)
+ }
+ 
+ func (this *TypedVar) markAssignedExactlyOnce() {
+-	this.markedAssignedExactlyOnce = true
++	this.varFlags_.set(markedAssignedExactlyOnce_, true)
+ }
+ 
+ func (this *TypedVar) isMarkedAssignedExactlyOnce() bool {
+-	return this.markedAssignedExactlyOnce
++	return this.varFlags_.has(markedAssignedExactlyOnce_)
+ }
+ 
+ func (this *TypedVar) getScopeRoot_impl() Node {
+diff --git a/go/closure/g_VariableReferenceCheck.go b/go/closure/g_VariableReferenceCheck.go
+index 24ee22fa8..7bbda0b52 100644
+--- a/go/closure/g_VariableReferenceCheck.go
++++ b/go/closure/g_VariableReferenceCheck.go
+@@ -28,7 +28,7 @@ func (this *VariableReferenceCheck) process_2(externs Node, root Node) {
+ 	new_ReferenceCollector_AbstractCompiler_Behavior_ScopeCreator(this.compiler_, ReferenceCollector_Behavior(new_VariableReferenceCheck_ReferenceCheckingBehavior(this)), ScopeCreator(new_SyntacticScopeCreator_AbstractCompiler(this.compiler_))).process_2(externs, root)
+ }
+ 
+-func (this *VariableReferenceCheck) lookForHoistedFunction(references *TList[*Reference]) *Reference {
++func (this *VariableReferenceCheck) lookForHoistedFunction(references *refs_) *Reference {
+ 	for i_1 := 0; i_1 < len(references.items); i_1++ {
+ 		var reference *Reference = references.items[i_1]
+ 		if reference.isHoistedFunction() {
+@@ -250,7 +250,7 @@ func (this *VariableReferenceCheck_ReferenceCheckingBehavior) checkDefaultParam(
+ 	NodeTraversal_traverse(this.outer_.compiler_, param.getParentNode().getSecondChild(), NodeTraversal_Callback(new_VariableReferenceCheck_ReferenceCheckingBehavior_1(this, varsInFunctionBody, scope)))
+ }
+ 
+-func (this *VariableReferenceCheck_ReferenceCheckingBehavior) checkShadowParam(v *Var, functionScope *Scope, references *TList[*Reference]) {
++func (this *VariableReferenceCheck_ReferenceCheckingBehavior) checkShadowParam(v *Var, functionScope *Scope, references *refs_) {
+ 	var maybeParam *Var = functionScope.getVar_String_rVar(v.getName())
+ 	if ((maybeParam != nil) && maybeParam.isParam()) && (maybeParam.getScope_rAbstractScope_rScope() == functionScope) {
+ 		for r := range references.All() {
+@@ -274,7 +274,7 @@ func (this *VariableReferenceCheck_ReferenceCheckingBehavior) checkGoogModuleExp
+ 	}
+ }
+ 
+-func (this *VariableReferenceCheck_ReferenceCheckingBehavior) checkVar(v *Var, references *TList[*Reference]) {
++func (this *VariableReferenceCheck_ReferenceCheckingBehavior) checkVar(v *Var, references *refs_) {
+ 	this.outer_.blocksWithDeclarations.Clear()
+ 	var hasSeenDeclaration bool = false
+ 	var hasErrors bool = false
+diff --git a/go/closure/rt_pools.go b/go/closure/rt_pools.go
+index 43fe232ab..c19698dff 100644
+--- a/go/closure/rt_pools.go
++++ b/go/closure/rt_pools.go
+@@ -9,7 +9,7 @@ import "unsafe"
+ // tpools_ are the blocks for collections of one element type. A dead collection keeps what its
+ // elements reach while a neighbour in its block lives, so blocks are for elements that reach
+ // nothing (strings, numbers, handles) or nothing that dies before the stage does (types, colors)
+-// or before the parse of a file does (trees); see init. The rest are objects of their own.
++// or before the parse of a file (trees) or the pass (its records) does; see init. The rest are objects of their own.
+ type tpools_[T any] struct {
+ 	on     bool
+ 	lists  slab_[TList[T]]
+@@ -25,6 +25,16 @@ var pools_ = []interface{ drop_() }{
+ 	&tc_p_TemplateType.pools, &tch_p_TemplateType.pools, &tc_p_FunctionType_Parameter.pools,
+ 	&tc_p_Property.pools, &tc_p_Color.pools, &tch_p_Color.pools,
+ 	&tc_p_ParseTree.pools, &tc_p_Comment.pools,
++	// what a pass finds and keeps until its end
++	&tc_p_GlobalNamespace_Ref.pools, &tc_p_GlobalNamespace_Name.pools, &tc_p_InlineFunctions_Reference.pools,
++	&tc_p_InlineFunctions_FunctionState.pools, &tc_p_Reference.pools, &tc_p_Var.pools,
++	&tc_p_ReferenceCollection.pools, &tc_p_RemoveUnusedCode_Removable.pools, &tc_p_PureFunctionIdentifier_AmbiguatedFunctionSummary.pools,
++	&tc_p_ColorGraphNode.pools, &tc_p_PropertyClustering.pools, &tc_p_FunctionArgumentInjector_ParamArgPair.pools,
++	&tc_p_CrossChunkCodeMotion_GlobalSymbol.pools, &tc_p_CrossChunkCodeMotion_DeclarationStatementGroup.pools, &tc_p_CrossChunkReferenceCollector_TopLevelStatement.pools,
++	&tc_p_DeadPropertyAssignmentElimination_PropertyWrite.pools, &tc_p_DeadPropertyAssignmentElimination_Property.pools, &tc_p_JSChunk.pools,
++	&tc_p_CompilerInput.pools, &tc_p_JSTypeReconserializer_SeenTypeRecord.pools, &tc_p_ColorId.pools,
++	&tc_p_DependencyInfo_Require.pools, &tc_p_ModuleMetadataMap_ModuleMetadata.pools, &tch_p_Var.pools,
++	&tch_p_ColorId.pools, &tch_p_DependencyInfo_Require.pools, &tch_p_ModuleMetadataMap_ModuleMetadata.pools,
+ }
+ 
+ func (p *tpools_[T]) drop_() { *p = tpools_[T]{on: true} }
+diff --git a/go/closure/rt_refs.go b/go/closure/rt_refs.go
+new file mode 100644
+index 000000000..12f3adef8
+--- /dev/null
++++ b/go/closure/rt_refs.go
+@@ -0,0 +1,35 @@
++package closure
++
++import "iter"
++
++// refs_ is the list of a ReferenceCollection: the methods of TList that its passes call, without
++// the header of a list that erased code can see.
++type refs_ struct{ items []*Reference }
++
++func (l *refs_) size() int32 { return int32(len(l.items)) }
++
++func (l *refs_) isEmpty() bool { return len(l.items) == 0 }
++
++func (l *refs_) get(i int32) *Reference { return l.items[i] }
++
++// add: the longer arrays come from a block as the references themselves do.
++func (l *refs_) add(r *Reference) {
++	if n := len(l.items); n == cap(l.items) && n <= 64 {
++		l.items = append(refRoom_.cut(max(2*n, 4))[:0], l.items...)
++	}
++	l.items = append(l.items, r)
++}
++
++var refRoom_ gslab_[*Reference]
++
++func (l *refs_) All() iter.Seq[*Reference] {
++	return func(yield func(*Reference) bool) {
++		for i := 0; i < len(l.items); i++ {
++			if !yield(l.items[i]) {
++				return
++			}
++		}
++	}
++}
++
++func (l *refs_) view_() ListT[*Reference] { return slicePtrViewT_(tc_p_Reference, &l.items) }
+diff --git a/go/closure/rt_removeif_test.go b/go/closure/rt_removeif_test.go
+new file mode 100644
+index 000000000..f46722938
+--- /dev/null
++++ b/go/closure/rt_removeif_test.go
+@@ -0,0 +1,32 @@
++package closure
++
++import "testing"
++
++// TestRemoveIf: any part of the entries can go, and the order of the others stays.
++func TestRemoveIf(t *testing.T) {
++	for _, n := range []int32{0, 1, 5, 9, 40, 300} {
++		for _, mod := range []int32{1, 2, 3, 1000} {
++			m := newTMap_(tc_int32, tc_int32)
++			for i := int32(0); i < n; i++ {
++				m.Put(i, i*2)
++			}
++			m.removeIf_(func(k, v int32) bool { return k%mod == 0 && v == 2*k })
++			want := []int32{}
++			for i := int32(0); i < n; i++ {
++				if i%mod != 0 {
++					want = append(want, i)
++				}
++			}
++			i := 0
++			for k, v := range m.All() {
++				if i >= len(want) || k != want[i] || v != 2*k {
++					t.Fatalf("n %d mod %d: entry %d is %d=%d, want %v", n, mod, i, k, v, want)
++				}
++				i++
++			}
++			if i != len(want) || int(m.Len()) != i {
++				t.Fatalf("n %d mod %d: %d entries, Len %d, want %d", n, mod, i, m.Len(), len(want))
++			}
++		}
++	}
++}
+diff --git a/go/closure/rt_slab.go b/go/closure/rt_slab.go
+index b40574099..f27d046a2 100644
+--- a/go/closure/rt_slab.go
++++ b/go/closure/rt_slab.go
+@@ -42,7 +42,7 @@ func (s *gslab_[T]) next() *T {
+ 	return x
+ }
+ 
+-// cut is a zeroed list of n elements with no room behind it.
++// cut is a zeroed list of n elements, its room apart from the next one's.
+ func (s *gslab_[T]) cut(n int) []T {
+ 	if len(s.block)-s.n < n {
+ 		if s.block, s.n = make([]T, max(n, 256)), 0; !s.open {
+diff --git a/go/closure/rt_tmap.go b/go/closure/rt_tmap.go
+index c19ee350b..cc5c9f74d 100644
+--- a/go/closure/rt_tmap.go
++++ b/go/closure/rt_tmap.go
+@@ -463,6 +463,21 @@ func (m *TMap[K, V]) Delete(k K) V {
+ 	return m.removeAt(i)
+ }
+ 
++// removeIf_ is a loop over entrySet().iterator() that removes the entries drop accepts: without the
++// iterator and its entries.
++func (m *TMap[K, V]) removeIf_(drop func(K, V) bool) {
++	var room [8]K
++	keys := room[:0]
++	for k, v := range m.All() {
++		if drop(k, v) {
++			keys = append(keys, k)
++		}
++	}
++	for _, k := range keys {
++		m.Delete(k)
++	}
++}
++
+ func (m *TMap[K, V]) removeAt(i int32) V {
+ 	if m.imm {
+ 		// (through a view of an immutable map that typed code holds: valuesT, rt_lg.go)
+diff --git a/go/closure/rt_varsize_test.go b/go/closure/rt_varsize_test.go
+new file mode 100644
+index 000000000..46a49ea95
+--- /dev/null
++++ b/go/closure/rt_varsize_test.go
+@@ -0,0 +1,43 @@
++package closure
++
++import (
++	"testing"
++	"unsafe"
++)
++
++// TestVarSizes: what the passes of the optimizations make by the million stays small.
++func TestVarSizes(t *testing.T) {
++	for _, s := range []struct {
++		name      string
++		size, max uintptr
++	}{
++		{"Var", unsafe.Sizeof(Var{}), 48}, {"TypedVar", unsafe.Sizeof(TypedVar{}), 48}, {"Scope", unsafe.Sizeof(Scope{}), 40},
++		{"Reference", unsafe.Sizeof(Reference{}), 32}, {"ReferenceCollection", unsafe.Sizeof(ReferenceCollection{}), 56},
++	} {
++		if s.size > s.max {
++			t.Errorf("%s has %d bytes, want at most %d", s.name, s.size, s.max)
++		}
++	}
++}
++
++func TestScopeDepth(t *testing.T) {
++	var s AbstractScope
++	for _, d := range []int32{0, 1, 65535, 65536, 1<<24 - 1} {
++		if s.class_ = 2; true {
++			s.setDepth_(d)
++		}
++		if s.depth_() != d || s.class_ != 2 {
++			t.Errorf("depth %d: got %d, class %d", d, s.depth_(), s.class_)
++		}
++	}
++}
++
++func TestVarFlags(t *testing.T) {
++	var f varFlags_
++	f.set(markedEscaped_, true)
++	f.set(typeInferred_, true)
++	f.set(markedEscaped_, false)
++	if f.has(markedEscaped_) || !f.has(typeInferred_) || f.has(markedAssignedExactlyOnce_) {
++		t.Errorf("flags %b", f)
++	}
++}

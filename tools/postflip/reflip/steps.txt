@@ -1207,3 +1207,5 @@ f1bacec7b run t fieldext 'PropertyMap:names_,knownSymbols,cachedKeySet,cachedKno
 # 623. postflip step: slabs: the records and lattices of the inlining, removal, chunk motion and dataflow passes come from blocks too
 6c04523d8 tools 6c04523d8
 6c04523d8 run t slabs && f
+# 624. postflip (runtime and manual): Var, Scope, TypedVar and ReferenceCollection packed; functions of a definition without a multimap; small collections of pass records in blocks; chunk motion of a single symbol without merged stacks; port of prep 39
+ea521b4b0 patch 624-ea521b4b0-manual.patch
