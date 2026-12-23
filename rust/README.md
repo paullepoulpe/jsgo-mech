@@ -29,7 +29,7 @@ without garbage collection; 0.35 s for JSDoc is subtracted from the 1.01 s of `I
 does not do yet: JSDoc, the features of a file, the errors and warnings of `IRFactory`.
 Parser and nodes together are 13% of the CPU time of CHECKS in Go, so this says little about the whole.
 
-A node has 41 bytes (Go: 46).
+A node has 33 bytes (Go: 46), without what the columns have in reserve while they grow.
 
 ## Next
 
