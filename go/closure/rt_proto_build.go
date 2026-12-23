@@ -280,6 +280,11 @@ func (this *ObjectTypeProto_Builder) addOwnPropertys_(v []int32) *ObjectTypeProt
 	return this
 }
 
+func (this *UnionTypeProto_Builder) addUnionMembers_(v []int32) *UnionTypeProto_Builder {
+	this.x_.union_member_ = v
+	return this
+}
+
 func (this *ObjectTypeProto_Builder) addPrototypes_(v []int32) *ObjectTypeProto_Builder {
 	this.x_.prototype_ = v
 	return this

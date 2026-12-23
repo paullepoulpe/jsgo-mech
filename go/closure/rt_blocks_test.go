@@ -241,6 +241,15 @@ func TestReuse(t *testing.T) {
 	}
 }
 
+func TestCanonicalizePath(t *testing.T) {
+	for _, c := range [][2]string{{"", ""}, {"/", ""}, {"//", ""}, {"a", "a"}, {"a/b", "a/b"}, {"a/", "a"}, {"./a", "a"}, {"a/./b", "a/b"},
+		{"a/../b", "b"}, {"../a", "../a"}, {"../../a/../b", "../../b"}, {"/a/b", "/a/b"}, {"/../a", "/a"}, {"/a/..", "/"}, {"a//b", "a//b"}} {
+		if g := ModuleNames_canonicalizePath(c[0]); g != c[1] {
+			t.Errorf("%q gives %q, want %q", c[0], g, c[1])
+		}
+	}
+}
+
 func TestSplitSlash(t *testing.T) {
 	p := Pattern_compile("/")
 	for _, s := range []string{"", "/", "//", "a", "a/b", "/a//b/", "a/", "a//", "//a"} {

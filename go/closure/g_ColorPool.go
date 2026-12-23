@@ -301,9 +301,7 @@ func (this *ColorPool_Builder) reconcileObjectProtos(id *ColorId, viewToProto Ma
 	var isConstructor bool = false
 	var isInvalidating bool = false
 	var propertiesKeepOriginalName bool = false
-	for entry := range elemsT_(viewToProto.entrySet_t()) {
-		var shard *ColorPool_ShardView = entry.getKey_t()
-		var proto *TypeProto = entry.getValue_t()
+	for shard, proto := range pairs_(viewToProto) {
 		if !proto.hasObject() {
 			panic(new_IllegalStateException_0())
 		}

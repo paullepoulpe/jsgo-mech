@@ -311,13 +311,14 @@ func asciiLower_(s string) string {
 func asciiUpper_(s string) string {
 	for i := 0; i < len(s); i++ {
 		if c := s[i]; c >= 'a' && c <= 'z' {
-			b := []byte(s)
+			var room [64]byte
+			b := append(room[:0], s...)
 			for ; i < len(b); i++ {
 				if c := b[i]; c >= 'a' && c <= 'z' {
 					b[i] = c - 32
 				}
 			}
-			return string(b)
+			return sameStr_(b)
 		}
 	}
 	return s

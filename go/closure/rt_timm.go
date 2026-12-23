@@ -1,6 +1,9 @@
 package closure
 
-import "sync"
+import (
+	"iter"
+	"sync"
+)
 
 // Typed immutable collections: Guava's ImmutableList<T>, ImmutableSet<E> and
 // ImmutableMap<K, V> as the generic ImmutableList[T], ImmutableSet[K] and ImmutableMap[K, V],
@@ -1083,4 +1086,18 @@ func sliceSkip_[T any](s []T, n int32) []T {
 		return []T{}
 	}
 	return s[n:len(s):len(s)]
+}
+
+// pairs_ reads the entries of a map without an object for each: a typed map directly.
+func pairs_[K comparable, V any](m MapT[K, V]) iter.Seq2[K, V] {
+	if v, ok := m.(*tmapView_[K, V]); ok {
+		return v.tm().All()
+	}
+	return func(yield func(K, V) bool) {
+		for e := range elemsT_(m.entrySet_t()) {
+			if !yield(e.getKey_t(), e.getValue_t()) {
+				return
+			}
+		}
+	}
 }

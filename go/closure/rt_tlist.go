@@ -200,6 +200,8 @@ func (l *TList[T]) add(v T) bool {
 	}
 	if l.items == nil {
 		l.items = l.c.pools.of(4) // not 1, 2, 4
+	} else if len(l.items) == 4 && cap(l.items) == 4 {
+		l.items = append(l.c.pools.of(8), l.items...) // from the blocks too
 	}
 	l.items = append(l.items, v)
 	return true

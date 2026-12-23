@@ -113,7 +113,11 @@ func (this *TemplatizedType) recursionUnsafeHashCode_impl() int32 {
 	if this.isSpecializedOnlyWithUnknown {
 		return baseHash
 	}
-	return hashOf_(objhashDyn_(lgBox_(this.templateTypes.asListT())), int32(baseHash))
+	var listHash int32 = 1 // the hashCode of the list, without the list's object (post-flip)
+	for _, x := range this.templateTypes.items {
+		listHash = 31*listHash + objhashVia_(x)
+	}
+	return hashOf_(listHash, int32(baseHash))
 }
 
 func (this *TemplatizedType) toMaybeTemplatizedType_impl() *TemplatizedType {

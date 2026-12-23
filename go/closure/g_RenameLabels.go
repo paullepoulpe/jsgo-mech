@@ -63,12 +63,13 @@ func (this *RenameLabels_DefaultNameSupplier) get() string {
 type RenameLabels_ProcessLabels struct {
 	outer_         *RenameLabels
 	namespaceStack []*RenameLabels_LabelNamespace
+	namespaceRoom_ [4]*RenameLabels_LabelNamespace // its first room (post-flip)
 	names_         []string
 	markChanges    bool
 }
 
 func (this *RenameLabels_ProcessLabels) finit_RenameLabels_ProcessLabels() {
-	this.namespaceStack = []*RenameLabels_LabelNamespace{}
+	this.namespaceStack = this.namespaceRoom_[:0]
 	this.names_ = []string{}
 }
 

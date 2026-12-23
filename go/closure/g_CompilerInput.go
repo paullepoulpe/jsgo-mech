@@ -150,12 +150,11 @@ func (this *CompilerInput) getTypeRequires() ListT[string] {
 }
 
 func (this *CompilerInput) getKnownRequires() CollectionT[*DependencyInfo_Require] {
-	return collectionAs_(tc_p_DependencyInfo_Require, ImmutableSet_as_Collection(CompilerInput_concat(func() Iterable {
-		if this.dependencyInfo != nil {
-			return Iterable(List_un_(this.dependencyInfo.getRequires()))
-		}
-		return ImmutableList_as_Iterable(ImmutableList_of())
-	}(), Iterable(slicePtrView_(tc_p_DependencyInfo_Require, this.extraRequires)))))
+	var first ListT[*DependencyInfo_Require]
+	if this.dependencyInfo != nil {
+		first = this.dependencyInfo.getRequires()
+	}
+	return inputConcat_(tch_p_DependencyInfo_Require, first, *this.extraRequires)
 }
 
 func (this *CompilerInput) getKnownRequiredSymbols() *TList[string] {
@@ -175,12 +174,11 @@ func (this *CompilerInput) getHasNoCompileAnnotation() bool {
 }
 
 func (this *CompilerInput) getKnownProvides() CollectionT[string] {
-	return collectionAs_(tc_string, ImmutableSet_as_Collection(CompilerInput_concat(func() Iterable {
-		if this.dependencyInfo != nil {
-			return Iterable(List_un_(this.dependencyInfo.getProvides()))
-		}
-		return ImmutableList_as_Iterable(ImmutableList_of())
-	}(), Iterable(slicePtrView_(tc_string, this.extraProvides)))))
+	var first ListT[string]
+	if this.dependencyInfo != nil {
+		first = this.dependencyInfo.getProvides()
+	}
+	return inputConcat_(tc_string, first, *this.extraProvides)
 }
 
 func (this *CompilerInput) addProvide(provide string) {
@@ -238,7 +236,7 @@ func (this *CompilerInput) getDependencyInfo() DependencyInfo_ {
 		this.dependencyInfo = this.generateDependencyInfo()
 	}
 	if len(*this.extraRequires) != 0 || len(*this.extraProvides) != 0 {
-		this.dependencyInfo = SimpleDependencyInfo_as_DependencyInfo_(SimpleDependencyInfo_builder(this.getName(), optstrOf_(this.getName())).setProvides(collectionAs_(tc_string, ImmutableSet_as_Collection(CompilerInput_concat(Iterable(List_un_(this.dependencyInfo.getProvides())), Iterable(slicePtrView_(tc_string, this.extraProvides)))))).setRequires(collectionAs_(tc_p_DependencyInfo_Require, ImmutableSet_as_Collection(CompilerInput_concat(Iterable(List_un_(this.dependencyInfo.getRequires())), Iterable(slicePtrView_(tc_p_DependencyInfo_Require, this.extraRequires)))))).setTypeRequires(this.dependencyInfo.getTypeRequires()).setLoadFlags(this.dependencyInfo.getLoadFlags()).setHasExternsAnnotation(this.dependencyInfo.getHasExternsAnnotation()).setHasNoCompileAnnotation(this.dependencyInfo.getHasNoCompileAnnotation()).build())
+		this.dependencyInfo = SimpleDependencyInfo_as_DependencyInfo_(SimpleDependencyInfo_builder(this.getName(), optstrOf_(this.getName())).setProvides(inputConcat_(tc_string, this.dependencyInfo.getProvides(), *this.extraProvides)).setRequires(inputConcat_(tch_p_DependencyInfo_Require, this.dependencyInfo.getRequires(), *this.extraRequires)).setTypeRequires(this.dependencyInfo.getTypeRequires()).setLoadFlags(this.dependencyInfo.getLoadFlags()).setHasExternsAnnotation(this.dependencyInfo.getHasExternsAnnotation()).setHasNoCompileAnnotation(this.dependencyInfo.getHasNoCompileAnnotation()).build())
 		sliceClear_(this.extraRequires)
 		sliceClear_(this.extraProvides)
 	}
@@ -319,8 +317,22 @@ func (this *CompilerInput) getLoadFlags() MapT[string, string] {
 	return this.getDependencyInfo().getLoadFlags()
 }
 
-func CompilerInput_concat(first IterableOf[any], second IterableOf[any]) ImmutableSetOf[any] {
-	return ImmutableSet_builder().addAll(first).addAll(second).build()
+// inputConcat_ is CompilerInput.concat with the elements as they are: the distinct ones of both (post-flip).
+func inputConcat_[T comparable](c *tconv_[T], first ListT[T], second []T) CollectionT[T] {
+	n := int32(len(second))
+	if first != nil {
+		n += first.size()
+	}
+	set := immutableSetBuilderN_(c, n)
+	if first != nil {
+		for x := range elemsT_(first) {
+			set.add(x)
+		}
+	}
+	for _, x := range second {
+		set.add(x)
+	}
+	return set.build().asCollT()
 }
 
 func (this *CompilerInput) getPath() *ModuleLoader_ModulePath {

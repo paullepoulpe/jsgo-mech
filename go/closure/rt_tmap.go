@@ -388,6 +388,13 @@ func (m *TMap[K, V]) insert_(k K, v V) V {
 	}
 	if m.keys == nil {
 		m.room(4) // as the runtime's tables: most stay this small
+	} else if len(m.keys) == 4 {
+		if cap(m.keys) == 4 && m.kc.pools.on {
+			m.keys = append(m.kc.pools.of(8), m.keys...)
+		}
+		if cap(m.vals) == 4 && m.vc.pools.on {
+			m.vals = append(m.vc.pools.of(8), m.vals...)
+		}
 	}
 	m.keys = append(m.keys, k)
 	m.vals = append(m.vals, v)

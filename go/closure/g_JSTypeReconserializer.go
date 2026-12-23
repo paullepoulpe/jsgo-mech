@@ -429,12 +429,13 @@ type JSTypeReconserializer_SeenTypeRecord struct {
 	jstypes      []*JSType
 	unionMembers *TSet[*JSTypeReconserializer_SeenTypeRecord]
 	pointer      int32
+	room_        [2]*JSType // the first of jstypes (post-flip)
 }
 
 var JSTypeReconserializer_SeenTypeRecord_slab_ gslab_[JSTypeReconserializer_SeenTypeRecord]
 
 func (this *JSTypeReconserializer_SeenTypeRecord) finit_JSTypeReconserializer_SeenTypeRecord() {
-	this.jstypes = []*JSType{}
+	this.jstypes = this.room_[:0]
 	this.unionMembers = nil
 }
 

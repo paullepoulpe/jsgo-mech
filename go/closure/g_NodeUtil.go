@@ -3660,7 +3660,7 @@ func NodeUtil_getBestLValueName(lValue Node) string {
 		} else {
 			maybePrototype = ".prototype."
 		}
-		return optstrOf_((sstr_(className) + sstr_(maybePrototype) + sstr_(methodName)))
+		return joinStr_(sstr_(className), maybePrototype, sstr_(methodName))
 	}
 	if NodeUtil_mayBeObjectLitKey(lValue) {
 		var owner Node = NodeUtil_getBestLValue(lValue.getParent())
@@ -3669,7 +3669,7 @@ func NodeUtil_getBestLValueName(lValue Node) string {
 			if ownerName != nullstr_ {
 				var key string = NodeUtil_getObjectOrClassLitKeyName(lValue)
 				if TokenStream_isJSIdentifier(optstrGet_(key)) {
-					return optstrOf_((sstr_(optstrGet_(ownerName)) + "." + sstr_(optstrOr_(key, "null"))))
+					return joinStr_(ownerName, ".", key)
 				}
 				return nullstr_
 			}

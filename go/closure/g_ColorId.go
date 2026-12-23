@@ -36,6 +36,13 @@ func ColorId_fromUnsignedByte(x int8) *ColorId {
 }
 
 func ColorId_fromBytesByteString(bytes *ByteString) *ColorId {
+	if n := len(bytes.b_); n <= 8 { // read directly (post-flip)
+		var rightAligned int64
+		for _, b := range bytes.b_ {
+			rightAligned = rightAligned<<8 | int64(b)
+		}
+		return new_ColorId(rightAligned)
+	}
 	return ColorId_fromBytesAt[*ByteString](bytes, bytes.size(), &ColorId_ByteAt_fn[*ByteString]{func(p0 *ByteString, p1 int32) int8 { return p0.byteAt(p1) }})
 }
 
@@ -101,11 +108,15 @@ func (this *ColorId) hashCode() int32 {
 	return int32(this.rightAligned)
 }
 
+type colorIdBytes_T struct {
+	ByteString
+	room [8]byte
+}
+
+var colorIdBytes_ gslab_[colorIdBytes_T]
+
 func (this *ColorId) asByteString() *ByteString {
-	out := &struct { // the string and its bytes in one object (post-flip)
-		ByteString
-		room [8]byte
-	}{}
+	out := colorIdBytes_.next() // the string and its bytes in one object (post-flip)
 	binary.BigEndian.PutUint64(out.room[:], uint64(this.rightAligned))
 	out.b_ = out.room[:]
 	return &out.ByteString

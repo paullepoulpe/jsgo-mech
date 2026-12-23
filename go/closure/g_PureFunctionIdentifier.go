@@ -228,7 +228,7 @@ func (this *PureFunctionIdentifier) populateDatastructuresForAnalysisTraversal(r
 		referencesByName.putAll(strid_str_(uint32(id)), refs)
 	}
 	for id, refs := range referenceMap.getPropReferences().All() {
-		referencesByName.putAll((sstr_(PureFunctionIdentifier_PROP_NAME_PREFIX) + sstr_(strid_str_(uint32(id)))), refs)
+		referencesByName.putAll(joinStr_(PureFunctionIdentifier_PROP_NAME_PREFIX, "", strid_str_(uint32(id))), refs)
 	}
 	if referencesByName.containsKey("") {
 		panic(new_IllegalStateException_0())

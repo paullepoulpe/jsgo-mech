@@ -10,6 +10,7 @@ import "strings"
 type MakeDeclaredNamesUnique struct {
 	NodeTraversal_AbstractScopedCallback
 	renamerStack    []MakeDeclaredNamesUnique_Renamer
+	renamerRoom_    [6]MakeDeclaredNamesUnique_Renamer // the first room of renamerStack (post-flip)
 	rootRenamer     MakeDeclaredNamesUnique_Renamer
 	markChanges     bool
 	assertOnChange_ bool
@@ -23,7 +24,7 @@ func (this *MakeDeclaredNamesUnique) up_NodeTraversal_AbstractScopedCallback() *
 }
 
 func (this *MakeDeclaredNamesUnique) finit_MakeDeclaredNamesUnique() {
-	this.renamerStack = []MakeDeclaredNamesUnique_Renamer{}
+	this.renamerStack = this.renamerRoom_[:0]
 }
 
 func (this *MakeDeclaredNamesUnique) init_MakeDeclaredNamesUnique(renamer MakeDeclaredNamesUnique_Renamer, markChanges bool, assertOnChange bool) {
@@ -719,7 +720,8 @@ func (this *MakeDeclaredNamesUnique_ContextualRenamer) getReplacementName(oldNam
 
 func MakeDeclaredNamesUnique_ContextualRenamer_getUniqueName(name string, id int32) string {
 	var digits [12]byte // so that the number is no string of its own (post-flip)
-	return sstr_(name) + MakeDeclaredNamesUnique_ContextualRenamer_UNIQUE_ID_SEPARATOR + string(strconv.AppendInt(digits[:0], int64(id), 10))
+	d := strconv.AppendInt(digits[:0], int64(id), 10)
+	return joinStr_(sstr_(name), MakeDeclaredNamesUnique_ContextualRenamer_UNIQUE_ID_SEPARATOR, unsafe.String(&d[0], len(d)))
 }
 
 func (this *MakeDeclaredNamesUnique_ContextualRenamer) reserveName(name string) {
@@ -807,7 +809,9 @@ func (this *MakeDeclaredNamesUnique_InlineRenamer) getUniqueName(name string) st
 	if this.convention.isExported(name) {
 		name = ("JSCompiler_" + sstr_(name))
 	}
-	return (sstr_(name) + sstr_(MakeDeclaredNamesUnique_ContextualRenamer_UNIQUE_ID_SEPARATOR) + sstr_(this.idPrefix) + sstr_(this.uniqueIdSupplier.get()))
+	var room [96]byte // (post-flip)
+	b := append(append(room[:0], sstr_(name)...), MakeDeclaredNamesUnique_ContextualRenamer_UNIQUE_ID_SEPARATOR...)
+	return sameStr_(append(append(b, sstr_(this.idPrefix)...), sstr_(this.uniqueIdSupplier.get())...))
 }
 
 func (this *MakeDeclaredNamesUnique_InlineRenamer) getReplacementName(oldName string) string {

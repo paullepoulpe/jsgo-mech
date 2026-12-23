@@ -457,6 +457,9 @@ func (this *OptimizeParameters) findFixedParameters(parameters *[]*OptimizeParam
 
 func (this *OptimizeParameters) buildInitialParameterList(parameters *[]*OptimizeParameters_Parameter, cur Node) bool {
 	var anyMovable bool = false
+	if cur != 0 && cap(*parameters) == 0 { // (post-flip)
+		*parameters = make([]*OptimizeParameters_Parameter, 0, 4)
+	}
 	for cur != 0 {
 		var movable bool = OptimizeParameters_isMovableValue(cur, this.globalScope)
 		var p *OptimizeParameters_Parameter = new_OptimizeParameters_Parameter(cur, movable)

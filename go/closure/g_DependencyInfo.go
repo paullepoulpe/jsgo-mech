@@ -64,6 +64,9 @@ func (this *DependencyInfo_Require) toString() string {
 
 func DependencyInfo_Require_asSymbolList(requires IterableT[*DependencyInfo_Require]) *TList[string] {
 	var result *ImmutableList_Builder[string] = immutableListBuilder_(tc_string)
+	if c, ok := requires.(interface{ size() int32 }); ok && c.size() > 0 { // room for all at once (post-flip)
+		result.start(c.size())
+	}
 	for require := range elemsT_(requires) {
 		result.add(require.getSymbol())
 	}

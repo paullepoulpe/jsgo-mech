@@ -140,9 +140,12 @@ func (this *SortedDependencies[InputT]) orderInput(input InputT) {
 
 func (this *SortedDependencies[InputT]) processInputs() {
 	for userOrderedInput := range this.userOrderedInputs.All() {
-		var provides []string = sliceOfT_(tc_string, userOrderedInput.getProvides())
-		var firstProvide string = Iterables_getFirstT_[string](slicePtrViewT_(tc_string, &provides), nullstr_)
-		if firstProvide == nullstr_ || (((int32(len(provides)) == 1) && strings.HasPrefix(optstrGet_(firstProvide), "module$")) && !userOrderedInput.isEs6Module()) {
+		var provides ListT[string] = userOrderedInput.getProvides()
+		var firstProvide string = nullstr_
+		if !provides.isEmpty() {
+			firstProvide = provides.get_t(0)
+		}
+		if firstProvide == nullstr_ || (((provides.size() == 1) && strings.HasPrefix(optstrGet_(firstProvide), "module$")) && !userOrderedInput.isEs6Module()) {
 			this.nonExportingInputs.Put(ModuleNames_fileToModuleName(userOrderedInput.getName()), userOrderedInput)
 		}
 		for providedSymbolName := range elemsT_(userOrderedInput.getProvides()) {

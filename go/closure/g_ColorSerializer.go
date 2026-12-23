@@ -31,12 +31,15 @@ func new_ColorSerializer(serializationMode SerializationOptions, stringPoolIndex
 	return this
 }
 
-func (this *ColorSerializer) addColors(colors CollectionT[*Color]) *TList[any] {
-	var builder *ImmutableList_Builder[any] = immutableListBuilder_(tc_Integer)
-	for color := range elemsT_(colors) {
-		builder.add(int32(this.addColor(color)))
+func (this *ColorSerializer) addColors(colors *TSet[*Color]) []int32 { // (post-flip: no boxed numbers)
+	if colors.IsEmpty() {
+		return nil
 	}
-	return builder.build()
+	pointers := make([]int32, 0, colors.Len())
+	for color := range colors.All() {
+		pointers = append(pointers, this.addColor(color))
+	}
+	return pointers
 }
 
 func (this *ColorSerializer) addColor(color *Color) int32 {
@@ -88,20 +91,20 @@ func (this *ColorSerializer) generateTypePool(getDisambiguationSupertypesFn Func
 func (this *ColorSerializer) generateTypeProto(color *Color) *TypeProto {
 	var typeProtoBuilder *TypeProto_Builder = TypeProto_newBuilder()
 	if color.isUnion() {
-		typeProtoBuilder.getUnionBuilder().addAllUnionMember(Iterable(this.addColors(color.getUnionElements().asCollT()).asList()))
+		typeProtoBuilder.getUnionBuilder().addUnionMembers_(this.addColors(color.getUnionElements()))
 	} else {
 		var objectTypeProtoBuilder *ObjectTypeProto_Builder = typeProtoBuilder.getObjectBuilder()
-		objectTypeProtoBuilder.setIsInvalidating(color.isInvalidating()).setUuid(color.getId().asByteString()).setPropertiesKeepOriginalName(color.getPropertiesKeepOriginalName()).addAllInstanceType(Iterable(this.addColors(color.getInstanceColors().asCollT()).asList())).addAllPrototype(Iterable(this.addColors(color.getPrototypes().asCollT()).asList())).setMarkedConstructor(color.isConstructor()).addAllOwnProperty(Iterable(this.getOwnPropertyStringPoolOffsets(color).asList())).setClosureAssert(color.isClosureAssert())
+		objectTypeProtoBuilder.setIsInvalidating(color.isInvalidating()).setUuid(color.getId().asByteString()).setPropertiesKeepOriginalName(color.getPropertiesKeepOriginalName()).addInstanceTypes_(this.addColors(color.getInstanceColors())).addPrototypes_(this.addColors(color.getPrototypes())).setMarkedConstructor(color.isConstructor()).addOwnPropertys_(this.getOwnPropertyStringPoolOffsets(color)).setClosureAssert(color.isClosureAssert())
 	}
 	return typeProtoBuilder.buildLastT_()
 }
 
-func (this *ColorSerializer) getOwnPropertyStringPoolOffsets(color *Color) *TList[any] {
-	var builder *ImmutableList_Builder[any] = immutableListBuilder_(tc_Integer)
+func (this *ColorSerializer) getOwnPropertyStringPoolOffsets(color *Color) []int32 { // (post-flip: no boxed numbers)
+	var offsets []int32
 	for ownProperty := range color.getOwnProperties().All() {
 		if this.propertyFilter.test(ownProperty) {
-			builder.add(this.getStringPoolIndexFn.apply(ownProperty))
+			offsets = append(offsets, unbox_[int32](this.getStringPoolIndexFn.apply(ownProperty)))
 		}
 	}
-	return builder.build()
+	return offsets
 }

@@ -52,8 +52,16 @@ func ModuleNames_stripJsExtension(fileName string) string {
 }
 
 // splitSlash_ is path.split("/"): the parts, without empty ones at the end (post-flip).
-func splitSlash_(path string) []string {
-	parts := strings.Split(path, ModuleNames_MODULE_SLASH)
+func splitSlash_(path string) []string { return appendSlashParts_(nil, path) }
+
+func appendSlashParts_(parts []string, path string) []string {
+	for rest := path; ; {
+		part, after, more := strings.Cut(rest, ModuleNames_MODULE_SLASH)
+		parts = append(parts, part)
+		if rest = after; !more {
+			break
+		}
+	}
 	if len(parts) > 1 {
 		for len(parts) > 0 && parts[len(parts)-1] == "" {
 			parts = parts[:len(parts)-1]
@@ -63,8 +71,9 @@ func splitSlash_(path string) []string {
 }
 
 func ModuleNames_canonicalizePath(path string) string {
-	var parts []string = splitSlash_(path)
-	var buffer []string = newstrarr_(int32(len(parts)))
+	var room [16]string // (post-flip)
+	var parts []string = appendSlashParts_(room[:0], path)
+	var buffer []string = parts // written behind where it is read (post-flip)
 	var position int32 = 0
 	var available int32 = 0
 	var absolutePath bool = ((int32(len(parts)) > 1) && parts[0] == "")
@@ -91,6 +100,15 @@ func ModuleNames_canonicalizePath(path string) string {
 	}
 	if absolutePath && (position == 1) {
 		return ModuleNames_MODULE_SLASH
+	}
+	if n := int(position); n == len(parts) { // nothing changed, unless an end was cut off
+		n--
+		for _, part := range parts {
+			n += len(part)
+		}
+		if n == len(path) {
+			return path
+		}
 	}
 	return strings.Join(buffer[:position], ModuleNames_MODULE_SLASH)
 }

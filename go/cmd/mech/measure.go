@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"runtime"
+	"runtime/debug"
 	"runtime/pprof"
 
 	"jsgomech/closure"
@@ -18,6 +19,7 @@ import (
 //   JSGO_MEMSTATS=<file>     runtime.MemStats totals as one line of JSON
 //   JSGO_MEM_PROFILE=<file>  pprof allocation profile (every 4096 bytes sampled; read it with
 //                            `go tool pprof -sample_index=alloc_objects`)
+//   JSGO_HEAP_DUMP=<file>    what is alive at the end, for tools/heapdump
 //   JSGO_CPU_PROFILE=<file>  pprof CPU profile
 
 func init() { closure.Measure_ = measureHooks }
@@ -43,6 +45,17 @@ func measureHooks() {
 			if out, err := os.Create(f); err == nil {
 				runtime.GC() // the profile holds what was allocated before the last collection only
 				pprof.Lookup("allocs").WriteTo(out, 0)
+				out.Close()
+			}
+			stop()
+		}
+	}
+	if f := os.Getenv("JSGO_HEAP_DUMP"); f != "" {
+		stop := closure.FlushStd_
+		closure.FlushStd_ = func() {
+			if out, err := os.Create(f); err == nil {
+				runtime.GC()
+				debug.WriteHeapDump(out.Fd())
 				out.Close()
 			}
 			stop()
