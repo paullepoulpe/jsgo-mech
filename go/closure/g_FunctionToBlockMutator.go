@@ -44,7 +44,7 @@ func (this *FunctionToBlockMutator) mutateInternal(fnName string, fnNode Node, c
 	var allNamesToAlias *TSet[string] = tsetEmptyImm_(tc_string)
 	if hasArgs {
 		var temps *TSet[string] = this.functionArgumentInjector_.gatherCallArgumentsNeedingTemps(this.compiler_, newFnNode, args, modifiedParameters, this.compiler_.getCodingConvention())
-		allNamesToAlias = immutableSetBuilder_(tc_string).addAll(modifiedParameters.asIterable()).addAll(temps.asIterable()).build()
+		allNamesToAlias = immutableSetBuilder_(tc_string).addSet_(modifiedParameters).addSet_(temps).build()
 	}
 	var newBlock Node = NodeUtil_getFunctionBody(newFnNode)
 	newBlock.detach()

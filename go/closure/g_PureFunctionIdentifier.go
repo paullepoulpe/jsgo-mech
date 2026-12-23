@@ -573,7 +573,7 @@ func (this *PureFunctionIdentifier_FunctionBodyAnalyzer) updateSideEffectsForNod
 			if (value != 0) && !NodeUtil_evaluatesToLocalValue(value) {
 				var scope *Scope = traversal.getScope()
 				var var_ *Var = scope.getVarId_(strId_(node.getStringId_()))
-				sliceTop_(tc_p_PureFunctionIdentifier_FunctionBodyAnalyzer_FunctionStackEntry, *this.functionScopeStack).skiplistedVars[vkey_(var_)] = struct{}{}
+				addVar_(&sliceTop_(tc_p_PureFunctionIdentifier_FunctionBodyAnalyzer_FunctionStackEntry, *this.functionScopeStack).skiplistedVars, vkey_(var_))
 			}
 		}
 	case tokOrd1_THROW:
@@ -701,7 +701,7 @@ func (this *PureFunctionIdentifier_FunctionBodyAnalyzer) visitLhsNode(encloserSu
 			if objectNode.isName() {
 				var var_ *Var = scope.getVarId_(strId_(objectNode.getStringId_()))
 				if PureFunctionIdentifier_FunctionBodyAnalyzer_isVarDeclaredInSameContainerScope(var_, scope) {
-					sliceTop_(tc_p_PureFunctionIdentifier_FunctionBodyAnalyzer_FunctionStackEntry, *this.functionScopeStack).taintedVars[vkey_(var_)] = struct{}{}
+					addVar_(&sliceTop_(tc_p_PureFunctionIdentifier_FunctionBodyAnalyzer_FunctionStackEntry, *this.functionScopeStack).taintedVars, vkey_(var_))
 				} else {
 					encloserSummary.setMutatesGlobalStateAndAllOtherFlags(lhs)
 				}
@@ -716,7 +716,7 @@ func (this *PureFunctionIdentifier_FunctionBodyAnalyzer) visitLhsNode(encloserSu
 		var var_ *Var = scope.getVarId_(strId_(lhs.getStringId_()))
 		if PureFunctionIdentifier_FunctionBodyAnalyzer_isVarDeclaredInSameContainerScope(var_, scope) {
 			if !hasLocalRhs.test(lhs) {
-				sliceTop_(tc_p_PureFunctionIdentifier_FunctionBodyAnalyzer_FunctionStackEntry, *this.functionScopeStack).skiplistedVars[vkey_(var_)] = struct{}{}
+				addVar_(&sliceTop_(tc_p_PureFunctionIdentifier_FunctionBodyAnalyzer_FunctionStackEntry, *this.functionScopeStack).skiplistedVars, vkey_(var_))
 			}
 		} else {
 			encloserSummary.setMutatesGlobalStateAndAllOtherFlags(lhs)
@@ -771,8 +771,8 @@ type PureFunctionIdentifier_FunctionBodyAnalyzer_FunctionStackEntry struct {
 var PureFunctionIdentifier_FunctionBodyAnalyzer_FunctionStackEntry_slab_ gslab_[PureFunctionIdentifier_FunctionBodyAnalyzer_FunctionStackEntry]
 
 func (this *PureFunctionIdentifier_FunctionBodyAnalyzer_FunctionStackEntry) finit_PureFunctionIdentifier_FunctionBodyAnalyzer_FunctionStackEntry() {
-	this.skiplistedVars = map[varKey_]struct{}{}
-	this.taintedVars = map[varKey_]struct{}{}
+	this.skiplistedVars = nil // made by addVar_ (post-flip)
+	this.taintedVars = nil    // made by addVar_ (post-flip)
 	this.catchDepth = 0
 }
 
@@ -1100,4 +1100,12 @@ func (this *PureFunctionIdentifier_AmbiguatedFunctionSummary) alone_() *TList[*P
 		this.alone = immutableListOf_[*PureFunctionIdentifier_AmbiguatedFunctionSummary](tc_p_PureFunctionIdentifier_AmbiguatedFunctionSummary, this)
 	}
 	return this.alone
+}
+
+// addVar_ makes the set with its first variable: most functions have none (post-flip).
+func addVar_(vars *map[varKey_]struct{}, v varKey_) {
+	if *vars == nil {
+		*vars = map[varKey_]struct{}{}
+	}
+	(*vars)[v] = struct{}{}
 }

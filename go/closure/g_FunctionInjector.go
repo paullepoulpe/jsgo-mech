@@ -5,6 +5,7 @@ package closure
 import "strconv"
 
 type FunctionInjector struct {
+	decomposer_               *ExpressionDecomposer // of getDecomposer (post-flip)
 	compiler_                 *AbstractCompiler
 	knownConstantFunctions    *TSet[string]
 	safeNameIdSupplier_       Supplier[string]
@@ -217,7 +218,12 @@ func (this *FunctionInjector) classifyCallSite(ref *FunctionInjector_Reference) 
 }
 
 func (this *FunctionInjector) getDecomposer(scope *Scope) *ExpressionDecomposer {
-	return this.compiler_.createExpressionDecomposer(this.safeNameIdSupplier_, this.knownConstantFunctions, scope)
+	// one serves all the calls of a pass: only the scope is another (post-flip)
+	if this.decomposer_ == nil {
+		this.decomposer_ = this.compiler_.createExpressionDecomposer(this.safeNameIdSupplier_, this.knownConstantFunctions, scope)
+	}
+	this.decomposer_.scope_ = scope
+	return this.decomposer_
 }
 
 func (this *FunctionInjector) maybePrepareCall(ref *FunctionInjector_Reference) {
@@ -451,12 +457,12 @@ func (this *FunctionInjector) canInlineReferenceDirectly(ref *FunctionInjector_R
 			}
 		}
 	}
+	if !namesToAlias.IsEmpty() {
+		return FunctionInjector_CanInlineResult_NO // the map below always has `this`
+	}
 	var args *TMap[string, *FunctionArgumentInjector_ParamArgPair] = this.functionArgumentInjector_.getFunctionCallParameterMap(fnNode, callNode, this.throwawayNameSupplier)
 	var hasArgs bool = !args.IsEmpty()
 	if hasArgs {
-		if !namesToAlias.IsEmpty() {
-			return FunctionInjector_CanInlineResult_NO
-		}
 		var allTemps *TSet[string] = this.functionArgumentInjector_.gatherCallArgumentsNeedingTemps(this.compiler_, fnNode, args, namesToAlias, this.compiler_.getCodingConvention())
 		if !allTemps.IsEmpty() {
 			return FunctionInjector_CanInlineResult_NO

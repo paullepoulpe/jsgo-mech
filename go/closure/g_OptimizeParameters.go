@@ -3,6 +3,7 @@
 package closure
 
 type OptimizeParameters struct {
+	definitions_ []Node // of analyzeCandidate (post-flip)
 	compiler_    *AbstractCompiler
 	astAnalyzer  *AstAnalyzer
 	globalScope  *Scope
@@ -95,7 +96,8 @@ func (this *OptimizeParameters) analyzeCandidate(refKind string, key string, ref
 		this.decisionsLog.log_2("%s\t%s\tnot an optimizable name", strobj_(refKind), strobj_(key))
 		return analysisBuilder.setIsSafeToOptimize(false).build()
 	}
-	var definitions *[]Node = &[]Node{}
+	var definitions *[]Node = &this.definitions_
+	*definitions = (*definitions)[:0]
 	var seenCandidateUse bool = false
 	it_1 := jeachOf_(refs)
 	for it_1.next() {
@@ -117,7 +119,7 @@ func (this *OptimizeParameters) analyzeCandidate(refKind string, key string, ref
 		this.decisionsLog.log_2("%s\t%s\tno definition found", strobj_(refKind), strobj_(key))
 		return analysisBuilder.setIsSafeToOptimize(false).build()
 	}
-	if len(*analysisBuilder.taggedTemplateLiterals) != 0 {
+	if len(analysisBuilder.taggedTemplateLiterals) != 0 {
 		var functionNodes CollectionT[Node] = OptimizeCalls_ReferenceMap_getFunctionNodes(slicePtrViewT_(tc_Node, definitions)).values()
 		it_3 := jeachOf_(functionNodes)
 		for it_3.next() {
@@ -237,6 +239,9 @@ func OptimizeParameters_mayReferenceParamBeforeBody(function Node) bool {
 	var paramList Node = function.getSecondChild()
 	if !paramList.hasChildren() {
 		return false
+	}
+	if allPlain, repeated := plainParams_(paramList); allPlain {
+		return repeated
 	}
 	var namesByNames *SimpleListMultimap[string, Node] = SimpleListMultimap_create[string, Node]()
 	NodeUtil_visitPostOrder_Node_Visitor(paramList, func(n Node) {
@@ -887,7 +892,7 @@ func (this *OptimizeParameters_UnusedParameterOptimizer) applyChanges() {
 
 type OptimizeParameters_CandidateAnalysis struct {
 	outer_                 *OptimizeParameters
-	taggedTemplateLiterals *[]Node
+	taggedTemplateLiterals []Node
 	isSafeToOptimizeField  bool
 }
 
@@ -906,30 +911,30 @@ func new_OptimizeParameters_CandidateAnalysis(outer_ *OptimizeParameters, builde
 }
 
 func (this *OptimizeParameters_CandidateAnalysis) shouldConvertTaggedTemplateLiterals() bool {
-	return (len(*this.taggedTemplateLiterals) != 0 && this.isSafeToOptimizeField)
+	return (len(this.taggedTemplateLiterals) != 0 && this.isSafeToOptimizeField)
 }
 
 func (this *OptimizeParameters_CandidateAnalysis) convertTaggedTemplateLiterals() {
-	for taggedTemplateLiteral := range sliceAll_(this.taggedTemplateLiterals) {
+	for taggedTemplateLiteral := range sliceAll_(&this.taggedTemplateLiterals) {
 		this.outer_.convertTaggedTemplateLiteralToNormalCall(taggedTemplateLiteral)
 	}
-	sliceClear_(this.taggedTemplateLiterals)
+	sliceClear_(&this.taggedTemplateLiterals)
 }
 
 func (this *OptimizeParameters_CandidateAnalysis) isSafeToOptimize() bool {
-	return (this.isSafeToOptimizeField && len(*this.taggedTemplateLiterals) == 0)
+	return (this.isSafeToOptimizeField && len(this.taggedTemplateLiterals) == 0)
 }
 
 type OptimizeParameters_CandidateAnalysisBuilder struct {
 	outer_                 *OptimizeParameters
-	taggedTemplateLiterals *[]Node
+	taggedTemplateLiterals []Node
 	isSafeToOptimize_      bool
 }
 
 var OptimizeParameters_CandidateAnalysisBuilder_slab_ gslab_[OptimizeParameters_CandidateAnalysisBuilder]
 
 func (this *OptimizeParameters_CandidateAnalysisBuilder) finit_OptimizeParameters_CandidateAnalysisBuilder() {
-	this.taggedTemplateLiterals = &[]Node{}
+	this.taggedTemplateLiterals = nil
 	this.isSafeToOptimize_ = false
 }
 
@@ -950,7 +955,7 @@ func (this *OptimizeParameters_CandidateAnalysisBuilder) setIsSafeToOptimize(isS
 }
 
 func (this *OptimizeParameters_CandidateAnalysisBuilder) addTaggedTemplateLiteral(ttlNode Node) *OptimizeParameters_CandidateAnalysisBuilder {
-	*this.taggedTemplateLiterals = append(*this.taggedTemplateLiterals, ttlNode)
+	this.taggedTemplateLiterals = append(this.taggedTemplateLiterals, ttlNode)
 	return this
 }
 
@@ -1007,4 +1012,19 @@ func (this *OptimizeParameters_Parameter) canBeSideEffected() bool {
 
 func (this *OptimizeParameters_Parameter) setMayBeUndefined(mayBeUndefined bool) {
 	this.mayBeUndefined = mayBeUndefined
+}
+
+// plainParams_ says whether the parameters are names alone and, if so, whether one comes twice.
+func plainParams_(paramList Node) (allPlain, repeated bool) {
+	for p := paramList.getFirstChild(); p != 0; p = p.getNext() {
+		if !p.isName() || p.hasChildren() {
+			return false, false
+		}
+		for q := paramList.getFirstChild(); q != p; q = q.getNext() {
+			if q.getStringId_() == p.getStringId_() {
+				repeated = true
+			}
+		}
+	}
+	return true, repeated
 }

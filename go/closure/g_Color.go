@@ -203,13 +203,13 @@ func Color_createUnion(elements *TSet[*Color]) *Color {
 			newElements.add(element)
 			ids.add(element.getId())
 		}
-		instanceColors.addAll(element.getInstanceColors().asIterable())
+		instanceColors.addSet_(element.getInstanceColors())
 		isClosureAssert = band_(isClosureAssert, element.isClosureAssert())
 		isConstructor = band_(isConstructor, element.isConstructor())
 		isInvalidating = bor_(isInvalidating, element.isInvalidating())
-		ownProperties.addAll(element.getOwnProperties().asIterable())
+		ownProperties.addSet_(element.getOwnProperties())
 		propertiesKeepOriginalName = bor_(propertiesKeepOriginalName, element.getPropertiesKeepOriginalName())
-		prototypes.addAll(element.getPrototypes().asIterable())
+		prototypes.addSet_(element.getPrototypes())
 	}
 	return new_Color_Builder().setClosureAssert(isClosureAssert).setConstructor(isConstructor).setId(ColorId_union(ids.build())).setInstanceColors(instanceColors.build()).setInvalidating(isInvalidating).setOwnProperties(ownProperties.build()).setPropertiesKeepOriginalName(propertiesKeepOriginalName).setPrototypes(prototypes.build()).setUnionElements(newElements.build()).buildUnion()
 }

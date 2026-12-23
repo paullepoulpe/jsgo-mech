@@ -615,7 +615,7 @@ func (this *ExpressionDecomposer) isExpressionTreeUnsafe(tree Node, followingSid
 				return false
 			}
 		}
-		if Set_containsE_[ExpressionDecomposer_Workaround](this.enabledWorkarounds.asSetT(), ExpressionDecomposer_Workaround_BROKEN_IE11_LOCATION_ASSIGN) && ExpressionDecomposer_WINDOW_LOCATION_ASSIGN.matches(tree) {
+		if this.enabledWorkarounds.Has(ExpressionDecomposer_Workaround_BROKEN_IE11_LOCATION_ASSIGN) && ExpressionDecomposer_WINDOW_LOCATION_ASSIGN.matches(tree) {
 			return false
 		}
 		return NodeUtil_canBeSideEffected_Node_Set_Scope(tree, this.knownConstantFunctions, this.scope_)

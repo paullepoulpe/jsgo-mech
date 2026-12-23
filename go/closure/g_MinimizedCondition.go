@@ -2,7 +2,7 @@
 
 package closure
 
-var measuredNodes_ slab_[MinimizedCondition_MeasuredNode] // (post-flip)
+var measuredNodes_ gslab_[MinimizedCondition_MeasuredNode] // (post-flip)
 
 type MinimizedCondition struct {
 	positive *MinimizedCondition_MeasuredNode
@@ -67,7 +67,7 @@ func MinimizedCondition_computeMinimizedCondition(n Node) MinimizedCondition {
 	switch n.ns_().token {
 	case tokOrd1_NOT:
 		var subtree MinimizedCondition = MinimizedCondition_computeMinimizedCondition(n.getFirstChild())
-		var positive *MinimizedCondition_MeasuredNode = MinimizedCondition_pickBest(MinimizedCondition_MeasuredNode_addNode(n, []*MinimizedCondition_MeasuredNode{subtree.positive}), subtree.negative)
+		var positive *MinimizedCondition_MeasuredNode = MinimizedCondition_pickBest(MinimizedCondition_MeasuredNode_addNode(n, measured_(subtree.positive)), subtree.negative)
 		var negative *MinimizedCondition_MeasuredNode = MinimizedCondition_pickBest(subtree.negative.negate(), subtree.positive)
 		return new_MinimizedCondition(positive, negative)
 	case tokOrd1_AND, tokOrd1_OR:
@@ -79,8 +79,10 @@ func MinimizedCondition_computeMinimizedCondition(n Node) MinimizedCondition {
 		}()).srcref(n)
 		var leftSubtree MinimizedCondition = MinimizedCondition_computeMinimizedCondition(n.getFirstChild())
 		var rightSubtree MinimizedCondition = MinimizedCondition_computeMinimizedCondition(n.getLastChild())
-		var positive *MinimizedCondition_MeasuredNode = MinimizedCondition_pickBest(MinimizedCondition_MeasuredNode_addNode(n, []*MinimizedCondition_MeasuredNode{leftSubtree.positive, rightSubtree.positive}), MinimizedCondition_MeasuredNode_addNode(complementNode, []*MinimizedCondition_MeasuredNode{leftSubtree.negative, rightSubtree.negative}).negate())
-		var negative *MinimizedCondition_MeasuredNode = MinimizedCondition_pickBest(MinimizedCondition_MeasuredNode_addNode(n, []*MinimizedCondition_MeasuredNode{leftSubtree.positive, rightSubtree.positive}).negate(), MinimizedCondition_MeasuredNode_addNode(complementNode, []*MinimizedCondition_MeasuredNode{leftSubtree.negative, rightSubtree.negative}).change())
+		// each is needed twice, and a MeasuredNode never changes (post-flip)
+		both, complement := MinimizedCondition_MeasuredNode_addNode(n, measured_(leftSubtree.positive, rightSubtree.positive)), MinimizedCondition_MeasuredNode_addNode(complementNode, measured_(leftSubtree.negative, rightSubtree.negative))
+		var positive *MinimizedCondition_MeasuredNode = MinimizedCondition_pickBest(both, complement.negate())
+		var negative *MinimizedCondition_MeasuredNode = MinimizedCondition_pickBest(both.negate(), complement.change())
 		return new_MinimizedCondition(positive, negative)
 	case tokOrd1_HOOK:
 		var cond Node = n.getFirstChild()
@@ -88,14 +90,14 @@ func MinimizedCondition_computeMinimizedCondition(n Node) MinimizedCondition {
 		var elseNode Node = thenNode.getNext()
 		var thenSubtree MinimizedCondition = MinimizedCondition_computeMinimizedCondition(thenNode)
 		var elseSubtree MinimizedCondition = MinimizedCondition_computeMinimizedCondition(elseNode)
-		var positive *MinimizedCondition_MeasuredNode = MinimizedCondition_MeasuredNode_addNode(n, []*MinimizedCondition_MeasuredNode{MinimizedCondition_MeasuredNode_forNode(cond), thenSubtree.positive, elseSubtree.positive})
-		var negative *MinimizedCondition_MeasuredNode = MinimizedCondition_MeasuredNode_addNode(n, []*MinimizedCondition_MeasuredNode{MinimizedCondition_MeasuredNode_forNode(cond), thenSubtree.negative, elseSubtree.negative})
+		var positive *MinimizedCondition_MeasuredNode = MinimizedCondition_MeasuredNode_addNode(n, measured_(MinimizedCondition_MeasuredNode_forNode(cond), thenSubtree.positive, elseSubtree.positive))
+		var negative *MinimizedCondition_MeasuredNode = MinimizedCondition_MeasuredNode_addNode(n, measured_(MinimizedCondition_MeasuredNode_forNode(cond), thenSubtree.negative, elseSubtree.negative))
 		return new_MinimizedCondition(positive, negative)
 	case tokOrd1_COMMA:
 		var lhs Node = n.getFirstChild()
 		var rhsSubtree MinimizedCondition = MinimizedCondition_computeMinimizedCondition(lhs.getNext())
-		var positive *MinimizedCondition_MeasuredNode = MinimizedCondition_MeasuredNode_addNode(n, []*MinimizedCondition_MeasuredNode{MinimizedCondition_MeasuredNode_forNode(lhs), rhsSubtree.positive})
-		var negative *MinimizedCondition_MeasuredNode = MinimizedCondition_MeasuredNode_addNode(n, []*MinimizedCondition_MeasuredNode{MinimizedCondition_MeasuredNode_forNode(lhs), rhsSubtree.negative})
+		var positive *MinimizedCondition_MeasuredNode = MinimizedCondition_MeasuredNode_addNode(n, measured_(MinimizedCondition_MeasuredNode_forNode(lhs), rhsSubtree.positive))
+		var negative *MinimizedCondition_MeasuredNode = MinimizedCondition_MeasuredNode_addNode(n, measured_(MinimizedCondition_MeasuredNode_forNode(lhs), rhsSubtree.negative))
 		return new_MinimizedCondition(positive, negative)
 	default:
 		var pos *MinimizedCondition_MeasuredNode = MinimizedCondition_MeasuredNode_forNode(n)
@@ -245,7 +247,7 @@ func (this *MinimizedCondition_MeasuredNode) updateToken(token Token_rhino) *Min
 }
 
 func (this *MinimizedCondition_MeasuredNode) addNot() *MinimizedCondition_MeasuredNode {
-	return MinimizedCondition_MeasuredNode_addNode(new_Node_Token(Token_rhino_NOT).srcref(this.node_), []*MinimizedCondition_MeasuredNode{this}).change()
+	return MinimizedCondition_MeasuredNode_addNode(new_Node_Token(Token_rhino_NOT).srcref(this.node_), measured_(this)).change()
 }
 
 func (this *MinimizedCondition_MeasuredNode) change() *MinimizedCondition_MeasuredNode {
@@ -326,4 +328,13 @@ func (this *MinimizedCondition_MeasuredNode) buildReplacement() Node {
 		}
 	}
 	return this.node_
+}
+
+var measuredLists_ gslab_[*MinimizedCondition_MeasuredNode]
+
+// measured_ is the list of the given nodes: they are of measuredNodes_ and live as long (post-flip).
+func measured_(nodes ...*MinimizedCondition_MeasuredNode) []*MinimizedCondition_MeasuredNode {
+	l := measuredLists_.cut(len(nodes))
+	copy(l, nodes)
+	return l
 }

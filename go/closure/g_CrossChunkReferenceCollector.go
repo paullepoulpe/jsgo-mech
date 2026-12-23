@@ -3,6 +3,8 @@
 package closure
 
 type CrossChunkReferenceCollector struct {
+	draftRefs_             []*Reference // the nonDeclarationReferences of topLevelStatementDraft (post-flip)
+	keptRefs_              []*Reference // block that keepRefs_ cuts from (post-flip)
 	topLevelStatements     []*CrossChunkReferenceCollector_TopLevelStatement
 	compiler_              *AbstractCompiler
 	referenceCollector     *ReferenceCollector
@@ -303,7 +305,7 @@ func (this *CrossChunkReferenceCollector_TopLevelStatementCollectingBehavior) af
 		if addedReference.getNode() == this.outer_.topLevelStatementDraft.declaredNameNode {
 			this.outer_.topLevelStatementDraft.declaredNameReference = addedReference
 		} else {
-			*this.outer_.topLevelStatementDraft.nonDeclarationReferences = append(*this.outer_.topLevelStatementDraft.nonDeclarationReferences, addedReference)
+			this.outer_.draftRefs_ = append(this.outer_.draftRefs_, addedReference)
 		}
 	}
 }
@@ -313,9 +315,9 @@ func (this *CrossChunkReferenceCollector_TopLevelStatementCollectingBehavior) af
 }
 
 type CrossChunkReferenceCollector_TopLevelStatement struct {
+	nonDeclarationReferences []*Reference
 	outer_                   *CrossChunkReferenceCollector
 	chunk_                   *JSChunk
-	nonDeclarationReferences *[]*Reference
 	declaredNameReference    *Reference
 	originalOrder            int32
 	statementNode            Node
@@ -326,7 +328,7 @@ func (this *CrossChunkReferenceCollector_TopLevelStatement) init_CrossChunkRefer
 	this.originalOrder = draft.originalOrder
 	this.chunk_ = draft.chunk_
 	this.statementNode = draft.statementNode
-	this.nonDeclarationReferences = draft.nonDeclarationReferences
+	this.nonDeclarationReferences = this.outer_.keepRefs_()
 	this.declaredNameReference = draft.declaredNameReference
 	this.declaredValueNode = draft.declaredValueNode
 }
@@ -351,7 +353,7 @@ func (this *CrossChunkReferenceCollector_TopLevelStatement) getStatementNode() N
 }
 
 func (this *CrossChunkReferenceCollector_TopLevelStatement) getNonDeclarationReferences() *[]*Reference {
-	return this.nonDeclarationReferences
+	return &this.nonDeclarationReferences
 }
 
 func (this *CrossChunkReferenceCollector_TopLevelStatement) isDeclarationStatement() bool {
@@ -374,19 +376,17 @@ func (this *CrossChunkReferenceCollector_TopLevelStatement) isMovableDeclaration
 }
 
 type CrossChunkReferenceCollector_TopLevelStatementDraft struct {
-	chunk_                   *JSChunk
-	nonDeclarationReferences *[]*Reference
-	declaredNameReference    *Reference
-	originalOrder            int32
-	statementNode            Node
-	declaredValueNode        Node
-	declaredNameNode         Node
+	chunk_                *JSChunk
+	declaredNameReference *Reference
+	originalOrder         int32
+	statementNode         Node
+	declaredValueNode     Node
+	declaredNameNode      Node
 }
 
 var CrossChunkReferenceCollector_TopLevelStatementDraft_slab_ gslab_[CrossChunkReferenceCollector_TopLevelStatementDraft]
 
 func (this *CrossChunkReferenceCollector_TopLevelStatementDraft) finit_CrossChunkReferenceCollector_TopLevelStatementDraft() {
-	this.nonDeclarationReferences = &[]*Reference{}
 	this.declaredValueNode = 0
 	this.declaredNameNode = 0
 	this.declaredNameReference = nil
@@ -403,4 +403,17 @@ func new_CrossChunkReferenceCollector_TopLevelStatementDraft(originalOrder int32
 	this := CrossChunkReferenceCollector_TopLevelStatementDraft_slab_.next()
 	this.init_CrossChunkReferenceCollector_TopLevelStatementDraft(originalOrder, chunk, statementNode)
 	return this
+}
+
+// keepRefs_ moves the draft's references to a list of their number, cut from a block that lives
+// as long as the references do: as long as the collector (post-flip).
+func (this *CrossChunkReferenceCollector) keepRefs_() []*Reference {
+	refs := this.draftRefs_
+	if cap(this.keptRefs_)-len(this.keptRefs_) < len(refs) {
+		this.keptRefs_ = make([]*Reference, 0, max(1024, len(refs)))
+	}
+	n := len(this.keptRefs_)
+	this.keptRefs_ = append(this.keptRefs_, refs...)
+	this.draftRefs_ = refs[:0]
+	return this.keptRefs_[n:len(this.keptRefs_):len(this.keptRefs_)]
 }
