@@ -1,0 +1,191 @@
+diff --git a/go/closure/g_Compiler.go b/go/closure/g_Compiler.go
+index a0bff7bbd..a1f40e42f 100644
+--- a/go/closure/g_Compiler.go
++++ b/go/closure/g_Compiler.go
+@@ -3,6 +3,7 @@
+ package closure
+ 
+ import (
++	"slices"
+ 	"strconv"
+ 	"strings"
+ 	"sync/atomic"
+@@ -3030,17 +3031,16 @@ func (this *Compiler) saveState() []int8 {
+ 		this.stopTracer(tracer, "serializeTypedAst")
+ 		var typedAsts []int8 = Iterables_getOnlyElementT_[[]int8](typedAstList)
+ 		var stateSize int32 = stateProto.getSerializedSize()
+-		var uncompressed []int8 = make([]int8, ((CodedOutputStream_computeUInt32SizeNoTag(stateSize) + stateSize) + int32(len(typedAsts))))
+-		var out *CodedOutputStream = CodedOutputStream_newInstance(uncompressed)
++		var head []int8 = make([]int8, CodedOutputStream_computeUInt32SizeNoTag(stateSize)+stateSize)
++		var out *CodedOutputStream = CodedOutputStream_newInstance(head)
+ 		out.writeUInt32NoTag(stateSize)
+ 		stateProto.writeTo(out)
+-		out.writeRawBytes(typedAsts)
+ 		out.flush()
+ 		var wrapper Function[[]int8, []int8] = this.options_.getStateCompressionWrapper()
+ 		if wrapper != nil {
+-			return wrapper.apply(uncompressed)
++			return wrapper.apply(slices.Concat(head, typedAsts))
+ 		}
+-		return Io_gzip(uncompressed)
++		return ioGzipParts_(head, typedAsts) // not copied behind the head first (post-flip)
+ 	})
+ }
+ 
+diff --git a/go/closure/g_Scope.go b/go/closure/g_Scope.go
+index ba7920444..d5557b902 100644
+--- a/go/closure/g_Scope.go
++++ b/go/closure/g_Scope.go
+@@ -8,7 +8,6 @@ type Scope struct {
+ 	last_  *Var        // the variable declared last; its next_ is the first one (post-flip)
+ 	names_ scopeNames_ // of the ids of the variables
+ 	x_     *scopeExt_  // what most scopes never need; nil until then
+-	pool_  *scopePool_ // of the root scope
+ }
+ 
+ func (this *Scope) up_AbstractScope() *AbstractScope {
+@@ -30,8 +29,7 @@ func (this *Scope) init_Scope_Scope_Node(parent *Scope, rootNode Node) {
+ }
+ 
+ func new_Scope_Scope_Node(parent *Scope, rootNode Node) *Scope {
+-	this := parent.pool_.scopes.next()
+-	this.pool_ = parent.pool_
++	this := parent.poolOf_().scopes.next()
+ 	this.class_ = AbstractScope_class_Scope
+ 	this.init_Scope_Scope_Node(parent, rootNode)
+ 	return this
+@@ -48,10 +46,11 @@ func (this *Scope) init_Scope_Node(rootNode Node) {
+ func new_Scope_Node(rootNode Node) *Scope {
+ 	o := &struct {
+ 		Scope
++		ext  scopeExt_
+ 		pool scopePool_
+ 	}{}
+ 	this := &o.Scope
+-	this.pool_ = &o.pool
++	this.x_, o.ext.pool = &o.ext, &o.pool
+ 	this.class_ = AbstractScope_class_Scope
+ 	this.init_Scope_Node(rootNode)
+ 	return this
+diff --git a/go/closure/g_Var.go b/go/closure/g_Var.go
+index 1436c4a15..2629c5ca6 100644
+--- a/go/closure/g_Var.go
++++ b/go/closure/g_Var.go
+@@ -39,7 +39,7 @@ func (this *Var) init_Var(name strId_, nameNode Node, scope *Scope, index int32,
+ }
+ 
+ func new_Var(name strId_, nameNode Node, scope *Scope, index int32, input *CompilerInput, implicitGoogNamespaceDefinition Node) *Var {
+-	this := scope.pool_.vars.next()
++	this := scope.poolOf_().vars.next()
+ 	this.class_ = ScopedName_class_Var
+ 	this.zero_Var()
+ 	this.init_Var(name, nameNode, scope, index, input, implicitGoogNamespaceDefinition)
+diff --git a/go/closure/rt_flowjoin_test.go b/go/closure/rt_flowjoin_test.go
+index 59792ce13..af899cc77 100644
+--- a/go/closure/rt_flowjoin_test.go
++++ b/go/closure/rt_flowjoin_test.go
+@@ -94,7 +94,7 @@ func TestScopePool(t *testing.T) {
+ 	parent := root
+ 	for i := 0; i < 100; i++ {
+ 		s := Scope_createChildScope(parent, new_Node_Token(Token_rhino_FOR))
+-		if s.pool_ != root.pool_ || s.getDepth() != int32(i+1) || s.getVarCount() != 0 || s.getParent_rScope() != parent {
++		if s.poolOf_() != root.poolOf_() || s.getDepth() != int32(i+1) || s.getVarCount() != 0 || s.getParent_rScope() != parent {
+ 			t.Fatalf("scope %d is not as new", i)
+ 		}
+ 		for j := 0; j < 7; j++ {
+diff --git a/go/closure/rt_gzipparts_test.go b/go/closure/rt_gzipparts_test.go
+new file mode 100644
+index 000000000..c65cbde14
+--- /dev/null
++++ b/go/closure/rt_gzipparts_test.go
+@@ -0,0 +1,24 @@
++package closure
++
++import (
++	"bytes"
++	"testing"
++)
++
++// TestGzipParts: the parts compress to the bytes that one array of them all does.
++func TestGzipParts(t *testing.T) {
++	data := make([]int8, 300000)
++	for i := range data {
++		data[i] = int8(i * i >> 7 % 61)
++	}
++	want := Io_gzip(data)
++	for _, n := range []int{0, 1, 5000, 65535, 65536, 299999, 300000} {
++		got := ioGzipParts_(data[:n], data[n:])
++		if !bytes.Equal(u8_(got), u8_(want)) {
++			t.Fatalf("cut at %d: other bytes", n)
++		}
++	}
++	if back := Io_gunzip(want).get(); !bytes.Equal(u8_(back), u8_(data)) {
++		t.Fatal("not the data")
++	}
++}
+diff --git a/go/closure/rt_io.go b/go/closure/rt_io.go
+index 84b0f5796..475ac0bbb 100644
+--- a/go/closure/rt_io.go
++++ b/go/closure/rt_io.go
+@@ -268,10 +268,15 @@ func Io_inflate(deflated []int8) *Outcome_base[[]int8] {
+ }
+ 
+ // Io_gzip does not produce the bytes Java's zlib does; the contract leaves them to the platform.
+-func Io_gzip(data []int8) []int8 {
++func Io_gzip(data []int8) []int8 { return ioGzipParts_(data) }
++
++// ioGzipParts_ is Io_gzip of the parts one after the other, without an array of them all.
++func ioGzipParts_(parts ...[]int8) []int8 {
+ 	var out bytes.Buffer
+ 	w, _ := gzip.NewWriterLevel(&out, gzip.BestSpeed)
+-	w.Write(u8_(data))
++	for _, p := range parts {
++		w.Write(u8_(p))
++	}
+ 	w.Close()
+ 	return i8_(out.Bytes())
+ }
+diff --git a/go/closure/rt_scopepool.go b/go/closure/rt_scopepool.go
+index 81c44c672..79d679c2b 100644
+--- a/go/closure/rt_scopepool.go
++++ b/go/closure/rt_scopepool.go
+@@ -13,6 +13,15 @@ type scopePool_ struct {
+ type scopeExt_ struct {
+ 	implicit [5]*Var             // by AbstractScope_ImplicitVar
+ 	table    *TMap[strId_, *Var] // of all the variables, once there are more than scopeSmall_
++	pool     *scopePool_         // of a root scope
++}
++
++// poolOf_ is the pool of the root scope: it is a few parents away, and in use.
++func (this *Scope) poolOf_() *scopePool_ {
++	for this.parent != nil {
++		this = this.parent
++	}
++	return this.x_.pool
+ }
+ 
+ // scopeSmall_ is how many variables a scope has without a table: they are a ring, the last one's
+@@ -21,7 +30,7 @@ const scopeSmall_ = 8
+ 
+ func (this *Scope) ext_() *scopeExt_ {
+ 	if this.x_ == nil {
+-		this.x_ = this.pool_.exts.next()
++		this.x_ = this.poolOf_().exts.next()
+ 	}
+ 	return this.x_
+ }
+diff --git a/go/closure/rt_scopepool_test.go b/go/closure/rt_scopepool_test.go
+index 81c480ab3..863c54c2d 100644
+--- a/go/closure/rt_scopepool_test.go
++++ b/go/closure/rt_scopepool_test.go
+@@ -8,8 +8,8 @@ import (
+ )
+ 
+ func TestScopeSize(t *testing.T) {
+-	if s, v, w := unsafe.Sizeof(Scope{}), unsafe.Sizeof(Var{}), unsafe.Sizeof(TypedVar{}); s != 64 || v != 64 || w != 64 {
+-		t.Errorf("a Scope has %d bytes, a Var %d, a TypedVar %d, want 64", s, v, w)
++	if s, v, w := unsafe.Sizeof(Scope{}), unsafe.Sizeof(Var{}), unsafe.Sizeof(TypedVar{}); s != 48 || v != 56 || w != 56 {
++		t.Errorf("a Scope has %d bytes, a Var %d, a TypedVar %d, want 48, 56 and 56", s, v, w)
+ 	}
+ }
+ 

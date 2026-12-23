@@ -1184,3 +1184,5 @@ f4f25a0e9 patch 611-f4f25a0e9-manual.patch
 # 613. postflip step: selfclass: an object says its class with a byte, not with a pointer to itself (scopes, variables, types, node properties, removables)
 3bc1266b9 tools 3bc1266b9
 3bc1266b9 run t selfclass AbstractScope ScopedName RemoveUnusedCode_Removable Node_PropListItem JSType MakeDeclaredNamesUnique_ContextualRenamer CheckSuper_Context && f
+# 614. postflip (runtime and manual): The pool of a scope tree hangs on its root alone; the saved state is compressed from its parts, not from a copy of them all
+0c1503fca patch 614-0c1503fca-manual.patch
