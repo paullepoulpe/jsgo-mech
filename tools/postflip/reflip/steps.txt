@@ -1190,3 +1190,5 @@ f4f25a0e9 patch 611-f4f25a0e9-manual.patch
 f89bb53b3 patch 615-f89bb53b3-manual.patch
 # 616. postflip (runtime and manual): Port of prep 37: types that cannot be related are not compared part by part, a type is found well formed once, one walk gathers names and types
 722b11d6f patch 616-722b11d6f-manual.patch
+# 617. postflip (runtime and manual): The type of a node is set and saved by its code, without a table lookup
+313b04695 patch 617-313b04695-manual.patch

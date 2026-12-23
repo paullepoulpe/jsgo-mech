@@ -1,0 +1,185 @@
+diff --git a/go/closure/g_Node.go b/go/closure/g_Node.go
+index 3de58d3c3..3ac999461 100644
+--- a/go/closure/g_Node.go
++++ b/go/closure/g_Node.go
+@@ -2038,16 +2038,8 @@ func (this Node) srcrefTreeIfMissing(other Node) Node {
+ }
+ 
+ func (this Node) getJSType() *JSType {
+-	var jSType *JSType
+-	_ = jSType
+-	if func() bool {
+-		if !(this.cs_().jstypeOrColor&1 != 0) {
+-			return false
+-		}
+-		jSType = htabAs_[JSType](this.cs_().jstypeOrColor)
+-		return true
+-	}() {
+-		return jSType
++	if c := this.cs_().jstypeOrColor; c&1 != 0 {
++		return htabAs_[JSType](c)
+ 	}
+ 	return nil
+ }
+@@ -2061,9 +2053,13 @@ func (this Node) getJSTypeRequired() *JSType {
+ }
+ 
+ func (this Node) setJSType(x *JSType) Node {
+-	if this.cs_().jstypeOrColor != 0 && this.cs_().jstypeOrColor&1 == 0 {
++	loc := &this.cs_().jstypeOrColor
++	if *loc != 0 && *loc&1 == 0 {
+ 		panic(new_IllegalStateException_String(tostr_(this)))
+ 	}
++	if x != nil && htabSetHeld_(loc, x.htabId_, htabPtrOf_(x)) {
++		return this
++	}
+ 	this.jstypeOrColor_set_(x.self())
+ 	return this
+ }
+diff --git a/go/closure/g_SerializeTypesToPointers.go b/go/closure/g_SerializeTypesToPointers.go
+index e6ac1bca0..91ad7e4e0 100644
+--- a/go/closure/g_SerializeTypesToPointers.go
++++ b/go/closure/g_SerializeTypesToPointers.go
+@@ -8,6 +8,22 @@ type SerializeTypesToPointers struct {
+ 	propertiesReferencedInAst *TSet[strId_]
+ 	typePointersByJstype      LinkedIdentityHashMap[*JSType, any]
+ 	typePool                  *TypePool
++	pointersByCode_           []int32 // of the types nodes hold, by their code in the node, plus 1 (post-flip)
++}
++
++// pointerOfCode_ is the pointer of the type with this code in a node, plus 1, or 0 if it was not seen.
++func (this *SerializeTypesToPointers) pointerOfCode_(c uint32) int32 {
++	if i := int(c >> 1); i < len(this.pointersByCode_) {
++		return this.pointersByCode_[i]
++	}
++	return 0
++}
++
++func (this *SerializeTypesToPointers) setPointerOfCode_(c uint32, pointer int32) {
++	for len(this.pointersByCode_) <= int(c>>1) {
++		this.pointersByCode_ = append(this.pointersByCode_, 0)
++	}
++	this.pointersByCode_[c>>1] = pointer + 1
+ }
+ 
+ func (this *SerializeTypesToPointers) finit_SerializeTypesToPointers() {
+@@ -121,9 +137,9 @@ func (this *SerializeTypesToPointers_SearchCallback) visit(t *NodeTraversal, n N
+ 	if n.isRoot() {
+ 		return
+ 	}
+-	var type_ *JSType = n.getJSType()
+-	if type_ != nil {
+-		this.outer_.typePointersByJstype.computeIfAbsent(type_, Function[*JSType, any](func(p0 *JSType) any { return any(int32(this.outer_.jstypeReconserializer.serializeType(p0))) }))
++	if c := n.cs_().jstypeOrColor; c&1 != 0 && this.outer_.pointerOfCode_(c) == 0 {
++		pointer := this.outer_.typePointersByJstype.computeIfAbsent(n.getJSType(), Function[*JSType, any](func(p0 *JSType) any { return any(int32(this.outer_.jstypeReconserializer.serializeType(p0))) }))
++		this.outer_.setPointerOfCode_(c, unbox_[int32](pointer))
+ 	}
+ 	var shadow Node = n.getClosureUnawareShadow()
+ 	if shadow != 0 {
+diff --git a/go/closure/g_TypedAstSerializer.go b/go/closure/g_TypedAstSerializer.go
+index eba428749..2e8c871e5 100644
+--- a/go/closure/g_TypedAstSerializer.go
++++ b/go/closure/g_TypedAstSerializer.go
+@@ -519,7 +519,7 @@ func (this *TypedAstSerializer) kindTranslator(n Node) NodeKind {
+ func TypedAstSerializer_createJSTypeSerializer(compiler *AbstractCompiler, serializationMode SerializationOptions, stringPoolBuilder *StringPool_Builder) *TypedAstSerializer_JSTypeSerializer {
+ 	var serializeTypesToPointers *SerializeTypesToPointers = SerializeTypesToPointers_create(compiler, stringPoolBuilder, serializationMode)
+ 	serializeTypesToPointers.gatherTypesOnAst(compiler.getRoot())
+-	return new_TypedAstSerializer_JSTypeSerializer(serializeTypesToPointers.getTypePointersByJstype(), serializeTypesToPointers.getTypePool())
++	return new_TypedAstSerializer_JSTypeSerializer(serializeTypesToPointers, serializeTypesToPointers.getTypePool())
+ }
+ 
+ func (this *TypedAstSerializer) createColorTypeSerializer(compiler *AbstractCompiler, serializationMode SerializationOptions, stringPoolBuilder *StringPool_Builder) *TypedAstSerializer_ColorTypeSerializer {
+@@ -563,31 +563,31 @@ func (this *TypedAstSerializer_NoOpTypeSerializer) generateTypePool() *TypePool
+ }
+ 
+ type TypedAstSerializer_JSTypeSerializer struct {
+-	typesToPointers *LinkedIdentityHashMap[*JSType, any]
++	typesToPointers *SerializeTypesToPointers
+ 	typePool        *TypePool
+ }
+ 
+-func (this *TypedAstSerializer_JSTypeSerializer) init_TypedAstSerializer_JSTypeSerializer(typesToPointers *LinkedIdentityHashMap[*JSType, any], typePool *TypePool) {
++func (this *TypedAstSerializer_JSTypeSerializer) init_TypedAstSerializer_JSTypeSerializer(typesToPointers *SerializeTypesToPointers, typePool *TypePool) {
+ 	this.typesToPointers = typesToPointers
+ 	this.typePool = typePool
+ }
+ 
+-func new_TypedAstSerializer_JSTypeSerializer(typesToPointers *LinkedIdentityHashMap[*JSType, any], typePool *TypePool) *TypedAstSerializer_JSTypeSerializer {
++func new_TypedAstSerializer_JSTypeSerializer(typesToPointers *SerializeTypesToPointers, typePool *TypePool) *TypedAstSerializer_JSTypeSerializer {
+ 	this := &TypedAstSerializer_JSTypeSerializer{}
+ 	this.init_TypedAstSerializer_JSTypeSerializer(typesToPointers, typePool)
+ 	return this
+ }
+ 
+ func (this *TypedAstSerializer_JSTypeSerializer) getTypeForNode(node Node) int32 {
+-	var type_ *JSType = node.getJSType()
+-	if type_ == nil {
++	c := node.cs_().jstypeOrColor
++	if c&1 == 0 {
+ 		return TypedAstSerializer_NO_POINTER
+ 	}
+-	nn_ := this.typesToPointers.get(type_)
+-	if nn_ == nil {
+-		panic(new_NullPointerException_String(Strings_lenientFormat("cannot find pointer for %s", type_)))
++	pointer := this.typesToPointers.pointerOfCode_(c)
++	if pointer == 0 {
++		panic(new_NullPointerException_String(Strings_lenientFormat("cannot find pointer for %s", node.getJSType())))
+ 	}
+-	return unbox_[int32](nn_)
++	return pointer - 1
+ }
+ 
+ func (this *TypedAstSerializer_JSTypeSerializer) generateTypePool() *TypePool {
+diff --git a/go/closure/rt_ids.go b/go/closure/rt_ids.go
+index 710b27e3a..30bb1cc5b 100644
+--- a/go/closure/rt_ids.go
++++ b/go/closure/rt_ids.go
+@@ -447,6 +447,19 @@ func htab_set_(loc *uint32, v any, flag bool) {
+ 	}
+ }
+ 
++// htabSetHeld_ is htab_set_, with the flag, of an object whose slot holds id, if that entry is its own:
++// base is what its htabBase_ gives (post-flip).
++func htabSetHeld_(loc *uint32, id uint32, base unsafe.Pointer) bool {
++	if id == 0 || id >= htabBases_.n || htabBases_.at(id) != base {
++		return false
++	}
++	c := id<<1 | 1
++	if *loc != c {
++		htab_copy_(loc, c)
++	}
++	return true
++}
++
+ // htab_copy_ stores in the field at loc what another field of the same kind holds, c.
+ func htab_copy_(loc *uint32, c uint32) {
+ 	old := *loc
+diff --git a/go/closure/rt_typekinds_test.go b/go/closure/rt_typekinds_test.go
+index a6de514ec..fcc52185c 100644
+--- a/go/closure/rt_typekinds_test.go
++++ b/go/closure/rt_typekinds_test.go
+@@ -24,3 +24,24 @@ func TestTypeKinds(t *testing.T) {
+ 		}
+ 	}
+ }
++
++// TestSetJSType: setting a type that nodes hold counts it as setting it for the first time does.
++func TestSetJSType(t *testing.T) {
++	x, y := &NumberType{}, &StringType{}
++	x.class_, y.class_ = JSType_class_NumberType, JSType_class_StringType
++	n, m := IR_name("a"), IR_name("b")
++	n.setJSType(x.up_JSType())
++	m.setJSType(x.up_JSType())
++	m.setJSType(x.up_JSType())
++	if n.getJSType() != x.up_JSType() || m.getJSType() != x.up_JSType() {
++		t.Fatal("type not read back")
++	}
++	if refs := htabTab_.ptr(x.htabId_).refs; refs != 2 {
++		t.Fatalf("held by 2 nodes, counted %d", refs)
++	}
++	n.setJSType(y.up_JSType())
++	m.setJSType(nil)
++	if x.htabId_ != 0 || n.getJSType() != y.up_JSType() || m.getJSType() != nil {
++		t.Fatal("not freed")
++	}
++}
