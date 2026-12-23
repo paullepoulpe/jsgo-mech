@@ -1,6 +1,7 @@
 //! The whole compiler: from the flags to the program after the last pass that there is.
 use crate::checks::{self, Warning, check_jsdoc, check_names, check_references, declare_on_window, metadata, protect};
 use crate::chunks::Chunks;
+use crate::collapse::inline_and_collapse;
 use crate::consts::infer_consts;
 use crate::convert::convert;
 use crate::globals::Globals;
@@ -12,6 +13,7 @@ use crate::node::{Ast, File, Node, flag};
 use crate::polyfills::{inject_for_transpilation, inject_polyfills};
 use crate::program::Program;
 use crate::provides::rewrite_provides;
+use crate::removal::{gather_extern_properties, remove_closure_code};
 use crate::token::Token::*;
 use crate::typed::create;
 use oxc_allocator::Allocator;
@@ -215,6 +217,7 @@ pub fn compile(flags: &Flags, builtin: &[String]) -> Compiled {
 
     let mut p = Program::new(x, root, chunks);
     p.unfulfilled = unfulfilled;
+    p.static_inheritance = flags.static_inheritance;
     let compiled = [("COMPILED".to_string(), None)];
     for (name, value) in compiled.iter().chain(&flags.defines) {
         let a = &mut p.ast;
@@ -247,6 +250,9 @@ pub fn compile(flags: &Flags, builtin: &[String]) -> Compiled {
         ("processDefines_OPTIMIZE", replace_defines),
         ("normalize", normalize),
         ("rewriteGenerators", es5::convert),
+        ("gatherExternProperties", gather_extern_properties),
+        ("closureCodeRemoval", remove_closure_code),
+        ("inlineAndCollapseProperties", inline_and_collapse),
     ];
     let stop = flags.stop_after.as_deref();
     for (name, run) in PASSES {

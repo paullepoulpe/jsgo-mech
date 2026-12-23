@@ -24,6 +24,8 @@ pub struct Program {
     pub node_colors: Vec<Color>,
     pub libraries: Libraries,
     pub chunks: Chunks,
+    /// Not --assume_static_inheritance_is_not_used.
+    pub static_inheritance: bool,
     pub define_names: FxHashSet<Str>,
     /// The values from the program, CLOSURE_DEFINES.
     pub closure_defines: FxHashMap<Str, Node>,
@@ -72,6 +74,7 @@ impl Program {
             node_colors: nodes,
             libraries: Libraries::new(libraries),
             chunks,
+            static_inheritance: false,
             define_names: x.define_names,
             closure_defines: x.closure_defines,
             exported: x.exported,

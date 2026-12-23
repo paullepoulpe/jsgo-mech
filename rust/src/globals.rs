@@ -2,8 +2,10 @@
 //! and where, and whether its properties can become variables of their own.
 //!
 //! A name is the one it is a property of and one word, so that no strings a.b.c are made. A name has
-//! 64 bytes and a use 16; the uses of a name are a ring in one array. Not in it: names of modules, which are gone
-//! when this is needed; several chunks; files that are only type summaries.
+//! 64 bytes and a use 16; the uses of a name are a ring in one array. After Normalize a name says what variable it
+//! is, so `of_normalized` needs no scopes. Not in it: names of modules, which are gone when this is needed; files
+//! that are only type summaries.
+use crate::chunks::{Chunk, Chunks};
 use crate::jsdoc::{Doc, bit, prop};
 use crate::names::{Names, Str};
 use crate::node::{Ast, Node, flag};
@@ -61,12 +63,31 @@ impl Use {
 
 #[derive(Clone, Copy, Default)]
 pub struct Ref {
+    /// Null for a use that is gone.
     pub node: Node,
     /// The next use of the name; of the last one, the first.
     next: u32,
-    /// The scope in the walk.
-    pub scope: u32,
+    pub place: Place,
     pub what: Use,
+}
+
+/// The chunk, and what matters of the scope.
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
+pub struct Place(u32);
+impl Place {
+    const IN_BLOCK: u32 = 1;
+    const IN_FUNCTION: u32 = 2;
+    pub fn chunk(self) -> Chunk {
+        Chunk(self.0 >> 2)
+    }
+    /// Whether it is outside of functions.
+    pub fn is_hoisted_to_global(self) -> bool {
+        self.0 & Self::IN_FUNCTION == 0
+    }
+    /// Whether it is not in a block either.
+    pub fn is_global(self) -> bool {
+        self.0 & 3 == 0
+    }
 }
 
 /// 0 is no name, no use and no comment.
@@ -92,12 +113,19 @@ pub struct Name {
     local_no_collapse: u16,
     pub kind: u16,
 }
+impl Name {
+    pub fn has_no_properties(&self) -> bool {
+        self.last_property == 0
+    }
+}
 const _: () = assert!(size_of::<Name>() == 64 && size_of::<Ref>() == 16);
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Inline {
     Completely,
     ButKeepDeclaration,
+    /// Some uses are in a chunk that does not come after the one of the declaration.
+    UnlessChunkMissing,
     DoNot,
 }
 
@@ -130,6 +158,32 @@ impl Globals {
         b.g
     }
 
+    /// Of the program without the externs.
+    pub fn of_normalized(a: &mut Ast, js: Node, chunks: &Chunks, static_inheritance: bool) -> Normalized {
+        let k = Known {
+            goog: Str(0),
+            provide: Str(0),
+            has_own: a.names.add(b"hasOwnProperty"),
+            is_enumerable: a.names.add(b"propertyIsEnumerable"),
+        };
+        let mut g = Globals { static_inheritance, ..Globals::default() };
+        g.names.push(Name::default());
+        g.refs.push(Ref::default());
+        let mut variables = vec![];
+        global_variables(a, js, &mut variables);
+        let mut is_variable = vec![false; a.names.len()];
+        variables.iter().for_each(|s| is_variable[s.0 as usize] = true);
+        let b = Build { g, k, js, is_extern: false, owner: (Node::NULL, Owner::None) };
+        let mut n = Normalized { b, is_variable };
+        let mut script = a.first(js);
+        while !script.is_null() {
+            let file = a.files.partition_point(|f| f.base <= a.place(script)[0]) - 1;
+            n.scan(a, script, Place(chunks.of_file(file).0 << 2));
+            script = a.next(script);
+        }
+        n
+    }
+
     /// The property `base` of a name, or with 0 for the name the global one.
     pub fn child(&self, parent: u32, base: Str) -> u32 {
         self.table.find(hash(parent, base), |x| x[0] == parent && x[1] == base.0).map_or(0, |x| x[2])
@@ -156,6 +210,7 @@ impl Globals {
     }
     pub fn refs_of(&self, n: u32) -> impl Iterator<Item = u32> {
         ring(self.names[n as usize].last_ref, |r| self.refs[r as usize].next)
+            .filter(|&r| !self.refs[r as usize].node.is_null())
     }
     pub fn properties(&self, n: u32) -> impl Iterator<Item = u32> {
         ring(self.names[n as usize].last_property, |p| self.names[p as usize].next_property)
@@ -183,11 +238,11 @@ impl Globals {
         n
     }
 
-    fn add_ref(&mut self, a: &Ast, n: u32, node: Node, scope: u32, what: Use) {
+    fn add_ref(&mut self, a: &Ast, n: u32, node: Node, place: Place, what: Use) {
         let r = self.refs.len() as u32;
         let last = std::mem::replace(&mut self.names[n as usize].last_ref, r);
         let next = if last == 0 { r } else { std::mem::replace(&mut self.refs[last as usize].next, r) };
-        self.refs.push(Ref { node, next, scope, what });
+        self.refs.push(Ref { node, next, place, what });
         let x = &mut self.names[n as usize];
         match what {
             Use::GetAndSetFromGlobal | Use::SetFromGlobal => {
@@ -231,6 +286,50 @@ impl Globals {
         }
     }
 
+    /// removeRef.
+    pub fn remove_ref(&mut self, a: &Ast, n: u32, r: u32) {
+        let Ref { node, what, .. } = self.at(r);
+        self.refs[r as usize].node = Node::NULL;
+        if self.name(n).declaration == r {
+            let new = self.refs_of(n).find(|&r| self.at(r).what == Use::SetFromGlobal).unwrap_or(0);
+            self.names[n as usize].declaration = new;
+        }
+        let x = &mut self.names[n as usize];
+        match what {
+            Use::GetAndSetFromGlobal | Use::SetFromGlobal => x.global_sets -= 1,
+            Use::GetAndSetFromLocal | Use::SetFromLocal => {
+                x.local_sets -= 1;
+                if a.best_doc(node).is_some_and(|d| a.docs.has(d, bit::NOCOLLAPSE)) {
+                    x.local_no_collapse -= 1;
+                }
+            }
+            Use::PrototypeGet | Use::DirectGet => x.total_gets -= 1,
+            Use::AliasingGet => {}
+            Use::CallGet => {
+                x.call_gets -= 1;
+                x.total_gets -= 1;
+            }
+            Use::DeleteProp => x.deletes -= 1,
+            Use::SubclassingGet => {
+                x.subclassing_gets -= 1;
+                x.total_gets -= 1;
+            }
+        }
+        if what.is_twin() || what == Use::AliasingGet {
+            x.aliasing_gets -= 1;
+            x.total_gets -= 1;
+        }
+    }
+    /// updateRefNode; the uses keep their order here, which nothing sees.
+    pub fn move_ref(&mut self, r: u32, node: Node) {
+        self.refs[r as usize].node = node;
+    }
+    /// addAliasingGetClonedFromDeclaration.
+    pub fn add_aliasing_get(&mut self, a: &Ast, n: u32, node: Node) {
+        let place = self.at(self.name(n).declaration).place;
+        self.add_ref(a, n, node, place, Use::AliasingGet);
+    }
+
     // --- what can be done with a name
 
     /// getJSDocInfo.
@@ -257,6 +356,38 @@ impl Globals {
         }
         let r = self.can_collapse_or_inline(a, n);
         if x.deletes != 0 { Inline::DoNot } else { r }
+    }
+    /// calculateInlinability in a program with chunks.
+    pub fn inlinability_in(&mut self, a: &Ast, chunks: &Chunks, n: u32) -> Inline {
+        let r = self.inlinability(a, n);
+        if matches!(r, Inline::DoNot | Inline::UnlessChunkMissing) {
+            return r;
+        }
+        let first = self.first_chunk(n);
+        let is_missing = |r: Ref| {
+            let c = r.place.chunk();
+            !r.what.is_set_from_global() && c != first && !chunks.depends_on(c, first)
+        };
+        if self.refs_of(n).any(|r| is_missing(self.at(r))) { Inline::UnlessChunkMissing } else { r }
+    }
+    /// The chunk of the first value.
+    pub fn first_chunk(&self, n: u32) -> Chunk {
+        let x = self.name(n);
+        self.at(if x.initialization != 0 { x.initialization } else { x.declaration }).place.chunk()
+    }
+    /// The name that the node n is, or 0.
+    pub fn find_node(&self, a: &Ast, n: Node) -> u32 {
+        match a.token(n) {
+            NAME => self.child(0, a.string(n)),
+            GETPROP => match self.find_node(a, a.first(n)) {
+                0 => 0,
+                owner => self.child(owner, a.string(n)),
+            },
+            _ => 0,
+        }
+    }
+    pub fn is_getter(&self, n: u32) -> bool {
+        self.is(n, kind::GET_SET)
     }
     pub fn can_collapse(&mut self, a: &Ast, n: u32) -> bool {
         self.can_collapse_or_inline(a, n) != Inline::DoNot
@@ -290,8 +421,9 @@ impl Globals {
         self.is(n, kind::OBJECTLIT) && (self.name(n).aliasing_gets > 0 || self.no_collapse(a, n))
     }
     pub fn is_simple_stub(&self, a: &Ast, n: u32) -> bool {
-        let r = self.name(n).last_ref;
-        r != 0 && self.at(r).next == r && a.token(a.parent(self.at(r).node)) == EXPR_RESULT
+        let mut all = self.refs_of(n);
+        let Some(r) = all.next() else { return false };
+        all.next().is_none() && a.token(a.parent(self.at(r).node)) == EXPR_RESULT
     }
 
     fn by_type(&self, n: u32) -> Inline {
@@ -532,6 +664,118 @@ pub fn value_of_target(a: &Ast, n: Node) -> Node {
     }
 }
 
+/// The names of the global variables of a program that is normalized.
+fn global_variables(a: &Ast, n: Node, out: &mut Vec<Str>) {
+    for c in a.children(n) {
+        match a.token(c) {
+            VAR | LET | CONST => out.extend(a.children(c).filter(|&x| a.token(x) == NAME).map(|x| a.string(x))),
+            FUNCTION | CLASS if a.token(n) == SCRIPT => out.push(a.string(a.first(c))),
+            SCRIPT | BLOCK | FOR | FOR_IN | FOR_OF | DO | WHILE | WITH | IF | LABEL | TRY | CATCH | SWITCH
+            | SWITCH_BODY | CASE | DEFAULT_CASE => global_variables(a, c, out),
+            _ => {}
+        }
+    }
+}
+
+/// What the walk knows about the place it is at.
+trait At {
+    fn ast(&mut self) -> &mut Ast;
+    fn place(&self) -> Place;
+    /// Whether the name is a global variable; None if there is no variable.
+    fn is_global_variable(&self, name: Str) -> Option<bool>;
+}
+impl At for Walk<'_> {
+    fn ast(&mut self) -> &mut Ast {
+        self.ast
+    }
+    fn place(&self) -> Place {
+        let mut s = self.scope;
+        while s != 0 {
+            let r = self.scopes[s as usize].root;
+            if self.ast.token(r) == FUNCTION || self.ast.is_function_block(r) || self.ast.is_static_block(r) {
+                return Place(Place::IN_FUNCTION);
+            }
+            s = self.scopes[s as usize].parent;
+        }
+        Place(if self.scope == 0 { 0 } else { Place::IN_BLOCK })
+    }
+    fn is_global_variable(&self, name: Str) -> Option<bool> {
+        match self.var(name) {
+            Found::Var(v) => Some(self.vars[v as usize].scope == 0),
+            Found::Nothing => None,
+            _ => Some(false),
+        }
+    }
+}
+struct Flat<'a> {
+    ast: &'a mut Ast,
+    place: Place,
+    is_variable: &'a [bool],
+}
+impl At for Flat<'_> {
+    fn ast(&mut self) -> &mut Ast {
+        self.ast
+    }
+    fn place(&self) -> Place {
+        self.place
+    }
+    fn is_global_variable(&self, name: Str) -> Option<bool> {
+        Some(self.is_variable.get(name.0 as usize).is_some_and(|&x| x))
+    }
+}
+
+/// Of a program that is normalized; can be told of new nodes.
+pub struct Normalized {
+    b: Build,
+    /// By name.
+    is_variable: Vec<bool>,
+}
+impl std::ops::Deref for Normalized {
+    type Target = Globals;
+    fn deref(&self) -> &Globals {
+        &self.b.g
+    }
+}
+impl std::ops::DerefMut for Normalized {
+    fn deref_mut(&mut self) -> &mut Globals {
+        &mut self.b.g
+    }
+}
+impl Normalized {
+    pub fn is_global(&self, name: Str) -> bool {
+        self.is_variable.get(name.0 as usize).is_some_and(|&x| x)
+    }
+    fn scan(&mut self, ast: &mut Ast, n: Node, place: Place) {
+        self.b.collect(&mut Flat { ast, place, is_variable: &self.is_variable }, n);
+        let is_function = ast.token(n) == FUNCTION;
+        let inside = match place.0 & 3 {
+            _ if is_function => place.0 | Place::IN_FUNCTION,
+            0 if ast.creates_block_scope(n) => place.0 | Place::IN_BLOCK,
+            _ => place.0,
+        };
+        let mut c = ast.first(n);
+        if is_function && ast.is_declaration(n) {
+            self.scan(ast, c, place);
+            c = ast.next(c);
+        }
+        while !c.is_null() {
+            self.scan(ast, c, Place(inside));
+            c = ast.next(c);
+        }
+    }
+    /// scanNewNodes.
+    pub fn add_node(&mut self, ast: &mut Ast, mut n: Node, place: Place) {
+        if !ast.is_qualified_name(n) && !ast.may_be_object_key(n) {
+            return;
+        }
+        while matches!(ast.token(n), NAME | GETPROP) && ast.token(ast.parent(n)) == GETPROP {
+            n = ast.parent(n);
+        }
+        self.b.owner.0 = Node::NULL;
+        self.b.collect(&mut Flat { ast, place, is_variable: &self.is_variable }, n);
+    }
+}
+
 struct Known {
     goog: Str,
     provide: Str,
@@ -560,14 +804,7 @@ enum Owner {
 
 impl Visitor for Build {
     fn should_traverse(&mut self, w: &mut Walk, n: Node) -> bool {
-        match w.ast.token(n) {
-            NAME | GETPROP => self.name_or_property(w, n),
-            OPTCHAIN_GETPROP => self.own_property_call(w.ast, n),
-            STRING_KEY | GETTER_DEF | SETTER_DEF | MEMBER_FUNCTION_DEF | MEMBER_FIELD_DEF => self.key(w, n),
-            CALL if w.ast.token(w.ast.parent(n)) == EXPR_RESULT => self.provide(w.ast, n),
-            ROOT if n == self.js => self.is_extern = false,
-            _ => {}
-        }
+        self.collect(w, n);
         true
     }
     fn visit(&mut self, _: &mut Walk, _: Node) {}
@@ -588,6 +825,21 @@ fn value_kind(a: &Ast, n: Node) -> u16 {
 }
 
 impl Build {
+    fn collect(&mut self, w: &mut impl At, n: Node) {
+        match w.ast().token(n) {
+            NAME | GETPROP => self.name_or_property(w, n),
+            OPTCHAIN_GETPROP => self.own_property_call(w.ast(), n),
+            STRING_KEY | GETTER_DEF | SETTER_DEF | MEMBER_FUNCTION_DEF | MEMBER_FIELD_DEF => self.key(w, n),
+            CALL if self.k.goog != Str(0) => {
+                let p = w.ast().parent(n);
+                if w.ast().token(p) == EXPR_RESULT {
+                    self.provide(w.ast(), n)
+                }
+            }
+            ROOT if n == self.js => self.is_extern = false,
+            _ => {}
+        }
+    }
     fn create(&mut self, names: &mut Names, name: Str) -> u32 {
         let (parent, base) = match names.parts(name) {
             None => (0, name),
@@ -629,28 +881,23 @@ impl Build {
     }
 
     /// Whether the name is one of the global scope, or of a goog.provide.
-    fn is_global(&self, w: &Walk, name: Str) -> bool {
-        match w.var(name) {
-            Found::Var(v) => w.vars[v as usize].scope == 0,
-            Found::Nothing => {
-                let x = self.g.child(0, name);
-                x != 0 && self.g.is(x, kind::IS_PROVIDED)
-            }
-            _ => false,
-        }
+    fn is_global(&self, w: &impl At, name: Str) -> bool {
+        w.is_global_variable(name).unwrap_or_else(|| {
+            let x = self.g.child(0, name);
+            x != 0 && self.g.is(x, kind::IS_PROVIDED)
+        })
     }
 
-    fn name_or_property(&mut self, w: &mut Walk, n: Node) {
-        let p = w.ast.parent(n);
-        let pt = w.ast.token(p);
+    fn name_or_property(&mut self, w: &mut impl At, n: Node) {
+        let a = w.ast();
+        let p = a.parent(n);
+        let pt = a.token(p);
         if pt == GETPROP {
             return;
         }
-        if w.ast.token(n) == GETPROP {
-            self.own_property_call(w.ast, n);
+        if a.token(n) == GETPROP {
+            self.own_property_call(a, n);
         }
-        // Most names are local ones.
-        let a = &*w.ast;
         let mut root = n;
         // Where the first `.prototype` is, but if the name ends with one, that.
         let mut before = Node::NULL;
@@ -660,9 +907,13 @@ impl Build {
             }
             root = a.first(root);
         }
-        if a.token(root) != NAME || a.string(root) == Str(0) || !self.is_global(w, a.string(root)) {
+        let root = if a.token(root) == NAME { a.string(root) } else { Str(0) };
+        // Most names are local ones.
+        if root == Str(0) || !self.is_global(w, root) {
             return;
         }
+        let place = w.place();
+        let a = &*w.ast();
         let mut set = None;
         match pt {
             VAR | LET | CONST => {
@@ -689,7 +940,7 @@ impl Build {
         }
         if !before.is_null() {
             let x = self.name_of(a, before);
-            return self.g.add_ref(a, x, before, w.scope, Use::PrototypeGet);
+            return self.g.add_ref(a, x, before, place, Use::PrototypeGet);
         }
         let x = self.name_of(a, n);
         self.add(w, n, x, set);
@@ -700,8 +951,8 @@ impl Build {
         self.g.get_or_create(owner, a.string(n), self.is_extern)
     }
 
-    fn key(&mut self, w: &mut Walk, n: Node) {
-        let a = &mut *w.ast;
+    fn key(&mut self, w: &mut impl At, n: Node) {
+        let a = w.ast();
         let p = a.parent(n);
         let pt = a.token(p);
         let t = a.token(n);
@@ -731,17 +982,17 @@ impl Build {
                 let owner = a.best_lvalue(p);
                 a.best_lvalue_name(owner)
             };
-            let root = w.ast.names.parts(name).map_or(name, |p| p.root);
+            let root = w.ast().names.parts(name).map_or(name, |p| p.root);
             let owner = if name == Str(0) {
                 Owner::None
-            } else if !self.is_global(w, root) || has_prototype(&mut w.ast.names, name) {
+            } else if !self.is_global(w, root) || has_prototype(&mut w.ast().names, name) {
                 Owner::Other
             } else {
                 Owner::Name(name)
             };
             self.owner = (p, owner);
         }
-        let a = &mut *w.ast;
+        let a = w.ast();
         let base = a.string(n);
         if !matches!(self.owner.1, Owner::None) && (pt == CLASS_MEMBERS || is_js_identifier(a.names.get(base))) {
             if base == Names::PROTOTYPE {
@@ -768,48 +1019,36 @@ impl Build {
     }
 
     /// A STRING_KEY whose name does not come from the literal around it.
-    fn key_of(&mut self, w: &mut Walk, n: Node, name: Str, set: Option<u16>) {
-        let root = w.ast.names.parts(name).map_or(name, |p| p.root);
-        if self.is_global(w, root) && !has_prototype(&mut w.ast.names, name) {
-            let x = self.create(&mut w.ast.names, name);
+    fn key_of(&mut self, w: &mut impl At, n: Node, name: Str, set: Option<u16>) {
+        let root = w.ast().names.parts(name).map_or(name, |p| p.root);
+        if self.is_global(w, root) && !has_prototype(&mut w.ast().names, name) {
+            let x = self.create(&mut w.ast().names, name);
             self.add(w, n, x, set);
         }
     }
 
     /// handleSetFromGlobal, handleSetFromLocal and handleGet.
-    fn add(&mut self, w: &Walk, n: Node, x: u32, set: Option<u16>) {
-        let a = &*w.ast;
+    fn add(&mut self, w: &mut impl At, n: Node, x: u32, set: Option<u16>) {
+        let place = w.place();
+        let a = &*w.ast();
         let Some(value) = set else {
             let what = get(a, n, n);
-            return self.g.add_ref(a, x, n, w.scope, what);
+            return self.g.add_ref(a, x, n, place, what);
         };
         let p = a.parent(n);
         let is_nested = a.token(p) == ASSIGN && a.token(a.parent(p)) != EXPR_RESULT;
-        let is_global = {
-            let mut s = w.scope;
-            loop {
-                let r = w.scopes[s as usize].root;
-                if s == 0 {
-                    break true;
-                }
-                if a.token(r) == FUNCTION || a.is_function_block(r) || a.is_static_block(r) {
-                    break false;
-                }
-                s = w.scopes[s as usize].parent;
-            }
-        };
-        if !is_global {
+        if !place.is_hoisted_to_global() {
             let what = if is_nested { Use::GetAndSetFromLocal } else { Use::SetFromLocal };
-            return self.g.add_ref(a, x, n, w.scope, what);
+            return self.g.add_ref(a, x, n, place, what);
         }
         let k = &mut self.g.names[x as usize].kind;
         if *k & kind::GET_SET == 0 {
             *k = *k & !kind::VALUES | value;
         }
         if is_nested {
-            return self.g.add_ref(a, x, n, w.scope, Use::GetAndSetFromGlobal);
+            return self.g.add_ref(a, x, n, place, Use::GetAndSetFromGlobal);
         }
-        self.g.add_ref(a, x, n, w.scope, Use::SetFromGlobal);
+        self.g.add_ref(a, x, n, place, Use::SetFromGlobal);
         let declared = declared_kind(a, n);
         let x = &mut self.g.names[x as usize];
         x.kind = x.kind & !kind::TYPES | declared;
@@ -863,18 +1102,10 @@ fn get(a: &Ast, n: Node, of: Node) -> Use {
             while a.token(target) == CAST {
                 target = a.first(target);
             }
-            if is_same_name(a, target, of) { Use::DirectGet } else { Use::AliasingGet }
+            if a.is_same_qualified_name(target, of) { Use::DirectGet } else { Use::AliasingGet }
         }
         _ => Use::AliasingGet,
     }
-}
-
-/// Whether both are the same a.b.c.
-fn is_same_name(a: &Ast, mut x: Node, mut y: Node) -> bool {
-    while a.token(x) == GETPROP && a.token(y) == GETPROP && a.string(x) == a.string(y) {
-        (x, y) = (a.first(x), a.first(y));
-    }
-    a.token(x) == NAME && a.is_name_of(y, a.string(x))
 }
 
 /// matchesQualifiedName, without a new string for the name of n.
@@ -891,7 +1122,7 @@ fn is_name(a: &Ast, n: Node, name: &[u8]) -> bool {
     }
 }
 
-fn is_define_properties(a: &Ast, n: Node) -> bool {
+pub fn is_define_properties(a: &Ast, n: Node) -> bool {
     let f = a.first(n);
     if a.token(n) != CALL || a.child_count(n) != 3 || a.token(f) != GETPROP {
         return false;

@@ -81,6 +81,13 @@ impl Ast {
         }
         self.is_name_of(n, *root)
     }
+    /// Whether both are the same a.b.c.
+    pub fn is_same_qualified_name(&self, mut x: Node, mut y: Node) -> bool {
+        while self.token(x) == GETPROP && self.token(y) == GETPROP && self.string(x) == self.string(y) {
+            (x, y) = (self.first(x), self.first(y));
+        }
+        self.token(x) == NAME && self.is_name_of(y, self.string(x))
+    }
     pub fn is_qualified_name(&self, mut n: Node) -> bool {
         while self.token(n) == GETPROP {
             n = self.first(n);
