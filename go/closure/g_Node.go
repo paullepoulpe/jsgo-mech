@@ -2038,16 +2038,8 @@ func (this Node) srcrefTreeIfMissing(other Node) Node {
 }
 
 func (this Node) getJSType() *JSType {
-	var jSType *JSType
-	_ = jSType
-	if func() bool {
-		if !(this.cs_().jstypeOrColor&1 != 0) {
-			return false
-		}
-		jSType = htabAs_[JSType](this.cs_().jstypeOrColor)
-		return true
-	}() {
-		return jSType
+	if c := this.cs_().jstypeOrColor; c&1 != 0 {
+		return htabAs_[JSType](c)
 	}
 	return nil
 }
@@ -2061,8 +2053,12 @@ func (this Node) getJSTypeRequired() *JSType {
 }
 
 func (this Node) setJSType(x *JSType) Node {
-	if this.cs_().jstypeOrColor != 0 && this.cs_().jstypeOrColor&1 == 0 {
+	loc := &this.cs_().jstypeOrColor
+	if *loc != 0 && *loc&1 == 0 {
 		panic(new_IllegalStateException_String(tostr_(this)))
+	}
+	if x != nil && htabSetHeld_(loc, x.htabId_, htabPtrOf_(x)) {
+		return this
 	}
 	this.jstypeOrColor_set_(x.self())
 	return this

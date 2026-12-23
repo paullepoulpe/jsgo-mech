@@ -447,6 +447,19 @@ func htab_set_(loc *uint32, v any, flag bool) {
 	}
 }
 
+// htabSetHeld_ is htab_set_, with the flag, of an object whose slot holds id, if that entry is its own:
+// base is what its htabBase_ gives (post-flip).
+func htabSetHeld_(loc *uint32, id uint32, base unsafe.Pointer) bool {
+	if id == 0 || id >= htabBases_.n || htabBases_.at(id) != base {
+		return false
+	}
+	c := id<<1 | 1
+	if *loc != c {
+		htab_copy_(loc, c)
+	}
+	return true
+}
+
 // htab_copy_ stores in the field at loc what another field of the same kind holds, c.
 func htab_copy_(loc *uint32, c uint32) {
 	old := *loc

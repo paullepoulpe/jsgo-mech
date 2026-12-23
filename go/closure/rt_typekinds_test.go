@@ -24,3 +24,24 @@ func TestTypeKinds(t *testing.T) {
 		}
 	}
 }
+
+// TestSetJSType: setting a type that nodes hold counts it as setting it for the first time does.
+func TestSetJSType(t *testing.T) {
+	x, y := &NumberType{}, &StringType{}
+	x.class_, y.class_ = JSType_class_NumberType, JSType_class_StringType
+	n, m := IR_name("a"), IR_name("b")
+	n.setJSType(x.up_JSType())
+	m.setJSType(x.up_JSType())
+	m.setJSType(x.up_JSType())
+	if n.getJSType() != x.up_JSType() || m.getJSType() != x.up_JSType() {
+		t.Fatal("type not read back")
+	}
+	if refs := htabTab_.ptr(x.htabId_).refs; refs != 2 {
+		t.Fatalf("held by 2 nodes, counted %d", refs)
+	}
+	n.setJSType(y.up_JSType())
+	m.setJSType(nil)
+	if x.htabId_ != 0 || n.getJSType() != y.up_JSType() || m.getJSType() != nil {
+		t.Fatal("not freed")
+	}
+}

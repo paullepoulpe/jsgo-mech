@@ -519,7 +519,7 @@ func (this *TypedAstSerializer) kindTranslator(n Node) NodeKind {
 func TypedAstSerializer_createJSTypeSerializer(compiler *AbstractCompiler, serializationMode SerializationOptions, stringPoolBuilder *StringPool_Builder) *TypedAstSerializer_JSTypeSerializer {
 	var serializeTypesToPointers *SerializeTypesToPointers = SerializeTypesToPointers_create(compiler, stringPoolBuilder, serializationMode)
 	serializeTypesToPointers.gatherTypesOnAst(compiler.getRoot())
-	return new_TypedAstSerializer_JSTypeSerializer(serializeTypesToPointers.getTypePointersByJstype(), serializeTypesToPointers.getTypePool())
+	return new_TypedAstSerializer_JSTypeSerializer(serializeTypesToPointers, serializeTypesToPointers.getTypePool())
 }
 
 func (this *TypedAstSerializer) createColorTypeSerializer(compiler *AbstractCompiler, serializationMode SerializationOptions, stringPoolBuilder *StringPool_Builder) *TypedAstSerializer_ColorTypeSerializer {
@@ -563,31 +563,31 @@ func (this *TypedAstSerializer_NoOpTypeSerializer) generateTypePool() *TypePool 
 }
 
 type TypedAstSerializer_JSTypeSerializer struct {
-	typesToPointers *LinkedIdentityHashMap[*JSType, any]
+	typesToPointers *SerializeTypesToPointers
 	typePool        *TypePool
 }
 
-func (this *TypedAstSerializer_JSTypeSerializer) init_TypedAstSerializer_JSTypeSerializer(typesToPointers *LinkedIdentityHashMap[*JSType, any], typePool *TypePool) {
+func (this *TypedAstSerializer_JSTypeSerializer) init_TypedAstSerializer_JSTypeSerializer(typesToPointers *SerializeTypesToPointers, typePool *TypePool) {
 	this.typesToPointers = typesToPointers
 	this.typePool = typePool
 }
 
-func new_TypedAstSerializer_JSTypeSerializer(typesToPointers *LinkedIdentityHashMap[*JSType, any], typePool *TypePool) *TypedAstSerializer_JSTypeSerializer {
+func new_TypedAstSerializer_JSTypeSerializer(typesToPointers *SerializeTypesToPointers, typePool *TypePool) *TypedAstSerializer_JSTypeSerializer {
 	this := &TypedAstSerializer_JSTypeSerializer{}
 	this.init_TypedAstSerializer_JSTypeSerializer(typesToPointers, typePool)
 	return this
 }
 
 func (this *TypedAstSerializer_JSTypeSerializer) getTypeForNode(node Node) int32 {
-	var type_ *JSType = node.getJSType()
-	if type_ == nil {
+	c := node.cs_().jstypeOrColor
+	if c&1 == 0 {
 		return TypedAstSerializer_NO_POINTER
 	}
-	nn_ := this.typesToPointers.get(type_)
-	if nn_ == nil {
-		panic(new_NullPointerException_String(Strings_lenientFormat("cannot find pointer for %s", type_)))
+	pointer := this.typesToPointers.pointerOfCode_(c)
+	if pointer == 0 {
+		panic(new_NullPointerException_String(Strings_lenientFormat("cannot find pointer for %s", node.getJSType())))
 	}
-	return unbox_[int32](nn_)
+	return pointer - 1
 }
 
 func (this *TypedAstSerializer_JSTypeSerializer) generateTypePool() *TypePool {

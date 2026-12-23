@@ -8,6 +8,22 @@ type SerializeTypesToPointers struct {
 	propertiesReferencedInAst *TSet[strId_]
 	typePointersByJstype      LinkedIdentityHashMap[*JSType, any]
 	typePool                  *TypePool
+	pointersByCode_           []int32 // of the types nodes hold, by their code in the node, plus 1 (post-flip)
+}
+
+// pointerOfCode_ is the pointer of the type with this code in a node, plus 1, or 0 if it was not seen.
+func (this *SerializeTypesToPointers) pointerOfCode_(c uint32) int32 {
+	if i := int(c >> 1); i < len(this.pointersByCode_) {
+		return this.pointersByCode_[i]
+	}
+	return 0
+}
+
+func (this *SerializeTypesToPointers) setPointerOfCode_(c uint32, pointer int32) {
+	for len(this.pointersByCode_) <= int(c>>1) {
+		this.pointersByCode_ = append(this.pointersByCode_, 0)
+	}
+	this.pointersByCode_[c>>1] = pointer + 1
 }
 
 func (this *SerializeTypesToPointers) finit_SerializeTypesToPointers() {
@@ -121,9 +137,9 @@ func (this *SerializeTypesToPointers_SearchCallback) visit(t *NodeTraversal, n N
 	if n.isRoot() {
 		return
 	}
-	var type_ *JSType = n.getJSType()
-	if type_ != nil {
-		this.outer_.typePointersByJstype.computeIfAbsent(type_, Function[*JSType, any](func(p0 *JSType) any { return any(int32(this.outer_.jstypeReconserializer.serializeType(p0))) }))
+	if c := n.cs_().jstypeOrColor; c&1 != 0 && this.outer_.pointerOfCode_(c) == 0 {
+		pointer := this.outer_.typePointersByJstype.computeIfAbsent(n.getJSType(), Function[*JSType, any](func(p0 *JSType) any { return any(int32(this.outer_.jstypeReconserializer.serializeType(p0))) }))
+		this.outer_.setPointerOfCode_(c, unbox_[int32](pointer))
 	}
 	var shadow Node = n.getClosureUnawareShadow()
 	if shadow != 0 {
