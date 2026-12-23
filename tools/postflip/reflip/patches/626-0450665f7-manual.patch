@@ -1,0 +1,1675 @@
+diff --git a/go/closure/g_ColorPool.go b/go/closure/g_ColorPool.go
+index 09a2d6d1a..1b52349b2 100644
+--- a/go/closure/g_ColorPool.go
++++ b/go/closure/g_ColorPool.go
+@@ -308,10 +308,9 @@ func (this *ColorPool_Builder) reconcileObjectProtos(id *ColorId, viewToProto Ma
+ 			panic(new_IllegalStateException_0())
+ 		}
+ 		var objProto *ObjectTypeProto = proto.getObject()
+-		var instanceTypeIds ListT[any] = listAs_(tc_Integer, objProto.getInstanceTypeList())
+-		for i := int32(0); i < instanceTypeIds.size(); i++ {
+-			var instanceTypePointer any = instanceTypeIds.get(i)
+-			instanceColors.add(this.lookupOrReconcileColor(shard.getId(unbox_[int32](instanceTypePointer))))
++		for i := int32(0); i < objProto.getInstanceTypeCount(); i++ {
++			var instanceTypePointer int32 = objProto.getInstanceType(i)
++			instanceColors.add(this.lookupOrReconcileColor(shard.getId(instanceTypePointer)))
+ 		}
+ 		var isClosureAssertBool bool = objProto.getClosureAssert()
+ 		MalformedTypedAstException_checkWellFormed_boolean_String_Object((isClosureAssert.toBoolean(isClosureAssertBool) == isClosureAssertBool), "Inconsistent values for closure_assert", obj_(objProto))
+@@ -319,10 +318,9 @@ func (this *ColorPool_Builder) reconcileObjectProtos(id *ColorId, viewToProto Ma
+ 		isConstructor = bor_(isConstructor, objProto.getMarkedConstructor())
+ 		isInvalidating = bor_(isInvalidating, objProto.getIsInvalidating())
+ 		propertiesKeepOriginalName = bor_(propertiesKeepOriginalName, objProto.getPropertiesKeepOriginalName())
+-		var prototypeIds ListT[any] = listAs_(tc_Integer, objProto.getPrototypeList())
+-		for i := int32(0); i < prototypeIds.size(); i++ {
+-			var prototypePointer any = prototypeIds.get(i)
+-			prototypes.add(this.lookupOrReconcileColor(shard.getId(unbox_[int32](prototypePointer))))
++		for i := int32(0); i < objProto.getPrototypeCount(); i++ {
++			var prototypePointer int32 = objProto.getPrototype(i)
++			prototypes.add(this.lookupOrReconcileColor(shard.getId(prototypePointer)))
+ 		}
+ 		for i := int32(0); i < objProto.getOwnPropertyCount(); i++ {
+ 			ownProperties.add(shard.stringPool.get(objProto.getOwnProperty(i)))
+diff --git a/go/closure/g_CommandLineRunner.go b/go/closure/g_CommandLineRunner.go
+index 25cd75592..407326dae 100644
+--- a/go/closure/g_CommandLineRunner.go
++++ b/go/closure/g_CommandLineRunner.go
+@@ -123,6 +123,7 @@ func (this *CommandLineRunner) processFlagFile(flagFileString string) *Outcome_b
+ 	var flagFileText string = buffer.get()
+ 	var flagFileIndex int32 = 0
+ 	var builder strBuilder_
++	builder.grow(int32(len(flagFileText))) // all the tokens are cut from this (post-flip)
+ 	var tokens *[]string = &[]string{}
+ 	var quoted bool = false
+ 	var escaped bool = false
+diff --git a/go/closure/g_ControlFlowAnalysis.go b/go/closure/g_ControlFlowAnalysis.go
+index d06e3e920..08b592409 100644
+--- a/go/closure/g_ControlFlowAnalysis.go
++++ b/go/closure/g_ControlFlowAnalysis.go
+@@ -5,7 +5,7 @@ package closure
+ type ControlFlowAnalysis struct {
+ 	compiler_               *AbstractCompiler
+ 	cfg                     *ControlFlowGraph[Node]
+-	astPosition             *LinkedIdentityHashMap[Node, any]
++	astPosition             *LinkedIdentityHashMap[Node, int32]
+ 	priorityComparator      Comparator[*LinkedDirectedGraph_LinkedDiGraphNode[Node, ControlFlowGraph_Branch]]
+ 	exceptionHandler        *[]Node
+ 	finallyMap              *SimpleSetMultimap[Node, Node]
+@@ -14,7 +14,7 @@ type ControlFlowAnalysis struct {
+ 	root                    Node
+ 	shouldTraverseFunctions bool
+ 	edgeAnnotations         bool
+-	astPosition_            LinkedIdentityHashMap[Node, any]                                               // what astPosition points to (post-flip)
++	astPosition_            LinkedIdentityHashMap[Node, int32]                                             // what astPosition points to (post-flip)
+ 	exceptionHandler_       []Node                                                                         // what exceptionHandler points to (post-flip)
+ 	worklist_               TPQueue[*LinkedDirectedGraph_LinkedDiGraphNode[Node, ControlFlowGraph_Branch]] // of prioritizeFromEntryNode, empty between calls (post-flip)
+ 	work_                   [8]*LinkedDirectedGraph_LinkedDiGraphNode[Node, ControlFlowGraph_Branch]
+@@ -23,11 +23,12 @@ type ControlFlowAnalysis struct {
+ 
+ // astPositionOf_ is the key of priorityComparator (post-flip).
+ func (this *ControlFlowAnalysis) astPositionOf_(digraphNode *LinkedDirectedGraph_LinkedDiGraphNode[Node, ControlFlowGraph_Branch]) int32 {
+-	nn_, nn1_ := this.astPosition.get(digraphNode.getValue()), digraphNode.getValue()
+-	if nn_ == nil {
+-		panic(new_NullPointerException_String(tostr_(nn1_)))
++	node := digraphNode.getValue()
++	i := this.astPosition.innerMap.find(node)
++	if i < 0 {
++		panic(new_NullPointerException_String(tostr_(node)))
+ 	}
+-	return unbox_[int32](nn_)
++	return this.astPosition.innerMap.vals[i]
+ }
+ 
+ // finallies_ is finallyMap, made at the first put (post-flip).
+diff --git a/go/closure/g_CrossChunkCodeMotion.go b/go/closure/g_CrossChunkCodeMotion.go
+index 1f692dfdd..92c647b71 100644
+--- a/go/closure/g_CrossChunkCodeMotion.go
++++ b/go/closure/g_CrossChunkCodeMotion.go
+@@ -231,12 +231,14 @@ type CrossChunkCodeMotion_GlobalSymbol struct {
+ 	preorderNumber                               int32
+ 	hasBeenAssignedToAStronglyConnectedComponent bool
+ 	isMoveDeclarationStatementsDone              bool
++	dsgRoom_                                     [2]*CrossChunkCodeMotion_DeclarationStatementGroup // the first room of dsgStack (post-flip)
+ }
+ 
+ var CrossChunkCodeMotion_GlobalSymbol_slab_ gslab_[CrossChunkCodeMotion_GlobalSymbol]
+ 
+ func (this *CrossChunkCodeMotion_GlobalSymbol) finit_CrossChunkCodeMotion_GlobalSymbol() {
+ 	this.dsgStack.c = tc_p_CrossChunkCodeMotion_DeclarationStatementGroup
++	this.dsgStack.buf = this.dsgRoom_[:]
+ 	initTSet_(&this.referencingGlobalSymbols, tc_p_CrossChunkCodeMotion_GlobalSymbol)
+ 	this.preorderNumber = -1
+ 	this.hasBeenAssignedToAStronglyConnectedComponent = false
+@@ -406,6 +408,7 @@ type CrossChunkCodeMotion_DeclarationStatementGroup struct {
+ 	referencedGlobalSymbols TSet[*CrossChunkCodeMotion_GlobalSymbol]
+ 	currentChunk            *JSChunk
+ 	statementStack          TDeque[*CrossChunkReferenceCollector_TopLevelStatement]
++	statementRoom_          [2]*CrossChunkReferenceCollector_TopLevelStatement // the first room of statementStack (post-flip)
+ }
+ 
+ var CrossChunkCodeMotion_DeclarationStatementGroup_slab_ gslab_[CrossChunkCodeMotion_DeclarationStatementGroup]
+@@ -413,6 +416,7 @@ var CrossChunkCodeMotion_DeclarationStatementGroup_slab_ gslab_[CrossChunkCodeMo
+ func (this *CrossChunkCodeMotion_DeclarationStatementGroup) finit_CrossChunkCodeMotion_DeclarationStatementGroup() {
+ 	initTSet_(&this.referencedGlobalSymbols, tc_p_CrossChunkCodeMotion_GlobalSymbol)
+ 	this.statementStack.c = tc_p_CrossChunkReferenceCollector_TopLevelStatement
++	this.statementStack.buf = this.statementRoom_[:]
+ }
+ 
+ func (this *CrossChunkCodeMotion_DeclarationStatementGroup) init_CrossChunkCodeMotion_DeclarationStatementGroup(declaredGlobalSymbol *CrossChunkCodeMotion_GlobalSymbol, currentChunk *JSChunk) {
+diff --git a/go/closure/g_FeatureSet.go b/go/closure/g_FeatureSet.go
+index 629a83248..f858a3df0 100644
+--- a/go/closure/g_FeatureSet.go
++++ b/go/closure/g_FeatureSet.go
+@@ -117,7 +117,7 @@ func (this *FeatureSet) containsFeatureSet(other *FeatureSet) bool {
+ }
+ 
+ func (this *FeatureSet) contains(feature FeatureSet_Feature) bool {
+-	return this.features_.asSetT().containsAll(EnumSet_as_Collection(EnumSet_of(feature.enum_())))
++	return this.features_.Has(feature)
+ }
+ 
+ func FeatureSet_emptyEnumSet() *TSet[FeatureSet_Feature] {
+diff --git a/go/closure/g_FilePaths.go b/go/closure/g_FilePaths.go
+index d1345453b..82e670554 100644
+--- a/go/closure/g_FilePaths.go
++++ b/go/closure/g_FilePaths.go
+@@ -18,6 +18,9 @@ func new_FilePaths() *FilePaths {
+ }
+ 
+ func FilePaths_clean(path string) string {
++	if !strings.Contains(path, "//") && (len(path) <= 1 || !strings.HasSuffix(path, "/")) {
++		return path
++	}
+ 	var plain strBuilder_
+ 	plain.grow(int32(len(path)))
+ 	for _, c := range stringUnits_(path) {
+@@ -101,8 +104,25 @@ func FilePaths_joinNames(names []string, from int32) string {
+ 	return path.toString()
+ }
+ 
++func FilePaths_hasDotName(plain string) bool {
++	var start int32 = 0
++	for i := int32(0); i <= int32(len(plain)); i++ {
++		if i == int32(len(plain)) || plain[i] == '/' {
++			var length int32 = i - start
++			if (length == 1 || length == 2) && plain[start] == '.' && plain[i-1] == '.' {
++				return true
++			}
++			start = i + 1
++		}
++	}
++	return false
++}
++
+ func FilePaths_normalize(path string) string {
+ 	var plain string = FilePaths_clean(path)
++	if !FilePaths_hasDotName(plain) {
++		return plain
++	}
+ 	var absolute bool = FilePaths_isAbsolute(plain)
+ 	var kept []string = []string{}
+ 	for _, name := range FilePaths_names(plain) {
+diff --git a/go/closure/g_FixedPointGraphTraversal.go b/go/closure/g_FixedPointGraphTraversal.go
+index 72e2c0427..d8fc265a1 100644
+--- a/go/closure/g_FixedPointGraphTraversal.go
++++ b/go/closure/g_FixedPointGraphTraversal.go
+@@ -5,6 +5,11 @@ package closure
+ type FixedPointGraphTraversal[N comparable, E comparable] struct {
+ 	callback           FixedPointGraphTraversal_EdgeCallback[N, E]
+ 	traversalDirection FixedPointGraphTraversal_TraversalDirection
++	workSet_           struct { // the work set of computeFixedPointSet and room for a small one (post-flip)
++		TSet[*LinkedDirectedGraph_LinkedDiGraphNode[N, E]]
++		ext  tmapExt_[*LinkedDirectedGraph_LinkedDiGraphNode[N, E], struct{}]
++		room [8]*LinkedDirectedGraph_LinkedDiGraphNode[N, E]
++	}
+ }
+ 
+ func (this *FixedPointGraphTraversal[N, E]) isa_FixedPointGraphTraversal_() {}
+@@ -46,7 +51,10 @@ func (this *FixedPointGraphTraversal[N, E]) computeFixedPointSet(graph *DiGraph[
+ 	var cycleCount int64 = 0
+ 	var nodeCount int64 = Math_min_long_long(int64(graph.getNodeCount()), FixedPointGraphTraversal_MAX_NODE_COUNT_FOR_ITERATION_LIMIT)
+ 	var maxIterations int64 = Math_max_long_long(((nodeCount * nodeCount) * nodeCount), 100)
+-	var workSet *TSet[*LinkedDirectedGraph_LinkedDiGraphNode[N, E]] = newTSet_(tc_p_LinkedDirectedGraph_LinkedDiGraphNode_N__E_[N, E]())
++	var workSet *TSet[*LinkedDirectedGraph_LinkedDiGraphNode[N, E]] = &this.workSet_.TSet
++	initTMap_(&workSet.TMap, tc_p_LinkedDirectedGraph_LinkedDiGraphNode_N__E_[N, E](), tunit_)
++	this.workSet_.ext = tmapExt_[*LinkedDirectedGraph_LinkedDiGraphNode[N, E], struct{}]{}
++	workSet.keys, workSet.x = this.workSet_.room[:0], &this.workSet_.ext
+ 	for n := range entrySet.All() {
+ 		workSet.Add(graph.getNode_Object_rDiGraphNode(n))
+ 	}
+diff --git a/go/closure/g_FlowSensitiveInlineVariables.go b/go/closure/g_FlowSensitiveInlineVariables.go
+index b74f081ec..1f6aff1ba 100644
+--- a/go/closure/g_FlowSensitiveInlineVariables.go
++++ b/go/closure/g_FlowSensitiveInlineVariables.go
+@@ -64,7 +64,7 @@ func (this *FlowSensitiveInlineVariables) enterScope(t *NodeTraversal) {
+ 	this.reachingUses = new_MaybeReachingVariableUse(this.cfg, escaped, allVarsInFn)
+ 	this.reachingUses.analyze()
+ 	for !this.candidates.IsEmpty() {
+-		var c *FlowSensitiveInlineVariables_Candidate = this.candidates.iterator_t().next_t()
++		var c *FlowSensitiveInlineVariables_Candidate = SequencedCollection_getFirstT_[*FlowSensitiveInlineVariables_Candidate](this.candidates.asSetT())
+ 		var candidateVar *Var = allVarsInFn.Get(c.varName_)
+ 		if candidateVar == nil {
+ 			panic(new_NullPointerException_0())
+@@ -73,15 +73,9 @@ func (this *FlowSensitiveInlineVariables) enterScope(t *NodeTraversal) {
+ 			c.inlineVariable()
+ 			this.candidates.Delete(c)
+ 			if !c.defMetadata.depends.IsEmpty() {
+-				{
+-					var it IteratorT[*FlowSensitiveInlineVariables_Candidate] = this.candidates.iterator_t()
+-					for it.hasNext() {
+-						var other *FlowSensitiveInlineVariables_Candidate = it.next_t()
+-						if other.defMetadata.depends.Has(t.getVar(c.varName_)) && !other.defMetadata.depends.asSetT().containsAll(Collection(c.defMetadata.depends.asSetT())) {
+-							Iterator_remove(Iterator_un_(it))
+-						}
+-					}
+-				}
++				this.candidates.removeIf_(func(other *FlowSensitiveInlineVariables_Candidate, _ struct{}) bool {
++					return other.defMetadata.depends.Has(t.getVar(c.varName_)) && !other.defMetadata.depends.asSetT().containsAll(Collection(c.defMetadata.depends.asSetT()))
++				})
+ 			}
+ 		} else {
+ 			this.candidates.Delete(c)
+diff --git a/go/closure/g_FunctionInjector.go b/go/closure/g_FunctionInjector.go
+index f2f10e897..a680a361c 100644
+--- a/go/closure/g_FunctionInjector.go
++++ b/go/closure/g_FunctionInjector.go
+@@ -579,6 +579,7 @@ func (this *FunctionInjector) setKnownConstantFunctions(knownConstantFunctions *
+ 		panic(new_IllegalStateException_0())
+ 	}
+ 	this.knownConstantFunctions = knownConstantFunctions
++	this.decomposer_ = nil // it was made with the set before (post-flip)
+ }
+ 
+ var FunctionInjector_NO_FUNCTIONS Node
+diff --git a/go/closure/g_GraphReachability.go b/go/closure/g_GraphReachability.go
+index 72e49d36d..759604f71 100644
+--- a/go/closure/g_GraphReachability.go
++++ b/go/closure/g_GraphReachability.go
+@@ -32,7 +32,9 @@ func new_GraphReachability_DiGraph_Predicate[N comparable, E comparable](graph *
+ }
+ 
+ func (this *GraphReachability[N, E]) compute(entry N) {
+-	this.graph.clearNodeAnnotations()
++	for n := range elemsT_(this.graph.getNodes_rCollectionOf_DiGraphNode()) { // clearNodeAnnotations, without a view of the nodes as GraphNodes (post-flip)
++		n.setAnnotation(nil)
++	}
+ 	this.graph.getNode_Object_rDiGraphNode(entry).setAnnotation(GraphReachability_REACHABLE)
+ 	FixedPointGraphTraversal_newTraversal[N, E](func() FixedPointGraphTraversal_EdgeCallback[N, E] {
+ 		if v := this; v != nil {
+diff --git a/go/closure/g_HamtPMap.go b/go/closure/g_HamtPMap.go
+index 77abb2592..214bc4706 100644
+--- a/go/closure/g_HamtPMap.go
++++ b/go/closure/g_HamtPMap.go
+@@ -328,7 +328,7 @@ func HamtPMap_reconcile[K comparable, V comparable](t1 *HamtPMap[K, V], t2 *Hamt
+ }
+ 
+ func HamtPMap_copyFirstChildren[K comparable, V comparable](children []*HamtPMap[K, V], count int32, length int32) []*HamtPMap[K, V] {
+-	var result []*HamtPMap[K, V] = make([]*HamtPMap[K, V], length)
++	var result []*HamtPMap[K, V] = newHamtKids_[K, V](int(length))
+ 	copy(result, children[:count])
+ 	return result
+ }
+@@ -346,7 +346,8 @@ func HamtPMap_reconcileOneSided[K comparable, V comparable](t *HamtPMap[K, V], j
+ 		var newChild *HamtPMap[K, V] = HamtPMap_reconcileOneSided[K, V](child, joiner, isFirst)
+ 		if newChild != child {
+ 			if newChildren == nil {
+-				newChildren = arrcopyOf_(children, int32(len(children)))
++				newChildren = newHamtKids_[K, V](len(children))
++				copy(newChildren, children)
+ 			}
+ 			newChildren[i] = newChild
+ 		}
+@@ -532,7 +533,7 @@ func HamtPMap_deleteRoot[K comparable, V comparable](mask int32, children []*Ham
+ }
+ 
+ func HamtPMap_insertChild[K comparable, V comparable](children []*HamtPMap[K, V], index int32, child *HamtPMap[K, V]) []*HamtPMap[K, V] {
+-	var newChildren []*HamtPMap[K, V] = make([]*HamtPMap[K, V], (int32(len(children)) + 1))
++	var newChildren []*HamtPMap[K, V] = newHamtKids_[K, V](len(children) + 1)
+ 	newChildren[index] = child
+ 	arraycopy_(children, 0, newChildren, 0, index)
+ 	arraycopy_(children, index, newChildren, (index + 1), (int32(len(children)) - index))
+@@ -540,7 +541,8 @@ func HamtPMap_insertChild[K comparable, V comparable](children []*HamtPMap[K, V]
+ }
+ 
+ func HamtPMap_replaceChild[K comparable, V comparable](children []*HamtPMap[K, V], index int32, child *HamtPMap[K, V]) []*HamtPMap[K, V] {
+-	var newChildren []*HamtPMap[K, V] = arrcopyOf_(children, int32(len(children)))
++	var newChildren []*HamtPMap[K, V] = newHamtKids_[K, V](len(children))
++	copy(newChildren, children)
+ 	newChildren[index] = child
+ 	return newChildren
+ }
+@@ -549,7 +551,7 @@ func HamtPMap_deleteChild[K comparable, V comparable](children []*HamtPMap[K, V]
+ 	if int32(len(children)) == 1 {
+ 		return HamtPMap_emptyChildren[K, V]()
+ 	}
+-	var newChildren []*HamtPMap[K, V] = make([]*HamtPMap[K, V], (int32(len(children)) - 1))
++	var newChildren []*HamtPMap[K, V] = newHamtKids_[K, V](len(children) - 1)
+ 	arraycopy_(children, 0, newChildren, 0, index)
+ 	arraycopy_(children, (index + 1), newChildren, index, ((int32(len(children)) - index) - 1))
+ 	return newChildren
+diff --git a/go/closure/g_InlineAndCollapseProperties.go b/go/closure/g_InlineAndCollapseProperties.go
+index 454902cef..094897d81 100644
+--- a/go/closure/g_InlineAndCollapseProperties.go
++++ b/go/closure/g_InlineAndCollapseProperties.go
+@@ -1216,9 +1216,9 @@ func (this *InlineAndCollapseProperties_CollapseProperties) collapseDeclarationO
+ 	var childNameInlinability GlobalNamespace_Inlinability = n.canCollapseOrInlineChildNames()
+ 	var canCollapseChildNames bool
+ 	if !childNameInlinability.canCollapse() {
+-		this.logDecisionForNameSupplier(n, Supplier[string](func() string {
+-			return ("child name inlinability: " + tostr_(childNameInlinability) + ": will not collapse child names")
+-		}))
++		if this.outer_.decisionsLog.isLogging() { // else no message is made (post-flip)
++			this.logDecisionForName(n, "child name inlinability: "+tostr_(childNameInlinability)+": will not collapse child names")
++		}
+ 		canCollapseChildNames = false
+ 	} else if escaped.Has(n) {
+ 		this.logDecisionForName(n, "escapes: will not collapse child names")
+diff --git a/go/closure/g_InlineFunctions.go b/go/closure/g_InlineFunctions.go
+index 49703c93c..dfece1253 100644
+--- a/go/closure/g_InlineFunctions.go
++++ b/go/closure/g_InlineFunctions.go
+@@ -13,6 +13,7 @@ type InlineFunctions struct {
+ 	maxSizeAfterInlining        int32
+ 	reach                       CompilerOptions_Reach
+ 	enforceMaxSizeAfterInlining bool
++	references_                 TList[*FunctionInjector_Reference] // of injectorReferences_ (post-flip)
+ }
+ 
+ func (this *InlineFunctions) finit_InlineFunctions() {
+@@ -281,8 +282,18 @@ func (this *InlineFunctions) minimizeCost(functionState *InlineFunctions_Functio
+ 	return true
+ }
+ 
++// injectorReferences_ is getReferences as the injector sees them, in a list that is used again (post-flip).
++func (this *InlineFunctions) injectorReferences_(functionState *InlineFunctions_FunctionState) CollectionT[*FunctionInjector_Reference] {
++	refs := &this.references_
++	refs.c, refs.items = tc_p_FunctionInjector_Reference, refs.items[:0]
++	for ref := range functionState.getReferencesInternal().Values() {
++		refs.items = append(refs.items, ref.up_FunctionInjector_Reference())
++	}
++	return refs.asListT()
++}
++
+ func (this *InlineFunctions) inliningLowersCost(functionState *InlineFunctions_FunctionState) bool {
+-	return ((functionState.requireInlining() || functionState.encourageInlining()) || this.injector.inliningLowersCost(functionState.getChunk(), functionState.getFn().getFunctionNode(), collectionAs_(tc_p_FunctionInjector_Reference, Collection_un_(functionState.getReferences())), functionState.getNamesToAlias(), functionState.canRemove(), functionState.getReferencesThis()))
++	return ((functionState.requireInlining() || functionState.encourageInlining()) || this.injector.inliningLowersCost(functionState.getChunk(), functionState.getFn().getFunctionNode(), this.injectorReferences_(functionState), functionState.getNamesToAlias(), functionState.canRemove(), functionState.getReferencesThis()))
+ }
+ 
+ func (this *InlineFunctions) resolveInlineConflicts() {
+diff --git a/go/closure/g_InlineSimpleMethods.go b/go/closure/g_InlineSimpleMethods.go
+index 018859f71..80af2c07f 100644
+--- a/go/closure/g_InlineSimpleMethods.go
++++ b/go/closure/g_InlineSimpleMethods.go
+@@ -218,7 +218,7 @@ func (this *InlineSimpleMethods_InlineTrivialAccessors) visit_4_impl(t *NodeTrav
+ 		this.outer_.nonInlineableProperties[callName] = struct{}{}
+ 		return
+ 	}
+-	var firstDefinition Node = definitions.iterator_t().next_t()
++	var firstDefinition Node = SequencedCollection_getFirstT_[Node](definitions)
+ 	if !this.outer_.argsMayHaveSideEffects(callNode) && !NodeUtil_referencesSuper(callNode) {
+ 		var returned Node = InlineSimpleMethods_returnedExpression(firstDefinition)
+ 		if returned != 0 {
+diff --git a/go/closure/g_InlineVariables.go b/go/closure/g_InlineVariables.go
+index 1a12fa1f8..4d32399d9 100644
+--- a/go/closure/g_InlineVariables.go
++++ b/go/closure/g_InlineVariables.go
+@@ -800,9 +800,9 @@ func (this *InlineVariables_InliningBehavior_StandardVarExpert) getNegativeInlin
+ }
+ 
+ func (this *InlineVariables_InliningBehavior_StandardVarExpert) createInlineWellDefinedVarAnalysis(initValue Node) *InlineVariables_InliningBehavior_PositiveInlineVarAnalysis {
+-	return new_InlineVariables_InliningBehavior_PositiveInlineVarAnalysis(func() {
+-		this.outer_.inlineWellDefinedVariable(this.v, initValue, &this.referenceInfo.references)
+-	})
++	analysis := new_InlineVariables_InliningBehavior_PositiveInlineVarAnalysis(nil)
++	analysis.expert_, analysis.initValue_ = this, initValue
++	return analysis
+ }
+ 
+ func (this *InlineVariables_InliningBehavior_StandardVarExpert) reanalyzeAfterAliasedVar_impl(aliasedVar *Var, aliasedVarAnalysis *InlineVariables_InlineVarAnalysis) *InlineVariables_InlineVarAnalysis {
+@@ -881,6 +881,9 @@ func (this *InlineVariables_InliningBehavior_StandardVarExpert_InitialValueAnaly
+ type InlineVariables_InliningBehavior_PositiveInlineVarAnalysis struct {
+ 	InlineVariables_InlineVarAnalysis
+ 	inliner func()
++	// without an inliner: what createInlineWellDefinedVarAnalysis inlines (post-flip)
++	expert_    *InlineVariables_InliningBehavior_StandardVarExpert
++	initValue_ Node
+ }
+ 
+ var InlineVariables_InliningBehavior_PositiveInlineVarAnalysis_slab_ gslab_[InlineVariables_InliningBehavior_PositiveInlineVarAnalysis]
+@@ -909,6 +912,10 @@ func (this *InlineVariables_InliningBehavior_PositiveInlineVarAnalysis) shouldIn
+ }
+ 
+ func (this *InlineVariables_InliningBehavior_PositiveInlineVarAnalysis) performInline_impl() {
++	if e := this.expert_; e != nil {
++		e.outer_.inlineWellDefinedVariable(e.v, this.initValue_, &e.referenceInfo.references)
++		return
++	}
+ 	this.inliner()
+ }
+ 
+diff --git a/go/closure/g_JSChunkGraph.go b/go/closure/g_JSChunkGraph.go
+index f0ab0f9ac..76b9b3dcc 100644
+--- a/go/closure/g_JSChunkGraph.go
++++ b/go/closure/g_JSChunkGraph.go
+@@ -158,9 +158,42 @@ func (this *JSChunkGraph) initSubtreeSize() []int32 {
+ }
+ 
+ func (this *JSChunkGraph) getAllInputs() IterableT[*CompilerInput] {
+-	return iterableAs_(tc_p_CompilerInput, Iterables_concat_Iterable(Iterables_transform(Iterable(Arrays_asList(arrmap_(this.chunks, obj_[*JSChunk]))), Function_base[any, any](func(p0 any) any { return lgBox_(p0.(*JSChunk).getInputs().asListT()) }))))
++	return &iterViewT_[*CompilerInput]{func() IteratorT[*CompilerInput] { return &allInputsIter_{chunks: this.chunks} }}
+ }
+ 
++// allInputsIter_ goes through the inputs of the chunks, of each chunk those it has when the
++// iterator gets to it, as the concatenation of the lists JSChunk.getInputs copies (post-flip).
++type allInputsIter_ struct {
++	chunks []*JSChunk
++	inputs []*CompilerInput // of the chunk the iterator is at; the room is used again for the next
++	i      int
++}
++
++func (it *allInputsIter_) hasNext() bool {
++	for it.i == len(it.inputs) {
++		if len(it.chunks) == 0 {
++			return false
++		}
++		it.inputs, it.i = it.inputs[:0], 0
++		for input := range it.chunks[0].inputs.Values() {
++			it.inputs = append(it.inputs, input)
++		}
++		it.chunks = it.chunks[1:]
++	}
++	return true
++}
++
++func (it *allInputsIter_) next_t() *CompilerInput {
++	if !it.hasNext() {
++		panic(new_NoSuchElementException_0().self())
++	}
++	it.i++
++	return it.inputs[it.i-1]
++}
++
++func (it *allInputsIter_) next() any { return it.next_t() }
++func (it *allInputsIter_) remove()   { throwUOE_() }
++
+ func (this *JSChunkGraph) getInputCount() int32 {
+ 	var count int32 = 0
+ 	for _, chunk := range this.chunks {
+diff --git a/go/closure/g_JSDocSerializer.go b/go/closure/g_JSDocSerializer.go
+index ae5d73d70..671d084d4 100644
+--- a/go/closure/g_JSDocSerializer.go
++++ b/go/closure/g_JSDocSerializer.go
+@@ -196,7 +196,7 @@ func JSDocSerializer_deserializeJsdoc(serializedJsdoc *OptimizationJsdoc, string
+ 	var suppressions *TSet[string] = nil
+ L_1:
+ 	for i := int32(0); i < serializedJsdoc.getKindCount(); i++ {
+-		var tag JsdocTag = listAs_(tc_p_JsdocTag, serializedJsdoc.getKindList()).get_t(i)
++		var tag JsdocTag = serializedJsdoc.getKind(i)
+ 		switch tag {
+ 		case JsdocTag_JSDOC_CONST:
+ 			builder.recordConstancy()
+diff --git a/go/closure/g_LiveVariablesAnalysis.go b/go/closure/g_LiveVariablesAnalysis.go
+index 6e818ddd7..535011961 100644
+--- a/go/closure/g_LiveVariablesAnalysis.go
++++ b/go/closure/g_LiveVariablesAnalysis.go
+@@ -7,7 +7,7 @@ type LiveVariablesAnalysis struct {
+ 	jsScope        *Scope
+ 	jsScopeChild   *Scope
+ 	escaped        map[varKey_]struct{}
+-	scopeVariables map[string]any
++	scopeVariables map[string]int32 // nil while allVarsInFn has every variable at its number (post-flip)
+ 	orderedVars    *[]*Var
+ 	allVarsInFn    *TMap[string, *Var]
+ 	gen_, kill_    BitSet                                     // of flowThrough_impl
+@@ -30,7 +30,6 @@ func (this *LiveVariablesAnalysis) init_LiveVariablesAnalysis(cfg *ControlFlowGr
+ 	this.jsScope = jsScope
+ 	this.jsScopeChild = jsScopeChild
+ 	this.escaped = map[varKey_]struct{}{}
+-	this.scopeVariables = map[string]any{}
+ 	this.orderedVars = allVarsDeclaredInFunction.getAllVariablesInOrder()
+ 	this.allVarsInFn = allVarsDeclaredInFunction.getAllVariables()
+ 	DataFlowAnalysis_computeEscaped(jsScope, this.escaped, compiler, scopeCreator, this.allVarsInFn)
+@@ -45,6 +44,10 @@ func new_LiveVariablesAnalysis(cfg *ControlFlowGraph[Node], jsScope *Scope, jsSc
+ }
+ 
+ func (this *LiveVariablesAnalysis) addScopeVariables() {
++	if int(this.allVarsInFn.Len()) == len(*this.orderedVars) { // no name twice
++		return
++	}
++	this.scopeVariables = map[string]int32{}
+ 	var num int32 = 0
+ 	for v := range sliceAll_(this.orderedVars) {
+ 		this.scopeVariables[v.getName()] = int32(num)
+@@ -65,7 +68,18 @@ func (this *LiveVariablesAnalysis) getAllVariablesInOrder() *[]*Var {
+ }
+ 
+ func (this *LiveVariablesAnalysis) getVarIndex(var_ string) int32 {
+-	return unbox_[int32](this.scopeVariables[var_])
++	if this.scopeVariables != nil {
++		num, ok := this.scopeVariables[var_]
++		if !ok {
++			panic(new_NullPointerException_0().self())
++		}
++		return num
++	}
++	num := this.allVarsInFn.find(var_)
++	if num < 0 {
++		panic(new_NullPointerException_0().self())
++	}
++	return num
+ }
+ 
+ func (this *LiveVariablesAnalysis) isForward_impl() bool {
+diff --git a/go/closure/g_MakeDeclaredNamesUnique.go b/go/closure/g_MakeDeclaredNamesUnique.go
+index df64c7059..be703aac7 100644
+--- a/go/closure/g_MakeDeclaredNamesUnique.go
++++ b/go/closure/g_MakeDeclaredNamesUnique.go
+@@ -4,6 +4,7 @@ package closure
+ 
+ import "unsafe"
+ 
++import "strconv"
+ import "strings"
+ 
+ type MakeDeclaredNamesUnique struct {
+@@ -717,7 +718,8 @@ func (this *MakeDeclaredNamesUnique_ContextualRenamer) getReplacementName(oldNam
+ }
+ 
+ func MakeDeclaredNamesUnique_ContextualRenamer_getUniqueName(name string, id int32) string {
+-	return (sstr_(name) + sstr_(MakeDeclaredNamesUnique_ContextualRenamer_UNIQUE_ID_SEPARATOR) + istr_(int64(id)))
++	var digits [12]byte // so that the number is no string of its own (post-flip)
++	return sstr_(name) + MakeDeclaredNamesUnique_ContextualRenamer_UNIQUE_ID_SEPARATOR + string(strconv.AppendInt(digits[:0], int64(id), 10))
+ }
+ 
+ func (this *MakeDeclaredNamesUnique_ContextualRenamer) reserveName(name string) {
+diff --git a/go/closure/g_MaybeReachingVariableUse.go b/go/closure/g_MaybeReachingVariableUse.go
+index 7e3bb9ccb..4103b370b 100644
+--- a/go/closure/g_MaybeReachingVariableUse.go
++++ b/go/closure/g_MaybeReachingVariableUse.go
+@@ -4,8 +4,9 @@ package closure
+ 
+ type MaybeReachingVariableUse struct {
+ 	DataFlowAnalysis[Node, *MaybeReachingVariableUse_ReachingUses]
+-	escaped     map[varKey_]struct{}
+-	allVarsInFn *TMap[string, *Var]
++	escaped         map[varKey_]struct{}
++	allVarsInFn     *TMap[string, *Var]
++	initialEstimate *MaybeReachingVariableUse_ReachingUses // of every node: flowing through a node changes a copy
+ }
+ 
+ func (this *MaybeReachingVariableUse) up_DataFlowAnalysis() *DataFlowAnalysis[Node, *MaybeReachingVariableUse_ReachingUses] {
+@@ -33,11 +34,14 @@ func (this *MaybeReachingVariableUse) isForward_impl() bool {
+ }
+ 
+ func (this *MaybeReachingVariableUse) createEntryLattice_impl() *MaybeReachingVariableUse_ReachingUses {
+-	return new_MaybeReachingVariableUse_ReachingUses_0()
++	return this.createInitialEstimateLattice_impl()
+ }
+ 
+ func (this *MaybeReachingVariableUse) createInitialEstimateLattice_impl() *MaybeReachingVariableUse_ReachingUses {
+-	return new_MaybeReachingVariableUse_ReachingUses_0()
++	if this.initialEstimate == nil {
++		this.initialEstimate = new_MaybeReachingVariableUse_ReachingUses_0()
++	}
++	return this.initialEstimate
+ }
+ 
+ func (this *MaybeReachingVariableUse) createFlowJoiner_impl() DataFlowAnalysis_FlowJoiner[*MaybeReachingVariableUse_ReachingUses] {
+diff --git a/go/closure/g_ModuleLoader.go b/go/closure/g_ModuleLoader.go
+index 087e9b931..991d53ce4 100644
+--- a/go/closure/g_ModuleLoader.go
++++ b/go/closure/g_ModuleLoader.go
+@@ -255,8 +255,9 @@ func (this *ModuleLoader_Builder) build() *ModuleLoader {
+ }
+ 
+ type ModuleLoader_ModulePath struct {
+-	outer_ *ModuleLoader
+-	path_  string
++	outer_     *ModuleLoader
++	path_      string
++	moduleName string // "" until asked for
+ }
+ 
+ func (this *ModuleLoader_ModulePath) zero_ModuleLoader_ModulePath() {
+@@ -284,7 +285,10 @@ func (this *ModuleLoader_ModulePath) equalsIgnoreLeadingSlash(other *ModuleLoade
+ }
+ 
+ func (this *ModuleLoader_ModulePath) toModuleName() string {
+-	return ModuleNames_toModuleName(this.path_)
++	if this.moduleName == "" {
++		this.moduleName = ModuleNames_toModuleName(this.path_)
++	}
++	return this.moduleName
+ }
+ 
+ func (this *ModuleLoader_ModulePath) resolveJsModule(moduleAddress string, sourcename string, lineno int32, colno int32) *ModuleLoader_ModulePath {
+diff --git a/go/closure/g_MustBeReachingVariableDef.go b/go/closure/g_MustBeReachingVariableDef.go
+index 8b4bd712e..bc425d596 100644
+--- a/go/closure/g_MustBeReachingVariableDef.go
++++ b/go/closure/g_MustBeReachingVariableDef.go
+@@ -4,9 +4,10 @@ package closure
+ 
+ type MustBeReachingVariableDef struct {
+ 	DataFlowAnalysis[Node, *MustBeReachingVariableDef_MustDef]
+-	compiler_   *AbstractCompiler
+-	escaped     map[varKey_]struct{}
+-	allVarsInFn *TMap[string, *Var]
++	compiler_       *AbstractCompiler
++	escaped         map[varKey_]struct{}
++	allVarsInFn     *TMap[string, *Var]
++	initialEstimate *MustBeReachingVariableDef_MustDef // of every node: flowing through a node changes a copy
+ }
+ 
+ func (this *MustBeReachingVariableDef) up_DataFlowAnalysis() *DataFlowAnalysis[Node, *MustBeReachingVariableDef_MustDef] {
+@@ -39,7 +40,10 @@ func (this *MustBeReachingVariableDef) createEntryLattice_impl() *MustBeReaching
+ }
+ 
+ func (this *MustBeReachingVariableDef) createInitialEstimateLattice_impl() *MustBeReachingVariableDef_MustDef {
+-	return new_MustBeReachingVariableDef_MustDef_0()
++	if this.initialEstimate == nil {
++		this.initialEstimate = new_MustBeReachingVariableDef_MustDef_0()
++	}
++	return this.initialEstimate
+ }
+ 
+ func (this *MustBeReachingVariableDef) createFlowJoiner_rMustDefJoin() *MustBeReachingVariableDef_MustDefJoin {
+diff --git a/go/closure/g_NodeIterators.go b/go/closure/g_NodeIterators.go
+index eb71f6809..66b6961c8 100644
+--- a/go/closure/g_NodeIterators.go
++++ b/go/closure/g_NodeIterators.go
+@@ -2,6 +2,8 @@
+ 
+ package closure
+ 
++import "slices"
++
+ type NodeIterators struct {
+ }
+ 
+@@ -16,13 +18,15 @@ func new_NodeIterators() *NodeIterators {
+ }
+ 
+ type NodeIterators_FunctionlessLocalScope struct {
+-	ancestors *TDeque[Node]
++	ancestors TDeque[Node]
++	room_     [8]Node // the first room of ancestors (post-flip)
+ }
+ 
+ var NodeIterators_FunctionlessLocalScope_slab_ gslab_[NodeIterators_FunctionlessLocalScope]
+ 
+ func (this *NodeIterators_FunctionlessLocalScope) finit_NodeIterators_FunctionlessLocalScope() {
+-	this.ancestors = newTDequeRoom_(tc_Node)
++	this.ancestors.c = tc_Node
++	this.ancestors.items = this.room_[:0]
+ }
+ 
+ func (this *NodeIterators_FunctionlessLocalScope) init_NodeIterators_FunctionlessLocalScope(ancestors []Node) {
+@@ -34,8 +38,10 @@ func (this *NodeIterators_FunctionlessLocalScope) init_NodeIterators_Functionles
+ 		if n.isFunction() {
+ 			break
+ 		}
+-		this.ancestors.push(n)
++		this.ancestors.items = append(this.ancestors.items, n) // turned round below: push (post-flip)
+ 	}
++	slices.Reverse(this.ancestors.items)
++
+ }
+ 
+ func new_NodeIterators_FunctionlessLocalScope(ancestors []Node) *NodeIterators_FunctionlessLocalScope {
+@@ -49,7 +55,7 @@ func (this *NodeIterators_FunctionlessLocalScope) hasNext() bool {
+ }
+ 
+ func (this *NodeIterators_FunctionlessLocalScope) next_t() Node {
+-	var current Node = SequencedCollection_removeLastT_[Node](this.ancestors.asCollT())
++	var current Node = this.ancestors.removeLast()
+ 	if current.getNext() == 0 {
+ 		current = this.ancestors.peekLast()
+ 		if current.isFunction() {
+diff --git a/go/closure/g_NodeTraversal.go b/go/closure/g_NodeTraversal.go
+index 65f8b8b42..7e22cca5a 100644
+--- a/go/closure/g_NodeTraversal.go
++++ b/go/closure/g_NodeTraversal.go
+@@ -923,15 +923,16 @@ func (this *NodeTraversal) initTraversal(traversalRoot Node) {
+ }
+ 
+ func (this *NodeTraversal) initScopeRoots(n Node) {
+-	var queuedScopeRoots []Node = []Node{}
++	var room [16]Node // (post-flip)
++	var queuedScopeRoots []Node = room[:0]
+ 	for n != 0 {
+ 		if this.isScopeRoot(n) {
+ 			queuedScopeRoots = append(queuedScopeRoots, n)
+ 		}
+ 		n = n.getParent()
+ 	}
+-	for queuedScopeRoot := range sliceAllRev_(&queuedScopeRoots) {
+-		this.pushScope(queuedScopeRoot)
++	for i := len(queuedScopeRoots) - 1; i >= 0; i-- {
++		this.pushScope(queuedScopeRoots[i])
+ 	}
+ }
+ 
+diff --git a/go/closure/g_PropertyMap.go b/go/closure/g_PropertyMap.go
+index 3b5c4e05e..cc9d6bb06 100644
+--- a/go/closure/g_PropertyMap.go
++++ b/go/closure/g_PropertyMap.go
+@@ -219,10 +219,7 @@ func (this *PropertyMap) propertyNames_() *TSet[string] {
+ 			names = append(names, strid_str_(uint32(id)))
+ 		}
+ 		slices.SortFunc(names, func(a, b string) int { return int(utf16Compare_(a, b)) })
+-		this.set_names__x_(newTSortedSet_(tc_string))
+-		for _, name := range names {
+-			this.names__x_().Add(name)
+-		}
++		this.set_names__x_(newTSortedSetOf_(tc_string, names))
+ 	}
+ 	return this.names__x_()
+ }
+diff --git a/go/closure/g_PureFunctionIdentifier.go b/go/closure/g_PureFunctionIdentifier.go
+index 35adb3d9a..fd6800957 100644
+--- a/go/closure/g_PureFunctionIdentifier.go
++++ b/go/closure/g_PureFunctionIdentifier.go
+@@ -249,7 +249,7 @@ func (this *PureFunctionIdentifier) populateFunctionDefinitions(name string, ref
+ 		panic(new_NullPointerException_0())
+ 	}
+ 	var invalid bool = false
+-	var rvaluesAssignedToName []ListT[Node] = []ListT[Node]{}
++	var rvaluesAssignedToName []*TList[Node]
+ 	for reference := range elemsT_(references) {
+ 		if !PureFunctionIdentifier_isDefinitelyRValue(reference) {
+ 			var rvalue Node = NodeUtil_getRValueOfLValue(reference)
+@@ -272,7 +272,7 @@ func (this *PureFunctionIdentifier) populateFunctionDefinitions(name string, ref
+ 						}
+ 					}
+ 				}
+-				rvaluesAssignedToName = append(rvaluesAssignedToName, callables.asListT())
++				rvaluesAssignedToName = append(rvaluesAssignedToName, callables)
+ 			}
+ 		}
+ 	}
+@@ -280,7 +280,7 @@ func (this *PureFunctionIdentifier) populateFunctionDefinitions(name string, ref
+ 		summaryForName.setMutatesGlobalStateAndAllOtherFlags(0)
+ 	} else {
+ 		for _, callables := range rvaluesAssignedToName {
+-			for rvalue := range elemsT_(callables) {
++			for _, rvalue := range callables.items {
+ 				if rvalue.isFunction() {
+ 					this.summariesForAllNamesOfFunctionByNode.put(rvalue, summaryForName)
+ 				} else if NodeUtil_isUndefined(rvalue) {
+diff --git a/go/closure/g_SimpleMultiset.go b/go/closure/g_SimpleMultiset.go
+index 1bbb93697..b5cc31a86 100644
+--- a/go/closure/g_SimpleMultiset.go
++++ b/go/closure/g_SimpleMultiset.go
+@@ -173,6 +173,16 @@ func (this *SimpleMultiset[E]) asList() ListT[E] {
+ 	return list.build().asListT()
+ }
+ 
++// readAsT_ and readAs_ are what a for-each reads in place of iterator (post-flip).
++func (this *SimpleMultiset[E]) readAsT_() IterableT[E] {
++	if this.frozen && this.totalCount == this.counts.Len() {
++		return (*tkeysView_[E, any])(this.counts)
++	}
++	return this.asList()
++}
++
++func (this *SimpleMultiset[E]) readAs_() any { return Iterable_un_(this.readAsT_()) }
++
+ func (this *SimpleMultiset[E]) iterator_t() IteratorT[E] {
+ 	if this.frozen && this.totalCount == this.counts.Len() {
+ 		return (*tkeysView_[E, any])(this.counts).iterator_t()
+diff --git a/go/closure/g_TemplateTypeReplacer.go b/go/closure/g_TemplateTypeReplacer.go
+index 7bac690db..eea973b22 100644
+--- a/go/closure/g_TemplateTypeReplacer.go
++++ b/go/closure/g_TemplateTypeReplacer.go
+@@ -121,7 +121,9 @@ func (this *TemplateTypeReplacer) caseNoObjectType() *JSType {
+ }
+ 
+ func (this *TemplateTypeReplacer) caseFunctionType(type_ *FunctionType) *JSType {
+-	return this.guardAgainstCycles(type_.up_JSType(), Function[*JSType, *JSType](func(p0 *JSType) *JSType { return this.caseFunctionTypeUnguarded(to_FunctionType(p0.self())) }))
++	return this.guardAgainstCycles(type_.up_JSType(), func(this *TemplateTypeReplacer, p0 *JSType) *JSType {
++		return this.caseFunctionTypeUnguarded(to_FunctionType(p0.self()))
++	})
+ }
+ 
+ func (this *TemplateTypeReplacer) caseFunctionTypeUnguarded(type_ *FunctionType) *JSType {
+@@ -187,7 +189,9 @@ func (this *TemplateTypeReplacer) coerseToThisType(type_ *JSType) *JSType {
+ }
+ 
+ func (this *TemplateTypeReplacer) caseObjectType(objType *ObjectType) *JSType {
+-	return this.guardAgainstCycles(objType.up_JSType(), Function[*JSType, *JSType](func(p0 *JSType) *JSType { return this.caseObjectTypeUnguarded(to_ObjectType(p0.self())) }))
++	return this.guardAgainstCycles(objType.up_JSType(), func(this *TemplateTypeReplacer, p0 *JSType) *JSType {
++		return this.caseObjectTypeUnguarded(to_ObjectType(p0.self()))
++	})
+ }
+ 
+ func (this *TemplateTypeReplacer) caseObjectTypeUnguarded(objType *ObjectType) *JSType {
+@@ -220,7 +224,9 @@ func (this *TemplateTypeReplacer) caseObjectTypeUnguarded(objType *ObjectType) *
+ }
+ 
+ func (this *TemplateTypeReplacer) caseTemplatizedType(type_ *TemplatizedType) *JSType {
+-	return this.guardAgainstCycles(type_.up_JSType(), Function[*JSType, *JSType](func(p0 *JSType) *JSType { return this.caseTemplatizedTypeUnguarded(cast_[*TemplatizedType](p0.self())) }))
++	return this.guardAgainstCycles(type_.up_JSType(), func(this *TemplateTypeReplacer, p0 *JSType) *JSType {
++		return this.caseTemplatizedTypeUnguarded(cast_[*TemplatizedType](p0.self()))
++	})
+ }
+ 
+ func (this *TemplateTypeReplacer) caseTemplatizedTypeUnguarded(type_ *TemplatizedType) *JSType {
+@@ -273,7 +279,9 @@ func (this *TemplateTypeReplacer) caseVoidType() *JSType {
+ }
+ 
+ func (this *TemplateTypeReplacer) caseUnionType(type_ *UnionType) *JSType {
+-	return this.guardAgainstCycles(type_.up_JSType(), Function[*JSType, *JSType](func(p0 *JSType) *JSType { return this.caseUnionTypeUnguarded(cast_[*UnionType](p0.self())) }))
++	return this.guardAgainstCycles(type_.up_JSType(), func(this *TemplateTypeReplacer, p0 *JSType) *JSType {
++		return this.caseUnionTypeUnguarded(cast_[*UnionType](p0.self()))
++	})
+ }
+ 
+ func (this *TemplateTypeReplacer) caseUnionTypeUnguarded(type_ *UnionType) *JSType {
+@@ -338,7 +346,9 @@ func (this *TemplateTypeReplacer) caseNamedType(type_ *NamedType) *JSType {
+ }
+ 
+ func (this *TemplateTypeReplacer) caseProxyObjectType(type_ *ProxyObjectType) *JSType {
+-	return this.guardAgainstCycles(type_.up_JSType(), Function[*JSType, *JSType](func(p0 *JSType) *JSType { return this.caseProxyObjectTypeUnguarded(to_ProxyObjectType(p0.self())) }))
++	return this.guardAgainstCycles(type_.up_JSType(), func(this *TemplateTypeReplacer, p0 *JSType) *JSType {
++		return this.caseProxyObjectTypeUnguarded(to_ProxyObjectType(p0.self()))
++	})
+ }
+ 
+ func (this *TemplateTypeReplacer) caseProxyObjectTypeUnguarded(type_ *ProxyObjectType) *JSType {
+@@ -355,14 +365,14 @@ func (this *TemplateTypeReplacer) setKeyType(keyType *TemplateType, ownSubMapBou
+ 	this.ownSubMapBoundary = ownSubMapBoundary
+ }
+ 
+-func (this *TemplateTypeReplacer) guardAgainstCycles(type_ *JSType, mapper Function[*JSType, *JSType]) (ret_1 *JSType) {
++func (this *TemplateTypeReplacer) guardAgainstCycles(type_ *JSType, mapper func(this *TemplateTypeReplacer, p0 *JSType) *JSType) (ret_1 *JSType) {
+ 	this.initSeenTypes()
+ 	if slices.Contains(this.seenTypes, type_) {
+ 		return type_
+ 	}
+ 	this.seenTypes = append(this.seenTypes, type_)
+ 	defer this.unsee_(type_)
+-	return mapper.apply(type_)
++	return mapper(this, type_)
+ }
+ 
+ func (this *TemplateTypeReplacer) getVisitedObjectTypeOrNull(type_ *JSType) *JSType {
+diff --git a/go/closure/rt_base_test.go b/go/closure/rt_base_test.go
+index 01696c9fc..51b562126 100644
+--- a/go/closure/rt_base_test.go
++++ b/go/closure/rt_base_test.go
+@@ -221,15 +221,15 @@ func TestCatchAssertion(t *testing.T) {
+ 		return nil
+ 	}
+ 	var v any
+-	if ex := caught(func() { _ = v.(*Scope).depth }); !is_NullPointerException(ex) {
++	if ex := caught(func() { _ = v.(*Scope).parent }); !is_NullPointerException(ex) {
+ 		t.Errorf("assertion of nil: %T, want NullPointerException", ex)
+ 	}
+ 	var s StaticScope
+-	if ex := caught(func() { _ = s.(*Scope).depth }); !is_NullPointerException(ex) {
++	if ex := caught(func() { _ = s.(*Scope).parent }); !is_NullPointerException(ex) {
+ 		t.Errorf("assertion of a nil interface: %T, want NullPointerException", ex)
+ 	}
+ 	v = "x"
+-	if ex := caught(func() { _ = v.(*Scope).depth }); !is_[*ClassCastException](ex) {
++	if ex := caught(func() { _ = v.(*Scope).parent }); !is_[*ClassCastException](ex) {
+ 		t.Errorf("assertion of another type: %T, want ClassCastException", ex)
+ 	}
+ }
+diff --git a/go/closure/rt_coll.go b/go/closure/rt_coll.go
+index decbb0a0f..bc3d8aef4 100644
+--- a/go/closure/rt_coll.go
++++ b/go/closure/rt_coll.go
+@@ -100,6 +100,8 @@ func foreach_(c any) each_ {
+ 		return each_{t: x.t(), mode: hentries_}
+ 	case stepper_:
+ 		return each_{at: x}
++	case interface{ readAs_() any }: // (readAsT_ for erased code)
++		return foreach_(x.readAs_())
+ 	case nil:
+ 		panic(new_NullPointerException_0().self())
+ 	}
+diff --git a/go/closure/rt_flowslabs.go b/go/closure/rt_flowslabs.go
+index e0a4ff4f8..9ad5d45e3 100644
+--- a/go/closure/rt_flowslabs.go
++++ b/go/closure/rt_flowslabs.go
+@@ -23,3 +23,49 @@ func newHamtNode_[K comparable, V comparable]() *HamtPMap[K, V] {
+ 	}
+ 	return n
+ }
++
++// Their arrays of children are cut from blocks too: a new version of a map shares all but a few
++// of its nodes and arrays with the one before, so they live about as long as each other.
++var (
++	flowScopeKids_ hamtKids_[*TypedScope, *LinkedFlowScope_OverlayScope]
++	flowSlotKids_  hamtKids_[strId_, *LinkedFlowScope_OverlaySlot]
++)
++
++type hamtKids_[K comparable, V comparable] struct {
++	block []*HamtPMap[K, V] // what is left
++	size  int
++}
++
++func (r *hamtKids_[K, V]) of(n int) []*HamtPMap[K, V] {
++	if n > 16 {
++		return make([]*HamtPMap[K, V], n)
++	}
++	if len(r.block) < n {
++		r.size = min(max(2*r.size, 16), 256)
++		r.block = make([]*HamtPMap[K, V], r.size)
++	}
++	a := r.block[:n:n]
++	r.block = r.block[n:]
++	return a
++}
++
++// newHamtKids_ is a zero array of n children.
++func newHamtKids_[K comparable, V comparable](n int) []*HamtPMap[K, V] {
++	var a []*HamtPMap[K, V]
++	switch p := any(&a).(type) {
++	case *[]*HamtPMap[*TypedScope, *LinkedFlowScope_OverlayScope]:
++		*p = flowScopeKids_.of(n)
++	case *[]*HamtPMap[strId_, *LinkedFlowScope_OverlaySlot]:
++		*p = flowSlotKids_.of(n)
++	default:
++		a = make([]*HamtPMap[K, V], n)
++	}
++	return a
++}
++
++// dropFlowSlabs_ lets go of the open blocks (dropSlabs_).
++func dropFlowSlabs_() {
++	flowScopes_, flowOverlays_, flowSlots_ = slab_[LinkedFlowScope]{}, slab_[LinkedFlowScope_OverlayScope]{}, slab_[LinkedFlowScope_OverlaySlot]{}
++	flowScopeNodes_, flowSlotNodes_ = slab_[HamtPMap[*TypedScope, *LinkedFlowScope_OverlayScope]]{}, slab_[HamtPMap[strId_, *LinkedFlowScope_OverlaySlot]]{}
++	flowScopeKids_, flowSlotKids_ = hamtKids_[*TypedScope, *LinkedFlowScope_OverlayScope]{}, hamtKids_[strId_, *LinkedFlowScope_OverlaySlot]{}
++}
+diff --git a/go/closure/rt_lg.go b/go/closure/rt_lg.go
+index 6d03463a1..2745bc674 100644
+--- a/go/closure/rt_lg.go
++++ b/go/closure/rt_lg.go
+@@ -182,6 +182,9 @@ func keyStep_[K comparable, V any](m *TMap[K, V], i int) (k K, next int, ok bool
+ 	return k, i, false
+ }
+ 
++// readAsT_ is a typed collection that a for-each reads as another one, without an iterator.
++type readAsT_[T any] interface{ readAsT_() IterableT[T] }
++
+ // iterEach_ is the cursor of a for-each loop over an Iterable of T. Over a typed list it reads
+ // the slice in place as jsliceEach_ does; over a wrapped erased collection it is the erased
+ // loop's cursor (foreach_: in place for the runtime's own collections) and unboxes each
+@@ -208,6 +211,8 @@ func jeachOf_[T any](x IterableT[T]) iterEach_[T] {
+ 		return iterEach_[T]{src: &l.items}
+ 	case stepperT_[T]:
+ 		return iterEach_[T]{at: l}
++	case readAsT_[T]:
++		return jeachOf_(l.readAsT_())
+ 	case *iterableAs[T]:
+ 		return iterEach_[T]{c: l.c, e: foreach_(l.Iterable)}
+ 	case *collectionAs[T]:
+diff --git a/go/closure/rt_native.go b/go/closure/rt_native.go
+index d304ac5bb..dd2cfd549 100644
+--- a/go/closure/rt_native.go
++++ b/go/closure/rt_native.go
+@@ -139,7 +139,15 @@ func sliceClear_[T any](s *[]T) {
+ }
+ 
+ // sliceFrom_ is new ArrayList<>(from) as a slice.
+-func sliceFrom_[T any](c *tconv_[T], from Collection) []T { return unboxAll_(c, readSlice_(from)) }
++func sliceFrom_[T any](c *tconv_[T], from Collection) []T {
++	if xs, ok := typedCopy_[T](from); ok { // without the boxes
++		if xs == nil {
++			xs = []T{}
++		}
++		return xs
++	}
++	return unboxAll_(c, readSlice_(from))
++}
+ 
+ // sliceImm_ is an ImmutableList (or nil) as a slice, which nothing changes. The typed copy is
+ // kept on an immutable list from its second conversion to T on (the first one only notes T):
+diff --git a/go/closure/rt_pools.go b/go/closure/rt_pools.go
+index 18d5d4e02..61a61eaf6 100644
+--- a/go/closure/rt_pools.go
++++ b/go/closure/rt_pools.go
+@@ -21,29 +21,49 @@ type tpools_[T any] struct {
+ }
+ 
+ // pools_ are those whose elements refer to other objects; dropSlabs_ lets go of their open blocks.
+-var pools_ = []interface{ drop_() }{
+-	&tc_p_JSType.pools, &tch_p_JSType.pools, &tc_p_ObjectType.pools, &tch_p_ObjectType.pools,
+-	&tc_p_TemplateType.pools, &tch_p_TemplateType.pools, &tc_p_FunctionType_Parameter.pools,
+-	&tc_p_Property.pools, &tc_p_Color.pools, &tch_p_Color.pools,
+-	&tc_p_ParseTree.pools, &tc_p_Comment.pools,
+-	&tc_p_TypedVar.pools, &tc_SourcePosition_util.pools, &tc_p_VariableDeclarationTree.pools,
+-	&tc_p_JSTypeExpression.pools, &tc_p_JSDocInfo_Marker.pools,
+-	// what a pass finds and keeps until its end
+-	&tc_p_GlobalNamespace_Ref.pools, &tc_p_GlobalNamespace_Name.pools, &tc_p_InlineFunctions_Reference.pools,
+-	&tc_p_InlineFunctions_FunctionState.pools, &tc_p_Reference.pools, &tc_p_Var.pools,
+-	&tc_p_ReferenceCollection.pools, &tc_p_RemoveUnusedCode_Removable.pools, &tc_p_PureFunctionIdentifier_AmbiguatedFunctionSummary.pools,
+-	&tc_p_ColorGraphNode.pools, &tc_p_PropertyClustering.pools, &tc_p_FunctionArgumentInjector_ParamArgPair.pools,
+-	&tc_p_CrossChunkCodeMotion_GlobalSymbol.pools, &tc_p_CrossChunkCodeMotion_DeclarationStatementGroup.pools, &tc_p_CrossChunkReferenceCollector_TopLevelStatement.pools,
+-	&tc_p_DeadPropertyAssignmentElimination_PropertyWrite.pools, &tc_p_DeadPropertyAssignmentElimination_Property.pools, &tc_p_JSChunk.pools,
+-	&tc_p_CompilerInput.pools, &tc_p_JSTypeReconserializer_SeenTypeRecord.pools, &tc_p_ColorId.pools,
+-	&tc_p_DependencyInfo_Require.pools, &tc_p_ModuleMetadataMap_ModuleMetadata.pools, &tch_p_Var.pools,
+-	&tch_p_ColorId.pools, &tch_p_DependencyInfo_Require.pools, &tch_p_ModuleMetadataMap_ModuleMetadata.pools,
++var pools_ []poolOf_
++
++type poolOf_ interface {
++	drop_()
++	has_(null any) bool // whether null is the null of the element type
++}
++
++func (p *tpools_[T]) has_(null any) bool { _, ok := null.(T); return ok }
++
++// poolLike_ turns on the blocks p of a converter that generic code has for its element type, if
++// the converters of the program for that type have them.
++func poolLike_(p poolOf_, null any) {
++	for _, q := range pools_ {
++		if q.has_(null) {
++			p.drop_()
++			pools_ = append(pools_, p)
++			return
++		}
++	}
+ }
+ 
+ func (p *tpools_[T]) drop_() { *p = tpools_[T]{on: true} }
+ 
+ func init() {
+ 	tc_string.pools.on, tc_Node.pools.on, tc_strId.pools.on, tunit_.pools.on = true, true, true, true
++	pools_ = []poolOf_{
++		&tc_p_JSType.pools, &tch_p_JSType.pools, &tc_p_ObjectType.pools, &tch_p_ObjectType.pools,
++		&tc_p_TemplateType.pools, &tch_p_TemplateType.pools, &tc_p_FunctionType_Parameter.pools,
++		&tc_p_Property.pools, &tc_p_Color.pools, &tch_p_Color.pools,
++		&tc_p_ParseTree.pools, &tc_p_Comment.pools,
++		&tc_p_TypedVar.pools, &tc_SourcePosition_util.pools, &tc_p_VariableDeclarationTree.pools,
++		&tc_p_JSTypeExpression.pools, &tc_p_JSDocInfo_Marker.pools,
++		// what a pass finds and keeps until its end
++		&tc_p_GlobalNamespace_Ref.pools, &tc_p_GlobalNamespace_Name.pools, &tc_p_InlineFunctions_Reference.pools,
++		&tc_p_InlineFunctions_FunctionState.pools, &tc_p_Reference.pools, &tc_p_Var.pools,
++		&tc_p_ReferenceCollection.pools, &tc_p_RemoveUnusedCode_Removable.pools, &tc_p_PureFunctionIdentifier_AmbiguatedFunctionSummary.pools,
++		&tc_p_ColorGraphNode.pools, &tc_p_PropertyClustering.pools, &tc_p_FunctionArgumentInjector_ParamArgPair.pools,
++		&tc_p_CrossChunkCodeMotion_GlobalSymbol.pools, &tc_p_CrossChunkCodeMotion_DeclarationStatementGroup.pools, &tc_p_CrossChunkReferenceCollector_TopLevelStatement.pools,
++		&tc_p_DeadPropertyAssignmentElimination_PropertyWrite.pools, &tc_p_DeadPropertyAssignmentElimination_Property.pools, &tc_p_JSChunk.pools,
++		&tc_p_CompilerInput.pools, &tc_p_JSTypeReconserializer_SeenTypeRecord.pools, &tc_p_ColorId.pools,
++		&tc_p_DependencyInfo_Require.pools, &tc_p_ModuleMetadataMap_ModuleMetadata.pools, &tch_p_Var.pools,
++		&tch_p_ColorId.pools, &tch_p_DependencyInfo_Require.pools, &tch_p_ModuleMetadataMap_ModuleMetadata.pools,
++	}
+ 	for _, p := range pools_ {
+ 		p.drop_()
+ 	}
+@@ -165,7 +185,8 @@ func strbox_(s string) any {
+ // reachNothing_ reports whether values of z's type refer to nothing that a block could keep alive.
+ func reachNothing_(z any) bool {
+ 	switch z.(type) {
+-	case string, Node, strId_, int32, uint32, bool, float64:
++	case string, Node, strId_, int32, uint32, bool, float64,
++		*Color, *ColorPool_ShardView: // (or to what lives as long as they do)
+ 		return true
+ 	}
+ 	return false
+diff --git a/go/closure/rt_proto.go b/go/closure/rt_proto.go
+index 919870d0a..3bdaf2dbb 100644
+--- a/go/closure/rt_proto.go
++++ b/go/closure/rt_proto.go
+@@ -304,6 +304,13 @@ type pbB_ interface {
+ 	pbb_() *AbstractMessageLite_Builder
+ }
+ 
++// pbNew_ makes messages (or builders) of type X, whose header is the first thing in them, in blocks:
++// those of one file or pass are written, or read, and dropped together.
++func pbNew_[X any]() func() *pbData_ {
++	room := &gslab_[X]{}
++	return func() *pbData_ { return (*pbData_)(unsafe.Pointer(room.next())) }
++}
++
+ func (d *pbDesc_) newMsg_() *pbData_ {
+ 	d.init_()
+ 	m := d.newM()
+diff --git a/go/closure/rt_proto_gen.go b/go/closure/rt_proto_gen.go
+index 5e712407e..aab8efa6d 100644
+--- a/go/closure/rt_proto_gen.go
++++ b/go/closure/rt_proto_gen.go
+@@ -145,7 +145,7 @@ func (this *Mapping_OriginalMapping_Builder) up_GeneratedMessage_Builder() *Gene
+ }
+ 
+ var Mapping_OriginalMapping_desc_ = pbReg_(&pbDesc_{name: "sourcemap.OriginalMapping", oneofs: []string{},
+-	newM: func() *pbData_ { return &new(Mapping_OriginalMapping).pbData_ }, newB: func() *pbData_ { return &new(Mapping_OriginalMapping_Builder).pbData_ },
++	newM: pbNew_[Mapping_OriginalMapping](), newB: pbNew_[Mapping_OriginalMapping_Builder](),
+ 	asM: func(p unsafe.Pointer) any { return (*Mapping_OriginalMapping)(p) }, asB: func(p unsafe.Pointer) any { return (*Mapping_OriginalMapping_Builder)(p) },
+ 	cp:   func(dst, src unsafe.Pointer) { (*Mapping_OriginalMapping)(dst).x_ = (*Mapping_OriginalMapping)(src).x_ },
+ 	xoff: unsafe.Offsetof(Mapping_OriginalMapping{}.x_), hoff: unsafe.Offsetof(Mapping_OriginalMapping{}.x_.pbHas_),
+@@ -423,7 +423,7 @@ func (this *AdditionalConformanceReport_Builder) up_GeneratedMessage_Builder() *
+ }
+ 
+ var AdditionalConformanceReport_desc_ = pbReg_(&pbDesc_{name: "jscomp.AdditionalConformanceReport", oneofs: []string{},
+-	newM: func() *pbData_ { return &new(AdditionalConformanceReport).pbData_ }, newB: func() *pbData_ { return &new(AdditionalConformanceReport_Builder).pbData_ },
++	newM: pbNew_[AdditionalConformanceReport](), newB: pbNew_[AdditionalConformanceReport_Builder](),
+ 	asM: func(p unsafe.Pointer) any { return (*AdditionalConformanceReport)(p) }, asB: func(p unsafe.Pointer) any { return (*AdditionalConformanceReport_Builder)(p) },
+ 	cp: func(dst, src unsafe.Pointer) {
+ 		(*AdditionalConformanceReport)(dst).x_ = (*AdditionalConformanceReport)(src).x_
+@@ -650,7 +650,7 @@ func (this *AdditionalConformanceReport_ReportByRuleId_Builder) up_GeneratedMess
+ }
+ 
+ var AdditionalConformanceReport_ReportByRuleId_desc_ = pbReg_(&pbDesc_{name: "jscomp.AdditionalConformanceReport.ReportByRuleId", oneofs: []string{},
+-	newM: func() *pbData_ { return &new(AdditionalConformanceReport_ReportByRuleId).pbData_ }, newB: func() *pbData_ { return &new(AdditionalConformanceReport_ReportByRuleId_Builder).pbData_ },
++	newM: pbNew_[AdditionalConformanceReport_ReportByRuleId](), newB: pbNew_[AdditionalConformanceReport_ReportByRuleId_Builder](),
+ 	asM: func(p unsafe.Pointer) any { return (*AdditionalConformanceReport_ReportByRuleId)(p) }, asB: func(p unsafe.Pointer) any { return (*AdditionalConformanceReport_ReportByRuleId_Builder)(p) },
+ 	cp: func(dst, src unsafe.Pointer) {
+ 		(*AdditionalConformanceReport_ReportByRuleId)(dst).x_ = (*AdditionalConformanceReport_ReportByRuleId)(src).x_
+@@ -916,7 +916,7 @@ func (this *AdditionalConformanceReport_ViolationLocation_Builder) up_GeneratedM
+ }
+ 
+ var AdditionalConformanceReport_ViolationLocation_desc_ = pbReg_(&pbDesc_{name: "jscomp.AdditionalConformanceReport.ViolationLocation", oneofs: []string{},
+-	newM: func() *pbData_ { return &new(AdditionalConformanceReport_ViolationLocation).pbData_ }, newB: func() *pbData_ { return &new(AdditionalConformanceReport_ViolationLocation_Builder).pbData_ },
++	newM: pbNew_[AdditionalConformanceReport_ViolationLocation](), newB: pbNew_[AdditionalConformanceReport_ViolationLocation_Builder](),
+ 	asM: func(p unsafe.Pointer) any { return (*AdditionalConformanceReport_ViolationLocation)(p) }, asB: func(p unsafe.Pointer) any { return (*AdditionalConformanceReport_ViolationLocation_Builder)(p) },
+ 	cp: func(dst, src unsafe.Pointer) {
+ 		(*AdditionalConformanceReport_ViolationLocation)(dst).x_ = (*AdditionalConformanceReport_ViolationLocation)(src).x_
+@@ -1762,7 +1762,7 @@ func (this *JSCompilerStateProto_Builder) up_GeneratedMessage_Builder() *Generat
+ }
+ 
+ var JSCompilerStateProto_desc_ = pbReg_(&pbDesc_{name: "jscomp.JSCompilerStateProto", oneofs: []string{},
+-	newM: func() *pbData_ { return &new(JSCompilerStateProto).pbData_ }, newB: func() *pbData_ { return &new(JSCompilerStateProto_Builder).pbData_ },
++	newM: pbNew_[JSCompilerStateProto](), newB: pbNew_[JSCompilerStateProto_Builder](),
+ 	asM: func(p unsafe.Pointer) any { return (*JSCompilerStateProto)(p) }, asB: func(p unsafe.Pointer) any { return (*JSCompilerStateProto_Builder)(p) },
+ 	cp:   func(dst, src unsafe.Pointer) { (*JSCompilerStateProto)(dst).x_ = (*JSCompilerStateProto)(src).x_ },
+ 	xoff: unsafe.Offsetof(JSCompilerStateProto{}.x_), hoff: unsafe.Offsetof(JSCompilerStateProto{}.x_.pbHas_),
+@@ -3180,7 +3180,7 @@ func (this *ChunkProto_Builder) up_GeneratedMessage_Builder() *GeneratedMessage_
+ }
+ 
+ var ChunkProto_desc_ = pbReg_(&pbDesc_{name: "jscomp.ChunkProto", oneofs: []string{},
+-	newM: func() *pbData_ { return &new(ChunkProto).pbData_ }, newB: func() *pbData_ { return &new(ChunkProto_Builder).pbData_ },
++	newM: pbNew_[ChunkProto](), newB: pbNew_[ChunkProto_Builder](),
+ 	asM: func(p unsafe.Pointer) any { return (*ChunkProto)(p) }, asB: func(p unsafe.Pointer) any { return (*ChunkProto_Builder)(p) },
+ 	cp:   func(dst, src unsafe.Pointer) { (*ChunkProto)(dst).x_ = (*ChunkProto)(src).x_ },
+ 	xoff: unsafe.Offsetof(ChunkProto{}.x_),
+@@ -3413,7 +3413,7 @@ func (this *UniqueIdProto_Builder) up_GeneratedMessage_Builder() *GeneratedMessa
+ }
+ 
+ var UniqueIdProto_desc_ = pbReg_(&pbDesc_{name: "jscomp.UniqueIdProto", oneofs: []string{},
+-	newM: func() *pbData_ { return &new(UniqueIdProto).pbData_ }, newB: func() *pbData_ { return &new(UniqueIdProto_Builder).pbData_ },
++	newM: pbNew_[UniqueIdProto](), newB: pbNew_[UniqueIdProto_Builder](),
+ 	asM: func(p unsafe.Pointer) any { return (*UniqueIdProto)(p) }, asB: func(p unsafe.Pointer) any { return (*UniqueIdProto_Builder)(p) },
+ 	cp:   func(dst, src unsafe.Pointer) { (*UniqueIdProto)(dst).x_ = (*UniqueIdProto)(src).x_ },
+ 	xoff: unsafe.Offsetof(UniqueIdProto{}.x_),
+@@ -3540,7 +3540,7 @@ func (this *AccessorSummaryEntryProto_Builder) up_GeneratedMessage_Builder() *Ge
+ }
+ 
+ var AccessorSummaryEntryProto_desc_ = pbReg_(&pbDesc_{name: "jscomp.AccessorSummaryEntryProto", oneofs: []string{},
+-	newM: func() *pbData_ { return &new(AccessorSummaryEntryProto).pbData_ }, newB: func() *pbData_ { return &new(AccessorSummaryEntryProto_Builder).pbData_ },
++	newM: pbNew_[AccessorSummaryEntryProto](), newB: pbNew_[AccessorSummaryEntryProto_Builder](),
+ 	asM: func(p unsafe.Pointer) any { return (*AccessorSummaryEntryProto)(p) }, asB: func(p unsafe.Pointer) any { return (*AccessorSummaryEntryProto_Builder)(p) },
+ 	cp: func(dst, src unsafe.Pointer) {
+ 		(*AccessorSummaryEntryProto)(dst).x_ = (*AccessorSummaryEntryProto)(src).x_
+@@ -3699,7 +3699,7 @@ func (this *AccessorSummaryProto_Builder) up_GeneratedMessage_Builder() *Generat
+ }
+ 
+ var AccessorSummaryProto_desc_ = pbReg_(&pbDesc_{name: "jscomp.AccessorSummaryProto", oneofs: []string{},
+-	newM: func() *pbData_ { return &new(AccessorSummaryProto).pbData_ }, newB: func() *pbData_ { return &new(AccessorSummaryProto_Builder).pbData_ },
++	newM: pbNew_[AccessorSummaryProto](), newB: pbNew_[AccessorSummaryProto_Builder](),
+ 	asM: func(p unsafe.Pointer) any { return (*AccessorSummaryProto)(p) }, asB: func(p unsafe.Pointer) any { return (*AccessorSummaryProto_Builder)(p) },
+ 	cp:   func(dst, src unsafe.Pointer) { (*AccessorSummaryProto)(dst).x_ = (*AccessorSummaryProto)(src).x_ },
+ 	xoff: unsafe.Offsetof(AccessorSummaryProto{}.x_),
+@@ -3913,7 +3913,7 @@ func (this *VariableMapEntryProto_Builder) up_GeneratedMessage_Builder() *Genera
+ }
+ 
+ var VariableMapEntryProto_desc_ = pbReg_(&pbDesc_{name: "jscomp.VariableMapEntryProto", oneofs: []string{},
+-	newM: func() *pbData_ { return &new(VariableMapEntryProto).pbData_ }, newB: func() *pbData_ { return &new(VariableMapEntryProto_Builder).pbData_ },
++	newM: pbNew_[VariableMapEntryProto](), newB: pbNew_[VariableMapEntryProto_Builder](),
+ 	asM: func(p unsafe.Pointer) any { return (*VariableMapEntryProto)(p) }, asB: func(p unsafe.Pointer) any { return (*VariableMapEntryProto_Builder)(p) },
+ 	cp:   func(dst, src unsafe.Pointer) { (*VariableMapEntryProto)(dst).x_ = (*VariableMapEntryProto)(src).x_ },
+ 	xoff: unsafe.Offsetof(VariableMapEntryProto{}.x_),
+@@ -4072,7 +4072,7 @@ func (this *ConformanceViolationsProto_Builder) up_GeneratedMessage_Builder() *G
+ }
+ 
+ var ConformanceViolationsProto_desc_ = pbReg_(&pbDesc_{name: "jscomp.ConformanceViolationsProto", oneofs: []string{},
+-	newM: func() *pbData_ { return &new(ConformanceViolationsProto).pbData_ }, newB: func() *pbData_ { return &new(ConformanceViolationsProto_Builder).pbData_ },
++	newM: pbNew_[ConformanceViolationsProto](), newB: pbNew_[ConformanceViolationsProto_Builder](),
+ 	asM: func(p unsafe.Pointer) any { return (*ConformanceViolationsProto)(p) }, asB: func(p unsafe.Pointer) any { return (*ConformanceViolationsProto_Builder)(p) },
+ 	cp: func(dst, src unsafe.Pointer) {
+ 		(*ConformanceViolationsProto)(dst).x_ = (*ConformanceViolationsProto)(src).x_
+@@ -4320,7 +4320,7 @@ func (this *ViolationProto_Builder) up_GeneratedMessage_Builder() *GeneratedMess
+ }
+ 
+ var ViolationProto_desc_ = pbReg_(&pbDesc_{name: "jscomp.ViolationProto", oneofs: []string{},
+-	newM: func() *pbData_ { return &new(ViolationProto).pbData_ }, newB: func() *pbData_ { return &new(ViolationProto_Builder).pbData_ },
++	newM: pbNew_[ViolationProto](), newB: pbNew_[ViolationProto_Builder](),
+ 	asM: func(p unsafe.Pointer) any { return (*ViolationProto)(p) }, asB: func(p unsafe.Pointer) any { return (*ViolationProto_Builder)(p) },
+ 	cp:   func(dst, src unsafe.Pointer) { (*ViolationProto)(dst).x_ = (*ViolationProto)(src).x_ },
+ 	xoff: unsafe.Offsetof(ViolationProto{}.x_), hoff: unsafe.Offsetof(ViolationProto{}.x_.pbHas_),
+@@ -5234,7 +5234,7 @@ func (this *ConformanceConfig_Builder) up_GeneratedMessage_Builder() *GeneratedM
+ }
+ 
+ var ConformanceConfig_desc_ = pbReg_(&pbDesc_{name: "jscomp.ConformanceConfig", oneofs: []string{},
+-	newM: func() *pbData_ { return &new(ConformanceConfig).pbData_ }, newB: func() *pbData_ { return &new(ConformanceConfig_Builder).pbData_ },
++	newM: pbNew_[ConformanceConfig](), newB: pbNew_[ConformanceConfig_Builder](),
+ 	asM: func(p unsafe.Pointer) any { return (*ConformanceConfig)(p) }, asB: func(p unsafe.Pointer) any { return (*ConformanceConfig_Builder)(p) },
+ 	cp:   func(dst, src unsafe.Pointer) { (*ConformanceConfig)(dst).x_ = (*ConformanceConfig)(src).x_ },
+ 	xoff: unsafe.Offsetof(ConformanceConfig{}.x_), hoff: unsafe.Offsetof(ConformanceConfig{}.x_.pbHas_),
+@@ -5477,7 +5477,7 @@ func (this *Requirement_Builder) up_GeneratedMessage_ExtendableBuilder() *Genera
+ }
+ 
+ var Requirement_desc_ = pbReg_(&pbDesc_{name: "jscomp.Requirement", oneofs: []string{},
+-	newM: func() *pbData_ { return &new(Requirement).pbData_ }, newB: func() *pbData_ { return &new(Requirement_Builder).pbData_ },
++	newM: pbNew_[Requirement](), newB: pbNew_[Requirement_Builder](),
+ 	asM: func(p unsafe.Pointer) any { return (*Requirement)(p) }, asB: func(p unsafe.Pointer) any { return (*Requirement_Builder)(p) },
+ 	cp:   func(dst, src unsafe.Pointer) { (*Requirement)(dst).x_ = (*Requirement)(src).x_ },
+ 	xoff: unsafe.Offsetof(Requirement{}.x_), hoff: unsafe.Offsetof(Requirement{}.x_.pbHas_),
+@@ -6649,7 +6649,7 @@ func (this *RequirementScopeEntry_Builder) up_GeneratedMessage_Builder() *Genera
+ }
+ 
+ var RequirementScopeEntry_desc_ = pbReg_(&pbDesc_{name: "jscomp.RequirementScopeEntry", oneofs: []string{},
+-	newM: func() *pbData_ { return &new(RequirementScopeEntry).pbData_ }, newB: func() *pbData_ { return &new(RequirementScopeEntry_Builder).pbData_ },
++	newM: pbNew_[RequirementScopeEntry](), newB: pbNew_[RequirementScopeEntry_Builder](),
+ 	asM: func(p unsafe.Pointer) any { return (*RequirementScopeEntry)(p) }, asB: func(p unsafe.Pointer) any { return (*RequirementScopeEntry_Builder)(p) },
+ 	cp:   func(dst, src unsafe.Pointer) { (*RequirementScopeEntry)(dst).x_ = (*RequirementScopeEntry)(src).x_ },
+ 	xoff: unsafe.Offsetof(RequirementScopeEntry{}.x_), hoff: unsafe.Offsetof(RequirementScopeEntry{}.x_.pbHas_),
+@@ -7064,7 +7064,7 @@ func (this *RequirementScope_Builder) up_GeneratedMessage_Builder() *GeneratedMe
+ }
+ 
+ var RequirementScope_desc_ = pbReg_(&pbDesc_{name: "jscomp.RequirementScope", oneofs: []string{},
+-	newM: func() *pbData_ { return &new(RequirementScope).pbData_ }, newB: func() *pbData_ { return &new(RequirementScope_Builder).pbData_ },
++	newM: pbNew_[RequirementScope](), newB: pbNew_[RequirementScope_Builder](),
+ 	asM: func(p unsafe.Pointer) any { return (*RequirementScope)(p) }, asB: func(p unsafe.Pointer) any { return (*RequirementScope_Builder)(p) },
+ 	cp:   func(dst, src unsafe.Pointer) { (*RequirementScope)(dst).x_ = (*RequirementScope)(src).x_ },
+ 	xoff: unsafe.Offsetof(RequirementScope{}.x_), hoff: unsafe.Offsetof(RequirementScope{}.x_.pbHas_),
+@@ -7636,7 +7636,7 @@ func (this *InstrumentationPoint_Builder) up_GeneratedMessage_Builder() *Generat
+ }
+ 
+ var InstrumentationPoint_desc_ = pbReg_(&pbDesc_{name: "third_party.java_src.jscomp.java.com.google.javascript.jscomp.instrumentation.reporter.proto.InstrumentationPoint", oneofs: []string{},
+-	newM: func() *pbData_ { return &new(InstrumentationPoint).pbData_ }, newB: func() *pbData_ { return &new(InstrumentationPoint_Builder).pbData_ },
++	newM: pbNew_[InstrumentationPoint](), newB: pbNew_[InstrumentationPoint_Builder](),
+ 	asM: func(p unsafe.Pointer) any { return (*InstrumentationPoint)(p) }, asB: func(p unsafe.Pointer) any { return (*InstrumentationPoint_Builder)(p) },
+ 	cp:   func(dst, src unsafe.Pointer) { (*InstrumentationPoint)(dst).x_ = (*InstrumentationPoint)(src).x_ },
+ 	xoff: unsafe.Offsetof(InstrumentationPoint{}.x_), hoff: unsafe.Offsetof(InstrumentationPoint{}.x_.pbHas_),
+@@ -7914,7 +7914,7 @@ func (this *InstrumentationPointStats_Builder) up_GeneratedMessage_Builder() *Ge
+ }
+ 
+ var InstrumentationPointStats_desc_ = pbReg_(&pbDesc_{name: "third_party.java_src.jscomp.java.com.google.javascript.jscomp.instrumentation.reporter.proto.InstrumentationPointStats", oneofs: []string{},
+-	newM: func() *pbData_ { return &new(InstrumentationPointStats).pbData_ }, newB: func() *pbData_ { return &new(InstrumentationPointStats_Builder).pbData_ },
++	newM: pbNew_[InstrumentationPointStats](), newB: pbNew_[InstrumentationPointStats_Builder](),
+ 	asM: func(p unsafe.Pointer) any { return (*InstrumentationPointStats)(p) }, asB: func(p unsafe.Pointer) any { return (*InstrumentationPointStats_Builder)(p) },
+ 	cp: func(dst, src unsafe.Pointer) {
+ 		(*InstrumentationPointStats)(dst).x_ = (*InstrumentationPointStats)(src).x_
+@@ -8121,7 +8121,7 @@ func (this *FileProfile_Builder) up_GeneratedMessage_Builder() *GeneratedMessage
+ }
+ 
+ var FileProfile_desc_ = pbReg_(&pbDesc_{name: "third_party.java_src.jscomp.java.com.google.javascript.jscomp.instrumentation.reporter.proto.FileProfile", oneofs: []string{},
+-	newM: func() *pbData_ { return &new(FileProfile).pbData_ }, newB: func() *pbData_ { return &new(FileProfile_Builder).pbData_ },
++	newM: pbNew_[FileProfile](), newB: pbNew_[FileProfile_Builder](),
+ 	asM: func(p unsafe.Pointer) any { return (*FileProfile)(p) }, asB: func(p unsafe.Pointer) any { return (*FileProfile_Builder)(p) },
+ 	cp:   func(dst, src unsafe.Pointer) { (*FileProfile)(dst).x_ = (*FileProfile)(src).x_ },
+ 	xoff: unsafe.Offsetof(FileProfile{}.x_), hoff: unsafe.Offsetof(FileProfile{}.x_.pbHas_),
+@@ -8360,7 +8360,7 @@ func (this *ReportProfile_Builder) up_GeneratedMessage_Builder() *GeneratedMessa
+ }
+ 
+ var ReportProfile_desc_ = pbReg_(&pbDesc_{name: "third_party.java_src.jscomp.java.com.google.javascript.jscomp.instrumentation.reporter.proto.ReportProfile", oneofs: []string{},
+-	newM: func() *pbData_ { return &new(ReportProfile).pbData_ }, newB: func() *pbData_ { return &new(ReportProfile_Builder).pbData_ },
++	newM: pbNew_[ReportProfile](), newB: pbNew_[ReportProfile_Builder](),
+ 	asM: func(p unsafe.Pointer) any { return (*ReportProfile)(p) }, asB: func(p unsafe.Pointer) any { return (*ReportProfile_Builder)(p) },
+ 	cp:   func(dst, src unsafe.Pointer) { (*ReportProfile)(dst).x_ = (*ReportProfile)(src).x_ },
+ 	xoff: unsafe.Offsetof(ReportProfile{}.x_),
+@@ -8662,7 +8662,7 @@ func (this *JsCompilerConformanceReportWrapper_Builder) up_GeneratedMessage_Buil
+ }
+ 
+ var JsCompilerConformanceReportWrapper_desc_ = pbReg_(&pbDesc_{name: "jscomp.JsCompilerConformanceReportWrapper", oneofs: []string{},
+-	newM: func() *pbData_ { return &new(JsCompilerConformanceReportWrapper).pbData_ }, newB: func() *pbData_ { return &new(JsCompilerConformanceReportWrapper_Builder).pbData_ },
++	newM: pbNew_[JsCompilerConformanceReportWrapper](), newB: pbNew_[JsCompilerConformanceReportWrapper_Builder](),
+ 	asM: func(p unsafe.Pointer) any { return (*JsCompilerConformanceReportWrapper)(p) }, asB: func(p unsafe.Pointer) any { return (*JsCompilerConformanceReportWrapper_Builder)(p) },
+ 	cp: func(dst, src unsafe.Pointer) {
+ 		(*JsCompilerConformanceReportWrapper)(dst).x_ = (*JsCompilerConformanceReportWrapper)(src).x_
+@@ -9053,7 +9053,7 @@ func (this *JsCompilerConformanceReport_Builder) up_GeneratedMessage_Builder() *
+ }
+ 
+ var JsCompilerConformanceReport_desc_ = pbReg_(&pbDesc_{name: "jscomp.JsCompilerConformanceReport", oneofs: []string{},
+-	newM: func() *pbData_ { return &new(JsCompilerConformanceReport).pbData_ }, newB: func() *pbData_ { return &new(JsCompilerConformanceReport_Builder).pbData_ },
++	newM: pbNew_[JsCompilerConformanceReport](), newB: pbNew_[JsCompilerConformanceReport_Builder](),
+ 	asM: func(p unsafe.Pointer) any { return (*JsCompilerConformanceReport)(p) }, asB: func(p unsafe.Pointer) any { return (*JsCompilerConformanceReport_Builder)(p) },
+ 	cp: func(dst, src unsafe.Pointer) {
+ 		(*JsCompilerConformanceReport)(dst).x_ = (*JsCompilerConformanceReport)(src).x_
+@@ -9394,7 +9394,7 @@ func (this *JsCompilerConformanceReport_ConformanceViolation_Builder) up_Generat
+ }
+ 
+ var JsCompilerConformanceReport_ConformanceViolation_desc_ = pbReg_(&pbDesc_{name: "jscomp.JsCompilerConformanceReport.ConformanceViolation", oneofs: []string{},
+-	newM: func() *pbData_ { return &new(JsCompilerConformanceReport_ConformanceViolation).pbData_ }, newB: func() *pbData_ { return &new(JsCompilerConformanceReport_ConformanceViolation_Builder).pbData_ },
++	newM: pbNew_[JsCompilerConformanceReport_ConformanceViolation](), newB: pbNew_[JsCompilerConformanceReport_ConformanceViolation_Builder](),
+ 	asM: func(p unsafe.Pointer) any { return (*JsCompilerConformanceReport_ConformanceViolation)(p) }, asB: func(p unsafe.Pointer) any { return (*JsCompilerConformanceReport_ConformanceViolation_Builder)(p) },
+ 	cp: func(dst, src unsafe.Pointer) {
+ 		(*JsCompilerConformanceReport_ConformanceViolation)(dst).x_ = (*JsCompilerConformanceReport_ConformanceViolation)(src).x_
+@@ -10069,7 +10069,7 @@ func (this *OptimizationJsdoc_Builder) up_GeneratedMessage_Builder() *GeneratedM
+ }
+ 
+ var OptimizationJsdoc_desc_ = pbReg_(&pbDesc_{name: "jscomp.OptimizationJsdoc", oneofs: []string{},
+-	newM: func() *pbData_ { return &new(OptimizationJsdoc).pbData_ }, newB: func() *pbData_ { return &new(OptimizationJsdoc_Builder).pbData_ },
++	newM: pbNew_[OptimizationJsdoc](), newB: pbNew_[OptimizationJsdoc_Builder](),
+ 	asM: func(p unsafe.Pointer) any { return (*OptimizationJsdoc)(p) }, asB: func(p unsafe.Pointer) any { return (*OptimizationJsdoc_Builder)(p) },
+ 	cp:   func(dst, src unsafe.Pointer) { (*OptimizationJsdoc)(dst).x_ = (*OptimizationJsdoc)(src).x_ },
+ 	xoff: unsafe.Offsetof(OptimizationJsdoc{}.x_),
+@@ -10439,7 +10439,7 @@ func (this *SourceFilePool_Builder) up_GeneratedMessage_Builder() *GeneratedMess
+ }
+ 
+ var SourceFilePool_desc_ = pbReg_(&pbDesc_{name: "jscomp.SourceFilePool", oneofs: []string{},
+-	newM: func() *pbData_ { return &new(SourceFilePool).pbData_ }, newB: func() *pbData_ { return &new(SourceFilePool_Builder).pbData_ },
++	newM: pbNew_[SourceFilePool](), newB: pbNew_[SourceFilePool_Builder](),
+ 	asM: func(p unsafe.Pointer) any { return (*SourceFilePool)(p) }, asB: func(p unsafe.Pointer) any { return (*SourceFilePool_Builder)(p) },
+ 	cp:   func(dst, src unsafe.Pointer) { (*SourceFilePool)(dst).x_ = (*SourceFilePool)(src).x_ },
+ 	xoff: unsafe.Offsetof(SourceFilePool{}.x_),
+@@ -10641,7 +10641,7 @@ func (this *SourceFileProto_Builder) up_GeneratedMessage_Builder() *GeneratedMes
+ }
+ 
+ var SourceFileProto_desc_ = pbReg_(&pbDesc_{name: "jscomp.SourceFileProto", oneofs: []string{"loader"},
+-	newM: func() *pbData_ { return &new(SourceFileProto).pbData_ }, newB: func() *pbData_ { return &new(SourceFileProto_Builder).pbData_ },
++	newM: pbNew_[SourceFileProto](), newB: pbNew_[SourceFileProto_Builder](),
+ 	asM: func(p unsafe.Pointer) any { return (*SourceFileProto)(p) }, asB: func(p unsafe.Pointer) any { return (*SourceFileProto_Builder)(p) },
+ 	cp:   func(dst, src unsafe.Pointer) { (*SourceFileProto)(dst).x_ = (*SourceFileProto)(src).x_ },
+ 	xoff: unsafe.Offsetof(SourceFileProto{}.x_), hoff: unsafe.Offsetof(SourceFileProto{}.x_.pbHas_),
+@@ -11187,7 +11187,7 @@ func (this *SourceFileProto_FileOnDisk_Builder) up_GeneratedMessage_Builder() *G
+ }
+ 
+ var SourceFileProto_FileOnDisk_desc_ = pbReg_(&pbDesc_{name: "jscomp.SourceFileProto.FileOnDisk", oneofs: []string{},
+-	newM: func() *pbData_ { return &new(SourceFileProto_FileOnDisk).pbData_ }, newB: func() *pbData_ { return &new(SourceFileProto_FileOnDisk_Builder).pbData_ },
++	newM: pbNew_[SourceFileProto_FileOnDisk](), newB: pbNew_[SourceFileProto_FileOnDisk_Builder](),
+ 	asM: func(p unsafe.Pointer) any { return (*SourceFileProto_FileOnDisk)(p) }, asB: func(p unsafe.Pointer) any { return (*SourceFileProto_FileOnDisk_Builder)(p) },
+ 	cp: func(dst, src unsafe.Pointer) {
+ 		(*SourceFileProto_FileOnDisk)(dst).x_ = (*SourceFileProto_FileOnDisk)(src).x_
+@@ -11349,7 +11349,7 @@ func (this *SourceFileProto_ZipEntryOnDisk_Builder) up_GeneratedMessage_Builder(
+ }
+ 
+ var SourceFileProto_ZipEntryOnDisk_desc_ = pbReg_(&pbDesc_{name: "jscomp.SourceFileProto.ZipEntryOnDisk", oneofs: []string{},
+-	newM: func() *pbData_ { return &new(SourceFileProto_ZipEntryOnDisk).pbData_ }, newB: func() *pbData_ { return &new(SourceFileProto_ZipEntryOnDisk_Builder).pbData_ },
++	newM: pbNew_[SourceFileProto_ZipEntryOnDisk](), newB: pbNew_[SourceFileProto_ZipEntryOnDisk_Builder](),
+ 	asM: func(p unsafe.Pointer) any { return (*SourceFileProto_ZipEntryOnDisk)(p) }, asB: func(p unsafe.Pointer) any { return (*SourceFileProto_ZipEntryOnDisk_Builder)(p) },
+ 	cp: func(dst, src unsafe.Pointer) {
+ 		(*SourceFileProto_ZipEntryOnDisk)(dst).x_ = (*SourceFileProto_ZipEntryOnDisk)(src).x_
+@@ -12646,7 +12646,7 @@ func (this *TypedAst_Builder) up_GeneratedMessage_Builder() *GeneratedMessage_Bu
+ }
+ 
+ var TypedAst_desc_ = pbReg_(&pbDesc_{name: "jscomp.TypedAst", oneofs: []string{},
+-	newM: func() *pbData_ { return &new(TypedAst).pbData_ }, newB: func() *pbData_ { return &new(TypedAst_Builder).pbData_ },
++	newM: pbNew_[TypedAst](), newB: pbNew_[TypedAst_Builder](),
+ 	asM: func(p unsafe.Pointer) any { return (*TypedAst)(p) }, asB: func(p unsafe.Pointer) any { return (*TypedAst_Builder)(p) },
+ 	cp:   func(dst, src unsafe.Pointer) { (*TypedAst)(dst).x_ = (*TypedAst)(src).x_ },
+ 	xoff: unsafe.Offsetof(TypedAst{}.x_),
+@@ -13233,7 +13233,7 @@ func (this *TypedAst_List_Builder) up_GeneratedMessage_Builder() *GeneratedMessa
+ }
+ 
+ var TypedAst_List_desc_ = pbReg_(&pbDesc_{name: "jscomp.TypedAst.List", oneofs: []string{},
+-	newM: func() *pbData_ { return &new(TypedAst_List).pbData_ }, newB: func() *pbData_ { return &new(TypedAst_List_Builder).pbData_ },
++	newM: pbNew_[TypedAst_List](), newB: pbNew_[TypedAst_List_Builder](),
+ 	asM: func(p unsafe.Pointer) any { return (*TypedAst_List)(p) }, asB: func(p unsafe.Pointer) any { return (*TypedAst_List_Builder)(p) },
+ 	cp:   func(dst, src unsafe.Pointer) { (*TypedAst_List)(dst).x_ = (*TypedAst_List)(src).x_ },
+ 	xoff: unsafe.Offsetof(TypedAst_List{}.x_),
+@@ -13428,7 +13428,7 @@ func (this *LazyAst_Builder) up_GeneratedMessage_Builder() *GeneratedMessage_Bui
+ }
+ 
+ var LazyAst_desc_ = pbReg_(&pbDesc_{name: "jscomp.LazyAst", oneofs: []string{},
+-	newM: func() *pbData_ { return &new(LazyAst).pbData_ }, newB: func() *pbData_ { return &new(LazyAst_Builder).pbData_ },
++	newM: pbNew_[LazyAst](), newB: pbNew_[LazyAst_Builder](),
+ 	asM: func(p unsafe.Pointer) any { return (*LazyAst)(p) }, asB: func(p unsafe.Pointer) any { return (*LazyAst_Builder)(p) },
+ 	cp:   func(dst, src unsafe.Pointer) { (*LazyAst)(dst).x_ = (*LazyAst)(src).x_ },
+ 	xoff: unsafe.Offsetof(LazyAst{}.x_),
+@@ -13607,7 +13607,7 @@ func (this *NonLazyTypedAst_Builder) up_GeneratedMessage_Builder() *GeneratedMes
+ }
+ 
+ var NonLazyTypedAst_desc_ = pbReg_(&pbDesc_{name: "jscomp.NonLazyTypedAst", oneofs: []string{},
+-	newM: func() *pbData_ { return &new(NonLazyTypedAst).pbData_ }, newB: func() *pbData_ { return &new(NonLazyTypedAst_Builder).pbData_ },
++	newM: pbNew_[NonLazyTypedAst](), newB: pbNew_[NonLazyTypedAst_Builder](),
+ 	asM: func(p unsafe.Pointer) any { return (*NonLazyTypedAst)(p) }, asB: func(p unsafe.Pointer) any { return (*NonLazyTypedAst_Builder)(p) },
+ 	cp:   func(dst, src unsafe.Pointer) { (*NonLazyTypedAst)(dst).x_ = (*NonLazyTypedAst)(src).x_ },
+ 	xoff: unsafe.Offsetof(NonLazyTypedAst{}.x_),
+@@ -14157,7 +14157,7 @@ func (this *NonLazyTypedAst_List_Builder) up_GeneratedMessage_Builder() *Generat
+ }
+ 
+ var NonLazyTypedAst_List_desc_ = pbReg_(&pbDesc_{name: "jscomp.NonLazyTypedAst.List", oneofs: []string{},
+-	newM: func() *pbData_ { return &new(NonLazyTypedAst_List).pbData_ }, newB: func() *pbData_ { return &new(NonLazyTypedAst_List_Builder).pbData_ },
++	newM: pbNew_[NonLazyTypedAst_List](), newB: pbNew_[NonLazyTypedAst_List_Builder](),
+ 	asM: func(p unsafe.Pointer) any { return (*NonLazyTypedAst_List)(p) }, asB: func(p unsafe.Pointer) any { return (*NonLazyTypedAst_List_Builder)(p) },
+ 	cp:   func(dst, src unsafe.Pointer) { (*NonLazyTypedAst_List)(dst).x_ = (*NonLazyTypedAst_List)(src).x_ },
+ 	xoff: unsafe.Offsetof(NonLazyTypedAst_List{}.x_),
+@@ -14361,7 +14361,7 @@ func (this *NonLazyAst_Builder) up_GeneratedMessage_Builder() *GeneratedMessage_
+ }
+ 
+ var NonLazyAst_desc_ = pbReg_(&pbDesc_{name: "jscomp.NonLazyAst", oneofs: []string{},
+-	newM: func() *pbData_ { return &new(NonLazyAst).pbData_ }, newB: func() *pbData_ { return &new(NonLazyAst_Builder).pbData_ },
++	newM: pbNew_[NonLazyAst](), newB: pbNew_[NonLazyAst_Builder](),
+ 	asM: func(p unsafe.Pointer) any { return (*NonLazyAst)(p) }, asB: func(p unsafe.Pointer) any { return (*NonLazyAst_Builder)(p) },
+ 	cp:   func(dst, src unsafe.Pointer) { (*NonLazyAst)(dst).x_ = (*NonLazyAst)(src).x_ },
+ 	xoff: unsafe.Offsetof(NonLazyAst{}.x_),
+@@ -14570,7 +14570,7 @@ func (this *StringPoolProto_Builder) up_GeneratedMessage_Builder() *GeneratedMes
+ }
+ 
+ var StringPoolProto_desc_ = pbReg_(&pbDesc_{name: "jscomp.StringPoolProto", oneofs: []string{},
+-	newM: func() *pbData_ { return &new(StringPoolProto).pbData_ }, newB: func() *pbData_ { return &new(StringPoolProto_Builder).pbData_ },
++	newM: pbNew_[StringPoolProto](), newB: pbNew_[StringPoolProto_Builder](),
+ 	asM: func(p unsafe.Pointer) any { return (*StringPoolProto)(p) }, asB: func(p unsafe.Pointer) any { return (*StringPoolProto_Builder)(p) },
+ 	cp:   func(dst, src unsafe.Pointer) { (*StringPoolProto)(dst).x_ = (*StringPoolProto)(src).x_ },
+ 	xoff: unsafe.Offsetof(StringPoolProto{}.x_),
+@@ -14726,7 +14726,7 @@ func (this *ExternsSummary_Builder) up_GeneratedMessage_Builder() *GeneratedMess
+ }
+ 
+ var ExternsSummary_desc_ = pbReg_(&pbDesc_{name: "jscomp.ExternsSummary", oneofs: []string{},
+-	newM: func() *pbData_ { return &new(ExternsSummary).pbData_ }, newB: func() *pbData_ { return &new(ExternsSummary_Builder).pbData_ },
++	newM: pbNew_[ExternsSummary](), newB: pbNew_[ExternsSummary_Builder](),
+ 	asM: func(p unsafe.Pointer) any { return (*ExternsSummary)(p) }, asB: func(p unsafe.Pointer) any { return (*ExternsSummary_Builder)(p) },
+ 	cp:   func(dst, src unsafe.Pointer) { (*ExternsSummary)(dst).x_ = (*ExternsSummary)(src).x_ },
+ 	xoff: unsafe.Offsetof(ExternsSummary{}.x_),
+@@ -15542,7 +15542,7 @@ func (this *TemplateStringValue_Builder) up_GeneratedMessage_Builder() *Generate
+ }
+ 
+ var TemplateStringValue_desc_ = pbReg_(&pbDesc_{name: "jscomp.TemplateStringValue", oneofs: []string{},
+-	newM: func() *pbData_ { return &new(TemplateStringValue).pbData_ }, newB: func() *pbData_ { return &new(TemplateStringValue_Builder).pbData_ },
++	newM: pbNew_[TemplateStringValue](), newB: pbNew_[TemplateStringValue_Builder](),
+ 	asM: func(p unsafe.Pointer) any { return (*TemplateStringValue)(p) }, asB: func(p unsafe.Pointer) any { return (*TemplateStringValue_Builder)(p) },
+ 	cp:   func(dst, src unsafe.Pointer) { (*TemplateStringValue)(dst).x_ = (*TemplateStringValue)(src).x_ },
+ 	xoff: unsafe.Offsetof(TemplateStringValue{}.x_),
+@@ -15807,7 +15807,7 @@ func (this *TypePool_Builder) up_GeneratedMessage_Builder() *GeneratedMessage_Bu
+ }
+ 
+ var TypePool_desc_ = pbReg_(&pbDesc_{name: "jscomp.TypePool", oneofs: []string{},
+-	newM: func() *pbData_ { return &new(TypePool).pbData_ }, newB: func() *pbData_ { return &new(TypePool_Builder).pbData_ },
++	newM: pbNew_[TypePool](), newB: pbNew_[TypePool_Builder](),
+ 	asM: func(p unsafe.Pointer) any { return (*TypePool)(p) }, asB: func(p unsafe.Pointer) any { return (*TypePool_Builder)(p) },
+ 	cp:   func(dst, src unsafe.Pointer) { (*TypePool)(dst).x_ = (*TypePool)(src).x_ },
+ 	xoff: unsafe.Offsetof(TypePool{}.x_),
+@@ -16163,7 +16163,7 @@ func (this *TypePool_DebugInfo_Builder) up_GeneratedMessage_Builder() *Generated
+ }
+ 
+ var TypePool_DebugInfo_desc_ = pbReg_(&pbDesc_{name: "jscomp.TypePool.DebugInfo", oneofs: []string{},
+-	newM: func() *pbData_ { return &new(TypePool_DebugInfo).pbData_ }, newB: func() *pbData_ { return &new(TypePool_DebugInfo_Builder).pbData_ },
++	newM: pbNew_[TypePool_DebugInfo](), newB: pbNew_[TypePool_DebugInfo_Builder](),
+ 	asM: func(p unsafe.Pointer) any { return (*TypePool_DebugInfo)(p) }, asB: func(p unsafe.Pointer) any { return (*TypePool_DebugInfo_Builder)(p) },
+ 	cp:   func(dst, src unsafe.Pointer) { (*TypePool_DebugInfo)(dst).x_ = (*TypePool_DebugInfo)(src).x_ },
+ 	xoff: unsafe.Offsetof(TypePool_DebugInfo{}.x_),
+@@ -16357,7 +16357,7 @@ func (this *TypePool_DebugInfo_Mismatch_Builder) up_GeneratedMessage_Builder() *
+ }
+ 
+ var TypePool_DebugInfo_Mismatch_desc_ = pbReg_(&pbDesc_{name: "jscomp.TypePool.DebugInfo.Mismatch", oneofs: []string{},
+-	newM: func() *pbData_ { return &new(TypePool_DebugInfo_Mismatch).pbData_ }, newB: func() *pbData_ { return &new(TypePool_DebugInfo_Mismatch_Builder).pbData_ },
++	newM: pbNew_[TypePool_DebugInfo_Mismatch](), newB: pbNew_[TypePool_DebugInfo_Mismatch_Builder](),
+ 	asM: func(p unsafe.Pointer) any { return (*TypePool_DebugInfo_Mismatch)(p) }, asB: func(p unsafe.Pointer) any { return (*TypePool_DebugInfo_Mismatch_Builder)(p) },
+ 	cp: func(dst, src unsafe.Pointer) {
+ 		(*TypePool_DebugInfo_Mismatch)(dst).x_ = (*TypePool_DebugInfo_Mismatch)(src).x_
+@@ -16529,7 +16529,7 @@ func (this *SubtypingEdge_Builder) up_GeneratedMessage_Builder() *GeneratedMessa
+ }
+ 
+ var SubtypingEdge_desc_ = pbReg_(&pbDesc_{name: "jscomp.SubtypingEdge", oneofs: []string{},
+-	newM: func() *pbData_ { return &new(SubtypingEdge).pbData_ }, newB: func() *pbData_ { return &new(SubtypingEdge_Builder).pbData_ },
++	newM: pbNew_[SubtypingEdge](), newB: pbNew_[SubtypingEdge_Builder](),
+ 	asM: func(p unsafe.Pointer) any { return (*SubtypingEdge)(p) }, asB: func(p unsafe.Pointer) any { return (*SubtypingEdge_Builder)(p) },
+ 	cp:   func(dst, src unsafe.Pointer) { (*SubtypingEdge)(dst).x_ = (*SubtypingEdge)(src).x_ },
+ 	xoff: unsafe.Offsetof(SubtypingEdge{}.x_),
+@@ -16655,7 +16655,7 @@ func (this *UnionTypeProto_Builder) up_GeneratedMessage_Builder() *GeneratedMess
+ }
+ 
+ var UnionTypeProto_desc_ = pbReg_(&pbDesc_{name: "jscomp.UnionTypeProto", oneofs: []string{},
+-	newM: func() *pbData_ { return &new(UnionTypeProto).pbData_ }, newB: func() *pbData_ { return &new(UnionTypeProto_Builder).pbData_ },
++	newM: pbNew_[UnionTypeProto](), newB: pbNew_[UnionTypeProto_Builder](),
+ 	asM: func(p unsafe.Pointer) any { return (*UnionTypeProto)(p) }, asB: func(p unsafe.Pointer) any { return (*UnionTypeProto_Builder)(p) },
+ 	cp:   func(dst, src unsafe.Pointer) { (*UnionTypeProto)(dst).x_ = (*UnionTypeProto)(src).x_ },
+ 	xoff: unsafe.Offsetof(UnionTypeProto{}.x_),
+@@ -16796,7 +16796,7 @@ func (this *ObjectTypeProto_Builder) up_GeneratedMessage_Builder() *GeneratedMes
+ }
+ 
+ var ObjectTypeProto_desc_ = pbReg_(&pbDesc_{name: "jscomp.ObjectTypeProto", oneofs: []string{},
+-	newM: func() *pbData_ { return &new(ObjectTypeProto).pbData_ }, newB: func() *pbData_ { return &new(ObjectTypeProto_Builder).pbData_ },
++	newM: pbNew_[ObjectTypeProto](), newB: pbNew_[ObjectTypeProto_Builder](),
+ 	asM: func(p unsafe.Pointer) any { return (*ObjectTypeProto)(p) }, asB: func(p unsafe.Pointer) any { return (*ObjectTypeProto_Builder)(p) },
+ 	cp:   func(dst, src unsafe.Pointer) { (*ObjectTypeProto)(dst).x_ = (*ObjectTypeProto)(src).x_ },
+ 	xoff: unsafe.Offsetof(ObjectTypeProto{}.x_),
+@@ -17191,7 +17191,7 @@ func (this *ObjectTypeProto_DebugInfo_Builder) up_GeneratedMessage_Builder() *Ge
+ }
+ 
+ var ObjectTypeProto_DebugInfo_desc_ = pbReg_(&pbDesc_{name: "jscomp.ObjectTypeProto.DebugInfo", oneofs: []string{},
+-	newM: func() *pbData_ { return &new(ObjectTypeProto_DebugInfo).pbData_ }, newB: func() *pbData_ { return &new(ObjectTypeProto_DebugInfo_Builder).pbData_ },
++	newM: pbNew_[ObjectTypeProto_DebugInfo](), newB: pbNew_[ObjectTypeProto_DebugInfo_Builder](),
+ 	asM: func(p unsafe.Pointer) any { return (*ObjectTypeProto_DebugInfo)(p) }, asB: func(p unsafe.Pointer) any { return (*ObjectTypeProto_DebugInfo_Builder)(p) },
+ 	cp: func(dst, src unsafe.Pointer) {
+ 		(*ObjectTypeProto_DebugInfo)(dst).x_ = (*ObjectTypeProto_DebugInfo)(src).x_
+@@ -17334,7 +17334,7 @@ func (this *TypeProto_Builder) up_GeneratedMessage_Builder() *GeneratedMessage_B
+ }
+ 
+ var TypeProto_desc_ = pbReg_(&pbDesc_{name: "jscomp.TypeProto", oneofs: []string{"kind"},
+-	newM: func() *pbData_ { return &new(TypeProto).pbData_ }, newB: func() *pbData_ { return &new(TypeProto_Builder).pbData_ },
++	newM: pbNew_[TypeProto](), newB: pbNew_[TypeProto_Builder](),
+ 	asM: func(p unsafe.Pointer) any { return (*TypeProto)(p) }, asB: func(p unsafe.Pointer) any { return (*TypeProto_Builder)(p) },
+ 	cp:   func(dst, src unsafe.Pointer) { (*TypeProto)(dst).x_ = (*TypeProto)(src).x_ },
+ 	xoff: unsafe.Offsetof(TypeProto{}.x_),
+@@ -17643,7 +17643,7 @@ func (this *TypePoolList_Builder) up_GeneratedMessage_Builder() *GeneratedMessag
+ }
+ 
+ var TypePoolList_desc_ = pbReg_(&pbDesc_{name: "jscomp.TypePoolList", oneofs: []string{},
+-	newM: func() *pbData_ { return &new(TypePoolList).pbData_ }, newB: func() *pbData_ { return &new(TypePoolList_Builder).pbData_ },
++	newM: pbNew_[TypePoolList](), newB: pbNew_[TypePoolList_Builder](),
+ 	asM: func(p unsafe.Pointer) any { return (*TypePoolList)(p) }, asB: func(p unsafe.Pointer) any { return (*TypePoolList_Builder)(p) },
+ 	cp:   func(dst, src unsafe.Pointer) { (*TypePoolList)(dst).x_ = (*TypePoolList)(src).x_ },
+ 	xoff: unsafe.Offsetof(TypePoolList{}.x_),
+diff --git a/go/closure/rt_removeif_test.go b/go/closure/rt_removeif_test.go
+index f46722938..1a35b844e 100644
+--- a/go/closure/rt_removeif_test.go
++++ b/go/closure/rt_removeif_test.go
+@@ -4,6 +4,7 @@ import "testing"
+ 
+ // TestRemoveIf: any part of the entries can go, and the order of the others stays.
+ func TestRemoveIf(t *testing.T) {
++	tc_int32 := &tconv_[int32]{box: func(v int32) any { return v }, unbox: func(v any) int32 { return v.(int32) }}
+ 	for _, n := range []int32{0, 1, 5, 9, 40, 300} {
+ 		for _, mod := range []int32{1, 2, 3, 1000} {
+ 			m := newTMap_(tc_int32, tc_int32)
+diff --git a/go/closure/rt_slab.go b/go/closure/rt_slab.go
+index 289944b15..c03d95a8b 100644
+--- a/go/closure/rt_slab.go
++++ b/go/closure/rt_slab.go
+@@ -1,7 +1,9 @@
+ package closure
+ 
++import "unsafe"
++
+ // slab_ hands out zeroed objects of one class from blocks of them: one allocation for many
+-// objects (post-flip step slabs). The blocks grow from 4 objects to 32, so that a small graph
++// objects (post-flip step slabs). The blocks grow from 4 objects to 32 or a page of them, so that a small graph
+ // does not pay for a large block. A block is garbage when none of its objects is reachable.
+ type slab_[T any] struct {
+ 	block []T
+@@ -19,10 +21,16 @@ func (s *slab_[T]) next() *T {
+ 
+ //go:noinline
+ func (s *slab_[T]) more() {
+-	s.block = make([]T, min(max(2*len(s.block), 4), 32))
++	s.block = make([]T, min(max(2*len(s.block), 4), slabMax_[T]()))
+ 	s.n = 0
+ }
+ 
++// slabMax_ is the size of the largest blocks of T: a page of small objects, 32 of larger ones.
++func slabMax_[T any]() int {
++	var z T
++	return max(32, min(128, 4096/max(int(unsafe.Sizeof(z)), 1)))
++}
++
+ // gslab_ is slab_ for the block that a class keeps in a variable: dropSlabs_ lets go of it, else
+ // the last objects of a pass would keep what they reach (post-flip).
+ type gslab_[T any] struct {
+@@ -68,6 +76,7 @@ func dropSlabs_() {
+ 		s.drop_()
+ 	}
+ 	openSlabs_ = openSlabs_[:0]
++	dropFlowSlabs_()
+ }
+ 
+ // rslab_ is slab_ for an owner that is used again: reset takes all its objects back, zeroed.
+diff --git a/go/closure/rt_strbuf.go b/go/closure/rt_strbuf.go
+index 505a4a114..bde4eb1ce 100644
+--- a/go/closure/rt_strbuf.go
++++ b/go/closure/rt_strbuf.go
+@@ -245,8 +245,8 @@ func (this *strBuilder_) setLength(n int32) {
+ 		}
+ 	case n == this.n16:
+ 	case n == 0:
+-		if this.shared {
+-			this.b, this.shared = nil, false
++		if this.shared { // go on in the room behind the string
++			this.b, this.shared = this.b[len(this.b):], false
+ 		}
+ 		this.b, this.n16, this.wide = this.b[:0], 0, false
+ 	case !this.wide:
+diff --git a/go/closure/rt_tdeque.go b/go/closure/rt_tdeque.go
+index dcc80b910..7436a44d6 100644
+--- a/go/closure/rt_tdeque.go
++++ b/go/closure/rt_tdeque.go
+@@ -124,6 +124,19 @@ func (d *TDeque[T]) peekLast() T {
+ 	return d.items[len(d.items)-1]
+ }
+ 
++// removeLast is the tail, removed: NoSuchElementException when the deque is empty.
++func (d *TDeque[T]) removeLast() T {
++	n := len(d.items) - 1
++	if n < 0 {
++		panic(new_NoSuchElementException_0().self())
++	}
++	v := d.items[n]
++	var z T
++	d.items[n] = z
++	d.items = d.items[:n]
++	return v
++}
++
+ // asDeque is the deque as an erased Deque (nil for null): one view per deque, its identity for
+ // erased code.
+ func (d *TDeque[T]) asDeque() Deque {
+diff --git a/go/closure/rt_timm.go b/go/closure/rt_timm.go
+index f77f770ee..33a6241d9 100644
+--- a/go/closure/rt_timm.go
++++ b/go/closure/rt_timm.go
+@@ -110,7 +110,9 @@ func immutableListCopyOf_[T any](c *tconv_[T], from Iterable) *ImmutableList[T]
+ 				throwNPE_("at index " + istr_(int64(i)))
+ 			}
+ 		}
+-		return &TList[T]{items: xs, c: c, imm: true}
++		l := newTList_(c)
++		l.items, l.imm = xs, true
++		return l
+ 	}
+ 	src := copySlice_(from)
+ 	if len(src) == 0 {
+diff --git a/go/closure/rt_tlist.go b/go/closure/rt_tlist.go
+index 88be21203..dfc40fd38 100644
+--- a/go/closure/rt_tlist.go
++++ b/go/closure/rt_tlist.go
+@@ -148,7 +148,9 @@ func immSlot_(from any) *immTyped_ {
+ 
+ // tlistFrom_ is new ArrayList<>(from) as a typed list.
+ func tlistFrom_[T any](c *tconv_[T], from Collection) *TList[T] {
+-	return &TList[T]{c: c, items: unboxAll_(c, readSlice_(from))}
++	l := newTList_(c)
++	l.items = sliceFrom_(c, from)
++	return l
+ }
+ 
+ // tlistCopy_ is new ArrayList<>(from) of another typed list of the same element type (j2go).
+@@ -582,7 +584,9 @@ func (l *TList[T]) getFirst_() T {
+ func tcT_[T any]() *tconv_[T] {
+ 	return single_(&tcT_single_, func() *tconv_[T] {
+ 		c := &tconv_[T]{box: boxT_[T], unbox: junboxT_[T], null: jnull_[T]()}
+-		c.pools.on = reachNothing_(any(c.null))
++		if c.pools.on = reachNothing_(any(c.null)); !c.pools.on {
++			poolLike_(&c.pools, any(c.null))
++		}
+ 		return c
+ 	})
+ }
+@@ -601,6 +605,9 @@ func tchT_[T any]() *tconv_[T] {
+ 			c.hash = func(v T) int32 { return objhash_(boxT_(v)) }
+ 			c.eq = func(a, b T) bool { return objequals_(boxT_(a), boxT_(b)) }
+ 		}
++		if !c.pools.on {
++			poolLike_(&c.pools, any(c.null))
++		}
+ 		return c
+ 	})
+ }
+diff --git a/go/closure/rt_tsorted.go b/go/closure/rt_tsorted.go
+index ed93ef0f8..e03099ddd 100644
+--- a/go/closure/rt_tsorted.go
++++ b/go/closure/rt_tsorted.go
+@@ -45,6 +45,21 @@ func newTSortedSetC_[K comparable](kc *tconv_[K], cmp Comparator_e) *TSet[K] {
+ 	return s
+ }
+ 
++// newTSortedSetOf_ is new TreeSet<>() of the keys, which are different and in their natural
++// order; the set keeps the slice.
++func newTSortedSetOf_[K comparable](kc *tconv_[K], keys []K) *TSet[K] {
++	s := &struct {
++		TSet[K]
++		x tmapExt_[K, struct{}]
++		o tsort_[K]
++	}{}
++	initTMap_(&s.TMap, kc, tunit_)
++	s.keys, s.vals, s.live = keys, make([]struct{}, len(keys)), int32(len(keys))
++	s.TMap.x, s.x.sort = &s.x, &s.o
++	s.o.cmp = ttreeCmp_(kc, nil)
++	return &s.TSet
++}
++
+ // newTSortedMap_ is new TreeMap<>().
+ func newTSortedMap_[K comparable, V any](kc *tconv_[K], vc *tconv_[V]) *TMap[K, V] {
+ 	m := &struct { // as newTMap_ and setSorted_ make it, in one object with room for two

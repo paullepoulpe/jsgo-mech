@@ -1211,3 +1211,5 @@ f1bacec7b run t fieldext 'PropertyMap:names_,knownSymbols,cachedKeySet,cachedKno
 ea521b4b0 patch 624-ea521b4b0-manual.patch
 # 625. postflip (runtime and manual): fix sets made late (read as empty, not null); small collections of more element types in blocks; JSDoc values without array objects; saved state streamed into the compressor; port of prep 40
 1751b7ff0 patch 625-1751b7ff0-manual.patch
+# 626. postflip (runtime and manual): the decomposer kept for a pass is made again once the constant functions are known; collections of generic classes in blocks like the others; children of persistent maps in blocks; module names remembered, plain paths returned as they are; loops over multisets and all inputs without iterators; port of prep 41
+0450665f7 patch 626-0450665f7-manual.patch
