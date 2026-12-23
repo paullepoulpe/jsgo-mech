@@ -1192,3 +1192,5 @@ f89bb53b3 patch 615-f89bb53b3-manual.patch
 722b11d6f patch 616-722b11d6f-manual.patch
 # 617. postflip (runtime and manual): The type of a node is set and saved by its code, without a table lookup
 313b04695 patch 617-313b04695-manual.patch
+# 618. postflip (runtime and manual): A property key is found by the id of its name
+9540d3153 patch 618-9540d3153-manual.patch

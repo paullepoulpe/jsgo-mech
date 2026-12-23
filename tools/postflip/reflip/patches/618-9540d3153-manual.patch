@@ -1,0 +1,44 @@
+diff --git a/go/closure/g_Property.go b/go/closure/g_Property.go
+index 29e024344..8a079f5d0 100644
+--- a/go/closure/g_Property.go
++++ b/go/closure/g_Property.go
+@@ -2,7 +2,7 @@
+ 
+ package closure
+ 
+-// stringKeys_ holds the string keys made lately, by the hash of their strings.
++// stringKeys_ holds the string keys made lately, by the ids of their strings.
+ var stringKeys_ [1 << 17]*Property_StringKey
+ 
+ type Property struct {
+@@ -267,8 +267,9 @@ func new_Property_StringKey(string_ string) *Property_StringKey {
+ 		return this
+ 	}
+ 	// A key never changes: one made lately for the same string serves again (post-flip).
+-	e := &stringKeys_[strHash_(string_)&uint32(len(stringKeys_)-1)]
+-	if this := *e; this != nil && this.string_ == string_ {
++	id := strid_(string_)
++	e := &stringKeys_[id&uint32(len(stringKeys_)-1)]
++	if this := *e; this != nil && this.id_ == strId_(id) {
+ 		return this
+ 	}
+ 	this := &Property_StringKey{}
+diff --git a/go/closure/rt_typekinds_test.go b/go/closure/rt_typekinds_test.go
+index fcc52185c..6d2990f23 100644
+--- a/go/closure/rt_typekinds_test.go
++++ b/go/closure/rt_typekinds_test.go
+@@ -25,6 +25,14 @@ func TestTypeKinds(t *testing.T) {
+ 	}
+ }
+ 
++// TestStringKeys: a key is made once for a name, however the name is spelled in memory.
++func TestStringKeys(t *testing.T) {
++	a, b := new_Property_StringKey("somePropertyName"), new_Property_StringKey(string([]byte("somePropertyName")))
++	if a != b || a.string() != "somePropertyName" || new_Property_StringKey("otherName").string() != "otherName" {
++		t.Error("keys differ")
++	}
++}
++
+ // TestSetJSType: setting a type that nodes hold counts it as setting it for the first time does.
+ func TestSetJSType(t *testing.T) {
+ 	x, y := &NumberType{}, &StringType{}
