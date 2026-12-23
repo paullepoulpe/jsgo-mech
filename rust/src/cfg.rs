@@ -240,6 +240,12 @@ impl Cfg {
         &self.made
     }
 
+    /// The row of a node that is in the graph.
+    pub fn find(&self, n: Node) -> Option<u32> {
+        let i = *self.row.get(n.0 as usize)?;
+        self.blocks.get(i as usize).is_some_and(|b| b.node == n && b.connected).then_some(i)
+    }
+
     fn row_of(&mut self, n: Node) -> u32 {
         let i = self.row[n.0 as usize];
         if self.blocks.get(i as usize).is_some_and(|b| b.node == n) {

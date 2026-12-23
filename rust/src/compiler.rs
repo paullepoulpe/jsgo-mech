@@ -5,10 +5,14 @@ use crate::chunks::Chunks;
 use crate::collapse::inline_and_collapse;
 use crate::consts::infer_consts;
 use crate::convert::convert;
+use crate::flow_inline;
 use crate::globals::Globals;
 use crate::order::sort;
 use crate::es5;
 use crate::defines::{replace_css_names, replace_defines};
+use crate::liveness::remove_dead_assignments;
+use crate::members::{inline_properties, inline_simple_methods, remove_dead_writes};
+use crate::parameters::optimize_calls;
 use crate::motion::move_code;
 use crate::normalize::normalize;
 use crate::objects::split_objects;
@@ -167,6 +171,7 @@ impl Run<'_> {
             made_none: bool,
         }
         let mut all = vec![State::default(); passes.len()];
+        self.p.changes.enter_loop();
         // Whether the passes run that made changes, or those that did not run.
         let mut of_changes = false;
         let mut size = self.p.ast.tree_size(self.p.js);
@@ -182,6 +187,7 @@ impl Run<'_> {
                 }
                 let before = self.p.changes.count;
                 self.pass(x)?;
+                self.p.changes.ran(x.0);
                 all[i].ran = true;
                 all[i].made_changes = self.p.changes.count != before;
                 if all[i].made_changes {
@@ -199,6 +205,7 @@ impl Run<'_> {
             };
             if !of_changes {
                 if !is_changed || !goes_on(size) {
+                    self.p.changes.leave_loop();
                     return Some(());
                 }
                 of_changes = true;
@@ -382,6 +389,13 @@ pub fn compile(flags: &Flags, builtin: &[String]) -> Compiled {
         ("removeUnusedCode", remove_unused),
         ("peepholeOptimizations", |p| Peepholes::All.run(p, "peepholeOptimizations")),
     ];
+    const MAIN_LOOP: &[Pass] = &[
+        ("inlineSimpleMethods", inline_simple_methods),
+        ("inlineProperties", inline_properties),
+        ("deadPropertyAssignmentElimination", remove_dead_writes),
+        ("optimizeCalls", optimize_calls),
+        ("deadAssignmentsElimination", remove_dead_assignments),
+    ];
     let mut run = Run { p, clock, trace: flags.trace, stop: flags.stop_after.as_deref().map(Stop::new) };
     if flags.stop_after.as_deref() != Some("typesToColors") {
         let _ = run
@@ -389,7 +403,11 @@ pub fn compile(flags: &Flags, builtin: &[String]) -> Compiled {
             .and_then(|()| run.repeat(EARLY_LOOP))
             .and_then(|()| run.once(&[("afterEarlyOptimizationLoop", |_| {}), ("closureOptimizePrimitives", primitives)]))
             .and_then(|()| run.repeat(&[("crossChunkCodeMotion", move_code)]))
-            .and_then(|()| run.once(&[("devirtualizeMethods", devirtualize)]));
+            .and_then(|()| run.once(&[
+                ("devirtualizeMethods", devirtualize),
+                ("flowSensitiveInlineVariables", flow_inline::inline),
+            ]))
+            .and_then(|()| run.repeat(MAIN_LOOP));
     }
     let mut p = run.p;
     warnings.append(&mut p.warnings);

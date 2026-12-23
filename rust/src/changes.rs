@@ -11,8 +11,23 @@ pub struct Changes {
     /// How many there were when a pass last asked.
     seen: FxHashMap<&'static str, usize>,
     last_seen: usize,
+    /// In a loop: how many there were after a pass last ran.
+    after: Option<FxHashMap<&'static str, usize>>,
     /// Of all reports.
     pub count: u32,
+}
+
+fn add_functions(a: &Ast, n: Node, out: &mut Vec<Node>) {
+    if a.token(n) == FUNCTION {
+        out.push(n);
+    }
+    let mut c = a.first(n);
+    while !c.is_null() {
+        if !a.first(c).is_null() {
+            add_functions(a, c, out);
+        }
+        c = a.next(c);
+    }
 }
 
 /// getChangeScopeForNode.
@@ -27,7 +42,36 @@ fn scope_of(a: &Ast, mut n: Node) -> Node {
     n
 }
 
+impl Changes {
+    pub fn enter_loop(&mut self) {
+        self.after = Some(FxHashMap::default());
+    }
+    pub fn leave_loop(&mut self) {
+        self.after = None;
+    }
+    pub fn ran(&mut self, pass: &'static str) {
+        self.last_seen = self.all.len();
+        if let Some(after) = &mut self.after {
+            after.insert(pass, self.last_seen);
+        }
+    }
+}
+
 impl Program {
+    /// The functions that changed after the pass ran in this loop, or all; hasScopeChanged.
+    pub fn changed_functions(&self, pass: &str) -> Vec<Node> {
+        let c = &self.changes;
+        let mut out = vec![];
+        match c.after.as_ref().and_then(|x| x.get(pass)) {
+            Some(&start) => {
+                let mut done = FxHashSet::default();
+                out.extend(c.all[start..].iter().copied().filter(|&n| done.insert(n) && self.ast.is_in_program(n)));
+                out.retain(|&n| self.ast.token(n) == FUNCTION);
+            }
+            None => add_functions(&self.ast, self.js, &mut out),
+        }
+        out
+    }
     /// reportChangeToEnclosingScope.
     pub fn changed(&mut self, n: Node) {
         let s = scope_of(&self.ast, n);
