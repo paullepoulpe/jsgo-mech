@@ -1,0 +1,298 @@
+//! The tree the compiler works on: com.google.javascript.rhino.Node as a number, with its fields
+//! in columns. What a walk down the tree reads of many nodes (token; next and first) is packed
+//! densely; the rest has columns of its own.
+use crate::names::{Names, Str};
+use crate::token::Token;
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Node(pub u32);
+
+impl Node {
+    pub const NULL: Node = Node(0);
+    pub fn is_null(self) -> bool {
+        self.0 == 0
+    }
+    fn i(self) -> usize {
+        self.0 as usize
+    }
+}
+
+/// The boolean properties (Node.Prop).
+pub mod flag {
+    pub const IS_PARENTHESIZED: u32 = 1 << 0;
+    pub const INCRDECR: u32 = 1 << 1;
+    pub const QUOTED: u32 = 1 << 2;
+    pub const SYNTHETIC: u32 = 1 << 3;
+    pub const ADDED_BLOCK: u32 = 1 << 4;
+    pub const IS_CONSTANT_NAME: u32 = 1 << 5;
+    pub const IS_NAMESPACE: u32 = 1 << 6;
+    pub const USE_STRICT: u32 = 1 << 7;
+    pub const DIRECT_EVAL: u32 = 1 << 8;
+    pub const FREE_CALL: u32 = 1 << 9;
+    pub const STATIC_MEMBER: u32 = 1 << 10;
+    pub const GENERATOR_FN: u32 = 1 << 11;
+    pub const ARROW_FN: u32 = 1 << 12;
+    pub const ASYNC_FN: u32 = 1 << 13;
+    pub const YIELD_ALL: u32 = 1 << 14;
+    pub const EXPORT_DEFAULT: u32 = 1 << 15;
+    pub const EXPORT_ALL_FROM: u32 = 1 << 16;
+    pub const COMPUTED_PROP_METHOD: u32 = 1 << 17;
+    pub const COMPUTED_PROP_GETTER: u32 = 1 << 18;
+    pub const COMPUTED_PROP_SETTER: u32 = 1 << 19;
+    pub const GOOG_MODULE: u32 = 1 << 20;
+    pub const ES6_MODULE: u32 = 1 << 21;
+    pub const IS_SHORTHAND_PROPERTY: u32 = 1 << 22;
+    pub const START_OF_OPT_CHAIN: u32 = 1 << 23;
+    pub const TRAILING_COMMA: u32 = 1 << 24;
+    pub const PRIVATE_IDENTIFIER: u32 = 1 << 25;
+}
+
+/// A source file. The files of a program follow each other in one range of positions, so a
+/// node's position also says which file it is from.
+pub struct File {
+    pub name: String,
+    pub text: String,
+    pub base: u32,
+    ascii: bool,
+    lines: Vec<u32>,
+}
+
+impl File {
+    pub fn new(name: String, text: String, base: u32) -> File {
+        let b = text.as_bytes();
+        let ascii = b.is_ascii();
+        let mut lines = vec![0];
+        let mut i = 0;
+        while i < b.len() {
+            let n = match b[i] {
+                b'\r' if b.get(i + 1) == Some(&b'\n') => 2,
+                b'\n' | b'\r' => 1,
+                0xE2 if b[i + 1] == 0x80 && (b[i + 2] == 0xA8 || b[i + 2] == 0xA9) => 3,
+                _ => {
+                    i += 1;
+                    continue;
+                }
+            };
+            i += n;
+            lines.push(i as u32);
+        }
+        File { name, text, base, ascii, lines }
+    }
+
+    /// The number of UTF-16 units of a piece of the text, which is how Java counts.
+    pub fn units(&self, start: u32, end: u32) -> u32 {
+        if self.ascii || start >= end {
+            return end.saturating_sub(start);
+        }
+        self.text[start as usize..end as usize].chars().map(|c| c.len_utf16() as u32).sum()
+    }
+
+    /// The line, from 1, and the column, from 0, of an offset.
+    pub fn line_column(&self, offset: u32) -> (u32, u32) {
+        let l = self.lines.partition_point(|&s| s <= offset);
+        (l as u32, self.units(self.lines[l - 1], offset))
+    }
+}
+
+/// No position.
+pub const NOWHERE: u32 = u32::MAX;
+
+#[derive(Default)]
+pub struct Ast {
+    pub names: Names,
+    pub files: Vec<File>,
+    pub numbers: Vec<f64>,
+    /// TEMPLATELIT_STRING: the raw text and the cooked one, if the escapes are valid.
+    pub templates: Vec<(Str, Option<Str>)>,
+    token: Vec<Token>,
+    links: Vec<[Node; 2]>, // next, first
+    parent: Vec<Node>,
+    prev: Vec<Node>, // of a first child: the last child
+    payload: Vec<u32>,
+    flags: Vec<u32>,
+    place: Vec<[u32; 2]>, // position, length in bytes
+}
+
+impl Ast {
+    pub fn new() -> Ast {
+        let mut a = Ast::default();
+        a.make(Token::EMPTY); // node 0 is null
+        a
+    }
+
+    pub fn make(&mut self, t: Token) -> Node {
+        let n = Node(self.token.len() as u32);
+        self.token.push(t);
+        self.links.push([Node::NULL; 2]);
+        self.parent.push(Node::NULL);
+        self.prev.push(Node::NULL);
+        self.payload.push(0);
+        self.flags.push(0);
+        self.place.push([NOWHERE, 0]);
+        n
+    }
+
+    pub fn make_string(&mut self, t: Token, s: Str) -> Node {
+        let n = self.make(t);
+        self.payload[n.i()] = s.0;
+        n
+    }
+
+    pub fn make_number(&mut self, v: f64) -> Node {
+        let n = self.make(Token::NUMBER);
+        self.payload[n.i()] = self.numbers.len() as u32;
+        self.numbers.push(v);
+        n
+    }
+
+    pub fn make_template_string(&mut self, raw: Str, cooked: Option<Str>) -> Node {
+        let n = self.make(Token::TEMPLATELIT_STRING);
+        self.payload[n.i()] = self.templates.len() as u32;
+        self.templates.push((raw, cooked));
+        n
+    }
+
+    pub fn len(&self) -> usize {
+        self.token.len()
+    }
+    pub fn is_empty(&self) -> bool {
+        self.token.len() <= 1
+    }
+    pub fn token(&self, n: Node) -> Token {
+        self.token[n.i()]
+    }
+    pub fn next(&self, n: Node) -> Node {
+        self.links[n.i()][0]
+    }
+    pub fn first(&self, n: Node) -> Node {
+        self.links[n.i()][1]
+    }
+    pub fn last(&self, n: Node) -> Node {
+        let f = self.first(n);
+        if f.is_null() { f } else { self.prev[f.i()] }
+    }
+    pub fn parent(&self, n: Node) -> Node {
+        self.parent[n.i()]
+    }
+    pub fn string(&self, n: Node) -> Str {
+        Str(self.payload[n.i()])
+    }
+    pub fn set_string(&mut self, n: Node, s: Str) {
+        self.payload[n.i()] = s.0;
+    }
+    pub fn number(&self, n: Node) -> f64 {
+        self.numbers[self.payload[n.i()] as usize]
+    }
+    pub fn template(&self, n: Node) -> (Str, Option<Str>) {
+        self.templates[self.payload[n.i()] as usize]
+    }
+    pub fn flags(&self, n: Node) -> u32 {
+        self.flags[n.i()]
+    }
+    pub fn has(&self, n: Node, f: u32) -> bool {
+        self.flags[n.i()] & f != 0
+    }
+    pub fn set(&mut self, n: Node, f: u32, on: bool) {
+        if on {
+            self.flags[n.i()] |= f;
+        } else {
+            self.flags[n.i()] &= !f;
+        }
+    }
+    pub fn place(&self, n: Node) -> [u32; 2] {
+        self.place[n.i()]
+    }
+    pub fn set_place(&mut self, n: Node, p: [u32; 2]) {
+        self.place[n.i()] = p;
+    }
+    pub fn has_string(&self, n: Node) -> bool {
+        use Token::*;
+        matches!(
+            self.token(n),
+            NAME | STRINGLIT | GETPROP | OPTCHAIN_GETPROP | STRING_KEY | GETTER_DEF | SETTER_DEF
+                | MEMBER_FUNCTION_DEF | MEMBER_FIELD_DEF | LABEL_NAME | IMPORT_STAR | BIGINT
+        )
+    }
+
+    pub fn add_back(&mut self, parent: Node, child: Node) {
+        debug_assert!(self.parent(child).is_null() && self.next(child).is_null());
+        self.parent[child.i()] = parent;
+        let first = self.first(parent);
+        if first.is_null() {
+            self.links[parent.i()][1] = child;
+            self.prev[child.i()] = child;
+        } else {
+            let last = self.prev[first.i()];
+            self.links[last.i()][0] = child;
+            self.prev[child.i()] = last;
+            self.prev[first.i()] = child;
+        }
+    }
+
+    pub fn detach(&mut self, n: Node) {
+        let (parent, next, prev) = (self.parent(n), self.next(n), self.prev[n.i()]);
+        let first = self.first(parent);
+        if first == n {
+            self.links[parent.i()][1] = next;
+        } else {
+            self.links[prev.i()][0] = next;
+        }
+        if !next.is_null() {
+            self.prev[next.i()] = prev;
+        } else if first != n {
+            self.prev[first.i()] = prev;
+        }
+        self.links[n.i()][0] = Node::NULL;
+        self.prev[n.i()] = Node::NULL;
+        self.parent[n.i()] = Node::NULL;
+    }
+
+    /// Puts `by`, which has no parent, in the place of `old`.
+    pub fn replace(&mut self, old: Node, by: Node) {
+        let (parent, next, prev) = (self.parent(old), self.next(old), self.prev[old.i()]);
+        self.parent[by.i()] = parent;
+        self.links[by.i()][0] = next;
+        self.prev[by.i()] = if prev == old { by } else { prev };
+        let first = self.first(parent);
+        if first == old {
+            self.links[parent.i()][1] = by;
+        } else {
+            self.links[prev.i()][0] = by;
+        }
+        if !next.is_null() {
+            self.prev[next.i()] = by;
+        } else if first != old {
+            self.prev[first.i()] = by;
+        }
+        self.links[old.i()][0] = Node::NULL;
+        self.prev[old.i()] = Node::NULL;
+        self.parent[old.i()] = Node::NULL;
+    }
+
+    /// Moves the children of `from` to the end of `to`.
+    pub fn move_children(&mut self, from: Node, to: Node) {
+        let mut c = self.first(from);
+        while !c.is_null() {
+            let next = self.next(c);
+            self.detach(c);
+            self.add_back(to, c);
+            c = next;
+        }
+    }
+
+    pub fn file_of(&self, position: u32) -> &File {
+        &self.files[self.files.partition_point(|f| f.base <= position) - 1]
+    }
+
+    /// The bytes of the columns and of the side tables, without the source texts.
+    pub fn memory(&self) -> (usize, usize) {
+        let columns = self.token.capacity()
+            + 4 * (self.parent.capacity()
+                + self.prev.capacity()
+                + self.payload.capacity()
+                + self.flags.capacity())
+            + 8 * (self.links.capacity() + self.place.capacity());
+        let side = self.names.memory() + 8 * self.numbers.capacity() + 12 * self.templates.capacity();
+        (columns, side)
+    }
+}

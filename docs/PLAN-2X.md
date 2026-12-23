@@ -8,7 +8,8 @@ pre-flip Java. The goal, 2x in every stage, is not reached.** CHECKS decides: 1.
 
 **The state.** Branch `lean`. `java/` is the pre-flip tree with preps 1 to 42, each a commit that passed gate 0.
 `go/` is the eighth flip's output (Java with preps 1 to 20) with the steps of `tools/postflip/reflip/steps.txt`
-applied, 1 to 633. Preps 21 to 42 are in `go/` as ports made by hand, recorded as patches.
+applied, 1 to 634. **The gate of 634 was not run** (the Go work was stopped on 23 December): same output
+on the benchmark and the types check, no more. Run `tools/perf/gate.sh` before building on it. Preps 21 to 42 are in `go/` as ports made by hand, recorded as patches.
 
 **It can be replayed.** On 2026-12-23 the whole list, 342 commits from the frozen output of the eighth flip, was replayed
 by `tools/perf/replay-all.sh`, with a type check after each commit: no patch had to be changed, and `go/` is identical
