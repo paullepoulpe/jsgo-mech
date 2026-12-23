@@ -1884,6 +1884,9 @@ class InlineAndCollapseProperties implements CompilerPass {
     }
 
     private void logDeclarationAction(Name name, Node declarationNode, String message) {
+      if (!decisionsLog.isLogging()) {
+        return;
+      }
       logDecisionForNameSupplier(name, () -> String.format("%s: %s", declarationNode, message));
     }
 

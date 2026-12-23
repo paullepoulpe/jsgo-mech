@@ -357,6 +357,9 @@ class CrossChunkCodeMotion implements CompilerPass {
     }
 
     private Deque<DeclarationStatementGroup> getDsgsLatestFirst() {
+      if (symbols.size() == 1) {
+        return symbols.getFirst().dsgStack; // nothing to merge, and the caller only reads it
+      }
       Deque<DeclarationStatementGroup> resultStack = new ArrayDeque<>();
       for (GlobalSymbol symbol : symbols) {
         Deque<DeclarationStatementGroup> stack1 = resultStack;
@@ -619,6 +622,9 @@ class CrossChunkCodeMotion implements CompilerPass {
     }
 
     private Deque<TopLevelStatement> getStatementsLastFirst() {
+      if (dsgs.size() == 1) {
+        return dsgs.getFirst().statementStack; // nothing to merge, and the caller only reads it
+      }
       Deque<TopLevelStatement> result = new ArrayDeque<>();
 
       for (DeclarationStatementGroup dsg : dsgs) {
