@@ -2,9 +2,12 @@
 
 package closure
 
+import "slices"
+
 type InvocationTemplateTypeMatcher struct {
 	matchedTypes  LinkedIdentityHashMap[*TemplateType, *JSType]
-	seenTypes     LinkedIdentityHashSet[*JSType]
+	seenTypes     []*JSType // a stack: a type is taken out before those put in earlier (post-flip)
+	seenRoom_     [4]*JSType
 	registry      *JSTypeRegistry
 	calleeType    *FunctionType
 	localThisType *JSType
@@ -14,7 +17,7 @@ type InvocationTemplateTypeMatcher struct {
 
 func (this *InvocationTemplateTypeMatcher) finit_InvocationTemplateTypeMatcher() {
 	place_new_LinkedIdentityHashMap[*TemplateType, *JSType](&this.matchedTypes)
-	place_new_LinkedIdentityHashSet[*JSType](&this.seenTypes)
+	this.seenTypes = this.seenRoom_[:0]
 }
 
 func (this *InvocationTemplateTypeMatcher) init_InvocationTemplateTypeMatcher(registry *JSTypeRegistry, calleeType *FunctionType, localThisType *JSType, invocation Node) {
@@ -25,6 +28,22 @@ func (this *InvocationTemplateTypeMatcher) init_InvocationTemplateTypeMatcher(re
 	this.invocation = invocation
 	this.unknownType = registry.getNativeType(JSTypeNative_UNKNOWN_TYPE)
 }
+
+// InvocationTemplateTypeMatcher_match_ is new_InvocationTemplateTypeMatcher(...).match() (post-flip): the
+// matcher is not kept, so the next call has it again.
+func InvocationTemplateTypeMatcher_match_(registry *JSTypeRegistry, calleeType *FunctionType, localThisType *JSType, invocation Node) *TMap[*TemplateType, *JSType] {
+	this := InvocationTemplateTypeMatcher_free_
+	if InvocationTemplateTypeMatcher_free_ = nil; this == nil {
+		this = &InvocationTemplateTypeMatcher{}
+	}
+	this.init_InvocationTemplateTypeMatcher(registry, calleeType, localThisType, invocation)
+	matched := this.match()
+	*this = InvocationTemplateTypeMatcher{}
+	InvocationTemplateTypeMatcher_free_ = this
+	return matched
+}
+
+var InvocationTemplateTypeMatcher_free_ *InvocationTemplateTypeMatcher
 
 func new_InvocationTemplateTypeMatcher(registry *JSTypeRegistry, calleeType *FunctionType, localThisType *JSType, invocation Node) *InvocationTemplateTypeMatcher {
 	this := &InvocationTemplateTypeMatcher{}
@@ -91,7 +110,8 @@ func (this *InvocationTemplateTypeMatcher) matchTemplateTypesRecursive(paramType
 			this.matchTemplateTypesFromParameters(paramFunctionType.getParameters().cursor(), argFunctionType.getParameters().cursor())
 		}
 	} else if paramType.isRecordType() && !paramType.isNominalType() {
-		if this.seenTypes.add(paramType) {
+		if !slices.Contains(this.seenTypes, paramType) {
+			this.seenTypes = append(this.seenTypes, paramType)
 			var paramRecordType *ObjectType = paramType.toObjectType()
 			var argObjectType *ObjectType = argType.restrictByNotNullOrUndefined().toObjectType()
 			if ((argObjectType != nil) && !argObjectType.isUnknownType()) && !argObjectType.isEmptyType() {
@@ -102,7 +122,7 @@ func (this *InvocationTemplateTypeMatcher) matchTemplateTypesRecursive(paramType
 					}
 				}
 			}
-			this.seenTypes.remove(paramType)
+			this.seenTypes = this.seenTypes[:len(this.seenTypes)-1]
 		}
 	} else if paramType.isTemplatizedType() {
 		var templatizedParamType *TemplatizedType = paramType.toMaybeTemplatizedType()

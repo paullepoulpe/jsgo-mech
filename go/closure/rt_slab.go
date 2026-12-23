@@ -42,6 +42,18 @@ func (s *gslab_[T]) next() *T {
 	return x
 }
 
+// cut is a zeroed list of n elements with no room behind it.
+func (s *gslab_[T]) cut(n int) []T {
+	if len(s.block)-s.n < n {
+		if s.block, s.n = make([]T, max(n, 256)), 0; !s.open {
+			s.open = true
+			openSlabs_ = append(openSlabs_, s)
+		}
+	}
+	s.n += n
+	return s.block[s.n-n : s.n : s.n]
+}
+
 func (s *gslab_[T]) drop_() { *s = gslab_[T]{} }
 
 var openSlabs_ []interface{ drop_() }

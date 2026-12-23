@@ -34,19 +34,43 @@ func (this *TemplatizedType) up_JSType() *JSType {
 
 func (this *TemplatizedType) init_TemplatizedType(registry *JSTypeRegistry, objectType *ObjectType, templateTypes *TList[*JSType]) {
 	this.ProxyObjectType.init_ProxyObjectType_JSTypeRegistry_JSType_TemplateTypeMap(registry, objectType.up_JSType(), objectType.getTemplateTypeMap().copyFilledWithValues(templateTypes))
-	var builder *ImmutableList_Builder[*JSType] = immutableListBuilder_(tc_p_JSType)
+	// the given values, unless one resolves to another type
+	var builder *ImmutableList_Builder[*JSType]
+	var i int32 = 0
 	var maybeIsSpecializedOnlyWithUnknown bool = true
 	for newlyFilledTemplateKey := range objectType.getTypeParameters().All() {
 		var resolvedType *JSType = this.getTemplateTypeMap().getResolvedTemplateType(newlyFilledTemplateKey)
-		builder.add(resolvedType)
+		if builder == nil && (i >= templateTypes.size() || resolvedType != templateTypes.get(i)) {
+			builder = immutableListBuilderN_(tc_p_JSType, objectType.getTypeParameters().size())
+			for j := int32(0); j < i; j++ {
+				builder.add(templateTypes.get(j))
+			}
+		}
+		if builder != nil {
+			builder.add(resolvedType)
+		}
+		i++
 		if maybeIsSpecializedOnlyWithUnknown {
 			maybeIsSpecializedOnlyWithUnknown = this.getNativeType(JSTypeNative_UNKNOWN_TYPE).equals_JSType(resolvedType)
 		}
 	}
-	this.templateTypes = builder.build()
+	if builder != nil {
+		this.templateTypes = builder.build()
+	} else if i == templateTypes.size() {
+		this.templateTypes = templateTypes
+	} else {
+		this.templateTypes = immutableListCopyOfArr_(tc_p_JSType, templateTypes.items[:i])
+	}
 	this.isSpecializedOnlyWithUnknown = maybeIsSpecializedOnlyWithUnknown
-	this.replacer = TemplateTypeReplacer_forPartialReplacement(registry, this.getTemplateTypeMap())
 	registry.getResolver().resolveIfClosed(this.up_JSType(), TemplatizedType_TYPE_CLASS_FIELD)
+}
+
+// replacer_ is made for the first property looked up.
+func (this *TemplatizedType) replacer_() *TemplateTypeReplacer {
+	if this.replacer == nil {
+		this.replacer = TemplateTypeReplacer_forPartialReplacement(this.registry, this.getTemplateTypeMap())
+	}
+	return this.replacer
 }
 
 func new_TemplatizedType(registry *JSTypeRegistry, objectType *ObjectType, templateTypes *TList[*JSType]) *TemplatizedType {
@@ -64,7 +88,7 @@ func (this *TemplatizedType) getTypeClass_impl() JSTypeClass {
 func (this *TemplatizedType) getCtorImplementedInterfaces_impl() IterableT[*ObjectType] {
 	var resolvedImplementedInterfaces *TSet[*ObjectType] = newTSet_(tch_p_ObjectType)
 	for obj := range elemsT_(this.getReferencedObjTypeInternal().getCtorImplementedInterfaces()) {
-		resolvedImplementedInterfaces.Add(Preconditions_checkNotNullT(JSType_visit(obj.up_JSType(), TemplateTypeReplacer_as_Visitor(this.replacer))).toObjectType())
+		resolvedImplementedInterfaces.Add(Preconditions_checkNotNullT(JSType_visit(obj.up_JSType(), TemplateTypeReplacer_as_Visitor(this.replacer_()))).toObjectType())
 	}
 	return resolvedImplementedInterfaces.asIterable()
 }
@@ -72,7 +96,7 @@ func (this *TemplatizedType) getCtorImplementedInterfaces_impl() IterableT[*Obje
 func (this *TemplatizedType) getCtorExtendedInterfaces_impl() IterableT[*ObjectType] {
 	var resolvedExtendedInterfaces *TSet[*ObjectType] = newTSet_(tch_p_ObjectType)
 	for obj := range elemsT_(this.getReferencedObjTypeInternal().getCtorExtendedInterfaces()) {
-		resolvedExtendedInterfaces.Add(Preconditions_checkNotNullT(JSType_visit(obj.up_JSType(), TemplateTypeReplacer_as_Visitor(this.replacer))).toObjectType())
+		resolvedExtendedInterfaces.Add(Preconditions_checkNotNullT(JSType_visit(obj.up_JSType(), TemplateTypeReplacer_as_Visitor(this.replacer_()))).toObjectType())
 	}
 	return resolvedExtendedInterfaces.asIterable()
 }
@@ -105,7 +129,7 @@ func (this *TemplatizedType) getPropertyTypeKey_impl(propertyName Property_Key) 
 	if result == nil {
 		return nil
 	}
-	return JSType_visit(result, TemplateTypeReplacer_as_Visitor(this.replacer))
+	return JSType_visit(result, TemplateTypeReplacer_as_Visitor(this.replacer_()))
 }
 
 func (this *TemplatizedType) wrapsSameRawType(that *JSType) bool {

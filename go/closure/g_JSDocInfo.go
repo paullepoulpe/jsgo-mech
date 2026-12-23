@@ -2,6 +2,8 @@
 
 package closure
 
+import "encoding/binary"
+
 type JSDocInfo struct {
 	propertyBits       int64
 	propertyKeysBitset int64
@@ -12,7 +14,8 @@ var JSDocInfo_slab_ gslab_[JSDocInfo]
 
 func (this *JSDocInfo) init_JSDocInfo(bits int64, props *TMap[*JSDocInfo_Property, any]) {
 	var keys int64 = 0
-	values := make([]any, 0, len(props.keys))
+	var room [16]any
+	values := room[:0]
 	for i, prop := range props.keys { // a sorted map has no removed entries among them
 		var value any = props.vals[i]
 		if !prop.isDefault(value) {
@@ -777,8 +780,28 @@ func JSDocInfo_packPropertyValues(values []any) any {
 	if int32(len(values)) == 1 {
 		return sliceAt_(values, 0)
 	}
-	return any(sliceView_(tc_any, values).toArray_0())
+	return any(append([]any(nil), values...))
 }
+
+// JSDocInfo_suppressionsOf is the map of one set of suppressions without a description: one map for
+// all comments with the same names in the same order.
+func JSDocInfo_suppressionsOf(suppressions *TSet[string]) any {
+	var room [64]byte
+	key := room[:0]
+	for s := range suppressions.All() {
+		key = binary.LittleEndian.AppendUint32(key, strid_(s))
+	}
+	if m, ok := JSDocInfo_suppressionMaps[string(key)]; ok {
+		return m
+	}
+	var mapBuilder ImmutableMap_BuilderOf[SetT[string], string] = ImmutableMap_builder()
+	mapBuilder.put(JSDocInfo_internSet(suppressions).asSet(), strobj_(""))
+	m := obj_(ImmutableMapOf[SetT[string], string](mapBuilder.buildOrThrow()))
+	JSDocInfo_suppressionMaps[string(key)] = m
+	return m
+}
+
+var JSDocInfo_suppressionMaps = map[string]any{}
 
 func JSDocInfo_internSet(strings *TSet[string]) *TSet[string] {
 	var interned *ImmutableSet_Builder[string] = immutableSetBuilderN_(tc_string, strings.Len())
@@ -2380,6 +2403,10 @@ func (this *JSDocInfo_Builder) recordSuppressions_2(suppressions *TSet[string], 
 	this.populated = true
 	var mapBuilder ImmutableMap_BuilderOf[SetT[string], string] = ImmutableMap_builder()
 	var current ImmutableMapOf[SetT[string], string] = JSDocInfo_Builder_getPropT_(this, JSDocInfo_SUPPRESSIONS)
+	if current == nil && description == "" {
+		this.setProp(JSDocInfo_SUPPRESSIONS.JSDocInfo_Property, JSDocInfo_suppressionsOf(suppressions))
+		return
+	}
 	if current != nil {
 		if current.containsKey(suppressions.asSet()) {
 			return

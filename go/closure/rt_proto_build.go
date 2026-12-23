@@ -267,3 +267,20 @@ func (this *TypeProto_Builder) buildLastT_() *TypeProto {
 func (this *TypePoolList_Builder) buildLastT_() *TypePoolList {
 	return (*TypePoolList)(unsafe.Pointer(this.buildLast_()))
 }
+
+// The whole of a repeated field at once, from a slice that the message keeps.
+
+func (this *ObjectTypeProto_Builder) addInstanceTypes_(v []int32) *ObjectTypeProto_Builder {
+	this.x_.instance_type_ = v
+	return this
+}
+
+func (this *ObjectTypeProto_Builder) addOwnPropertys_(v []int32) *ObjectTypeProto_Builder {
+	this.x_.own_property_ = v
+	return this
+}
+
+func (this *ObjectTypeProto_Builder) addPrototypes_(v []int32) *ObjectTypeProto_Builder {
+	this.x_.prototype_ = v
+	return this
+}

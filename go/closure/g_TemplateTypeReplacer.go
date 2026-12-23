@@ -41,10 +41,10 @@ func new_TemplateTypeReplacer(registry *JSTypeRegistry, bindings *TemplateTypeMa
 }
 
 func TemplateTypeReplacer_forInference(registry *JSTypeRegistry, bindings *TMap[*TemplateType, *JSType]) *TemplateTypeReplacer {
-	var keys *TList[*TemplateType] = immutableListCopyOf_(tc_p_TemplateType, Collection(Set_un_(bindings.keySetT())))
-	var values *ImmutableList_Builder[*JSType] = immutableListBuilder_(tc_p_JSType)
-	for key := range keys.All() {
-		var value *JSType = bindings.Get(key)
+	var keys *ImmutableList_Builder[*TemplateType] = immutableListBuilderN_(tc_p_TemplateType, bindings.Len())
+	var values *ImmutableList_Builder[*JSType] = immutableListBuilderN_(tc_p_JSType, bindings.Len())
+	for key, value := range bindings.All() {
+		keys.add(key)
 		values.add(func() *JSType {
 			if value != nil {
 				return value
@@ -52,8 +52,20 @@ func TemplateTypeReplacer_forInference(registry *JSTypeRegistry, bindings *TMap[
 			return registry.getNativeType(JSTypeNative_UNKNOWN_TYPE)
 		}())
 	}
-	var map_ *TemplateTypeMap = registry.getEmptyTemplateTypeMap().copyWithExtension_2(keys, values.build())
+	var map_ *TemplateTypeMap = registry.getEmptyTemplateTypeMap().copyWithExtension_2(keys.build(), values.build())
+	if replacer := registry.replacer_; replacer != nil { // see release_ (post-flip)
+		registry.replacer_ = nil
+		replacer.init_TemplateTypeReplacer(registry, map_, true, true, true)
+		return replacer
+	}
 	return new_TemplateTypeReplacer(registry, map_, true, true, true)
+}
+
+// release_ gives a replacer that nothing keeps to the next that needs one (post-flip).
+func (this *TemplateTypeReplacer) release_() {
+	registry := this.registry
+	*this = TemplateTypeReplacer{}
+	registry.replacer_ = this
 }
 
 func TemplateTypeReplacer_forTotalReplacement(registry *JSTypeRegistry, bindings *TemplateTypeMap) *TemplateTypeReplacer {

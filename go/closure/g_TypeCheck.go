@@ -1426,9 +1426,9 @@ func (this *TypeCheck) checkCallConventions(t *NodeTraversal, n Node) {
 	var relationship *CodingConvention_SubclassRelationship = this.compiler_.getCodingConvention().getClassesDefinedByCall(n)
 	var scope *TypedScope = t.getTypedScope()
 	if relationship != nil {
-		var superClass *JSType = scope.lookupQualifiedName(QualifiedName_of(optstrGet_(relationship.superclassName)))
+		var superClass *JSType = scope.lookupQualifiedString(optstrGet_(relationship.superclassName))
 		var superClassInstanceType *ObjectType = TypeValidator_getInstanceOfCtor(superClass)
-		var subClass *JSType = scope.lookupQualifiedName(QualifiedName_of(optstrGet_(relationship.subclassName)))
+		var subClass *JSType = scope.lookupQualifiedString(optstrGet_(relationship.subclassName))
 		var subClassInstance *ObjectType = TypeValidator_getInstanceOfCtor(subClass)
 		if ((((relationship.type__ == CodingConvention_SubclassType_INHERITS) && (superClassInstanceType != nil)) && !superClassInstanceType.isEmptyType()) && (subClassInstance != nil)) && !subClassInstance.isEmptyType() {
 			if (((n.getFirstChild().isQualifiedName() && TypeCheck_GOOG_INHERITS.matches(n.getFirstChild())) && (subClass.toMaybeFunctionType() != nil)) && (subClass.toMaybeFunctionType().getSource() != 0)) && subClass.toMaybeFunctionType().getSource().isClass() {

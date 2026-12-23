@@ -6,8 +6,8 @@ import "slices"
 
 type PropertyMap struct {
 	parentSource        *ObjectType
-	properties          TMap[strId_, *Property] // by the id of the name, as declared (post-flip)
-	ext_                *PropertyMap_ext_       // of what few objects have; nil until one is set (post-flip)
+	properties          *TMap[strId_, *Property] // by the id of the name, as declared; noProperties_ until there is one (post-flip)
+	ext_                *PropertyMap_ext_        // of what few objects have; nil until one is set (post-flip)
 	cachedKeySetCounter int32
 }
 
@@ -88,8 +88,11 @@ func (this *PropertyMap) finit_PropertyMap() {
 
 func (this *PropertyMap) init_PropertyMap_0() {
 	this.finit_PropertyMap()
-	initTMap_(&this.properties, tc_strId, tc_p_Property)
+	this.properties = noProperties_()
 }
+
+// noProperties_ is the empty map that all types without a property of their own share (post-flip).
+func noProperties_() *TMap[strId_, *Property] { return tmapEmptyImm_(tc_strId, tc_p_Property) }
 
 func new_PropertyMap_0() *PropertyMap {
 	this := &PropertyMap{}
@@ -293,6 +296,9 @@ func (this *PropertyMap) putPropertyString(name string, newProp *Property) {
 	} else {
 		newProp.setJSDocInfo(oldProp.getJSDocInfo())
 	}
+	if this.properties == noProperties_() && this != PropertyMap_EMPTY_MAP {
+		this.properties = newTMap_(tc_strId, tc_p_Property)
+	}
 	this.properties.Put(id, newProp)
 }
 
@@ -370,7 +376,6 @@ func PropertyMap_clinit() {
 	}
 	PropertyMap_clinit_done = true
 	PropertyMap_EMPTY_MAP = new_PropertyMap_0()
-	PropertyMap_EMPTY_MAP.properties.imm = true
 	PropertyMap_EMPTY_MAP.set_knownSymbols_x_(tmapEmptyImm_(tch_p_KnownSymbolType, tc_p_Property))
 
 }

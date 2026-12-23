@@ -52,7 +52,7 @@ func (this *TypeInferencePass) inferAllScopes(inferenceRoot Node) *TypedScope {
 	this.scopeCreator.finishAndFreeze()
 	NodeTraversal_builder().setCompiler(this.compiler_).setCallback(NodeTraversal_Callback(new_TypeInferencePass_SecondScopeBuildingCallback(this))).setScopeCreator(TypedScopeCreator_as_ScopeCreator(this.scopeCreator)).traverseWithScope(inferenceRoot, this.topScope.up_AbstractScope())
 	var unknownType *JSType = this.registry.getNativeType(JSTypeNative_UNKNOWN_TYPE)
-	for var_ := range elemsT_(this.scopeCreator.getAllSymbols()) {
+	for var_ := range this.scopeCreator.allSymbols_() {
 		if var_.getType() == nil {
 			var_.setType(unknownType)
 		}

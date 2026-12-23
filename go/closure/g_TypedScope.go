@@ -476,6 +476,24 @@ func (this *TypedScope) getScopeOfThis_rTypedScope() *TypedScope {
 	return scope
 }
 
+// lookupQualifiedString is lookupQualifiedName(QualifiedName_of(qname)) without an object for the name.
+func (this *TypedScope) lookupQualifiedString(qname string) *JSType {
+	var slot StaticTypedSlot
+	if id := strLookup_(qname); id != 0 { // no scope has a name that is not in the table of strings
+		slot = this.getSlot_String_rStaticTypedSlot(strid_str_(id))
+	}
+	if (slot != nil) && !slot.isTypeInferred() {
+		return slot.getType()
+	}
+	if dot := strings.LastIndexByte(qname, '.'); dot >= 0 {
+		var type_ *JSType = this.lookupQualifiedString(qname[:dot])
+		if (type_ != nil) && !type_.isUnknownType() {
+			return type_.findPropertyType(qname[dot+1:])
+		}
+	}
+	return nil
+}
+
 func (this *TypedScope) lookupQualifiedName(p0 *QualifiedName) *JSType {
 	return StaticTypedScope_lookupQualifiedName_default(StaticTypedScope(this), p0)
 }

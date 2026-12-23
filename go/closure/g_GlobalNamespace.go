@@ -1153,7 +1153,12 @@ func new_GlobalNamespace_Name(outer_ *GlobalNamespace, name string, parent *Glob
 
 func (this *GlobalNamespace_Name) addProperty(name string, sourceKind GlobalNamespace_SourceKind) *GlobalNamespace_Name {
 	if this.props == nil {
-		this.props = &[]*GlobalNamespace_Name{}
+		r := &struct { // the list and the room of its first elements in one object (post-flip)
+			list []*GlobalNamespace_Name
+			room [2]*GlobalNamespace_Name
+		}{}
+		r.list = r.room[:0]
+		this.props = &r.list
 	}
 	var node *GlobalNamespace_Name = new_GlobalNamespace_Name(this.outer_, name, this, sourceKind)
 	*this.props = append(*this.props, node)

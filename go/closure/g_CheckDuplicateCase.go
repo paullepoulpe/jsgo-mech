@@ -37,7 +37,16 @@ func (this *CheckDuplicateCase) visit_impl(t *NodeTraversal, n Node, parent Node
 		{
 			var curr Node = switchBody.getFirstChild()
 			for ; curr != 0; curr = curr.getNext() {
-				var source string = this.compiler_.toSource_1(curr.getFirstChild())
+				if curr.isDefaultCase() {
+					continue // its child is the body
+				}
+				var expr Node = curr.getFirstChild()
+				var source string
+				if expr.isStringLit() {
+					source = "\x00" + expr.getString() // no source starts so
+				} else {
+					source = this.compiler_.toSource_1(expr)
+				}
 				if !setAdd_(cases, source) {
 					t.report(curr, CheckDuplicateCase_DUPLICATE_CASE, []string{})
 				}

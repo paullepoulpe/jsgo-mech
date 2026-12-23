@@ -8,11 +8,10 @@ type JSType struct {
 	const_                                                 uint64 // the methods whose answer is the constant for this class (post-flip constbits)
 	resolveResult                                          *JSType
 	templateTypeMap                                        *TemplateTypeMap
-	templateCheckResult                                    any
 	registry                                               *JSTypeRegistry
 	loosenTypecheckingDueToForwardReferencedSupertypeField bool
 	hashCodeInProgress                                     bool
-	inTemplatedCheckVisit                                  bool
+	templateCheck_                                         uint8  // of hasAnyTemplateTypes: whether it runs, or its answer; 0 when not known (post-flip)
 	class_                                                 uint8  // the most derived class: see real_ (post-flip)
 	htabId_                                                uint32 // its handle in the table of distinct values while a field holds it, 0 when none (rt_ids.go: the runtime's alone; post-flip htabself)
 }
@@ -380,8 +379,7 @@ func (this *JSType) self() any {
 func (this *JSType) finit_JSType() {
 	this.resolveResult = nil
 	this.hashCodeInProgress = false
-	this.inTemplatedCheckVisit = false
-	this.templateCheckResult = nil
+	this.templateCheck_ = 0
 }
 
 func (this *JSType) init_JSType_JSTypeRegistry(registry *JSTypeRegistry) {
@@ -725,20 +723,29 @@ func (this *JSType) toMaybeTemplateType_impl() *TemplateType {
 }
 
 func (this *JSType) hasAnyTemplateTypes() bool {
-	if this.templateCheckResult != nil {
-		return unbox_[bool](this.templateCheckResult)
-	}
-	if this.inTemplatedCheckVisit {
+	switch this.templateCheck_ {
+	case templateCheckNo_, templateCheckRuns_:
 		return false
+	case templateCheckYes_:
+		return true
 	}
-	this.inTemplatedCheckVisit = true
+	this.templateCheck_ = templateCheckRuns_
 	var result bool = this.hasAnyTemplateTypesInternal()
-	this.inTemplatedCheckVisit = false
+	this.templateCheck_ = 0
 	if this.isResolved() {
-		this.templateCheckResult = any(bool(result))
+		if this.templateCheck_ = templateCheckNo_; result {
+			this.templateCheck_ = templateCheckYes_
+		}
 	}
 	return result
 }
+
+// templateCheck_ of a JSType (post-flip): Java has a Boolean and a boolean.
+const (
+	templateCheckRuns_ = iota + 1
+	templateCheckNo_
+	templateCheckYes_
+)
 
 func (this *JSType) hasAnyTemplateTypesInternal_impl() bool {
 	return this.getTemplateTypeMap().hasAnyTemplateTypesInternal()

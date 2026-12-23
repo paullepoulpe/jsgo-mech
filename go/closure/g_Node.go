@@ -1678,7 +1678,7 @@ func (this Node) isEquivalentToBoolean(node Node, compareType bool, recurse bool
 var nodePropSet_ *TSet[*Node_Prop]
 
 func (this Node) isEquivalentTo_5(node Node, recursion Node_RecursionMode, typeConfig Node_TypeComparison, jsDocConfig Node_JsDocComparison, sideEffectConfig Node_SideEffectComparison) bool {
-	if ((Token_rhino(this.ns_().token) != Token_rhino(node.ns_().token)) || (this.getChildCount() != node.getChildCount())) || (Node_payloadClass(this.payload_get_()) != Node_payloadClass(node.payload_get_())) {
+	if ((Token_rhino(this.ns_().token) != Token_rhino(node.ns_().token)) || (this.getChildCount() != node.getChildCount())) || !this.samePayloadClass_(node) {
 		return false
 	}
 	if (typeConfig == Node_TypeComparison_COMPARE) && !Objects_equals(this.jstypeOrColor_get_(), node.jstypeOrColor_get_()) {
@@ -1797,6 +1797,14 @@ func (this Node) isEquivalentTo_5(node Node, recursion Node_RecursionMode, typeC
 		}
 	}
 	return true
+}
+
+// samePayloadClass_ compares the payloadClass of two nodes without a box for numbers (post-flip).
+func (this Node) samePayloadClass_(node Node) bool {
+	if this.payload_iss_() && node.payload_iss_() || this.payload_isd_() && node.payload_isd_() {
+		return true
+	}
+	return Node_payloadClass(this.payload_get_()) == Node_payloadClass(node.payload_get_())
 }
 
 func Node_payloadClass(payload any) ClassOf[any] {

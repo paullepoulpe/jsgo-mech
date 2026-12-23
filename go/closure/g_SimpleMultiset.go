@@ -38,8 +38,14 @@ func SimpleMultiset_createSorted[E comparable]() *SimpleMultiset[E] {
 	return new_SimpleMultiset[E](newTSortedMap_(tchT_[E](), tc_Integer))
 }
 
+var SimpleMultiset_of_ singles_
+
 func SimpleMultiset_of[E comparable]() *SimpleMultiset[E] {
-	return SimpleMultiset_create[E]().immutableCopy()
+	return single_(&SimpleMultiset_of_, func() *SimpleMultiset[E] { // one per element type
+		var empty *SimpleMultiset[E] = SimpleMultiset_create[E]()
+		empty.frozen = true
+		return empty
+	})
 }
 
 func SimpleMultiset_copyOf[E comparable](elements IterableT[E]) *SimpleMultiset[E] {
@@ -50,6 +56,12 @@ func SimpleMultiset_copyOf[E comparable](elements IterableT[E]) *SimpleMultiset[
 }
 
 func (this *SimpleMultiset[E]) immutableCopy() *SimpleMultiset[E] {
+	if this.frozen {
+		return this
+	}
+	if this.counts.IsEmpty() {
+		return SimpleMultiset_of[E]()
+	}
 	var copy_ *SimpleMultiset[E] = SimpleMultiset_create[E]()
 	copy_.counts.asMapT().putAll(Map_un_(this.counts.asMapT()))
 	copy_.totalCount = this.totalCount

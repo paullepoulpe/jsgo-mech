@@ -346,17 +346,9 @@ func (this *FunctionTypeBuilder) inferParameterTypes_2(paramsParent Node, info *
 			return this.inferParameterTypes(info)
 		}
 	}
-	var oldParameters IteratorT[*FunctionType_Parameter]
-	var oldParameterType *FunctionType_Parameter = nil
-	if this.parameters != nil {
-		oldParameters = this.parameters.iterator_t()
-		if oldParameters.hasNext() {
-			oldParameterType = oldParameters.next_t()
-		} else {
-			oldParameterType = nil
-		}
-	} else {
-		oldParameters = iteratorAs_(tc_p_FunctionType_Parameter, Collections_emptyIterator())
+	var oldParameters *TList[*FunctionType_Parameter] = this.parameters
+	if oldParameters == nil {
+		oldParameters = tlistEmptyImm_(tc_p_FunctionType_Parameter)
 	}
 	var builder *FunctionParamBuilder = new_FunctionParamBuilder_JSTypeRegistry(this.typeRegistry)
 	var warnedAboutArgList bool = false
@@ -367,6 +359,10 @@ func (this *FunctionTypeBuilder) inferParameterTypes_2(paramsParent Node, info *
 	{
 		var param Node = paramsParent.getFirstChild()
 		for ; param != 0; param = param.getNext() {
+			var oldParameterType *FunctionType_Parameter = nil
+			if paramIndex < oldParameters.size() {
+				oldParameterType = oldParameters.get(paramIndex)
+			}
 			var isOptionalParam bool = false
 			var paramLhs Node
 			if param.isRest() {
@@ -416,22 +412,12 @@ func (this *FunctionTypeBuilder) inferParameterTypes_2(paramsParent Node, info *
 				parameterType = this.typeRegistry.getNativeType(JSTypeNative_UNKNOWN_TYPE)
 			}
 			warnedAboutArgList = bor_(warnedAboutArgList, this.addParameter(builder, parameterType, warnedAboutArgList, isOptionalParam, isVarArgs))
-			if oldParameters.hasNext() {
-				oldParameterType = oldParameters.next_t()
-			} else {
-				oldParameterType = nil
-			}
 			paramIndex++
 		}
 	}
 	if !isVarArgs {
-		for (oldParameterType != nil) && !isVarArgs {
-			builder.newParameterFrom(oldParameterType)
-			if oldParameters.hasNext() {
-				oldParameterType = oldParameters.next_t()
-			} else {
-				oldParameterType = nil
-			}
+		for ; paramIndex < oldParameters.size(); paramIndex++ {
+			builder.newParameterFrom(oldParameters.get(paramIndex))
 		}
 	}
 	if info != nil {

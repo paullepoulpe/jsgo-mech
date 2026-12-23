@@ -24,7 +24,10 @@ func JSDocSerializer_serializeJsdoc(jsdoc *JSDocInfo, stringPool *StringPool_Bui
 	if jsdoc == nil {
 		return nil
 	}
-	var builder *OptimizationJsdoc_Builder = OptimizationJsdoc_newBuilder()
+	var builder *OptimizationJsdoc_Builder = JSDocSerializer_unused // the last one, if nothing was set (post-flip)
+	if JSDocSerializer_unused = nil; builder == nil {
+		builder = OptimizationJsdoc_newBuilder()
+	}
 	if jsdoc.hasFileOverview() {
 		builder.addKind(JsdocTag_JSDOC_FILEOVERVIEW)
 	}
@@ -130,14 +133,20 @@ func JSDocSerializer_serializeJsdoc(jsdoc *JSDocInfo, stringPool *StringPool_Bui
 	if jsdoc.getPerFileClosureUnawareMode() != 0 {
 		builder.setClosureUnawareModePointer(stringPool.put(jsdoc.getPerFileClosureUnawareMode().name()))
 	}
-	var result *OptimizationJsdoc = builder.buildT_()
-	if equalsBy_(OptimizationJsdoc_getDefaultInstance(), obj_(result), (*OptimizationJsdoc).equals) {
+	if builder.isDefault_() {
+		JSDocSerializer_unused = builder
 		return nil
 	}
-	if result == nil {
-		panic(new_NullPointerException_0())
-	}
-	return result
+	return builder.buildLastT_()
+}
+
+var JSDocSerializer_unused *OptimizationJsdoc_Builder
+
+// isDefault_: build() would equal the default instance (post-flip).
+func (this *OptimizationJsdoc_Builder) isDefault_() bool {
+	x := &this.x_
+	return len(x.kind_) == 0 && x.license_text_pointer_|x.description_pointer_|x.meaning_pointer_|
+		x.alternate_message_id_pointer_|x.closure_unaware_mode_pointer_ == 0
 }
 
 func JSDocSerializer_serializeIdGenerator(doc *JSDocInfo) JsdocTag {

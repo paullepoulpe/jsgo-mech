@@ -2,7 +2,10 @@
 
 package closure
 
-import "strings"
+import (
+	"iter"
+	"strings"
+)
 
 type TypedScopeCreator struct {
 	compiler_                    *AbstractCompiler
@@ -78,6 +81,19 @@ func (this *TypedScopeCreator) getReferences_StaticSlot_rImmutableList(var_ *Typ
 
 func (this *TypedScopeCreator) getScope_StaticSlot_rTypedScope(var_ *TypedVar) *TypedScope {
 	return var_.getScope_rAbstractScope_rTypedScope()
+}
+
+// allSymbols_ yields the elements of getAllSymbols (post-flip).
+func (this *TypedScopeCreator) allSymbols_() iter.Seq[*TypedVar] {
+	return func(yield func(*TypedVar) bool) {
+		for _, s := range this.memoized.All() {
+			for _, v := range s.vars.All() {
+				if !yield(v) {
+					return
+				}
+			}
+		}
+	}
 }
 
 func (this *TypedScopeCreator) getAllSymbols() IterableT[*TypedVar] {
@@ -1146,7 +1162,7 @@ func (this *TypedScopeCreator_AbstractScopeBuilder) defineModuleImport(localName
 		exportScope = nil
 	}
 	if exportScope != nil {
-		var type_ *JSType = exportScope.lookupQualifiedName(QualifiedName_of(exportedName.getName()))
+		var type_ *JSType = exportScope.lookupQualifiedString(exportedName.getName())
 		if type_ != nil {
 			this.declareAliasTypeIfRvalueIsAliasable(localNameNode, QualifiedName_of(exportedName.getName()), type_, exportScope)
 			new_TypedScopeCreator_AbstractScopeBuilder_SlotDefiner(this).forDeclarationNode(localNameNode).forVariableName(optstrOf_(localNameNode.getString())).inScope(scopeToDeclareIn).withType(type_).allowLaterTypeInference((type_ == nil)).defineSlot()
@@ -1227,7 +1243,7 @@ func (this *TypedScopeCreator_AbstractScopeBuilder) findSuperClassFromNodes(exte
 	if ctorType == nil {
 		if extendsNode.isQualifiedName() {
 			var superclass string = extendsNode.getQualifiedName()
-			ctorType = this.currentScope.lookupQualifiedName(QualifiedName_of(superclass))
+			ctorType = this.currentScope.lookupQualifiedString(superclass)
 			if ctorType == nil {
 				var var_ *TypedVar = this.currentScope.getVar_String_rTypedVar(superclass)
 				if var_ != nil {
@@ -1350,7 +1366,7 @@ func (this *TypedScopeCreator_AbstractScopeBuilder) createFunctionTypeFromNodes(
 	} else {
 		var ownerName string = NodeUtil_getBestLValueName(ownerNode)
 		if ownerName != nullstr_ {
-			ownerType = ObjectType_cast(this.currentScope.lookupQualifiedName(QualifiedName_of(optstrGet_(ownerName))))
+			ownerType = ObjectType_cast(this.currentScope.lookupQualifiedString(optstrGet_(ownerName)))
 		}
 		if ownerName != nullstr_ && name != nullstr_ {
 			if ok_, a1_, a2_ := strings.HasPrefix(optstrGet_(name), optstrGet_(ownerName)), optstrGet_(name), optstrGet_(ownerName); !ok_ {
@@ -1757,8 +1773,8 @@ func (this *TypedScopeCreator_AbstractScopeBuilder) getDeclaredRValueType(lValue
 func (this *TypedScopeCreator_AbstractScopeBuilder) checkForClassDefiningCalls(n Node) {
 	var relationship *CodingConvention_SubclassRelationship = this.outer_.codingConvention.getClassesDefinedByCall(n)
 	if relationship != nil {
-		var superClass *ObjectType = TypeValidator_getInstanceOfCtor(this.currentScope.lookupQualifiedName(QualifiedName_of(optstrGet_(relationship.superclassName))))
-		var subClass *ObjectType = TypeValidator_getInstanceOfCtor(this.currentScope.lookupQualifiedName(QualifiedName_of(optstrGet_(relationship.subclassName))))
+		var superClass *ObjectType = TypeValidator_getInstanceOfCtor(this.currentScope.lookupQualifiedString(optstrGet_(relationship.superclassName)))
+		var subClass *ObjectType = TypeValidator_getInstanceOfCtor(this.currentScope.lookupQualifiedString(optstrGet_(relationship.subclassName)))
 		if (superClass != nil) && (subClass != nil) {
 			var superCtor *FunctionType = superClass.getConstructor()
 			var subCtor *FunctionType = subClass.getConstructor()

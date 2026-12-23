@@ -2,6 +2,11 @@
 
 package closure
 
+import (
+	"encoding/binary"
+	"slices"
+)
+
 type ColorId struct {
 	rightAligned int64
 }
@@ -60,18 +65,23 @@ func ColorId_union(ids *TSet[*ColorId]) *ColorId {
 	if ids.Len() <= 1 {
 		return Iterables_getOnlyElementT_[*ColorId](ids.asIterable())
 	}
-	var index int32 = 0
-	var sorted []int64 = make([]int64, ids.Len())
+	var room [16]int64
+	sorted := room[:0]
 	for id := range ids.All() {
-		sorted[index] = id.rightAligned
-		index++
+		sorted = append(sorted, id.rightAligned)
 	}
-	Arrays_sort_longArr(sorted)
-	var hasher Hasher = ColorId_FARM_64.newHasher()
-	for i := int32(0); i < int32(len(sorted)); i++ {
-		hasher.putLong(sorted[i])
+	return ColorId_unionOf_(sorted)
+}
+
+// ColorId_unionOf_ is ColorId_union of two or more different ids, which it sorts (post-flip).
+func ColorId_unionOf_(sorted []int64) *ColorId {
+	slices.Sort(sorted)
+	var room [16 * 8]byte
+	buf := room[:0]
+	for _, id := range sorted {
+		buf = binary.LittleEndian.AppendUint64(buf, uint64(id)) // Hasher.putLong
 	}
-	return new_ColorId(hasher.hash().asLong())
+	return new_ColorId(int64(farmFingerprint64_(buf)))
 }
 
 func (this *ColorId) equals(x any) bool {

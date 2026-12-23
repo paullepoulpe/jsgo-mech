@@ -4,8 +4,7 @@ package closure
 
 type PrototypeObjectType struct {
 	ObjectType
-	properties                *PropertyMap
-	properties_               PropertyMap // what properties points to at first (post-flip)
+	properties                PropertyMap // not a pointer to one: it is never another map (post-flip)
 	implicitPrototypeFallback *ObjectType
 	ownerFunction             *FunctionType
 	className                 string
@@ -54,8 +53,7 @@ func (this *PrototypeObjectType) up_JSType() *JSType {
 }
 
 func (this *PrototypeObjectType) finit_PrototypeObjectType() {
-	this.properties_.init_PropertyMap_0()
-	this.properties = &this.properties_
+	this.properties.init_PropertyMap_0()
 	this.ownerFunction = nil
 	this.prettyPrint = false
 }
@@ -104,7 +102,7 @@ func PrototypeObjectType_builder(registry *JSTypeRegistry) *PrototypeObjectType_
 }
 
 func (this *PrototypeObjectType) getPropertyMap_impl() *PropertyMap {
-	return this.properties
+	return &this.properties
 }
 
 func (this *PrototypeObjectType) defineProperty_impl(name Property_Key, type_ *JSType, inferred bool, propertyNode Node) bool {
@@ -347,7 +345,7 @@ func (this *PrototypeObjectType) matchRecordTypeConstraint(constraintObj *Object
 
 func (this *PrototypeObjectType) recursionUnsafeHashCode_impl() int32 {
 	if this.isStructuralType() {
-		return Objects_hash(optstrBox_(this.className), obj_(this.properties))
+		return Objects_hash(optstrBox_(this.className), obj_(&this.properties))
 	} else {
 		return System_identityHashCode(this.self())
 	}

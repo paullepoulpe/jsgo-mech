@@ -3,24 +3,26 @@
 package closure
 
 type JSTypeReconserializer struct {
-	registry                    *JSTypeRegistry
-	serializationMode           SerializationOptions
-	invalidatingTypes           InvalidatingTypes
-	stringPoolBuilder           *StringPool_Builder
-	hasher                      JSTypeColorIdHasher
-	shouldPropagatePropertyName Predicate[string]
-	unknownRecord               *JSTypeReconserializer_SeenTypeRecord
-	topFunctionRecord           *JSTypeReconserializer_SeenTypeRecord
-	typeToRecordCache           LinkedIdentityHashMap[*JSType, *JSTypeReconserializer_SeenTypeRecord]
-	seenTypeRecords             TMap[*ColorId, *JSTypeReconserializer_SeenTypeRecord]
-	disambiguateEdges           *SimpleSetMultimap[any, any]
-	state                       JSTypeReconserializer_State
+	// of reconcileObjectTypes (post-flip)
+	instancePointers_, prototypePointers_, ownProperties_ i32set_
+	registry                                              *JSTypeRegistry
+	serializationMode                                     SerializationOptions
+	invalidatingTypes                                     InvalidatingTypes
+	stringPoolBuilder                                     *StringPool_Builder
+	hasher                                                JSTypeColorIdHasher
+	shouldPropagatePropertyName                           Predicate[string]
+	unknownRecord                                         *JSTypeReconserializer_SeenTypeRecord
+	topFunctionRecord                                     *JSTypeReconserializer_SeenTypeRecord
+	typeToRecordCache                                     LinkedIdentityHashMap[*JSType, *JSTypeReconserializer_SeenTypeRecord]
+	seenTypeRecords                                       TMap[*ColorId, *JSTypeReconserializer_SeenTypeRecord]
+	disambiguateEdges                                     *SimpleSetMultimap[int32, int32] // no boxed numbers (post-flip)
+	state                                                 JSTypeReconserializer_State
 }
 
 func (this *JSTypeReconserializer) finit_JSTypeReconserializer() {
 	place_new_LinkedIdentityHashMap[*JSType, *JSTypeReconserializer_SeenTypeRecord](&this.typeToRecordCache)
 	initTMap_(&this.seenTypeRecords, tch_p_ColorId, tc_p_JSTypeReconserializer_SeenTypeRecord)
-	this.disambiguateEdges = SimpleSetMultimap_createInsertionOrdered[any, any]()
+	this.disambiguateEdges = SimpleSetMultimap_create[int32, int32]() // the order of the entries is not asked for
 	this.state = JSTypeReconserializer_State_COLLECTING_TYPES
 }
 
@@ -106,11 +108,12 @@ func (this *JSTypeReconserializer) recordUnionType(type_ *UnionType) *JSTypeReco
 	if altRecords.Len() == 1 {
 		return Iterables_getOnlyElementT_[*JSTypeReconserializer_SeenTypeRecord](altRecords.asIterable())
 	}
-	var alternateIds *ImmutableSet_Builder[*ColorId] = immutableSetBuilder_(tch_p_ColorId)
+	var room [16]int64
+	alternateIds := room[:0] // different ones: a record has its own id
 	for altRecord := range altRecords.All() {
-		alternateIds.add(altRecord.colorId)
+		alternateIds = append(alternateIds, altRecord.colorId.rightAligned)
 	}
-	var unionId *ColorId = ColorId_union(alternateIds.build())
+	var unionId *ColorId = ColorId_unionOf_(alternateIds)
 	var record *JSTypeReconserializer_SeenTypeRecord = this.getOrCreateRecord(unionId, type_.up_JSType())
 	if record.unionMembers == nil {
 		record.unionMembers = immutableSetCopyOfT_(tc_p_JSTypeReconserializer_SeenTypeRecord, altRecords)
@@ -136,7 +139,7 @@ func (this *JSTypeReconserializer) recordObjectType(type_ *ObjectType) *JSTypeRe
 	}
 	var id *ColorId = this.hasher.hashObjectType(type_)
 	var record *JSTypeReconserializer_SeenTypeRecord = this.getOrCreateRecord(id, type_.up_JSType())
-	this.addSupertypeEdges(type_, int32(record.pointer))
+	this.addSupertypeEdges(type_, record.pointer)
 	if type_.isFunctionType() {
 		var fnType *FunctionType = type_.toMaybeFunctionType()
 		if fnType.hasInstanceType() && (fnType.getInstanceType() != nil) {
@@ -147,11 +150,23 @@ func (this *JSTypeReconserializer) recordObjectType(type_ *ObjectType) *JSTypeRe
 	return record
 }
 
-func (this *JSTypeReconserializer) addSupertypeEdges(subtype *ObjectType, serializedSubtype any) {
-	this.disambiguateEdges.putAll_2(serializedSubtype, this.ownAncestorInterfacesOf(subtype).asIterable())
+func (this *JSTypeReconserializer) addSupertypeEdges(subtype *ObjectType, serializedSubtype int32) {
+	// ownAncestorInterfacesOf, then the edges to them (post-flip)
+	if ctorType := subtype.getConstructor(); ctorType != nil {
+		var room [8]int32
+		ancestors := room[:0]
+		for ancestor := range ctorType.getExtendedInterfaces().All() {
+			ancestors = append(ancestors, this.serializeType(ancestor.up_JSType()))
+		}
+		for ancestor := range ctorType.getOwnImplementedInterfaces().All() {
+			ancestors = append(ancestors, this.serializeType(ancestor.up_JSType()))
+		}
+		for _, ancestor := range ancestors {
+			this.disambiguateEdges.put(serializedSubtype, ancestor)
+		}
+	}
 	if subtype.getImplicitPrototype() != nil {
-		var supertype any = any(int32(this.serializeType(subtype.getImplicitPrototype().up_JSType())))
-		this.disambiguateEdges.put(serializedSubtype, supertype)
+		this.disambiguateEdges.put(serializedSubtype, this.serializeType(subtype.getImplicitPrototype().up_JSType()))
 	}
 }
 
@@ -198,9 +213,9 @@ func (this *JSTypeReconserializer) serializeInvolvedTypes(types CollectionT[*JST
 }
 
 func (this *JSTypeReconserializer) reconcileObjectTypes(seen *JSTypeReconserializer_SeenTypeRecord) *TypeProto {
-	var instancePointers *TSet[any] = newTSet_(tc_Integer)
-	var prototypePointers *TSet[any] = newTSet_(tc_Integer)
-	var ownProperties *TSet[any] = newTSet_(tc_Integer)
+	var instancePointers *i32set_ = &this.instancePointers_   // empty (post-flip)
+	var prototypePointers *i32set_ = &this.prototypePointers_ // empty (post-flip)
+	var ownProperties *i32set_ = &this.ownProperties_         // empty (post-flip)
 	var isClosureAssert bool = false
 	var isConstructor bool = false
 	var isInvalidating bool = false
@@ -213,34 +228,22 @@ func (this *JSTypeReconserializer) reconcileObjectTypes(seen *JSTypeReconseriali
 		if objType.isFunctionType() {
 			var fnType *FunctionType = objType.toMaybeFunctionType()
 			if fnType.hasInstanceType() && (fnType.getInstanceType() != nil) {
-				instancePointers.Add(int32(this.serializeType(fnType.getInstanceType().up_JSType())))
-				prototypePointers.Add(int32(this.serializeType(fnType.getPrototype().up_JSType())))
+				instancePointers.add(this.serializeType(fnType.getInstanceType().up_JSType()))
+				prototypePointers.add(this.serializeType(fnType.getPrototype().up_JSType()))
 				isConstructor = bor_(isConstructor, fnType.isConstructor())
 			}
 			isClosureAssert = bor_(isClosureAssert, JSTypeReconserializer_isClosureAssert(fnType.getClosurePrimitive()))
 		}
 		for ownProperty := range elemsT_(objType.getOwnPropertyNames()) {
 			if this.shouldPropagatePropertyName.test(ownProperty) {
-				ownProperties.Add(int32(this.stringPoolBuilder.put(ownProperty)))
+				ownProperties.add(this.stringPoolBuilder.put(ownProperty))
 			}
 		}
 		isInvalidating = bor_(isInvalidating, this.invalidatingTypes.isInvalidating(objType.up_JSType()))
 		propertiesKeepOriginalName = bor_(propertiesKeepOriginalName, objType.isEnumType())
 	}
-	var objectProto *ObjectTypeProto = ObjectTypeProto_newBuilder().addAllInstanceType(Iterable(instancePointers.asSet())).addAllOwnProperty(Iterable(ownProperties.asSet())).addAllPrototype(Iterable(prototypePointers.asSet())).setClosureAssert(isClosureAssert).setIsInvalidating(isInvalidating).setMarkedConstructor(isConstructor).setPropertiesKeepOriginalName(propertiesKeepOriginalName).setUuid(seen.colorId.asByteString()).buildLastT_()
+	var objectProto *ObjectTypeProto = ObjectTypeProto_newBuilder().addInstanceTypes_(instancePointers.take()).addOwnPropertys_(ownProperties.take()).addPrototypes_(prototypePointers.take()).setClosureAssert(isClosureAssert).setIsInvalidating(isInvalidating).setMarkedConstructor(isConstructor).setPropertiesKeepOriginalName(propertiesKeepOriginalName).setUuid(seen.colorId.asByteString()).buildLastT_()
 	return TypeProto_newBuilder().setObject(objectProto).buildLastT_()
-}
-
-func (this *JSTypeReconserializer) ownAncestorInterfacesOf(type_ *ObjectType) *TList[any] {
-	var ctorType *FunctionType = type_.getConstructor()
-	if ctorType == nil {
-		return tlistEmptyImm_(tc_Integer)
-	}
-	var ancestors *ImmutableList_Builder[any] = immutableListBuilder_(tc_Integer)
-	for ancestor := range elemsBy_(Iterables_concat(Iterable(ctorType.getExtendedInterfaces().asList()), Iterable(ctorType.getOwnImplementedInterfaces().asList())), to_JSType) {
-		ancestors.add(int32(this.serializeType(ancestor)))
-	}
-	return ancestors.build()
 }
 
 func (this *JSTypeReconserializer) seedCachesWithAxiomaticTypes() {
@@ -305,7 +308,7 @@ func (this *JSTypeReconserializer) generateTypePool() *TypePool {
 	}
 	for subtype := range elemsT_(this.disambiguateEdges.keySet()) {
 		for supertype := range elemsT_(this.disambiguateEdges.get(subtype)) {
-			builder.addDisambiguationEdges(SubtypingEdge_newBuilder().setSubtype(unbox_[int32](subtype)).setSupertype(unbox_[int32](supertype)))
+			builder.addDisambiguationEdges_SubtypingEdge(SubtypingEdge_newBuilder().setSubtype(subtype).setSupertype(supertype).buildLastT_())
 		}
 	}
 	this.state = JSTypeReconserializer_State_FINISHED

@@ -3,6 +3,7 @@
 package closure
 
 type TypeInference struct {
+	joiner_ *LinkedFlowScope_FlowScopeJoinOp // of createFlowJoiner (post-flip)
 	DataFlowAnalysis[Node, FlowScope]
 	compiler_               *AbstractCompiler
 	registry                *JSTypeRegistry
@@ -86,7 +87,7 @@ func (this *TypeInference) release_() {
 	this.inferredUnboundVars.Clear()
 	clear(this.optChainArrayDeque)
 	vars, chains := this.inferredUnboundVars, this.optChainArrayDeque[:0]
-	*this = TypeInference{}
+	*this = TypeInference{joiner_: this.joiner_}
 	this.inferredUnboundVars, this.optChainArrayDeque = vars, chains
 }
 
@@ -300,10 +301,12 @@ func (this *TypeInference) isBranched_impl() bool {
 }
 
 func (this *TypeInference) createFlowJoiner_impl() DataFlowAnalysis_FlowJoiner[FlowScope] {
-	if v := new_LinkedFlowScope_FlowScopeJoinOp(this.compiler_); v != nil {
-		return v
+	// a joiner is done with before the next is asked for: one serves them all (post-flip)
+	if this.joiner_ == nil {
+		this.joiner_ = new_LinkedFlowScope_FlowScopeJoinOp(this.compiler_)
 	}
-	return nil
+	this.joiner_.result = nil
+	return this.joiner_
 }
 
 func (this *TypeInference) createFlowBrancher_impl(source Node, output FlowScope) DataFlowAnalysis_FlowBrancher[FlowScope] {
@@ -1471,7 +1474,7 @@ func (this *TypeInference) inferTemplatedTypesForCall(n Node, fnType *FunctionTy
 	if keys.isEmpty() {
 		return false
 	}
-	var bindings *TMap[*TemplateType, *JSType] = new_InvocationTemplateTypeMatcher(this.registry, fnType, scope.getTypeOfThis(), n).match()
+	var bindings *TMap[*TemplateType, *JSType] = InvocationTemplateTypeMatcher_match_(this.registry, fnType, scope.getTypeOfThis(), n)
 	var inferred *TMap[*TemplateType, *JSType] = newTMap_(tch_p_TemplateType, tc_p_JSType)
 	for key := range keys.All() {
 		inferred.Put(key, bindings.GetOr(key, this.unknownType.up_JSType()))
@@ -1489,12 +1492,14 @@ func (this *TypeInference) inferTemplatedTypesForCall(n Node, fnType *FunctionTy
 	var replacer *TemplateTypeReplacer = TemplateTypeReplacer_forInference(this.registry, inferred)
 	var callTarget Node = n.getFirstChild()
 	var replacementFnType *FunctionType = JSType_visit(fnType.up_JSType(), TemplateTypeReplacer_as_Visitor(replacer)).toMaybeFunctionType()
+	madeReplacement := replacer.hasMadeReplacement()
+	replacer.release_()
 	if replacementFnType == nil {
 		panic(new_NullPointerException_0())
 	}
 	callTarget.setJSType(replacementFnType.up_JSType())
 	n.setJSType(replacementFnType.getReturnType())
-	return replacer.hasMadeReplacement()
+	return madeReplacement
 }
 
 func (this *TypeInference) traverseNew(n Node, scope FlowScope) FlowScope {
@@ -1535,7 +1540,7 @@ func (this *TypeInference) traverseInstantiation(n Node, ctorType *JSType, scope
 		if instantiatedType.isTemplatizedType() {
 			instantiatedType = instantiatedType.toMaybeTemplatizedType().getRawType()
 		}
-		var inferredTypes *TMap[*TemplateType, *JSType] = new_InvocationTemplateTypeMatcher(this.registry, ctorFnType, scope.getTypeOfThis(), n).match()
+		var inferredTypes *TMap[*TemplateType, *JSType] = InvocationTemplateTypeMatcher_match_(this.registry, ctorFnType, scope.getTypeOfThis(), n)
 		instantiatedType = this.registry.createTemplatizedTypeMap(instantiatedType, inferredTypes).toMaybeObjectType()
 	}
 	n.setJSType(func() *JSType {

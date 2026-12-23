@@ -51,6 +51,7 @@ func (this *HashCode) toString() string {
 type bufferHasher_ struct {
 	buf    []byte
 	finish func([]byte) *HashCode
+	room   [80]byte // buf until it needs more
 }
 
 func (this *bufferHasher_) putInt(i int32) PrimitiveSink {
@@ -90,13 +91,21 @@ type hashFunction_ struct {
 }
 
 func (this *hashFunction_) newHasher() Hasher {
-	return &bufferHasher_{finish: this.finish}
+	h := &bufferHasher_{finish: this.finish}
+	h.buf = h.room[:0]
+	return h
 }
 
 func (this *hashFunction_) toString() string { return this.name }
 
 var farmHashFingerprint64_ = &hashFunction_{"Hashing.farmHashFingerprint64()", func(b []byte) *HashCode {
-	return &HashCode{binary.LittleEndian.AppendUint64(nil, farmFingerprint64_(b))}
+	h := &struct {
+		HashCode
+		room [8]byte
+	}{}
+	binary.LittleEndian.PutUint64(h.room[:], farmFingerprint64_(b))
+	h.bytes = h.room[:]
+	return &h.HashCode
 }}
 
 var murmur3_128_ = &hashFunction_{"Hashing.murmur3_128(0)", func(b []byte) *HashCode {

@@ -380,6 +380,17 @@ func (b *ImmutableSet_Builder[K]) add(x K) *ImmutableSet_Builder[K] {
 	return b
 }
 
+// addSet_ is addAll for a set that is not erased.
+func (b *ImmutableSet_Builder[K]) addSet_(from *TSet[K]) *ImmutableSet_Builder[K] {
+	if b.items == nil && from.Len() > 0 {
+		b.items = b.c.pools.of(int(from.Len()))
+	}
+	for x := range from.All() {
+		b.items = append(b.items, x)
+	}
+	return b
+}
+
 // addAll adds each element of an erased Iterable as add does.
 func (b *ImmutableSet_Builder[K]) addAll(from Iterable) *ImmutableSet_Builder[K] {
 	for _, x := range readSlice_(from) {
