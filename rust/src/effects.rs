@@ -24,6 +24,21 @@ pub struct Effects<'a> {
 }
 
 impl Effects<'_> {
+    /// nodeTypeMayHaveSideEffects: the node alone, without its children.
+    pub fn may_have_itself(self, n: Node) -> bool {
+        let a = self.ast;
+        match a.token(n) {
+            DELPROP | DEC | INC | YIELD | THROW | AWAIT | DYNAMIC_IMPORT | FOR_IN | FOR_OF | FOR_AWAIT_OF
+            | DESTRUCTURING_LHS => true,
+            OPTCHAIN_CALL | CALL | TAGGED_TEMPLATELIT => self.call(n),
+            NEW => self.construct(n),
+            NAME => !a.first(n).is_null(),
+            ITER_REST => a.token(a.parent(n)) != PARAM_LIST,
+            ITER_SPREAD => !matches!(a.token(a.first(n)), ARRAYLIT | STRINGLIT | TEMPLATELIT),
+            t => is_assignment(t),
+        }
+    }
+
     /// mayHaveSideEffects.
     pub fn may_have(self, n: Node) -> bool {
         let a = self.ast;

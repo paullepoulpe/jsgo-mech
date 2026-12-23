@@ -13,9 +13,10 @@ use crate::node::{Ast, File, Node, flag};
 use crate::polyfills::{inject_for_transpilation, inject_polyfills};
 use crate::program::Program;
 use crate::provides::rewrite_provides;
-use crate::removal::{gather_extern_properties, remove_closure_code};
+use crate::removal::{gather_extern_properties, remove_closure_code, replace_id_generators};
 use crate::token::Token::*;
 use crate::typed::create;
+use crate::variables::{infer_constants, inline};
 use oxc_allocator::Allocator;
 use oxc_parser::Parser;
 use oxc_span::SourceType;
@@ -178,6 +179,7 @@ pub fn compile(flags: &Flags, builtin: &[String]) -> Compiled {
             ast.detach(n);
         }
     }
+    let pure_regexps = !x.regexp_globals;
     protect(&mut ast, &x.useless);
     let preserve = ast.names.add(b"JSCOMPILER_PRESERVE");
     let mut unfulfilled = vec![];
@@ -218,6 +220,7 @@ pub fn compile(flags: &Flags, builtin: &[String]) -> Compiled {
     let mut p = Program::new(x, root, chunks);
     p.unfulfilled = unfulfilled;
     p.static_inheritance = flags.static_inheritance;
+    p.pure_regexps = pure_regexps;
     let compiled = [("COMPILED".to_string(), None)];
     for (name, value) in compiled.iter().chain(&flags.defines) {
         let a = &mut p.ast;
@@ -253,6 +256,11 @@ pub fn compile(flags: &Flags, builtin: &[String]) -> Compiled {
         ("gatherExternProperties", gather_extern_properties),
         ("closureCodeRemoval", remove_closure_code),
         ("inlineAndCollapseProperties", inline_and_collapse),
+        ("replaceIdGenerators", replace_id_generators),
+        ("inferConsts", infer_constants),
+        ("earlyInlineVariables", |p| {
+            inline(p);
+        }),
     ];
     let stop = flags.stop_after.as_deref();
     for (name, run) in PASSES {

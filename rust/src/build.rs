@@ -70,6 +70,39 @@ impl Program {
         }
         new
     }
+    /// NodeUtil.removeChild, for statements, blocks and what is in a declaration or the head of a loop.
+    pub fn remove_child(&mut self, n: Node) {
+        let a = &mut self.ast;
+        let parent = a.parent(n);
+        let t = a.token(n);
+        if a.token(parent) == TRY && a.child_count(parent) == 3 && a.last(parent) == n {
+            // A finally can go only if there is a catch.
+            if a.first(a.second(parent)).is_null() {
+                a.detach_children(n);
+            } else {
+                a.detach(n);
+            }
+        } else if t == BLOCK {
+            a.detach_children(n);
+        } else if matches!(a.token(parent), ROOT | SCRIPT | BLOCK | MODULE_BODY | PARAM_LIST)
+            || matches!(t, CATCH | CASE | DEFAULT_CASE | MEMBER_FUNCTION_DEF)
+        {
+            a.detach(n);
+        } else if a.is_name_declaration(parent) || a.token(parent) == EXPR_RESULT {
+            a.detach(n);
+            if a.first(parent).is_null() {
+                self.remove_child(parent);
+            }
+        } else if a.token(parent) == LABEL && a.last(parent) == n {
+            a.detach(n);
+            self.remove_child(parent);
+        } else if a.token(parent) == FOR {
+            let empty = a.make(EMPTY);
+            a.replace(n, empty);
+        } else {
+            panic!("can not remove {t:?} of {:?}", a.token(parent));
+        }
+    }
     /// UniqueIdSupplier: the hash of the path and a number for it.
     pub fn unique_id(&mut self, mut n: Node) -> String {
         while self.ast.token(n) != SCRIPT {

@@ -638,7 +638,7 @@ pub fn defines_class(a: &Ast, n: Node) -> bool {
 }
 
 /// getSingletonGetterClassName is not empty.
-fn adds_singleton_getter(a: &Ast, n: Node) -> bool {
+pub fn adds_singleton_getter(a: &Ast, n: Node) -> bool {
     let f = a.first(n);
     if !matches!(a.token(f), NAME | GETPROP) || a.child_count(n) != 2 {
         return false;
@@ -665,7 +665,7 @@ pub fn value_of_target(a: &Ast, n: Node) -> Node {
 }
 
 /// The names of the global variables of a program that is normalized.
-fn global_variables(a: &Ast, n: Node, out: &mut Vec<Str>) {
+pub fn global_variables(a: &Ast, n: Node, out: &mut Vec<Str>) {
     for c in a.children(n) {
         match a.token(c) {
             VAR | LET | CONST => out.extend(a.children(c).filter(|&x| a.token(x) == NAME).map(|x| a.string(x))),

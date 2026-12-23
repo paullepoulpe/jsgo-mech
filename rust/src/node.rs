@@ -329,6 +329,11 @@ impl Ast {
         new
     }
 
+    pub fn detach_children(&mut self, n: Node) {
+        while !self.first(n).is_null() {
+            self.detach(self.first(n));
+        }
+    }
     pub fn detach(&mut self, n: Node) {
         let (parent, next, prev) = (self.parent(n), self.next(n), self.prev[n.i()]);
         let first = self.first(parent);

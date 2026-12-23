@@ -1,6 +1,6 @@
 //! GatherExternProperties and ClosureCodeRemoval.
 use crate::colors::{CLOSURE_ASSERT, Color};
-use crate::jsdoc::bit;
+use crate::jsdoc::{bit, prop};
 use crate::names::Str;
 use crate::node::{Ast, Node};
 use crate::program::Program;
@@ -125,4 +125,13 @@ impl Found {
 
 fn is_empty_function(a: &Ast, n: Node) -> bool {
     a.token(n) == FUNCTION && a.is_function_expression(n) && a.first(a.last(n)).is_null()
+}
+
+/// ReplaceIdGenerators: there are none in the programs so far.
+pub fn replace_id_generators(p: &mut Program) {
+    for n in (1..p.ast.len() as u32).map(Node) {
+        if p.ast.doc(n).is_some_and(|d| p.ast.docs.get(d, prop::ID_GENERATOR).is_some()) && p.is_in_js(n) {
+            p.unsupported(n, "an id generator");
+        }
+    }
 }

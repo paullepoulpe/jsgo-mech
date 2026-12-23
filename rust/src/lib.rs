@@ -31,6 +31,7 @@ pub mod token;
 pub mod typed;
 pub mod types;
 pub mod uses;
+pub mod variables;
 pub mod util;
 pub mod value;
 pub mod walk;

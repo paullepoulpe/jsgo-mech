@@ -10,6 +10,7 @@ use crate::node::{Ast, Node, flag};
 use crate::token::Token::*;
 use crate::typed::Typed;
 use crate::types::Converted;
+use crate::uses::Uses;
 use crate::walk::{Visitor, Walk};
 use rustc_hash::{FxHashMap, FxHashSet};
 
@@ -26,6 +27,8 @@ pub struct Program {
     pub chunks: Chunks,
     /// Not --assume_static_inheritance_is_not_used.
     pub static_inheritance: bool,
+    /// Nobody looks at the global properties of RegExp.
+    pub pure_regexps: bool,
     pub define_names: FxHashSet<Str>,
     /// The values from the program, CLOSURE_DEFINES.
     pub closure_defines: FxHashMap<Str, Node>,
@@ -42,6 +45,8 @@ pub struct Program {
     pub next_name: u32,
     /// Of names in the externs and libraries, the last word first.
     pub declarations: FxHashMap<Vec<Str>, Node>,
+    /// All uses of variables, from one pass for the next one if nothing changes between them.
+    pub uses: Option<Uses>,
 }
 
 impl Program {
@@ -75,6 +80,7 @@ impl Program {
             libraries: Libraries::new(libraries),
             chunks,
             static_inheritance: false,
+            pure_regexps: false,
             define_names: x.define_names,
             closure_defines: x.closure_defines,
             exported: x.exported,
@@ -85,6 +91,7 @@ impl Program {
             unique: FxHashMap::default(),
             next_name: 0,
             declarations: FxHashMap::default(),
+            uses: None,
             ast,
         }
     }
@@ -112,7 +119,7 @@ impl Program {
         !n.is_null() && self.ast.parent(n) == self.js
     }
     pub fn effects(&self) -> Effects<'_> {
-        Effects { ast: &self.ast, regexps: false, colors: &self.node_colors }
+        Effects { ast: &self.ast, regexps: self.pure_regexps, colors: &self.node_colors }
     }
     pub fn color(&self, n: Node) -> Color {
         self.node_colors.get(n.0 as usize).copied().unwrap_or(Color::NULL)

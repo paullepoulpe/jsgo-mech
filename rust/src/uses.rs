@@ -21,8 +21,21 @@ pub struct Use {
     pub block: u32,
 }
 
+/// What one scope declares, a range of `Uses::declared`.
+#[derive(Clone, Copy)]
+pub struct Scope {
+    start: u32,
+    end: u32,
+    /// The uses of `arguments`, in `Uses::arguments`.
+    arguments: [u32; 2],
+}
+
 pub struct Uses {
     pub blocks: Vec<Block>,
+    /// In the order in which Java leaves them: what is inside comes first, the program last.
+    pub scopes: Vec<Scope>,
+    declared: Vec<Str>,
+    arguments: Vec<Node>,
     all: Vec<Use>,
     /// By name, where in `all` its uses begin.
     start: Vec<u32>,
@@ -37,10 +50,17 @@ impl Uses {
             found: vec![],
             functions: vec![Node::NULL; a.names.len()],
             seen: FxHashSet::default(),
+            open: vec![],
+            open_arguments: vec![],
+            scopes: vec![],
+            declared: vec![],
+            arguments: vec![],
+            name_of_arguments: a.names.find(b"arguments"),
         };
         c.declare_scripts(root);
         c.visit(root, Node::NULL, 0);
-        let Collect { blocks, found, .. } = c;
+        c.leave(0, 0);
+        let Collect { blocks, found, scopes, declared, arguments, .. } = c;
         let mut start = vec![0u32; a.names.len() + 2];
         for (name, _) in &found {
             start[name.0 as usize + 2] += 1;
@@ -54,7 +74,15 @@ impl Uses {
             all[*at as usize] = u;
             *at += 1;
         }
-        Uses { blocks, all, start }
+        Uses { blocks, scopes, declared, arguments, all, start }
+    }
+
+    /// In the order of the program.
+    pub fn declared(&self, s: Scope) -> &[Str] {
+        &self.declared[s.start as usize..s.end as usize]
+    }
+    pub fn arguments(&self, s: Scope) -> &[Node] {
+        &self.arguments[s.arguments[0] as usize..s.arguments[1] as usize]
     }
 
     pub fn of(&self, name: Str) -> &[Use] {
@@ -165,9 +193,13 @@ pub fn scope_of(a: &Ast, n: Node) -> Node {
     }
 }
 
-/// The body of the function around n or n itself, or the root of the program.
+/// getClosestHoistScope: n or what is around it, the body of a function, the function if n is a
+/// parameter or its own name, or the root of the program.
 pub fn hoist_scope(a: &Ast, mut n: Node) -> Node {
-    while !a.is_function_block(n) && !a.parent(n).is_null() {
+    if a.token(n) == NAME && a.token(a.parent(n)) == FUNCTION && a.is_declaration(a.parent(n)) {
+        n = a.grandparent(n);
+    }
+    while a.token(n) != FUNCTION && !a.is_function_block(n) && !a.parent(n).is_null() {
         n = a.parent(n);
     }
     n
@@ -188,6 +220,13 @@ struct Collect<'a> {
     /// By name, the functions that are hoisted. The walk goes into one at its first use.
     functions: Vec<Node>,
     seen: FxHashSet<Node>,
+    /// What the functions that the walk is in declare so far.
+    open: Vec<Str>,
+    open_arguments: Vec<Node>,
+    scopes: Vec<Scope>,
+    declared: Vec<Str>,
+    arguments: Vec<Node>,
+    name_of_arguments: Option<Str>,
 }
 
 impl Collect<'_> {
@@ -209,8 +248,14 @@ impl Collect<'_> {
     fn visit(&mut self, n: Node, parent: Node, mut block: u32) {
         let a = self.a;
         let t = a.token(n);
-        if t == FUNCTION && is_hoisted_function(a, n) && !self.seen.insert(n) {
-            return;
+        if t == FUNCTION && is_hoisted_function(a, n) {
+            self.open.push(a.string(a.first(n)));
+            if !self.seen.insert(n) {
+                return;
+            }
+        }
+        if t == VAR {
+            self.open.extend(a.children(n).map(|c| a.string(c)));
         }
         if !parent.is_null() && is_boundary(a, n, parent) {
             block = self.push(block, n);
@@ -219,14 +264,36 @@ impl Collect<'_> {
             block = self.push(block, n);
             self.declare(n);
         }
+        let open = self.open.len();
         let mut c = a.first(n);
+        if t == FUNCTION {
+            if a.is_function_expression(n) {
+                block = self.push(block, n);
+                self.visit(c, n, block);
+            } else {
+                self.visit(c, n, block);
+                block = self.push(block, n);
+            }
+            self.function(n, block);
+            c = Node::NULL;
+        }
         while !c.is_null() {
             self.visit(c, n, block);
             c = a.next(c);
         }
+        if a.is_function_block(n) {
+            self.leave(open, self.open_arguments.len());
+        } else if t == CATCH {
+            self.declared.push(a.string(a.first(n)));
+            let end = self.declared.len() as u32;
+            self.scopes.push(Scope { start: end - 1, end, arguments: [0; 2] });
+        }
         if t == NAME && a.string(n).0 != 0 {
             let name = a.string(n);
             self.found.push((name, Use { node: n, block }));
+            if Some(name) == self.name_of_arguments {
+                self.open_arguments.push(n);
+            }
             let f = self.functions[name.0 as usize];
             if !f.is_null() {
                 self.jump(f, block);
@@ -254,9 +321,34 @@ impl Collect<'_> {
         }
         let name = a.first(f);
         self.found.push((a.string(name), Use { node: name, block }));
-        let parameters = a.next(name);
+        block = self.push(block, f);
+        self.function(f, block);
+    }
+
+    /// The parameters and the body.
+    fn function(&mut self, f: Node, block: u32) {
+        let a = self.a;
+        let (open, arguments) = (self.open.len(), self.open_arguments.len());
+        let parameters = a.second(f);
         self.visit(parameters, f, block);
-        self.visit(a.next(parameters), f, block);
+        self.visit(a.last(f), f, block);
+        self.open.extend(a.children(parameters).filter(|&c| a.token(c) == NAME).map(|c| a.string(c)));
+        if a.is_function_expression(f) && a.string(a.first(f)).0 != 0 {
+            self.open.push(a.string(a.first(f)));
+        }
+        self.leave(open, arguments);
+    }
+
+    /// Ends a scope: what is open since then belongs to it.
+    fn leave(&mut self, open: usize, arguments: usize) {
+        if self.open.len() > open {
+            let (start, first) = (self.declared.len() as u32, self.arguments.len() as u32);
+            self.declared.extend(self.open.drain(open..));
+            self.arguments.extend(&self.open_arguments[arguments..]);
+            let arguments = [first, self.arguments.len() as u32];
+            self.scopes.push(Scope { start, end: self.declared.len() as u32, arguments });
+        }
+        self.open_arguments.truncate(arguments);
     }
 
     fn push(&mut self, parent: u32, root: Node) -> u32 {

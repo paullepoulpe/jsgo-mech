@@ -117,6 +117,13 @@ impl Names {
         Str(i)
     }
 
+    /// The name, if something has it.
+    pub fn find(&self, s: &[u8]) -> Option<Str> {
+        let h = hash(s);
+        let eq = |&(g, i): &(u32, u32)| g == h && self.get(Str(i)) == s;
+        self.table.find(spread(h), eq).map(|&(_, i)| Str(i))
+    }
+
     /// How many bytes it has in a file.
     pub fn utf8_len(&self, s: Str) -> u32 {
         self.get(s).len() as u32
