@@ -230,7 +230,7 @@ func (this *QualifiedName_StringListQname) matches_impl(n Node) bool {
 		return false
 	}
 	var term string = this.terms.get(0)
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_NAME, tokOrd1_MEMBER_FUNCTION_DEF:
 		return RhinoStringPool_uncheckedEquals(term, n.getString())
 	case tokOrd1_THIS:

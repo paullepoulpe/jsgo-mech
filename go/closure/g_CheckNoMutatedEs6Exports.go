@@ -42,7 +42,7 @@ func (this *CheckNoMutatedEs6Exports) visit(t *NodeTraversal, n Node, parent Nod
 }
 
 func (this *CheckNoMutatedEs6Exports) shouldTraverse(t *NodeTraversal, n Node, parent Node) bool {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_SCRIPT:
 		return n.getBooleanProp(Node_ES6_MODULE)
 	case tokOrd1_EXPORT:

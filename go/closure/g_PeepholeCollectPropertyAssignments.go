@@ -121,7 +121,7 @@ func (this *PeepholeCollectPropertyAssignments) collectProperty(propertyCandidat
 	if !NodeUtil_isLiteralValue(rhs, true) && PeepholeCollectPropertyAssignments_mightContainForwardReference(rhs, name) {
 		return false
 	}
-	switch value.ns_().token {
+	switch value.ts_().token {
 	case tokOrd1_ARRAYLIT:
 		if !PeepholeCollectPropertyAssignments_collectArrayProperty(value, propertyCandidate) {
 			return false

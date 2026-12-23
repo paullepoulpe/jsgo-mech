@@ -52,7 +52,7 @@ func (this *Es6ConvertSuper) visitSuper(node Node, parent Node) {
 		exprRoot = exprRoot.getParent()
 	}
 	var enclosingMemberDef Node = NodeUtil_getEnclosingNode(exprRoot, Predicate_base[Node](func(n Node) bool {
-		switch n.ns_().token {
+		switch n.ts_().token {
 		case tokOrd1_MEMBER_FUNCTION_DEF, tokOrd1_GETTER_DEF, tokOrd1_SETTER_DEF, tokOrd1_COMPUTED_PROP:
 			return true
 		default:

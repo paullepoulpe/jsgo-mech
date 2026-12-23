@@ -22,7 +22,7 @@ func (this *CheckUnusedLabels) process_2(externs Node, root Node) {
 }
 
 func (this *CheckUnusedLabels) shouldTraverse(t *NodeTraversal, n Node, parent Node) bool {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_BREAK, tokOrd1_CONTINUE:
 		if n.hasChildren() {
 			var temp *CheckUnusedLabels_LabelContext = this.currentContext

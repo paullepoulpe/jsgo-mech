@@ -277,7 +277,7 @@ func (this *SuggestedFix_Builder) rename(n Node, name string) *SuggestedFix_Buil
 
 func (this *SuggestedFix_Builder) rename_3(n Node, name string, replaceNameSubtree bool) *SuggestedFix_Builder {
 	var range_ Node
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_CALL, tokOrd1_TAGGED_TEMPLATELIT:
 		return this.rename_3(n.getFirstChild(), name, replaceNameSubtree)
 	case tokOrd1_GETPROP:

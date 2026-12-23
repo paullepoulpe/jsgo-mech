@@ -41,7 +41,7 @@ func (this *ColorFindPropertyReferences) getPropertyIndex() *TMap[string, *Prope
 }
 
 func (this *ColorFindPropertyReferences) visit_impl(t *NodeTraversal, n Node, parent Node) {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_GETPROP, tokOrd1_OPTCHAIN_GETPROP:
 		this.registerPropertyUse(t, n, n.getFirstChild().getColor())
 	case tokOrd1_OBJECTLIT:
@@ -154,7 +154,7 @@ func (this *ColorFindPropertyReferences) traverseObjectlitLike(t *NodeTraversal,
 		var child Node = n.getFirstChild()
 	L_1:
 		for ; child != 0; child = child.getNext() {
-			switch child.ns_().token {
+			switch child.ts_().token {
 			case tokOrd1_BLOCK, tokOrd1_COMPUTED_PROP, tokOrd1_COMPUTED_FIELD_DEF, tokOrd1_OBJECT_REST, tokOrd1_OBJECT_SPREAD:
 				continue L_1
 			case tokOrd1_STRING_KEY, tokOrd1_MEMBER_FUNCTION_DEF, tokOrd1_MEMBER_FIELD_DEF, tokOrd1_GETTER_DEF, tokOrd1_SETTER_DEF:

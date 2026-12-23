@@ -1372,7 +1372,7 @@ func (this *JSTypeRegistry) createTypeFromCommentNode(n Node) *JSType {
 }
 
 func (this *JSTypeRegistry) createTypeFromCommentNode_3(n Node, sourceName string, scope StaticTypedScope) *JSType {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_LC:
 		return this.createRecordTypeFromNodes(n.getFirstChild(), sourceName, scope)
 	case tokOrd1_BANG:
@@ -1464,15 +1464,15 @@ func (this *JSTypeRegistry) createTypeFromCommentNode_3(n Node, sourceName strin
 					this.reporter.warning(Msg_JSDOC_FUNCTION_NEWNOTOBJECT.format(), sourceName, contextNode.getLineno(), contextNode.getCharno())
 				}
 			}
-			isConstructor = (current.ns_().token == tokOrd1_NEW)
+			isConstructor = (current.ts_().token == tokOrd1_NEW)
 			current = current.getNext()
 		}
 		var paramBuilder *FunctionParamBuilder = new_FunctionParamBuilder_JSTypeRegistry(this)
-		if current.ns_().token == tokOrd1_PARAM_LIST {
+		if current.ts_().token == tokOrd1_PARAM_LIST {
 			{
 				var arg Node = current.getFirstChild()
 				for ; arg != 0; arg = arg.getNext() {
-					if arg.ns_().token == tokOrd1_ITER_REST {
+					if arg.ts_().token == tokOrd1_ITER_REST {
 						if !arg.hasChildren() {
 							paramBuilder.addVarArgs(this.getNativeType(JSTypeNative_UNKNOWN_TYPE))
 						} else {
@@ -1480,7 +1480,7 @@ func (this *JSTypeRegistry) createTypeFromCommentNode_3(n Node, sourceName strin
 						}
 					} else {
 						var type_ *JSType = this.createTypeFromCommentNode_3(arg, sourceName, scope)
-						if arg.ns_().token == tokOrd1_EQUALS {
+						if arg.ts_().token == tokOrd1_EQUALS {
 							var addSuccess bool = paramBuilder.addOptionalParams([]*JSType{type_})
 							if !addSuccess {
 								this.reporter.warning(Msg_JSDOC_FUNCTION_VARARGS.format(), sourceName, arg.getLineno(), arg.getCharno())
@@ -1561,7 +1561,7 @@ func (this *JSTypeRegistry) createRecordTypeFromNodes(n Node, sourceName string,
 		for ; fieldTypeNode != 0; fieldTypeNode = fieldTypeNode.getNext() {
 			var fieldNameNode Node = fieldTypeNode
 			var hasType bool = false
-			if fieldTypeNode.ns_().token == tokOrd1_COLON {
+			if fieldTypeNode.ts_().token == tokOrd1_COLON {
 				fieldNameNode = fieldTypeNode.getFirstChild()
 				hasType = true
 			}

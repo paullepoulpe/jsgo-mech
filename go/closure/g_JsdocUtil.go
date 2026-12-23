@@ -155,7 +155,7 @@ func JsdocUtil_getJSDocForName(decl *Var, oldJSDoc *JSDocInfo) *JSDocInfo {
 		return nil
 	}
 	var typeAst Node = expr.getRoot()
-	switch typeAst.ns_().token {
+	switch typeAst.ts_().token {
 	case tokOrd1_EQUALS:
 		var typeRoot Node = typeAst.getFirstChild().cloneTree()
 		if !decl.isDefaultParam() {
@@ -176,7 +176,7 @@ func JsdocUtil_getJSDocForName(decl *Var, oldJSDoc *JSDocInfo) *JSDocInfo {
 
 func JsdocUtil_isUnknownType(type_ *JSTypeExpression) bool {
 	var typeAst Node = type_.getRoot()
-	return ((typeAst.ns_().token == tokOrd1_QMARK) && !typeAst.hasChildren())
+	return ((typeAst.ts_().token == tokOrd1_QMARK) && !typeAst.hasChildren())
 }
 
 const JsdocUtil_SYNTHETIC_FILE_NAME string = "<synthetic>"

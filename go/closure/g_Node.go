@@ -12,17 +12,36 @@ import (
 type Node uint32
 
 type Node_ns_ struct {
-	next_  Node
-	first  Node
-	parent Node
-	token  uint8
-	ext_   uint8 // may have a side entry of properties (rt_node_props.go)
+	next_ Node
+	first Node
 }
 
 var Node_ns_chunks_ [handleChunks_]*[handleChunkSize_]Node_ns_
 
 func (this Node) ns_() *Node_ns_ {
 	return &Node_ns_chunks_[this>>handleShift_][uint16(this)]
+}
+
+// A walk down the tree does not read the parent, and a test of the kind of a node reads nothing else (post-flip).
+type Node_ts_ struct {
+	token uint8
+	ext_  uint8 // may have a side entry of properties (rt_node_props.go)
+}
+
+var Node_ts_chunks_ [handleChunks_]*[handleChunkSize_]Node_ts_
+
+func (this Node) ts_() *Node_ts_ {
+	return &Node_ts_chunks_[this>>handleShift_][uint16(this)]
+}
+
+type Node_ws_ struct {
+	parent Node
+}
+
+var Node_ws_chunks_ [handleChunks_]*[handleChunkSize_]Node_ws_
+
+func (this Node) ws_() *Node_ws_ {
+	return &Node_ws_chunks_[this>>handleShift_][uint16(this)]
 }
 
 type Node_cs_ struct {
@@ -123,6 +142,8 @@ func Node_alloc_() Node {
 	if uint16(h) == 0 {
 		handleGrow_(h)
 		Node_ns_chunks_[h>>handleShift_] = new([handleChunkSize_]Node_ns_)
+		Node_ws_chunks_[h>>handleShift_] = new([handleChunkSize_]Node_ws_)
+		Node_ts_chunks_[h>>handleShift_] = new([handleChunkSize_]Node_ts_)
 		Node_cs_chunks_[h>>handleShift_] = new([handleChunkSize_]Node_cs_)
 		Node_hs_chunks_[h>>handleShift_] = new([handleChunkSize_]Node_hs_)
 		Node_payload_c_chunks_[h>>handleShift_] = new([handleChunkSize_]uint32)
@@ -154,7 +175,7 @@ func Node_of_(v any) Node {
 }
 
 func init() {
-	handleColumns_ = append(handleColumns_, handleColumn_{"Node", "Node_ns_", Node_ns_{}}, handleColumn_{"Node", "Node_cs_", Node_cs_{}}, handleColumn_{"Node", "Node_hs_", Node_hs_{}}, handleColumn_{"Node", "payload column", *new(uint32)}, handleColumn_{"Node", "self column", *new(uint32)})
+	handleColumns_ = append(handleColumns_, handleColumn_{"Node", "Node_ns_", Node_ns_{}}, handleColumn_{"Node", "Node_ws_", Node_ws_{}}, handleColumn_{"Node", "Node_ts_", Node_ts_{}}, handleColumn_{"Node", "Node_cs_", Node_cs_{}}, handleColumn_{"Node", "Node_hs_", Node_hs_{}}, handleColumn_{"Node", "payload column", *new(uint32)}, handleColumn_{"Node", "self column", *new(uint32)})
 }
 
 func init() {
@@ -167,10 +188,10 @@ func init() {
 			if !(h.ns_().first == 0) {
 				c[1]++
 			}
-			if !(h.ns_().parent == 0) {
+			if !(h.ws_().parent == 0) {
 				c[2]++
 			}
-			if !(h.ns_().token == 0) {
+			if !(h.ts_().token == 0) {
 				c[3]++
 			}
 			if !(h.hs_().propListHead == 0) {
@@ -206,7 +227,7 @@ func (this Node) finit_Node() {
 
 func (this Node) init_Node_Token(token Token_rhino) {
 	this.finit_Node()
-	this.ns_().token = uint8(token)
+	this.ts_().token = uint8(token)
 }
 
 func new_Node_Token(token Token_rhino) Node {
@@ -220,7 +241,7 @@ func (this Node) init_Node_Token_Node(token Token_rhino, child Node) {
 	this.ns_().first = child
 	child.checkDetached()
 	child.cs_().previous = child
-	child.ns_().parent = this
+	child.ws_().parent = this
 }
 
 func new_Node_Token_Node(token Token_rhino, child Node) Node {
@@ -235,10 +256,10 @@ func (this Node) init_Node_Token_Node_Node(token Token_rhino, left Node, right N
 	left.checkDetached()
 	left.ns_().next_ = right
 	left.cs_().previous = right
-	left.ns_().parent = this
+	left.ws_().parent = this
 	right.checkDetached()
 	right.cs_().previous = left
-	right.ns_().parent = this
+	right.ws_().parent = this
 }
 
 func new_Node_Token_Node_Node(token Token_rhino, left Node, right Node) Node {
@@ -253,14 +274,14 @@ func (this Node) init_Node_Token_Node_Node_Node(token Token_rhino, left Node, mi
 	left.checkDetached()
 	left.ns_().next_ = mid
 	left.cs_().previous = right
-	left.ns_().parent = this
+	left.ws_().parent = this
 	mid.checkDetached()
 	mid.ns_().next_ = right
 	mid.cs_().previous = left
-	mid.ns_().parent = this
+	mid.ws_().parent = this
 	right.checkDetached()
 	right.cs_().previous = mid
-	right.ns_().parent = this
+	right.ws_().parent = this
 }
 
 func new_Node_Token_Node_Node_Node(token Token_rhino, left Node, mid Node, right Node) Node {
@@ -372,11 +393,11 @@ func Node_newTemplateLitString_LazyInternedStringList_int_int(stringPool RhinoSt
 }
 
 func (this Node) getToken() Token_rhino {
-	return Token_rhino(this.ns_().token)
+	return Token_rhino(this.ts_().token)
 }
 
 func (this Node) setToken(token Token_rhino) {
-	this.ns_().token = uint8(token)
+	this.ts_().token = uint8(token)
 }
 
 func (this Node) hasChildren() bool {
@@ -414,7 +435,7 @@ func (this Node) getNext() Node {
 }
 
 func (this Node) getPrevious() Node {
-	if this == this.ns_().parent.ns_().first {
+	if this == this.ws_().parent.ns_().first {
 		return 0
 	}
 	return this.cs_().previous
@@ -424,14 +445,14 @@ func (this Node) setClosureUnawareShadow(shadowRoot Node) {
 	if this.ns_().first != 0 {
 		panic(new_IllegalStateException_String(objstr_("Cannot set shadow root on a node with children")))
 	}
-	if this.ns_().token != tokOrd1_NAME {
+	if this.ts_().token != tokOrd1_NAME {
 		panic(new_IllegalStateException_String(objstr_("Only NAME nodes can be used as shadows")))
 	}
 	this.putProp(Node_Prop_CLOSURE_UNAWARE_SHADOW, shadowRoot.box_())
 }
 
 func (this Node) getClosureUnawareShadow() Node {
-	if this.ns_().token != tokOrd1_NAME {
+	if this.ts_().token != tokOrd1_NAME {
 		return 0
 	}
 	return Node_of_(this.getProp(Node_Prop_CLOSURE_UNAWARE_SHADOW))
@@ -471,7 +492,7 @@ func (this Node) getIndexOfChild(child Node) int32 {
 }
 
 func (this Node) addChildToFront(child Node) {
-	if child.ns_().parent != 0 {
+	if child.ws_().parent != 0 {
 		panic(new_IllegalArgumentException_0())
 	}
 	if child.ns_().next_ != 0 {
@@ -480,7 +501,7 @@ func (this Node) addChildToFront(child Node) {
 	if child.cs_().previous != 0 {
 		panic(new_IllegalArgumentException_0())
 	}
-	child.ns_().parent = this
+	child.ws_().parent = this
 	child.ns_().next_ = this.ns_().first
 	if this.ns_().first == 0 {
 		child.cs_().previous = child
@@ -494,7 +515,7 @@ func (this Node) addChildToFront(child Node) {
 }
 
 func (this Node) addChildToBack(child Node) {
-	if ok_, a1_, a2_, a3_ := (child.ns_().parent == 0), child, child.ns_().parent, this; !ok_ {
+	if ok_, a1_, a2_, a3_ := (child.ws_().parent == 0), child, child.ws_().parent, this; !ok_ {
 		panic(new_IllegalArgumentException_String(Strings_lenientFormat("Cannot add already-owned child node.\nChild: %s\nExisting parent: %s\nNew parent: %s", a1_.box_(), a2_.box_(), a3_.box_())))
 	}
 	if child.ns_().next_ != 0 {
@@ -512,7 +533,7 @@ func (this Node) addChildToBack(child Node) {
 		child.cs_().previous = last
 		this.ns_().first.cs_().previous = child
 	}
-	child.ns_().parent = this
+	child.ws_().parent = this
 }
 
 func (this Node) addChildrenToFront(children Node) {
@@ -525,10 +546,10 @@ func (this Node) addChildrenToFront(children Node) {
 	{
 		var child Node = children
 		for ; child != 0; child = child.ns_().next_ {
-			if child.ns_().parent != 0 {
+			if child.ws_().parent != 0 {
 				panic(new_IllegalArgumentException_0())
 			}
-			child.ns_().parent = this
+			child.ws_().parent = this
 		}
 	}
 	var lastSib Node = children.cs_().previous
@@ -548,9 +569,9 @@ func (this Node) addChildrenToBack(children Node) {
 func (this Node) insertAfter(existing Node) {
 	existing.checkAttached()
 	this.checkDetached()
-	var existingParent Node = existing.ns_().parent
+	var existingParent Node = existing.ws_().parent
 	var existingNext Node = existing.ns_().next_
-	this.ns_().parent = existingParent
+	this.ws_().parent = existingParent
 	existing.ns_().next_ = this
 	this.cs_().previous = existing
 	if existingNext == 0 {
@@ -564,9 +585,9 @@ func (this Node) insertAfter(existing Node) {
 func (this Node) insertBefore(existing Node) {
 	existing.checkAttached()
 	this.checkDetached()
-	var existingParent Node = existing.ns_().parent
+	var existingParent Node = existing.ws_().parent
 	var existingPrevious Node = existing.cs_().previous
-	this.ns_().parent = existingParent
+	this.ws_().parent = existingParent
 	this.ns_().next_ = existing
 	existing.cs_().previous = this
 	this.cs_().previous = existingPrevious
@@ -581,7 +602,7 @@ func (this Node) addChildrenAfter(children Node, node Node) {
 	if children == 0 {
 		return
 	}
-	if node != 0 && node.ns_().parent != this {
+	if node != 0 && node.ws_().parent != this {
 		panic(new_IllegalArgumentException_0())
 	}
 	if children.cs_().previous == 0 {
@@ -594,10 +615,10 @@ func (this Node) addChildrenAfter(children Node, node Node) {
 	{
 		var child Node = children
 		for ; child != 0; child = child.ns_().next_ {
-			if child.ns_().parent != 0 {
+			if child.ws_().parent != 0 {
 				panic(new_IllegalArgumentException_0())
 			}
-			child.ns_().parent = this
+			child.ws_().parent = this
 		}
 	}
 	var lastSibling Node = children.cs_().previous
@@ -615,12 +636,12 @@ func (this Node) addChildrenAfter(children Node, node Node) {
 func (this Node) replaceWith(replacement Node) {
 	this.checkAttached()
 	replacement.checkDetached()
-	var existingParent Node = this.ns_().parent
+	var existingParent Node = this.ws_().parent
 	var existingNext Node = this.ns_().next_
 	var existingPrevious Node = this.cs_().previous
 	replacement.srcrefIfMissing(this)
-	this.ns_().parent = 0
-	replacement.ns_().parent = existingParent
+	this.ws_().parent = 0
+	replacement.ws_().parent = existingParent
 	this.cs_().previous = 0
 	replacement.cs_().previous = existingPrevious
 	if existingPrevious.ns_().next_ == 0 {
@@ -639,10 +660,10 @@ func (this Node) replaceWith(replacement Node) {
 
 func (this Node) detach() Node {
 	this.checkAttached()
-	var existingParent Node = this.ns_().parent
+	var existingParent Node = this.ws_().parent
 	var existingNext Node = this.ns_().next_
 	var existingPrevious Node = this.cs_().previous
-	this.ns_().parent = 0
+	this.ws_().parent = 0
 	if existingNext == 0 {
 		existingParent.ns_().first.cs_().previous = existingPrevious
 	} else {
@@ -659,13 +680,13 @@ func (this Node) detach() Node {
 }
 
 func (this Node) checkAttached() {
-	if this.ns_().parent == 0 {
+	if this.ws_().parent == 0 {
 		panic(new_IllegalStateException_String(Strings_lenientFormat("Has no parent: %s", this.box_())))
 	}
 }
 
 func (this Node) checkDetached() {
-	if this.ns_().parent != 0 {
+	if this.ws_().parent != 0 {
 		panic(new_IllegalStateException_String(Strings_lenientFormat("Has parent: %s", this.box_())))
 	}
 	if this.ns_().next_ != 0 {
@@ -689,7 +710,7 @@ func (this Node) removeChildren() Node {
 	{
 		var child Node = this.ns_().first
 		for ; child != 0; child = child.ns_().next_ {
-			child.ns_().parent = 0
+			child.ws_().parent = 0
 		}
 	}
 	this.ns_().first = 0
@@ -701,7 +722,7 @@ func (this Node) detachChildren() {
 		var child Node = this.ns_().first
 		for child != 0 {
 			var nextChild Node = child.ns_().next_
-			child.ns_().parent = 0
+			child.ws_().parent = 0
 			child.ns_().next_ = 0
 			child.cs_().previous = 0
 			child = nextChild
@@ -731,7 +752,7 @@ func (this Node) validateProperties(violationMessageConsumer Consumer[string]) {
 	if this.propListHead_isnull_() {
 		return
 	}
-	if this.ns_().token == tokOrd1_ROOT {
+	if this.ts_().token == tokOrd1_ROOT {
 		violationMessageConsumer.accept("ROOT has properties")
 	}
 	{
@@ -1130,7 +1151,7 @@ func (this Node) getCookedString() string {
 }
 
 func (this Node) payloadKindMismatch(wanted string) *ClassCastException {
-	return new_ClassCastException_String((jtostr_(Token_rhino(this.ns_().token)) + " node is not a " + sstr_(wanted) + " node"))
+	return new_ClassCastException_String((jtostr_(Token_rhino(this.ts_().token)) + " node is not a " + sstr_(wanted) + " node"))
 }
 
 func (this Node) toString() string {
@@ -1144,18 +1165,18 @@ func (this Node) toString_3(printSource bool, printAnnotations bool, printType b
 }
 
 func (this Node) toString_4(sb *strBuilder_, printSource bool, printAnnotations bool, printType bool) {
-	sb.append_Object(obj_(Token_rhino(this.ns_().token)))
+	sb.append_Object(obj_(Token_rhino(this.ts_().token)))
 	if this.payload_iss_() {
 		sb.append_char(' ')
 		sb.append(this.getString())
-	} else if this.ns_().token == tokOrd1_FUNCTION {
+	} else if this.ts_().token == tokOrd1_FUNCTION {
 		sb.append_char(' ')
-		if (this.ns_().first == 0) || (Token_rhino(this.ns_().first.ns_().token) != Token_rhino_NAME) {
+		if (this.ns_().first == 0) || (Token_rhino(this.ns_().first.ts_().token) != Token_rhino_NAME) {
 			sb.append("<invalid>")
 		} else {
 			sb.append(this.ns_().first.getString())
 		}
-	} else if this.ns_().token == tokOrd1_NUMBER {
+	} else if this.ts_().token == tokOrd1_NUMBER {
 		sb.append_char(' ')
 		sb.append_double(this.getDouble())
 	}
@@ -1211,18 +1232,18 @@ func Node_createJsonPairRawValue(name string, value string) string {
 
 func (this Node) toJson(sb Appendable) {
 	sb.append_char('{')
-	Appendable_append_s(sb, Node_createJsonPair("token", tostrR_(Token_rhino(this.ns_().token))))
+	Appendable_append_s(sb, Node_createJsonPair("token", tostrR_(Token_rhino(this.ts_().token))))
 	if this.payload_iss_() {
 		sb.append_char(',')
 		Appendable_append_s(sb, Node_createJsonPair("string", this.getString()))
-	} else if this.ns_().token == tokOrd1_FUNCTION {
+	} else if this.ts_().token == tokOrd1_FUNCTION {
 		sb.append_char(',')
-		if (this.ns_().first == 0) || (Token_rhino(this.ns_().first.ns_().token) != Token_rhino_NAME) {
+		if (this.ns_().first == 0) || (Token_rhino(this.ns_().first.ts_().token) != Token_rhino_NAME) {
 			Appendable_append_s(sb, Node_createJsonPair("functionName", "<invalid>"))
 		} else {
 			Appendable_append_s(sb, Node_createJsonPair("functionName", this.ns_().first.getString()))
 		}
-	} else if this.ns_().token == tokOrd1_NUMBER {
+	} else if this.ts_().token == tokOrd1_NUMBER {
 		sb.append_char(',')
 		Appendable_append_s(sb, Node_createJsonPair("number", Double_toString(this.getDouble())))
 	}
@@ -1361,7 +1382,7 @@ func (this Node) setInputId(inputId *InputId) {
 }
 
 func (this Node) getInputId() *InputId {
-	if this.ns_().ext_ == 0 {
+	if this.ts_().ext_ == 0 {
 		return nil
 	}
 	return cast_[*InputId](this.getProp(Node_Prop_INPUT_ID))
@@ -1490,18 +1511,18 @@ func (this Node) setPropListHead(propListHead *Node_PropListItem) {
 }
 
 func (this Node) getParent() Node {
-	return this.ns_().parent
+	return this.ws_().parent
 }
 
 func (this Node) hasParent() bool {
-	return (this.ns_().parent != 0)
+	return (this.ws_().parent != 0)
 }
 
 func (this Node) getGrandparent() Node {
-	if this.ns_().parent == 0 {
+	if this.ws_().parent == 0 {
 		return 0
 	}
-	return this.ns_().parent.ns_().parent
+	return this.ws_().parent.ws_().parent
 }
 
 func (this Node) getAncestor(level int32) Node {
@@ -1519,7 +1540,7 @@ func (this Node) getAncestor(level int32) Node {
 func (this Node) isDescendantOf(node Node) bool {
 	{
 		var n Node = this
-		for ; n != 0; n = n.ns_().parent {
+		for ; n != 0; n = n.ws_().parent {
 			if n == node {
 				return true
 			}
@@ -1694,7 +1715,7 @@ func (this Node) isEquivalentToBoolean(node Node, compareType bool, recurse bool
 var nodePropSet_ *TSet[*Node_Prop]
 
 func (this Node) isEquivalentTo_5(node Node, recursion Node_RecursionMode, typeConfig Node_TypeComparison, jsDocConfig Node_JsDocComparison, sideEffectConfig Node_SideEffectComparison) bool {
-	if ((Token_rhino(this.ns_().token) != Token_rhino(node.ns_().token)) || (this.getChildCount() != node.getChildCount())) || !this.samePayloadClass_(node) {
+	if ((Token_rhino(this.ts_().token) != Token_rhino(node.ts_().token)) || (this.getChildCount() != node.getChildCount())) || !this.samePayloadClass_(node) {
 		return false
 	}
 	if (typeConfig == Node_TypeComparison_COMPARE) && !Objects_equals(this.jstypeOrColor_get_(), node.jstypeOrColor_get_()) {
@@ -1842,13 +1863,13 @@ func (this Node) getQualifiedNameObject() *QualifiedName {
 }
 
 func (this Node) getOriginalQualifiedName() string {
-	if this.ns_().token == tokOrd1_NAME {
+	if this.ts_().token == tokOrd1_NAME {
 		var name string = this.getOriginalName()
 		if name == "" {
 			name = this.getString()
 		}
 		return name
-	} else if this.ns_().token == tokOrd1_GETPROP {
+	} else if this.ts_().token == tokOrd1_GETPROP {
 		var left string = this.getFirstChild().getOriginalQualifiedName()
 		if left == "" {
 			return ""
@@ -1858,9 +1879,9 @@ func (this Node) getOriginalQualifiedName() string {
 			right = this.getString()
 		}
 		return (sstr_(left) + "." + sstr_(right))
-	} else if this.ns_().token == tokOrd1_THIS {
+	} else if this.ts_().token == tokOrd1_THIS {
 		return "this"
-	} else if this.ns_().token == tokOrd1_SUPER {
+	} else if this.ts_().token == tokOrd1_SUPER {
 		return "super"
 	} else {
 		return ""
@@ -1868,7 +1889,7 @@ func (this Node) getOriginalQualifiedName() string {
 }
 
 func (this Node) isQualifiedName() bool {
-	switch this.ns_().token {
+	switch this.ts_().token {
 	case tokOrd1_NAME:
 		return !this.getStringIs_(sidx_)
 	case tokOrd1_THIS, tokOrd1_SUPER:
@@ -1881,7 +1902,7 @@ func (this Node) isQualifiedName() bool {
 }
 
 func (this Node) matchesName(name string) bool {
-	if this.ns_().token != tokOrd1_NAME {
+	if this.ts_().token != tokOrd1_NAME {
 		return false
 	}
 	var internalString string = this.getString()
@@ -1889,7 +1910,7 @@ func (this Node) matchesName(name string) bool {
 }
 
 func (this Node) matchesNameNode(n Node) bool {
-	if (this.ns_().token != tokOrd1_NAME) || (n.ns_().token != tokOrd1_NAME) {
+	if (this.ts_().token != tokOrd1_NAME) || (n.ts_().token != tokOrd1_NAME) {
 		return false
 	}
 	var internalString string = this.getString()
@@ -1902,7 +1923,7 @@ func (this Node) matchesQualifiedName(name string) bool {
 
 func (this Node) matchesQualifiedName_2(qname string, endIndex int32) bool {
 	var start int32 = (String_lastIndexOf_int_int(qname, 46, (endIndex-1)) + 1)
-	switch this.ns_().token {
+	switch this.ts_().token {
 	case tokOrd1_NAME, tokOrd1_IMPORT_STAR:
 		var name string = this.getString()
 		return ((((start == 0) && name != "") && (String_length(name) == endIndex)) && strings.HasPrefix(qname, name))
@@ -1920,10 +1941,10 @@ func (this Node) matchesQualifiedName_2(qname string, endIndex int32) bool {
 }
 
 func (this Node) matchesQualifiedNameNode(n Node) bool {
-	if Token_rhino(n.ns_().token) != Token_rhino(this.ns_().token) {
+	if Token_rhino(n.ts_().token) != Token_rhino(this.ts_().token) {
 		return false
 	}
-	switch Token_rhino(this.ns_().token) {
+	switch Token_rhino(this.ts_().token) {
 	case Token_rhino_NAME:
 		return this.matchesNameNode(n)
 	case Token_rhino_THIS, Token_rhino_SUPER:
@@ -1936,7 +1957,7 @@ func (this Node) matchesQualifiedNameNode(n Node) bool {
 }
 
 func (this Node) isUnscopedQualifiedName() bool {
-	switch this.ns_().token {
+	switch this.ts_().token {
 	case tokOrd1_NAME:
 		return !this.getStringIs_(sidx_)
 	case tokOrd1_GETPROP:
@@ -1947,7 +1968,7 @@ func (this Node) isUnscopedQualifiedName() bool {
 }
 
 func (this Node) isValidAssignmentTarget() bool {
-	switch this.ns_().token {
+	switch this.ts_().token {
 	case tokOrd1_NAME, tokOrd1_GETPROP, tokOrd1_GETELEM, tokOrd1_ARRAY_PATTERN, tokOrd1_OBJECT_PATTERN:
 		return true
 	default:
@@ -1964,7 +1985,7 @@ func (this Node) cloneNode() Node {
 }
 
 func (this Node) cloneNode_1(cloneTypeExprs bool) Node {
-	var clone Node = new_Node_Token(Token_rhino(this.ns_().token))
+	var clone Node = new_Node_Token(Token_rhino(this.ts_().token))
 	Node_copyBaseNodeFields(this, clone, cloneTypeExprs)
 	clone.payload_copy_(this)
 	return clone
@@ -1997,7 +2018,7 @@ func (this Node) cloneTree_1(cloneTypeExprs bool) Node {
 			var n2 Node = this.getFirstChild()
 			for ; n2 != 0; n2 = n2.ns_().next_ {
 				var n2clone Node = n2.cloneTree_1(cloneTypeExprs)
-				n2clone.ns_().parent = result
+				n2clone.ws_().parent = result
 				if firstChild == 0 {
 					firstChild = n2clone
 					lastChild = firstChild
@@ -2109,7 +2130,7 @@ func (this Node) copyTypeFrom(other Node) Node {
 }
 
 func (this Node) getJSDocInfo() *JSDocInfo {
-	if this.ns_().ext_ == 0 { // a node without a side entry has none (post-flip)
+	if this.ts_().ext_ == 0 { // a node without a side entry has none (post-flip)
 		return nil
 	}
 	return cast_[*JSDocInfo](this.getProp(Node_Prop_JSDOC_INFO))
@@ -2165,7 +2186,7 @@ func (this Node) isOptionalEs6Typed() bool {
 }
 
 func (this Node) setIsSyntheticBlock(val bool) {
-	if this.ns_().token != tokOrd1_BLOCK {
+	if this.ts_().token != tokOrd1_BLOCK {
 		panic(new_IllegalStateException_0())
 	}
 	this.putBooleanProp(Node_Prop_SYNTHETIC, val)
@@ -2176,7 +2197,7 @@ func (this Node) isSyntheticBlock() bool {
 }
 
 func (this Node) setIsSynthesizedUnfulfilledNameDeclaration(val bool) {
-	if !(((this.ns_().token == tokOrd1_VAR) && this.hasOneChild()) && this.getFirstChild().isName()) {
+	if !(((this.ts_().token == tokOrd1_VAR) && this.hasOneChild()) && this.getFirstChild().isName()) {
 		panic(new_IllegalStateException_String(Strings_lenientFormat("Expected all synthetic unfulfilled declarations to be `var <name>`, found %s", this.box_())))
 	}
 	this.putBooleanProp(Node_Prop_SYNTHESIZED_UNFULFILLED_NAME_DECLARATION, val)
@@ -2400,35 +2421,35 @@ func (this Node) setPrivateIdentifier() {
 }
 
 func (this Node) isAdd() bool {
-	return (this.ns_().token == tokOrd1_ADD)
+	return (this.ts_().token == tokOrd1_ADD)
 }
 
 func (this Node) isSub() bool {
-	return (this.ns_().token == tokOrd1_SUB)
+	return (this.ts_().token == tokOrd1_SUB)
 }
 
 func (this Node) isAnd() bool {
-	return (this.ns_().token == tokOrd1_AND)
+	return (this.ts_().token == tokOrd1_AND)
 }
 
 func (this Node) isAssignAnd() bool {
-	return (this.ns_().token == tokOrd1_ASSIGN_AND)
+	return (this.ts_().token == tokOrd1_ASSIGN_AND)
 }
 
 func (this Node) isArrayLit() bool {
-	return (this.ns_().token == tokOrd1_ARRAYLIT)
+	return (this.ts_().token == tokOrd1_ARRAYLIT)
 }
 
 func (this Node) isArrayPattern() bool {
-	return (this.ns_().token == tokOrd1_ARRAY_PATTERN)
+	return (this.ts_().token == tokOrd1_ARRAY_PATTERN)
 }
 
 func (this Node) isAssign() bool {
-	return (this.ns_().token == tokOrd1_ASSIGN)
+	return (this.ts_().token == tokOrd1_ASSIGN)
 }
 
 func (this Node) isAssignAdd() bool {
-	return (this.ns_().token == tokOrd1_ASSIGN_ADD)
+	return (this.ts_().token == tokOrd1_ASSIGN_ADD)
 }
 
 func (this Node) isNormalBlock() bool {
@@ -2436,91 +2457,91 @@ func (this Node) isNormalBlock() bool {
 }
 
 func (this Node) isBlock() bool {
-	return (this.ns_().token == tokOrd1_BLOCK)
+	return (this.ts_().token == tokOrd1_BLOCK)
 }
 
 func (this Node) isRoot() bool {
-	return (this.ns_().token == tokOrd1_ROOT)
+	return (this.ts_().token == tokOrd1_ROOT)
 }
 
 func (this Node) isAwait() bool {
-	return (this.ns_().token == tokOrd1_AWAIT)
+	return (this.ts_().token == tokOrd1_AWAIT)
 }
 
 func (this Node) isBigInt() bool {
-	return (this.ns_().token == tokOrd1_BIGINT)
+	return (this.ts_().token == tokOrd1_BIGINT)
 }
 
 func (this Node) isBitNot() bool {
-	return (this.ns_().token == tokOrd1_BITNOT)
+	return (this.ts_().token == tokOrd1_BITNOT)
 }
 
 func (this Node) isBreak() bool {
-	return (this.ns_().token == tokOrd1_BREAK)
+	return (this.ts_().token == tokOrd1_BREAK)
 }
 
 func (this Node) isCall() bool {
-	return (this.ns_().token == tokOrd1_CALL)
+	return (this.ts_().token == tokOrd1_CALL)
 }
 
 func (this Node) isCase() bool {
-	return (this.ns_().token == tokOrd1_CASE)
+	return (this.ts_().token == tokOrd1_CASE)
 }
 
 func (this Node) isCast() bool {
-	return (this.ns_().token == tokOrd1_CAST)
+	return (this.ts_().token == tokOrd1_CAST)
 }
 
 func (this Node) isCatch() bool {
-	return (this.ns_().token == tokOrd1_CATCH)
+	return (this.ts_().token == tokOrd1_CATCH)
 }
 
 func (this Node) isClass() bool {
-	return (this.ns_().token == tokOrd1_CLASS)
+	return (this.ts_().token == tokOrd1_CLASS)
 }
 
 func (this Node) isClassMembers() bool {
-	return (this.ns_().token == tokOrd1_CLASS_MEMBERS)
+	return (this.ts_().token == tokOrd1_CLASS_MEMBERS)
 }
 
 func (this Node) isComma() bool {
-	return (this.ns_().token == tokOrd1_COMMA)
+	return (this.ts_().token == tokOrd1_COMMA)
 }
 
 func (this Node) isComputedProp() bool {
-	return (this.ns_().token == tokOrd1_COMPUTED_PROP)
+	return (this.ts_().token == tokOrd1_COMPUTED_PROP)
 }
 
 func (this Node) isContinue() bool {
-	return (this.ns_().token == tokOrd1_CONTINUE)
+	return (this.ts_().token == tokOrd1_CONTINUE)
 }
 
 func (this Node) isConst() bool {
-	return (this.ns_().token == tokOrd1_CONST)
+	return (this.ts_().token == tokOrd1_CONST)
 }
 
 func (this Node) isDebugger() bool {
-	return (this.ns_().token == tokOrd1_DEBUGGER)
+	return (this.ts_().token == tokOrd1_DEBUGGER)
 }
 
 func (this Node) isDec() bool {
-	return (this.ns_().token == tokOrd1_DEC)
+	return (this.ts_().token == tokOrd1_DEC)
 }
 
 func (this Node) isDefaultCase() bool {
-	return (this.ns_().token == tokOrd1_DEFAULT_CASE)
+	return (this.ts_().token == tokOrd1_DEFAULT_CASE)
 }
 
 func (this Node) isDefaultValue() bool {
-	return (this.ns_().token == tokOrd1_DEFAULT_VALUE)
+	return (this.ts_().token == tokOrd1_DEFAULT_VALUE)
 }
 
 func (this Node) isDelProp() bool {
-	return (this.ns_().token == tokOrd1_DELPROP)
+	return (this.ts_().token == tokOrd1_DELPROP)
 }
 
 func (this Node) isDestructuringLhs() bool {
-	return (this.ns_().token == tokOrd1_DESTRUCTURING_LHS)
+	return (this.ts_().token == tokOrd1_DESTRUCTURING_LHS)
 }
 
 func (this Node) isDestructuringPattern() bool {
@@ -2528,359 +2549,359 @@ func (this Node) isDestructuringPattern() bool {
 }
 
 func (this Node) isDo() bool {
-	return (this.ns_().token == tokOrd1_DO)
+	return (this.ts_().token == tokOrd1_DO)
 }
 
 func (this Node) isEmpty() bool {
-	return (this.ns_().token == tokOrd1_EMPTY)
+	return (this.ts_().token == tokOrd1_EMPTY)
 }
 
 func (this Node) isExponent() bool {
-	return (this.ns_().token == tokOrd1_EXPONENT)
+	return (this.ts_().token == tokOrd1_EXPONENT)
 }
 
 func (this Node) isAssignExponent() bool {
-	return (this.ns_().token == tokOrd1_ASSIGN_EXPONENT)
+	return (this.ts_().token == tokOrd1_ASSIGN_EXPONENT)
 }
 
 func (this Node) isExport() bool {
-	return (this.ns_().token == tokOrd1_EXPORT)
+	return (this.ts_().token == tokOrd1_EXPORT)
 }
 
 func (this Node) isExportSpec() bool {
-	return (this.ns_().token == tokOrd1_EXPORT_SPEC)
+	return (this.ts_().token == tokOrd1_EXPORT_SPEC)
 }
 
 func (this Node) isExportSpecs() bool {
-	return (this.ns_().token == tokOrd1_EXPORT_SPECS)
+	return (this.ts_().token == tokOrd1_EXPORT_SPECS)
 }
 
 func (this Node) isExprResult() bool {
-	return (this.ns_().token == tokOrd1_EXPR_RESULT)
+	return (this.ts_().token == tokOrd1_EXPR_RESULT)
 }
 
 func (this Node) isFalse() bool {
-	return (this.ns_().token == tokOrd1_FALSE)
+	return (this.ts_().token == tokOrd1_FALSE)
 }
 
 func (this Node) isVanillaFor() bool {
-	return (this.ns_().token == tokOrd1_FOR)
+	return (this.ts_().token == tokOrd1_FOR)
 }
 
 func (this Node) isForIn() bool {
-	return (this.ns_().token == tokOrd1_FOR_IN)
+	return (this.ts_().token == tokOrd1_FOR_IN)
 }
 
 func (this Node) isForOf() bool {
-	return (this.ns_().token == tokOrd1_FOR_OF)
+	return (this.ts_().token == tokOrd1_FOR_OF)
 }
 
 func (this Node) isForAwaitOf() bool {
-	return (this.ns_().token == tokOrd1_FOR_AWAIT_OF)
+	return (this.ts_().token == tokOrd1_FOR_AWAIT_OF)
 }
 
 func (this Node) isFunction() bool {
-	return (this.ns_().token == tokOrd1_FUNCTION)
+	return (this.ts_().token == tokOrd1_FUNCTION)
 }
 
 func (this Node) isGetterDef() bool {
-	return (this.ns_().token == tokOrd1_GETTER_DEF)
+	return (this.ts_().token == tokOrd1_GETTER_DEF)
 }
 
 func (this Node) isGetElem() bool {
-	return (this.ns_().token == tokOrd1_GETELEM)
+	return (this.ts_().token == tokOrd1_GETELEM)
 }
 
 func (this Node) isGetProp() bool {
-	return (this.ns_().token == tokOrd1_GETPROP)
+	return (this.ts_().token == tokOrd1_GETPROP)
 }
 
 func (this Node) isHook() bool {
-	return (this.ns_().token == tokOrd1_HOOK)
+	return (this.ts_().token == tokOrd1_HOOK)
 }
 
 func (this Node) isIf() bool {
-	return (this.ns_().token == tokOrd1_IF)
+	return (this.ts_().token == tokOrd1_IF)
 }
 
 func (this Node) isImport() bool {
-	return (this.ns_().token == tokOrd1_IMPORT)
+	return (this.ts_().token == tokOrd1_IMPORT)
 }
 
 func (this Node) isImportMeta() bool {
-	return (this.ns_().token == tokOrd1_IMPORT_META)
+	return (this.ts_().token == tokOrd1_IMPORT_META)
 }
 
 func (this Node) isImportStar() bool {
-	return (this.ns_().token == tokOrd1_IMPORT_STAR)
+	return (this.ts_().token == tokOrd1_IMPORT_STAR)
 }
 
 func (this Node) isImportSpec() bool {
-	return (this.ns_().token == tokOrd1_IMPORT_SPEC)
+	return (this.ts_().token == tokOrd1_IMPORT_SPEC)
 }
 
 func (this Node) isImportSpecs() bool {
-	return (this.ns_().token == tokOrd1_IMPORT_SPECS)
+	return (this.ts_().token == tokOrd1_IMPORT_SPECS)
 }
 
 func (this Node) isIn() bool {
-	return (this.ns_().token == tokOrd1_IN)
+	return (this.ts_().token == tokOrd1_IN)
 }
 
 func (this Node) isInc() bool {
-	return (this.ns_().token == tokOrd1_INC)
+	return (this.ts_().token == tokOrd1_INC)
 }
 
 func (this Node) isInstanceOf() bool {
-	return (this.ns_().token == tokOrd1_INSTANCEOF)
+	return (this.ts_().token == tokOrd1_INSTANCEOF)
 }
 
 func (this Node) isInterface() bool {
-	return (this.ns_().token == tokOrd1_INTERFACE)
+	return (this.ts_().token == tokOrd1_INTERFACE)
 }
 
 func (this Node) isInterfaceMembers() bool {
-	return (this.ns_().token == tokOrd1_INTERFACE_MEMBERS)
+	return (this.ts_().token == tokOrd1_INTERFACE_MEMBERS)
 }
 
 func (this Node) isRecordType() bool {
-	return (this.ns_().token == tokOrd1_RECORD_TYPE)
+	return (this.ts_().token == tokOrd1_RECORD_TYPE)
 }
 
 func (this Node) isCallSignature() bool {
-	return (this.ns_().token == tokOrd1_CALL_SIGNATURE)
+	return (this.ts_().token == tokOrd1_CALL_SIGNATURE)
 }
 
 func (this Node) isIndexSignature() bool {
-	return (this.ns_().token == tokOrd1_INDEX_SIGNATURE)
+	return (this.ts_().token == tokOrd1_INDEX_SIGNATURE)
 }
 
 func (this Node) isLabel() bool {
-	return (this.ns_().token == tokOrd1_LABEL)
+	return (this.ts_().token == tokOrd1_LABEL)
 }
 
 func (this Node) isLabelName() bool {
-	return (this.ns_().token == tokOrd1_LABEL_NAME)
+	return (this.ts_().token == tokOrd1_LABEL_NAME)
 }
 
 func (this Node) isLet() bool {
-	return (this.ns_().token == tokOrd1_LET)
+	return (this.ts_().token == tokOrd1_LET)
 }
 
 func (this Node) isMemberFunctionDef() bool {
-	return (this.ns_().token == tokOrd1_MEMBER_FUNCTION_DEF)
+	return (this.ts_().token == tokOrd1_MEMBER_FUNCTION_DEF)
 }
 
 func (this Node) isMemberVariableDef() bool {
-	return (this.ns_().token == tokOrd1_MEMBER_VARIABLE_DEF)
+	return (this.ts_().token == tokOrd1_MEMBER_VARIABLE_DEF)
 }
 
 func (this Node) isMemberFieldDef() bool {
-	return (this.ns_().token == tokOrd1_MEMBER_FIELD_DEF)
+	return (this.ts_().token == tokOrd1_MEMBER_FIELD_DEF)
 }
 
 func (this Node) isComputedFieldDef() bool {
-	return (this.ns_().token == tokOrd1_COMPUTED_FIELD_DEF)
+	return (this.ts_().token == tokOrd1_COMPUTED_FIELD_DEF)
 }
 
 func (this Node) isModuleBody() bool {
-	return (this.ns_().token == tokOrd1_MODULE_BODY)
+	return (this.ts_().token == tokOrd1_MODULE_BODY)
 }
 
 func (this Node) isName() bool {
-	return (this.ns_().token == tokOrd1_NAME)
+	return (this.ts_().token == tokOrd1_NAME)
 }
 
 func (this Node) isNE() bool {
-	return (this.ns_().token == tokOrd1_NE)
+	return (this.ts_().token == tokOrd1_NE)
 }
 
 func (this Node) isSHNE() bool {
-	return (this.ns_().token == tokOrd1_SHNE)
+	return (this.ts_().token == tokOrd1_SHNE)
 }
 
 func (this Node) isEQ() bool {
-	return (this.ns_().token == tokOrd1_EQ)
+	return (this.ts_().token == tokOrd1_EQ)
 }
 
 func (this Node) isSHEQ() bool {
-	return (this.ns_().token == tokOrd1_SHEQ)
+	return (this.ts_().token == tokOrd1_SHEQ)
 }
 
 func (this Node) isNeg() bool {
-	return (this.ns_().token == tokOrd1_NEG)
+	return (this.ts_().token == tokOrd1_NEG)
 }
 
 func (this Node) isNew() bool {
-	return (this.ns_().token == tokOrd1_NEW)
+	return (this.ts_().token == tokOrd1_NEW)
 }
 
 func (this Node) isNot() bool {
-	return (this.ns_().token == tokOrd1_NOT)
+	return (this.ts_().token == tokOrd1_NOT)
 }
 
 func (this Node) isNull() bool {
-	return (this.ns_().token == tokOrd1_NULL)
+	return (this.ts_().token == tokOrd1_NULL)
 }
 
 func (this Node) isNullishCoalesce() bool {
-	return (this.ns_().token == tokOrd1_COALESCE)
+	return (this.ts_().token == tokOrd1_COALESCE)
 }
 
 func (this Node) isAssignNullishCoalesce() bool {
-	return (this.ns_().token == tokOrd1_ASSIGN_COALESCE)
+	return (this.ts_().token == tokOrd1_ASSIGN_COALESCE)
 }
 
 func (this Node) isNumber() bool {
-	return (this.ns_().token == tokOrd1_NUMBER)
+	return (this.ts_().token == tokOrd1_NUMBER)
 }
 
 func (this Node) isObjectLit() bool {
-	return (this.ns_().token == tokOrd1_OBJECTLIT)
+	return (this.ts_().token == tokOrd1_OBJECTLIT)
 }
 
 func (this Node) isObjectPattern() bool {
-	return (this.ns_().token == tokOrd1_OBJECT_PATTERN)
+	return (this.ts_().token == tokOrd1_OBJECT_PATTERN)
 }
 
 func (this Node) isOptChainCall() bool {
-	return (this.ns_().token == tokOrd1_OPTCHAIN_CALL)
+	return (this.ts_().token == tokOrd1_OPTCHAIN_CALL)
 }
 
 func (this Node) isOptChainGetElem() bool {
-	return (this.ns_().token == tokOrd1_OPTCHAIN_GETELEM)
+	return (this.ts_().token == tokOrd1_OPTCHAIN_GETELEM)
 }
 
 func (this Node) isOptChainGetProp() bool {
-	return (this.ns_().token == tokOrd1_OPTCHAIN_GETPROP)
+	return (this.ts_().token == tokOrd1_OPTCHAIN_GETPROP)
 }
 
 func (this Node) isOr() bool {
-	return (this.ns_().token == tokOrd1_OR)
+	return (this.ts_().token == tokOrd1_OR)
 }
 
 func (this Node) isAssignOr() bool {
-	return (this.ns_().token == tokOrd1_ASSIGN_OR)
+	return (this.ts_().token == tokOrd1_ASSIGN_OR)
 }
 
 func (this Node) isParamList() bool {
-	return (this.ns_().token == tokOrd1_PARAM_LIST)
+	return (this.ts_().token == tokOrd1_PARAM_LIST)
 }
 
 func (this Node) isPos() bool {
-	return (this.ns_().token == tokOrd1_POS)
+	return (this.ts_().token == tokOrd1_POS)
 }
 
 func (this Node) isRegExp() bool {
-	return (this.ns_().token == tokOrd1_REGEXP)
+	return (this.ts_().token == tokOrd1_REGEXP)
 }
 
 func (this Node) isRest() bool {
-	return ((this.ns_().token == tokOrd1_ITER_REST) || (this.ns_().token == tokOrd1_OBJECT_REST))
+	return ((this.ts_().token == tokOrd1_ITER_REST) || (this.ts_().token == tokOrd1_OBJECT_REST))
 }
 
 func (this Node) isObjectRest() bool {
-	return (this.ns_().token == tokOrd1_OBJECT_REST)
+	return (this.ts_().token == tokOrd1_OBJECT_REST)
 }
 
 func (this Node) isReturn() bool {
-	return (this.ns_().token == tokOrd1_RETURN)
+	return (this.ts_().token == tokOrd1_RETURN)
 }
 
 func (this Node) isScript() bool {
-	return (this.ns_().token == tokOrd1_SCRIPT)
+	return (this.ts_().token == tokOrd1_SCRIPT)
 }
 
 func (this Node) isSetterDef() bool {
-	return (this.ns_().token == tokOrd1_SETTER_DEF)
+	return (this.ts_().token == tokOrd1_SETTER_DEF)
 }
 
 func (this Node) isSpread() bool {
-	return ((this.ns_().token == tokOrd1_ITER_SPREAD) || (this.ns_().token == tokOrd1_OBJECT_SPREAD))
+	return ((this.ts_().token == tokOrd1_ITER_SPREAD) || (this.ts_().token == tokOrd1_OBJECT_SPREAD))
 }
 
 func (this Node) isString() bool {
-	return (this.ns_().token == tokOrd1_STRINGLIT)
+	return (this.ts_().token == tokOrd1_STRINGLIT)
 }
 
 func (this Node) isStringKey() bool {
-	return (this.ns_().token == tokOrd1_STRING_KEY)
+	return (this.ts_().token == tokOrd1_STRING_KEY)
 }
 
 func (this Node) isStringLit() bool {
-	return (this.ns_().token == tokOrd1_STRINGLIT)
+	return (this.ts_().token == tokOrd1_STRINGLIT)
 }
 
 func (this Node) isSuper() bool {
-	return (this.ns_().token == tokOrd1_SUPER)
+	return (this.ts_().token == tokOrd1_SUPER)
 }
 
 func (this Node) isSwitch() bool {
-	return (this.ns_().token == tokOrd1_SWITCH)
+	return (this.ts_().token == tokOrd1_SWITCH)
 }
 
 func (this Node) isSwitchBody() bool {
-	return (this.ns_().token == tokOrd1_SWITCH_BODY)
+	return (this.ts_().token == tokOrd1_SWITCH_BODY)
 }
 
 func (this Node) isTaggedTemplateLit() bool {
-	return (this.ns_().token == tokOrd1_TAGGED_TEMPLATELIT)
+	return (this.ts_().token == tokOrd1_TAGGED_TEMPLATELIT)
 }
 
 func (this Node) isTemplateLit() bool {
-	return (this.ns_().token == tokOrd1_TEMPLATELIT)
+	return (this.ts_().token == tokOrd1_TEMPLATELIT)
 }
 
 func (this Node) isTemplateLitString() bool {
-	return (this.ns_().token == tokOrd1_TEMPLATELIT_STRING)
+	return (this.ts_().token == tokOrd1_TEMPLATELIT_STRING)
 }
 
 func (this Node) isTemplateLitSub() bool {
-	return (this.ns_().token == tokOrd1_TEMPLATELIT_SUB)
+	return (this.ts_().token == tokOrd1_TEMPLATELIT_SUB)
 }
 
 func (this Node) isThis() bool {
-	return (this.ns_().token == tokOrd1_THIS)
+	return (this.ts_().token == tokOrd1_THIS)
 }
 
 func (this Node) isThrow() bool {
-	return (this.ns_().token == tokOrd1_THROW)
+	return (this.ts_().token == tokOrd1_THROW)
 }
 
 func (this Node) isTrue() bool {
-	return (this.ns_().token == tokOrd1_TRUE)
+	return (this.ts_().token == tokOrd1_TRUE)
 }
 
 func (this Node) isTry() bool {
-	return (this.ns_().token == tokOrd1_TRY)
+	return (this.ts_().token == tokOrd1_TRY)
 }
 
 func (this Node) isTypeOf() bool {
-	return (this.ns_().token == tokOrd1_TYPEOF)
+	return (this.ts_().token == tokOrd1_TYPEOF)
 }
 
 func (this Node) isVar() bool {
-	return (this.ns_().token == tokOrd1_VAR)
+	return (this.ts_().token == tokOrd1_VAR)
 }
 
 func (this Node) isVoid() bool {
-	return (this.ns_().token == tokOrd1_VOID)
+	return (this.ts_().token == tokOrd1_VOID)
 }
 
 func (this Node) isWhile() bool {
-	return (this.ns_().token == tokOrd1_WHILE)
+	return (this.ts_().token == tokOrd1_WHILE)
 }
 
 func (this Node) isWith() bool {
-	return (this.ns_().token == tokOrd1_WITH)
+	return (this.ts_().token == tokOrd1_WITH)
 }
 
 func (this Node) isYield() bool {
-	return (this.ns_().token == tokOrd1_YIELD)
+	return (this.ts_().token == tokOrd1_YIELD)
 }
 
 func (this Node) isDeclare() bool {
-	return (this.ns_().token == tokOrd1_DECLARE)
+	return (this.ts_().token == tokOrd1_DECLARE)
 }
 
 var Node_propValues []*Node_Prop

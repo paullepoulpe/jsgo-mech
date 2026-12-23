@@ -412,7 +412,7 @@ func (this *RemoveUnusedCode) traverseCall(callNode Node, scope *Scope) {
 }
 
 func RemoveUnusedCode_isJscompPolyfill(n Node) bool {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_NAME:
 		var name string = n.getString()
 		return ((((name == "$jscomp$polyfill") || (name == "$jscomp$patch")) || (name == "$jscomp$polyfillTypedArrayMethod")) && n.getNext().isStringLit())
@@ -750,7 +750,7 @@ func (this *RemoveUnusedCode) traverseObjectPattern(pattern Node, scope *Scope) 
 	{
 		var elem Node = pattern.getFirstChild()
 		for ; elem != 0; elem = elem.getNext() {
-			switch elem.ns_().token {
+			switch elem.ts_().token {
 			case tokOrd1_COMPUTED_PROP:
 				this.traverseIndirectAssignment(elem, elem.getSecondChild(), scope)
 			case tokOrd1_STRING_KEY:
@@ -774,7 +774,7 @@ func (this *RemoveUnusedCode) traverseIndirectAssignmentList(list Node, scope *S
 	{
 		var elem Node = list.getFirstChild()
 		for ; elem != 0; elem = elem.getNext() {
-			switch elem.ns_().token {
+			switch elem.ts_().token {
 			case tokOrd1_EMPTY:
 			case tokOrd1_ARRAY_PATTERN, tokOrd1_DEFAULT_VALUE, tokOrd1_GETELEM, tokOrd1_GETPROP, tokOrd1_NAME, tokOrd1_OBJECT_PATTERN:
 				this.traverseIndirectAssignment(elem, elem, scope)
@@ -892,7 +892,7 @@ func (this *RemoveUnusedCode) traverseClassMembers(node Node, scope *Scope) {
 	{
 		var member Node = node.getFirstChild()
 		for ; member != 0; member = member.getNext() {
-			switch member.ns_().token {
+			switch member.ts_().token {
 			case tokOrd1_GETTER_DEF, tokOrd1_SETTER_DEF, tokOrd1_MEMBER_FUNCTION_DEF:
 				this.considerForIndependentRemoval(new_RemoveUnusedCode_RemovableBuilder(this).addContinuation(place_new_RemoveUnusedCode_Continuation(this.slab_Continuation_.next(), this, member, scope)).buildClassOrPrototypeNamedProperty(member).up_RemoveUnusedCode_Removable())
 			case tokOrd1_MEMBER_FIELD_DEF:
@@ -1121,7 +1121,7 @@ func (this *RemoveUnusedCode) traverseVar(var_ *Var) RemoveUnusedCode_VarInfo {
 }
 
 func RemoveUnusedCode_nameOfParam(param Node) Node {
-	switch param.ns_().token {
+	switch param.ts_().token {
 	case tokOrd1_NAME:
 		return param
 	case tokOrd1_DEFAULT_VALUE:
@@ -2188,7 +2188,7 @@ func (this *RemoveUnusedCode_IndirectAssign) removeInternal_impl(compiler *Abstr
 
 func (this *RemoveUnusedCode_IndirectAssign) removeRoot() {
 	var rootParent Node = this.root.getParent()
-	switch rootParent.ns_().token {
+	switch rootParent.ts_().token {
 	case tokOrd1_ARRAY_PATTERN:
 		this.outer_.replaceNodeWith(this.root, IR_empty().srcref(this.root))
 		{

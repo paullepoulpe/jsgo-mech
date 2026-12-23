@@ -182,7 +182,7 @@ func new_ConcretizeStaticInheritanceForInlining_FindStaticMembers(outer_ Concret
 }
 
 func (this *ConcretizeStaticInheritanceForInlining_FindStaticMembers) visit_impl(t *NodeTraversal, n Node, parent Node) {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_CALL:
 		if this.outer_.inherits.matches(n.getFirstChild()) {
 			this.inheritsCalls = append(this.inheritsCalls, n)

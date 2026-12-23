@@ -217,7 +217,7 @@ func new_RenameProperties_ProcessProperties(outer_ *RenameProperties) *RenamePro
 }
 
 func (this *RenameProperties_ProcessProperties) visit_impl(t *NodeTraversal, n Node, parent Node) {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_GETPROP, tokOrd1_OPTCHAIN_GETPROP, tokOrd1_MEMBER_FIELD_DEF:
 		this.maybeMarkCandidate(n)
 	case tokOrd1_GETELEM, tokOrd1_OPTCHAIN_GETELEM:

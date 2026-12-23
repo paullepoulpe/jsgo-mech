@@ -56,7 +56,7 @@ func (this *StrictModeCheck) checkWith(n Node) {
 }
 
 func StrictModeCheck_isDeclaration(n Node) bool {
-	switch n.getParent().ns_().token {
+	switch n.getParent().ts_().token {
 	case tokOrd1_LET, tokOrd1_CONST, tokOrd1_VAR, tokOrd1_CATCH:
 		return true
 	case tokOrd1_FUNCTION:

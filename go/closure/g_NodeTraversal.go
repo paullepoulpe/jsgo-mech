@@ -191,7 +191,7 @@ func (this *NodeTraversal) traverseAtScope(s *AbstractScope) {
 	for len(parentScopes) != 0 {
 		this.pushScope_2(slicePop_(tc_p_AbstractScope, &parentScopes), true)
 	}
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_FUNCTION:
 		if this.callback.shouldTraverse(this, n, 0) {
 			this.pushScopeAbstractScope(s)
@@ -386,7 +386,7 @@ func (this *NodeTraversal) handleDestructuringOrDefaultValue(n Node, parent Node
 }
 
 func (this *NodeTraversal) createsBlockScope(n Node) bool {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_BLOCK:
 		if this.mayContainSyntheticBlocks && n.isSyntheticBlock() {
 			return false
@@ -401,8 +401,8 @@ func (this *NodeTraversal) createsBlockScope(n Node) bool {
 }
 
 func (this *NodeTraversal) traverseBranch(n Node, parent Node) {
-	c := n.ns_()                       // the record stays where it is (post-flip)
-	if traverseKind_[c.token]&1 != 0 { // most nodes are none of these: one look at a table instead of a switch
+	c := n.ns_()                             // the record stays where it is (post-flip)
+	if traverseKind_[n.ts_().token]&1 != 0 { // most nodes are none of these: one look at a table instead of a switch
 		if this.traverseSpecial_(n, parent) {
 			return
 		}
@@ -411,7 +411,7 @@ func (this *NodeTraversal) traverseBranch(n Node, parent Node) {
 	if !this.callback.shouldTraverse(this, n, parent) {
 		return
 	}
-	if (traverseKind_[c.token]&2 != 0) && this.createsBlockScope(n) {
+	if (traverseKind_[n.ts_().token]&2 != 0) && this.createsBlockScope(n) {
 		this.traverseBlockScope_(n)
 	} else {
 		var child Node = c.first
@@ -434,7 +434,7 @@ var traverseKind_ = [256]uint8{
 }
 
 func (this *NodeTraversal) traverseSpecial_(n Node, parent Node) bool {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_SCRIPT:
 		this.handleScript(n, parent)
 		return true
@@ -538,7 +538,7 @@ func (this *NodeTraversal) handleClassMembers(n Node, parent Node) {
 		var child Node = n.getFirstChild()
 		for child != 0 {
 			var next Node = child.getNext()
-			switch child.ns_().token {
+			switch child.ts_().token {
 			case tokOrd1_COMPUTED_PROP:
 				this.currentNode = n
 				if this.callback.shouldTraverse(this, child, n) {
@@ -787,7 +787,7 @@ func (this *NodeTraversal) getClosestHoistScope() *AbstractScope {
 }
 
 func NodeTraversal_isHoistScopeRootNode(n Node) bool {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_FUNCTION, tokOrd1_MODULE_BODY, tokOrd1_ROOT, tokOrd1_SCRIPT:
 		return true
 	default:
@@ -799,7 +799,7 @@ func (this *NodeTraversal) getClosestScopeRootNodeBindingThisOrSuper() Node {
 L_1:
 	for i := int32((int32(len(*this.scopes)) - 1)); i >= 0; i-- {
 		var rootNode Node = this.getNodeRootFromScopeObj(sliceAt_(*this.scopes, i))
-		switch rootNode.ns_().token {
+		switch rootNode.ts_().token {
 		case tokOrd1_FUNCTION:
 			if rootNode.isArrowFunction() {
 				continue L_1
@@ -1407,7 +1407,7 @@ func (this *NodeTraversal_AbstractModuleCallback) exitModule_impl(oldModule *Mod
 }
 
 func (this *NodeTraversal_AbstractModuleCallback) shouldTraverse(t *NodeTraversal, n Node, parent Node) bool {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_SCRIPT:
 		this.currentModule = this.moduleMetadataMap.getModulesByPath().Get(t.getInput().getPath().toString())
 		if this.currentModule == nil {
@@ -1445,7 +1445,7 @@ func (this *NodeTraversal_AbstractModuleCallback) shouldTraverse_4_impl(t *NodeT
 }
 
 func (this *NodeTraversal_AbstractModuleCallback) visit(t *NodeTraversal, n Node, parent Node) {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_SCRIPT:
 		if this.currentModule == nil {
 			panic(new_NullPointerException_0())

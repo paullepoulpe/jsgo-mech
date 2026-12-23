@@ -292,7 +292,7 @@ func (this *J2clClinitPrunerPass_LookAheadRedundantClinitPruner) getCallOrNewNod
 	if n == 0 {
 		return 0
 	}
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_EXPR_RESULT, tokOrd1_RETURN:
 		return this.getCallOrNewNode(n.getFirstChild())
 	case tokOrd1_CALL, tokOrd1_NEW:

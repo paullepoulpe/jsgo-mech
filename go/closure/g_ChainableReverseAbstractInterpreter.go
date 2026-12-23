@@ -65,7 +65,7 @@ func (this *ChainableReverseAbstractInterpreter) nextPreciserScopeKnowingConditi
 }
 
 func (this *ChainableReverseAbstractInterpreter) getTypeIfRefinable(node Node, scope FlowScope) *JSType {
-	switch node.ns_().token {
+	switch node.ts_().token {
 	case tokOrd1_NAME:
 		var nameVar StaticTypedSlot = scope.getSlot_String_rStaticTypedSlot(node.getString())
 		if nameVar != nil {
@@ -99,7 +99,7 @@ func (this *ChainableReverseAbstractInterpreter) getTypeIfRefinable(node Node, s
 }
 
 func (this *ChainableReverseAbstractInterpreter) declareNameInScope(scope FlowScope, node Node, type_ *JSType) FlowScope {
-	switch node.ns_().token {
+	switch node.ts_().token {
 	case tokOrd1_NAME:
 		return scope.inferSlotType_String_JSType(node.getString(), type_)
 	case tokOrd1_GETPROP:

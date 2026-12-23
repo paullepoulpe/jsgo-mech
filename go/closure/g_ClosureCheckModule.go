@@ -77,7 +77,7 @@ func (this *ClosureCheckModule) visit_4_impl(t *NodeTraversal, n Node, currentMo
 	if jsDoc != nil {
 		this.checkJSDoc(t, jsDoc)
 	}
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_CALL:
 		var callee Node = n.getFirstChild()
 		if ClosureCheckModule_GOOG_MODULE_FIELD.matches(callee) {
@@ -260,7 +260,7 @@ func (this *ClosureCheckModule) checkRequireCall(t *NodeTraversal, callNode Node
 	if !callNode.getLastChild().isStringLit() {
 		panic(new_IllegalStateException_0())
 	}
-	switch parent.ns_().token {
+	switch parent.ts_().token {
 	case tokOrd1_EXPR_RESULT:
 		var key string = ClosureCheckModule_extractFirstArgumentName(callNode)
 		mapPutIfAbsent_(tc_Node, this.currentModuleInfo.importsByLongRequiredName, key, parent)

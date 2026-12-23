@@ -168,7 +168,7 @@ func (this *TypeCheck) visit(t *NodeTraversal, n Node, parent Node) {
 	var right Node
 	var typeable bool = true
 	this.validator.expectWellFormedTemplatizedType(n)
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_CAST:
 		var expr Node = n.getFirstChild()
 		var exprType *JSType = this.getJSType(expr)
@@ -462,7 +462,7 @@ func (this *TypeCheck) checkSpread(spreadNode Node) {
 	var target Node = spreadNode.getOnlyChild()
 	this.ensureTyped(target)
 	var targetType *JSType = this.getJSType(target)
-	switch spreadNode.getParent().ns_().token {
+	switch spreadNode.getParent().ts_().token {
 	case tokOrd1_OBJECTLIT:
 	case tokOrd1_ARRAYLIT, tokOrd1_CALL, tokOrd1_OPTCHAIN_CALL, tokOrd1_NEW:
 		this.validator.expectAutoboxesToIterable(target, targetType, "Spread operator only applies to Iterable types")
@@ -896,7 +896,7 @@ func TypeCheck_hasUnknownOrEmptySupertype(ctor *FunctionType) bool {
 
 func TypeCheck_getObjectLitKeyTypeFromValueType(key Node, valueType *JSType) *JSType {
 	if valueType != nil {
-		switch key.ns_().token {
+		switch key.ts_().token {
 		case tokOrd1_GETTER_DEF:
 			if valueType.isFunctionType() {
 				var fntype *FunctionType = valueType.toMaybeFunctionType()

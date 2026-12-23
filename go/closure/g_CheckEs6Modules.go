@@ -29,7 +29,7 @@ func (this *CheckEs6Modules) visit(t *NodeTraversal, n Node, parent Node) {
 }
 
 func (this *CheckEs6Modules) shouldTraverse(t *NodeTraversal, n Node, parent Node) bool {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_ROOT, tokOrd1_MODULE_BODY:
 		return true
 	case tokOrd1_SCRIPT:

@@ -941,7 +941,7 @@ func ConformanceRules_BannedName_clinit() {
 
 // lambda_ConformanceRules_BannedName_clinit_1_ is a lambda of ConformanceRules_BannedName_clinit that captures nothing (post-flip step lambdas).
 var lambda_ConformanceRules_BannedName_clinit_1_ = &CheckConformance_Precondition_fn{func(n Node) bool {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_GETPROP:
 		return n.getFirstChild().isQualifiedName()
 	case tokOrd1_NAME:
@@ -1110,7 +1110,7 @@ func (this *ConformanceRules_BannedProperty) extractType(n Node) *JSType {
 		return n.getFirstChild().getJSType()
 	case Token_rhino_STRING_KEY, Token_rhino_COMPUTED_PROP:
 		var parent Node = n.getParent()
-		switch parent.ns_().token {
+		switch parent.ts_().token {
 		case tokOrd1_OBJECT_PATTERN, tokOrd1_OBJECTLIT:
 			return parent.getJSType()
 		case tokOrd1_CLASS_MEMBERS:
@@ -1124,7 +1124,7 @@ func (this *ConformanceRules_BannedProperty) extractType(n Node) *JSType {
 }
 
 func (this *ConformanceRules_BannedProperty) extractName(n Node) string {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_GETPROP, tokOrd1_STRING_KEY:
 		return optstrOf_(n.getString())
 	case tokOrd1_GETELEM:
@@ -1191,7 +1191,7 @@ func (this ConformanceRules_BannedProperty_RequirementPrecondition) as_Conforman
 func (this ConformanceRules_BannedProperty_RequirementPrecondition) shouldCheck(n Node) bool {
 	switch this {
 	case ConformanceRules_BannedProperty_RequirementPrecondition_BANNED_PROPERTY:
-		switch n.ns_().token {
+		switch n.ts_().token {
 		case tokOrd1_STRING_KEY, tokOrd1_GETPROP, tokOrd1_GETELEM, tokOrd1_COMPUTED_PROP:
 			return true
 		default:
@@ -1472,7 +1472,7 @@ func ConformanceRules_ConformanceUtil_inferStringValue(scope *Scope, node Node, 
 	if node == 0 {
 		return nullstr_
 	}
-	switch node.ns_().token {
+	switch node.ts_().token {
 	case tokOrd1_STRING_KEY, tokOrd1_STRINGLIT, tokOrd1_TEMPLATELIT, tokOrd1_TEMPLATELIT_STRING:
 		return NodeUtil_getStringValue(node)
 	case tokOrd1_NAME:
@@ -2429,7 +2429,7 @@ func (this *ConformanceRules_BanNullDeref) initBanNullDeref(compiler *AbstractCo
 
 func (this *ConformanceRules_BanNullDeref) checkConformance_impl(t *NodeTraversal, n Node) *ConformanceRules_ConformanceResult {
 	var violation bool = func() bool {
-		switch n.ns_().token {
+		switch n.ts_().token {
 		case tokOrd1_GETPROP, tokOrd1_GETELEM, tokOrd1_NEW, tokOrd1_CALL:
 			return this.report(n.getFirstChild())
 		case tokOrd1_IN:
@@ -2695,13 +2695,13 @@ func (this *ConformanceRules_BanUnknownTypedClassPropsReferences) isDeclaredUnkn
 	}
 	var expr *JSTypeExpression = info.getType()
 	var typeExprNode Node = expr.getRoot()
-	if (typeExprNode.ns_().token == tokOrd1_QMARK) && !typeExprNode.hasChildren() {
+	if (typeExprNode.ts_().token == tokOrd1_QMARK) && !typeExprNode.hasChildren() {
 		return true
-	} else if typeExprNode.ns_().token == tokOrd1_PIPE {
+	} else if typeExprNode.ts_().token == tokOrd1_PIPE {
 		{
 			var child Node = typeExprNode.getFirstChild()
 			for ; child != 0; child = child.getNext() {
-				if child.ns_().token == tokOrd1_QMARK {
+				if child.ts_().token == tokOrd1_QMARK {
 					return true
 				}
 			}

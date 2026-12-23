@@ -67,7 +67,7 @@ func (this *DevirtualizeMethods) isPrototypeOrStaticMethodDefinition(node Node) 
 	if (parent == 0) || (grandparent == 0) {
 		return false
 	}
-	switch node.ns_().token {
+	switch node.ts_().token {
 	case tokOrd1_MEMBER_FUNCTION_DEF:
 		if NodeUtil_isEs6ConstructorMemberFunctionDef(node) {
 			return false
@@ -158,7 +158,7 @@ func (this *DevirtualizeMethods) allEligibleCallSites(callSites CollectionT[Node
 }
 
 func (this *DevirtualizeMethods) isEligibleDefinitionSite(name string, definitionSite Node) bool {
-	switch definitionSite.ns_().token {
+	switch definitionSite.ts_().token {
 	case tokOrd1_GETPROP, tokOrd1_MEMBER_FUNCTION_DEF, tokOrd1_STRING_KEY, tokOrd1_MEMBER_FIELD_DEF:
 	default:
 		panic(new_IllegalArgumentException_String(definitionSite.toString()))
@@ -264,7 +264,7 @@ func (this *DevirtualizeMethods) rewriteDefinition(definitionSite Node, newMetho
 	var function Node
 	var subtreeToRemove Node
 	var nameSource Node
-	switch definitionSite.ns_().token {
+	switch definitionSite.ts_().token {
 	case tokOrd1_GETPROP:
 		function = definitionSite.getParent().getLastChild()
 		nameSource = definitionSite

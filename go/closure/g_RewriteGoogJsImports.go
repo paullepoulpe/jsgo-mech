@@ -328,7 +328,7 @@ func (this *RewriteGoogJsImports_ReferenceReplacer) maybeRewriteBadGoogJsImportR
 }
 
 func (this *RewriteGoogJsImports_ReferenceReplacer) visit_impl(t *NodeTraversal, n Node, parent Node) {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_NAME:
 		this.maybeRewriteBadGoogJsImportRef(t, n, parent)
 	default:
@@ -374,7 +374,7 @@ func (this *RewriteGoogJsImports_FindReexports) checkIfNameFowardedExport(t *Nod
 }
 
 func (this *RewriteGoogJsImports_FindReexports) shouldTraverse_impl(t *NodeTraversal, n Node, parent Node) bool {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_ROOT, tokOrd1_SCRIPT, tokOrd1_MODULE_BODY, tokOrd1_EXPORT_SPECS, tokOrd1_EXPORT_SPEC:
 		return true
 	case tokOrd1_EXPORT:

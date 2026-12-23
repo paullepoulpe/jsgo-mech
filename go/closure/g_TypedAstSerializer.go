@@ -185,7 +185,7 @@ func (this *TypedAstSerializer) visitChild(child Node) {
 }
 
 func (this *TypedAstSerializer) getStringValuePointer(n Node) int32 {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_GETPROP, tokOrd1_OPTCHAIN_GETPROP, tokOrd1_MEMBER_FUNCTION_DEF, tokOrd1_MEMBER_FIELD_DEF, tokOrd1_NAME, tokOrd1_STRINGLIT, tokOrd1_STRING_KEY, tokOrd1_GETTER_DEF, tokOrd1_SETTER_DEF, tokOrd1_LABEL_NAME, tokOrd1_IMPORT_STAR:
 		return this.stringPool.putId_(n.getStringId_())
 	case tokOrd1_BIGINT:
@@ -225,7 +225,7 @@ func (this *TypedAstSerializer) getSourceFilePointer(n Node) int32 {
 }
 
 func (this *TypedAstSerializer) kindTranslator(n Node) NodeKind {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_SCRIPT:
 		return NodeKind_SOURCE_FILE
 	case tokOrd1_NUMBER:
@@ -645,7 +645,7 @@ func (this *TypedAstSerializer_1) shouldTraverse(t *NodeTraversal, n Node, paren
 }
 
 func (this *TypedAstSerializer_1) visit(t *NodeTraversal, n Node, parent Node) {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_GETPROP, tokOrd1_OPTCHAIN_GETPROP:
 		this.cap_propertyNamesBuilder.add(n.getString())
 	case tokOrd1_STRING_KEY, tokOrd1_MEMBER_FUNCTION_DEF, tokOrd1_MEMBER_FIELD_DEF, tokOrd1_GETTER_DEF, tokOrd1_SETTER_DEF:

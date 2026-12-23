@@ -21,7 +21,7 @@ func qnameSlot_(left, prop uint32, n int) uint32 {
 // getQualifiedNameId_ is the id of getQualifiedName(): that of "" for a node that is not a
 // qualified name.
 func (this Node) getQualifiedNameId_() uint32 {
-	switch this.ns_().token {
+	switch this.ts_().token {
 	case tokOrd1_NAME:
 		return this.getStringId_()
 	case tokOrd1_GETPROP:

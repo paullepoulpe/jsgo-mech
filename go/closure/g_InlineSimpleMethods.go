@@ -275,7 +275,7 @@ func (this *InlineSimpleMethods_GatherSignatures) visit_impl(t *NodeTraversal, n
 		{
 			var key Node = n.getFirstChild()
 			for ; key != 0; key = key.getNext() {
-				switch key.ns_().token {
+				switch key.ts_().token {
 				case tokOrd1_MEMBER_FUNCTION_DEF, tokOrd1_MEMBER_FIELD_DEF, tokOrd1_STRING_KEY:
 					this.outer_.addPossibleSignature(key.getString(), key.getFirstChild())
 				case tokOrd1_SETTER_DEF, tokOrd1_GETTER_DEF:
@@ -295,7 +295,7 @@ func (this *InlineSimpleMethods_GatherSignatures) visit_impl(t *NodeTraversal, n
 }
 
 func (this *InlineSimpleMethods_GatherSignatures) processPrototypeParent(n Node) {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_GETPROP, tokOrd1_GETELEM:
 		var grandparent Node = n.getGrandparent()
 		var name string = InlineSimpleMethods_getPropName(n)

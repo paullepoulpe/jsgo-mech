@@ -196,7 +196,7 @@ func (this *ProcessClosureProvidesAndRequires) handleCandidateProvideDefinition(
 		return
 	}
 	var name string
-	switch n.getParent().ns_().token {
+	switch n.getParent().ts_().token {
 	case tokOrd1_LET, tokOrd1_CONST:
 		{
 			if t.inGlobalScope() {
@@ -328,7 +328,7 @@ func (this *ProcessClosureProvidesAndRequires_CollectDefinitions) shouldTraverse
 }
 
 func (this *ProcessClosureProvidesAndRequires_CollectDefinitions) visit(t *NodeTraversal, n Node, parent Node) {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_CALL:
 		var left Node = n.getFirstChild()
 		if left.isGetProp() {

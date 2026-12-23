@@ -24,7 +24,7 @@ func MinimizedCondition_fromConditionNode(n Node) MinimizedCondition {
 	if !n.hasParent() {
 		panic(new_IllegalStateException_0())
 	}
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_NOT, tokOrd1_AND, tokOrd1_OR, tokOrd1_HOOK, tokOrd1_COMMA:
 		return MinimizedCondition_computeMinimizedCondition(n)
 	default:
@@ -64,7 +64,7 @@ func MinimizedCondition_pickBest(a *MinimizedCondition_MeasuredNode, b *Minimize
 }
 
 func MinimizedCondition_computeMinimizedCondition(n Node) MinimizedCondition {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_NOT:
 		var subtree MinimizedCondition = MinimizedCondition_computeMinimizedCondition(n.getFirstChild())
 		var positive *MinimizedCondition_MeasuredNode = MinimizedCondition_pickBest(MinimizedCondition_MeasuredNode_addNode(n, measured_(subtree.positive)), subtree.negative)

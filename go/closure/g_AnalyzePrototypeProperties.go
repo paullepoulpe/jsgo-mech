@@ -224,7 +224,7 @@ func (this *AnalyzePrototypeProperties_ProcessProperties) visit(t *NodeTraversal
 		{
 			var propNode Node = n.getFirstChild()
 			for ; propNode != 0; propNode = propNode.getNext() {
-				switch propNode.ns_().token {
+				switch propNode.ts_().token {
 				case tokOrd1_COMPUTED_PROP, tokOrd1_ITER_REST, tokOrd1_OBJECT_REST, tokOrd1_ITER_SPREAD, tokOrd1_OBJECT_SPREAD:
 				case tokOrd1_STRING_KEY, tokOrd1_GETTER_DEF, tokOrd1_SETTER_DEF, tokOrd1_MEMBER_FUNCTION_DEF:
 					if !propNode.isQuotedStringKey() {
@@ -344,7 +344,7 @@ func (this *AnalyzePrototypeProperties_ProcessProperties) processGlobalFunctionD
 func (this *AnalyzePrototypeProperties_ProcessProperties) handlePossibleAssignmentToPrototype(t *NodeTraversal, ref Node) bool {
 	var root Node = NodeUtil_getRootOfQualifiedName(ref)
 	var n Node = ref.getParent()
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_GETPROP:
 		var parent Node = n.getParent()
 		var grandParent Node = parent.getParent()

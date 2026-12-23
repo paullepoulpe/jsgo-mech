@@ -194,7 +194,7 @@ func (this *InlineObjectLiterals_InliningBehavior) isInlinableObject(refs *refs_
 		{
 			var child Node = val.getFirstChild()
 			for ; child != 0; child = child.getNext() {
-				switch child.ns_().token {
+				switch child.ts_().token {
 				case tokOrd1_GETTER_DEF, tokOrd1_SETTER_DEF, tokOrd1_COMPUTED_PROP, tokOrd1_OBJECT_SPREAD:
 					return false
 				case tokOrd1_MEMBER_FUNCTION_DEF, tokOrd1_STRING_KEY:

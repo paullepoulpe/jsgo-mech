@@ -15,7 +15,7 @@ func TestNodeExtMark(t *testing.T) {
 	}
 	n0 := nodes[0]
 	n0.putProp(Node_Prop_JSDOC_INFO, "doc")
-	if n0.ns_().ext_ == 0 {
+	if n0.ts_().ext_ == 0 {
 		t.Fatal("not marked by putProp")
 	}
 	marked := 0
@@ -42,7 +42,7 @@ func TestNodeExtMark(t *testing.T) {
 		}
 		if n.propListHead_p_().aux&1 != 0 {
 			marked++
-			if n.ns_().ext_ == 0 {
+			if n.ts_().ext_ == 0 {
 				t.Fatalf("step %d: a side entry and no mark", i)
 			}
 		}

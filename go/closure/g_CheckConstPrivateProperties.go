@@ -52,7 +52,7 @@ func (this *CheckConstPrivateProperties) reportMissingConst(t *NodeTraversal) {
 }
 
 func (this *CheckConstPrivateProperties) visit_impl(t *NodeTraversal, n Node, parent Node) {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_SCRIPT:
 		this.reportMissingConst(t)
 	case tokOrd1_GETELEM, tokOrd1_GETPROP:

@@ -139,7 +139,7 @@ func (this *AstAnalyzer) checkForStateChangeHelper(n Node, checkForNewObjects bo
 	case Token_rhino_GETTER_DEF, Token_rhino_SETTER_DEF, Token_rhino_MEMBER_FUNCTION_DEF:
 		return false
 	case Token_rhino_COMPUTED_PROP:
-		switch parent.ns_().token {
+		switch parent.ts_().token {
 		case tokOrd1_CLASS_MEMBERS:
 			return this.checkForStateChangeHelper(n.getFirstChild(), checkForNewObjects)
 		case tokOrd1_OBJECT_PATTERN:
@@ -237,7 +237,7 @@ func (this *AstAnalyzer) nodeTypeMayHaveSideEffects(n Node) bool {
 	if NodeUtil_isAssignmentOp(n) {
 		return true
 	}
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_DELPROP, tokOrd1_DEC, tokOrd1_INC, tokOrd1_YIELD, tokOrd1_THROW, tokOrd1_AWAIT, tokOrd1_DYNAMIC_IMPORT:
 		return true
 	case tokOrd1_FOR_IN, tokOrd1_FOR_OF, tokOrd1_FOR_AWAIT_OF:

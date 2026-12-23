@@ -40,7 +40,7 @@ func (this *CheckUnusedPrivateProperties) reportUnused(t *NodeTraversal) {
 }
 
 func (this *CheckUnusedPrivateProperties) getPropName(n Node) string {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_GETPROP, tokOrd1_MEMBER_FUNCTION_DEF:
 		return n.getString()
 	default:
@@ -58,7 +58,7 @@ func (this *CheckUnusedPrivateProperties) shouldTraverse(t *NodeTraversal, n Nod
 }
 
 func (this *CheckUnusedPrivateProperties) visit(t *NodeTraversal, n Node, parent Node) {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_SCRIPT:
 		this.reportUnused(t)
 	case tokOrd1_GETPROP:

@@ -173,7 +173,7 @@ func (this Node) props_() Node_props_ { return *this.hs_().propListHead.at() }
 func (this Node) setProps_(p Node_props_) {
 	this.hs_().propListHead = p.id()
 	if p.aux&1 != 0 {
-		this.ns_().ext_ = 1
+		this.ts_().ext_ = 1
 	}
 }
 

@@ -296,7 +296,7 @@ func (this *Es6RewriteGenerators_SingleGeneratorFunctionTranspiler) transpileSta
 		this.transpileUnmarkedNode(statement)
 		return
 	}
-	switch statement.ns_().token {
+	switch statement.ts_().token {
 	case tokOrd1_LABEL:
 		this.transpileLabel(statement)
 	case tokOrd1_BLOCK:
@@ -747,7 +747,7 @@ func (this *Es6RewriteGenerators_SingleGeneratorFunctionTranspiler) isEndOfBlock
 	if !block.hasChildren() {
 		return false
 	}
-	switch block.getLastChild().ns_().token {
+	switch block.getLastChild().ts_().token {
 	case tokOrd1_BLOCK:
 		return this.isEndOfBlockUnreachable(block.getLastChild())
 	case tokOrd1_RETURN, tokOrd1_THROW, tokOrd1_CONTINUE, tokOrd1_BREAK:

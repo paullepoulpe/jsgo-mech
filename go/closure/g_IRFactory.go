@@ -257,7 +257,7 @@ func (this *IRFactory) validateReturn(n Node) {
 }
 
 func (this *IRFactory) validateNewDotTarget(n Node) {
-	if n.ns_().token != tokOrd1_NEW_TARGET {
+	if n.ts_().token != tokOrd1_NEW_TARGET {
 		return
 	}
 	var child Node = n
@@ -325,7 +325,7 @@ func (this *IRFactory) validateBreakContinue(n Node) {
 }
 
 func IRFactory_isBreakTarget(n Node) bool {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_FOR, tokOrd1_FOR_IN, tokOrd1_FOR_OF, tokOrd1_FOR_AWAIT_OF, tokOrd1_WHILE, tokOrd1_DO, tokOrd1_SWITCH:
 		return true
 	default:
@@ -334,7 +334,7 @@ func IRFactory_isBreakTarget(n Node) bool {
 }
 
 func IRFactory_isContinueTarget(n Node) bool {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_FOR, tokOrd1_FOR_IN, tokOrd1_FOR_OF, tokOrd1_FOR_AWAIT_OF, tokOrd1_WHILE, tokOrd1_DO:
 		return true
 	default:
@@ -2967,7 +2967,7 @@ func (this *IRFactory_TransformDispatcher) getPrivatePropsAndValidateUniqueness(
 			}
 			var isStatic bool = curNode.isStaticMember()
 			var alreadyDeclared bool = privatePropNames.Has(propName)
-			switch curNode.ns_().token {
+			switch curNode.ts_().token {
 			case tokOrd1_GETTER_DEF:
 				if alreadyDeclared {
 					var alreadyDeclaredIsOtherThanItsSetter bool = (((privateFieldAndMethodNames.Has(propName) || privateGetterNames.Has(propName)) || privateStaticGetterNames.Has(propName)) || func() bool {

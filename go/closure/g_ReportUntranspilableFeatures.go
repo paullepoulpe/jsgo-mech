@@ -45,7 +45,7 @@ func (this *ReportUntranspilableFeatures) getAdditionalFeaturesToRunOn_impl() *F
 }
 
 func (this *ReportUntranspilableFeatures) checkForUntranspilable(root Node) {
-	switch root.ns_().token {
+	switch root.ts_().token {
 	case tokOrd1_REGEXP:
 		var pattern string = root.getFirstChild().getString()
 		var flags string = func() string {

@@ -33,7 +33,7 @@ func (this *ConstCheck) process_2(externs Node, root Node) {
 }
 
 func (this *ConstCheck) visit_impl(t *NodeTraversal, n Node, parent Node) {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_NAME:
 		if NodeUtil_isNameDeclaration(parent) {
 			var name string = n.getString()

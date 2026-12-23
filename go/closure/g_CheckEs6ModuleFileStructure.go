@@ -33,7 +33,7 @@ func new_CheckEs6ModuleFileStructure(compiler *AbstractCompiler) *CheckEs6Module
 }
 
 func (this *CheckEs6ModuleFileStructure) shouldTraverse_impl(t *NodeTraversal, n Node, parent Node) bool {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_ROOT:
 		return true
 	case tokOrd1_SCRIPT:

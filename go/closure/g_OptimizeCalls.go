@@ -62,7 +62,7 @@ func OptimizeCalls_mayBeOptimizableName(compiler *AbstractCompiler, name string)
 
 func OptimizeCalls_isAllowedReference(n Node) bool {
 	var parent Node = n.getParent()
-	switch parent.ns_().token {
+	switch parent.ts_().token {
 	case tokOrd1_FOR_IN, tokOrd1_FOR_OF, tokOrd1_FOR_AWAIT_OF:
 		return (parent.getSecondChild() == n)
 	case tokOrd1_INSTANCEOF, tokOrd1_TYPEOF, tokOrd1_IN:
@@ -230,12 +230,12 @@ func OptimizeCalls_ReferenceMap_definitionFunctionNodesFor(fns []Node, definitio
 	if parent == 0 {
 		return fns
 	}
-	switch parent.ns_().token {
+	switch parent.ts_().token {
 	case tokOrd1_CLASS, tokOrd1_FUNCTION, tokOrd1_CLASS_MEMBERS, tokOrd1_OBJECTLIT, tokOrd1_ASSIGN, tokOrd1_CONST, tokOrd1_LET, tokOrd1_VAR:
 	default:
 		return fns // (post-flip)
 	}
-	switch parent.ns_().token {
+	switch parent.ts_().token {
 	case tokOrd1_CLASS:
 		if definitionSite.isFirstChildOf(parent) {
 			var constructorFnDef Node = NodeUtil_getEs6ClassConstructorMemberFunctionDef(parent)
@@ -278,7 +278,7 @@ func OptimizeCalls_ReferenceMap_definitionFunctionNodesFor(fns []Node, definitio
 }
 
 func OptimizeCalls_ReferenceMap_addValueFunctionNodes(fns []Node, n Node) []Node {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_CLASS:
 		{
 			var constructorFnDef Node = NodeUtil_getEs6ClassConstructorMemberFunctionDef(n)
@@ -394,7 +394,7 @@ func new_OptimizeCalls_ReferenceMapBuildingCallback(outer_ *OptimizeCalls, refer
 }
 
 func (this *OptimizeCalls_ReferenceMapBuildingCallback) visit(t *NodeTraversal, n Node, unused Node) {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_NAME:
 		this.maybeAddNameReference(strId_(n.getStringId_()), n)
 	case tokOrd1_OPTCHAIN_GETPROP, tokOrd1_GETPROP:

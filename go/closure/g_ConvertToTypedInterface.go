@@ -148,7 +148,7 @@ func (this *ConvertToTypedInterface_RemoveNonDeclarations) shouldTraverse(t *Nod
 		return false
 	case Token_rhino_EXPR_RESULT:
 		var expr Node = n.getFirstChild()
-		switch expr.ns_().token {
+		switch expr.ts_().token {
 		case tokOrd1_CALL:
 			var callee Node = expr.getFirstChild()
 			if ConvertToTypedInterface_RemoveNonDeclarations_GOOG_SCOPE.matches(callee) {
@@ -241,7 +241,7 @@ func (this *ConvertToTypedInterface_RemoveNonDeclarations) shouldTraverse(t *Nod
 }
 
 func (this *ConvertToTypedInterface_RemoveNonDeclarations) visit(t *NodeTraversal, n Node, parent Node) {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_TRY, tokOrd1_LABEL, tokOrd1_DEFAULT_CASE, tokOrd1_CASE, tokOrd1_DO, tokOrd1_WHILE, tokOrd1_FOR, tokOrd1_FOR_IN, tokOrd1_FOR_OF, tokOrd1_FOR_AWAIT_OF, tokOrd1_IF:
 		if n.hasParent() {
 			var children Node = n.removeChildren()
@@ -451,7 +451,7 @@ func (this *ConvertToTypedInterface_SimplifyDeclarations) processClass(n Node) {
 		var member Node = n.getLastChild().getFirstChild()
 		for member != 0 {
 			var next Node = member.getNext()
-			switch member.ns_().token {
+			switch member.ts_().token {
 			case tokOrd1_MEMBER_FIELD_DEF, tokOrd1_COMPUTED_FIELD_DEF:
 			case tokOrd1_EMPTY:
 				NodeUtil_deleteNode(member, this.compiler_)

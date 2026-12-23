@@ -963,7 +963,7 @@ func (this *ClosureRewriteModule) safeSetMaybeQualifiedString(nameNode Node, new
 
 func ClosureRewriteModule_safeSetStringIfDeclaration(nameParent Node, nameNode Node, newQualifiedName Node) bool {
 	var jsdoc *JSDocInfo = nameParent.getJSDocInfo()
-	switch nameParent.ns_().token {
+	switch nameParent.ts_().token {
 	case tokOrd1_FUNCTION, tokOrd1_CLASS:
 		if !NodeUtil_isStatement(nameParent) || (nameParent.getFirstChild() != nameNode) {
 			return false
@@ -1534,7 +1534,7 @@ func new_ClosureRewriteModule_ScriptPreprocessor(outer_ *ClosureRewriteModule) *
 }
 
 func (this *ClosureRewriteModule_ScriptPreprocessor) shouldTraverse_impl(t *NodeTraversal, n Node, parent Node) bool {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_ROOT, tokOrd1_MODULE_BODY:
 		return true
 	case tokOrd1_SCRIPT:
@@ -1566,7 +1566,7 @@ func new_ClosureRewriteModule_ScriptRecorder(outer_ *ClosureRewriteModule) *Clos
 }
 
 func (this *ClosureRewriteModule_ScriptRecorder) shouldTraverse(t *NodeTraversal, n Node, parent Node) bool {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_MODULE_BODY:
 		this.outer_.recordModuleBody(n)
 	case tokOrd1_CALL:
@@ -1638,7 +1638,7 @@ func new_ClosureRewriteModule_ScriptUpdater(outer_ *ClosureRewriteModule, script
 }
 
 func (this *ClosureRewriteModule_ScriptUpdater) shouldTraverse(t *NodeTraversal, n Node, parent Node) bool {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_SCRIPT:
 		var currentDescription *ClosureRewriteModule_ScriptDescription = slicePopFirst_(tc_p_ClosureRewriteModule_ScriptDescription, this.scriptDescriptions)
 		if currentDescription.rootNode_ != n {
@@ -1690,7 +1690,7 @@ func (this *ClosureRewriteModule_ScriptUpdater) shouldTraverse(t *NodeTraversal,
 }
 
 func (this *ClosureRewriteModule_ScriptUpdater) visit(t *NodeTraversal, n Node, parent Node) {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_MODULE_BODY:
 		this.outer_.updateModuleBody(n)
 	case tokOrd1_NAME:
@@ -1877,7 +1877,7 @@ func new_ClosureRewriteModule_UnwrapGoogLoadModule(outer_ *ClosureRewriteModule)
 }
 
 func (this *ClosureRewriteModule_UnwrapGoogLoadModule) shouldTraverse_impl(t *NodeTraversal, n Node, parent Node) bool {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_ROOT, tokOrd1_SCRIPT:
 		return true
 	case tokOrd1_EXPR_RESULT:

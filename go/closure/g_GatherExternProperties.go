@@ -40,7 +40,7 @@ func (this *GatherExternProperties) shouldTraverse(t *NodeTraversal, n Node, par
 
 func (this *GatherExternProperties) visit(t *NodeTraversal, n Node, parent Node) {
 	if GatherExternProperties_Mode_optimize_[this.mode_-1] {
-		switch n.ns_().token {
+		switch n.ts_().token {
 		case tokOrd1_GETPROP:
 			this.externProperties.Add(n.getString())
 		case tokOrd1_STRING_KEY:
@@ -65,7 +65,7 @@ func (this *GatherExternProperties) gatherPropertiesFromJSDocInfo(jsDocInfo *JSD
 }
 
 func (this *GatherExternProperties) gatherPropertiesFromJsTypeExpressionNode(jsTypeExpressionNode Node) {
-	switch jsTypeExpressionNode.ns_().token {
+	switch jsTypeExpressionNode.ts_().token {
 	case tokOrd1_LB:
 		this.gatherPropertiesFromJsDocRecordType(jsTypeExpressionNode)
 	default:
@@ -79,7 +79,7 @@ func (this *GatherExternProperties) gatherPropertiesFromJsTypeExpressionNode(jsT
 }
 
 func (this *GatherExternProperties) gatherPropertiesFromJsDocRecordType(jsDocRecordNode Node) {
-	if jsDocRecordNode.ns_().token != tokOrd1_LB {
+	if jsDocRecordNode.ts_().token != tokOrd1_LB {
 		panic(new_IllegalStateException_String(tostr_(jsDocRecordNode)))
 	}
 	{
@@ -87,7 +87,7 @@ func (this *GatherExternProperties) gatherPropertiesFromJsDocRecordType(jsDocRec
 		for ; fieldNode != 0; fieldNode = fieldNode.getNext() {
 			var fieldNameNode Node
 			var fieldTypeNode Node
-			if fieldNode.ns_().token == tokOrd1_COLON {
+			if fieldNode.ts_().token == tokOrd1_COLON {
 				fieldNameNode = fieldNode.getFirstChild()
 				fieldTypeNode = fieldNameNode.getNext()
 			} else {

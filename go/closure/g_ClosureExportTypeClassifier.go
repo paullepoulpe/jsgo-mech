@@ -53,7 +53,7 @@ func ClosureExportTypeClassifier_forEachTopLevelStatement(moduleRoot Node, callb
 }
 
 func (this *ClosureExportTypeClassifier) visitStatement(statement Node) {
-	switch statement.ns_().token {
+	switch statement.ts_().token {
 	case tokOrd1_VAR, tokOrd1_LET, tokOrd1_CONST:
 		this.visitNameDeclaration(statement)
 	case tokOrd1_CLASS, tokOrd1_FUNCTION:
@@ -106,7 +106,7 @@ func (this *ClosureExportTypeClassifier) visitDeclaredName(lhs Node) {
 }
 
 func (this *ClosureExportTypeClassifier) visitExpression(expr Node) {
-	switch expr.ns_().token {
+	switch expr.ts_().token {
 	case tokOrd1_ASSIGN:
 		this.visitAssign(expr)
 	case tokOrd1_GETPROP:
@@ -176,7 +176,7 @@ func (this *ClosureExportTypeClassifier) kindOfValue(value Node, jsdoc *JSDocInf
 	if value == 0 {
 		return ClosureExportTypeClassifier_Kind_NOT_NAMESPACE
 	}
-	switch value.ns_().token {
+	switch value.ts_().token {
 	case tokOrd1_OBJECTLIT:
 		{
 			var member Node = value.getFirstChild()
@@ -205,7 +205,7 @@ func (this *ClosureExportTypeClassifier) kindOfValue(value Node, jsdoc *JSDocInf
 
 func ClosureExportTypeClassifier_kindOfDeclaredType(type_ *JSTypeExpression) ClosureExportTypeClassifier_Kind {
 	var root Node = type_.getRoot()
-	if root.ns_().token == tokOrd1_LC {
+	if root.ts_().token == tokOrd1_LC {
 		return ClosureExportTypeClassifier_Kind_NAMESPACE
 	}
 	return ClosureExportTypeClassifier_Kind_NOT_NAMESPACE

@@ -42,7 +42,7 @@ func (this *CheckConstantCaseNames) visit(t *NodeTraversal, n Node, parent Node)
 		this.reportWarningsAndClear()
 		return
 	}
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_VAR, tokOrd1_LET:
 		if !t.inModuleScope() {
 			return

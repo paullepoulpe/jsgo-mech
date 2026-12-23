@@ -40,7 +40,7 @@ func (this *Es7RewriteExponentialOperator) shouldTraverse(t *NodeTraversal, n No
 }
 
 func (this *Es7RewriteExponentialOperator) visit(t *NodeTraversal, n Node, parent Node) {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_EXPONENT:
 		if this.checkOperatorType(n) {
 			this.visitExponentiationOperator(n)

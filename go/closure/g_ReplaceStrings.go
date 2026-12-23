@@ -67,7 +67,7 @@ func (this *ReplaceStrings) process_2(externs Node, root Node) {
 }
 
 func (this *ReplaceStrings) visit_impl(t *NodeTraversal, n Node, parent Node) {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_NEW, tokOrd1_CALL, tokOrd1_TAGGED_TEMPLATELIT:
 		var calledFn Node = n.getFirstChild()
 		var name string = calledFn.getOriginalQualifiedName()
@@ -134,7 +134,7 @@ func (this *ReplaceStrings) replaceExpression(t *NodeTraversal, expr Node) Node 
 	var replacement Node
 	var key string = nullstr_
 	var replacementString string
-	switch expr.ns_().token {
+	switch expr.ts_().token {
 	case tokOrd1_STRINGLIT:
 		key = optstrOf_(expr.getString())
 		replacementString = this.getReplacement(key)
@@ -192,7 +192,7 @@ func (this *ReplaceStrings) buildReplacement(t *NodeTraversal, expr Node, prefix
 		{
 			var child Node = expr.getFirstChild()
 			for ; child != 0; child = child.getNext() {
-				switch child.ns_().token {
+				switch child.ts_().token {
 				case tokOrd1_TEMPLATELIT_STRING:
 					keyBuilder.append(optstrOr_(child.getCookedString(), "null"))
 				case tokOrd1_TEMPLATELIT_SUB:

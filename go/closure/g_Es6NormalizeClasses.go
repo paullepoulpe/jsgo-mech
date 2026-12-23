@@ -91,7 +91,7 @@ func (this *Es6NormalizeClasses) process_2(externs Node, root Node) {
 }
 
 func (this *Es6NormalizeClasses) shouldTraverse(t *NodeTraversal, n Node, parent Node) bool {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_SCRIPT:
 		var scriptFeatures *FeatureSet = NodeUtil_getFeatureSetOfScript(n)
 		return (((((scriptFeatures == nil) || scriptFeatures.contains(FeatureSet_Feature_CLASSES)) || scriptFeatures.contains(FeatureSet_Feature_CLASS_STATIC_BLOCK)) || scriptFeatures.contains(FeatureSet_Feature_PUBLIC_CLASS_FIELDS)) || scriptFeatures.contains(FeatureSet_Feature_PRIVATE_ELEMENTS))
@@ -288,7 +288,7 @@ func (this *Es6NormalizeClasses) exitScope(t *NodeTraversal) {
 }
 
 func (this *Es6NormalizeClasses) visit(t *NodeTraversal, n Node, parent Node) {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_IN:
 		if this.transpilePrivateClassFields && n.getFirstChild().isPrivateIdentifier() {
 			this.rewritePrivateIn(t, n)
@@ -1058,7 +1058,7 @@ func (this *Es6NormalizeClasses) rewriteStaticMembers(t *NodeTraversal, record *
 		} else {
 			var nameToUse Node = record.createNewNameReferenceNode().srcrefTree(staticMember)
 			var transpiledNode Node
-			switch staticMember.ns_().token {
+			switch staticMember.ts_().token {
 			case tokOrd1_BLOCK:
 				var block Node = staticMember.detach()
 				t.reportCodeChange()
@@ -1231,7 +1231,7 @@ func Es6NormalizeClasses_isSuperCall(n Node) bool {
 }
 
 func Es6NormalizeClasses_isInStaticInitializationContext(rootNode Node) bool {
-	switch rootNode.ns_().token {
+	switch rootNode.ts_().token {
 	case tokOrd1_MEMBER_FUNCTION_DEF, tokOrd1_COMPUTED_PROP, tokOrd1_GETTER_DEF, tokOrd1_SETTER_DEF:
 		if !rootNode.isStaticMember() {
 			panic(new_IllegalStateException_0())

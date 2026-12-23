@@ -34,7 +34,7 @@ func new_PeepholeFoldConstants(late bool, shouldUseTypes bool) *PeepholeFoldCons
 }
 
 func (this *PeepholeFoldConstants) optimizeSubtree_impl(subtree Node) Node {
-	switch subtree.ns_().token {
+	switch subtree.ts_().token {
 	case tokOrd1_OPTCHAIN_CALL, tokOrd1_CALL:
 		return this.tryFoldUselessObjectDotDefinePropertiesCall(subtree)
 	case tokOrd1_NEW:
@@ -69,7 +69,7 @@ func (this *PeepholeFoldConstants) tryFoldBinaryOperator(subtree Node) Node {
 	if right == 0 {
 		return subtree
 	}
-	switch subtree.ns_().token {
+	switch subtree.ts_().token {
 	case tokOrd1_GETELEM, tokOrd1_OPTCHAIN_GETELEM:
 		return this.tryFoldGetElem(subtree, left, right)
 	case tokOrd1_INSTANCEOF:
@@ -111,7 +111,7 @@ func (this *PeepholeFoldConstants) tryReduceVoid(n Node) Node {
 }
 
 func (this *PeepholeFoldConstants) tryReduceOperandsForOp(n Node) {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_ADD:
 		var left Node = n.getFirstChild()
 		var right Node = n.getLastChild()
@@ -138,7 +138,7 @@ func (this *PeepholeFoldConstants) tryConvertOperandsToNumber(n Node) {
 }
 
 func (this *PeepholeFoldConstants) tryConvertToNumber(n Node) {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_NUMBER:
 		return
 	case tokOrd1_AND, tokOrd1_OR, tokOrd1_COMMA, tokOrd1_COALESCE:
@@ -176,7 +176,7 @@ func (this *PeepholeFoldConstants) tryFoldTypeof(originalTypeofNode Node) Node {
 		return originalTypeofNode
 	}
 	var typeNameString string = nullstr_
-	switch argumentNode.ns_().token {
+	switch argumentNode.ts_().token {
 	case tokOrd1_FUNCTION:
 		typeNameString = "function"
 	case tokOrd1_STRINGLIT:
@@ -218,7 +218,7 @@ func (this *PeepholeFoldConstants) tryFoldUnaryOperator(n Node) Node {
 	if leftVal == Tri_UNKNOWN {
 		return n
 	}
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_NOT:
 		if this.late && left.isNumber() {
 			var numValue float64 = left.getDouble()
@@ -531,7 +531,7 @@ func (this *PeepholeFoldConstants) performArithmeticOp(n Node, left Node, right 
 	if (((lValObj == nil) && (rValObj == nil)) || !this.isNumeric(left)) || !this.isNumeric(right) {
 		return 0
 	}
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_ADD:
 		if (lValObj != nil) && (rValObj != nil) {
 			return this.maybeReplaceBinaryOpWithNumericResult((unbox_[float64](lValObj) + unbox_[float64](rValObj)), unbox_[float64](lValObj), unbox_[float64](rValObj))
@@ -591,7 +591,7 @@ func (this *PeepholeFoldConstants) performArithmeticOp(n Node, left Node, right 
 	}
 	var lval float64 = unbox_[float64](lValObj)
 	var rval float64 = unbox_[float64](rValObj)
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_BITAND:
 		result = float64((JSCompDoubles_ecmascriptToInt32(lval) & JSCompDoubles_ecmascriptToInt32(rval)))
 	case tokOrd1_BITOR:
@@ -613,7 +613,7 @@ func (this *PeepholeFoldConstants) performBigIntArithmeticOp(n Node, left Node, 
 	var lVal *BigInteger = this.getSideEffectFreeBigIntValue(left)
 	var rVal *BigInteger = this.getSideEffectFreeBigIntValue(right)
 	if (lVal != nil) && (rVal != nil) {
-		switch n.ns_().token {
+		switch n.ts_().token {
 		case tokOrd1_ADD:
 			return PeepholeFoldConstants_bigintNode(lVal.add(rVal), n)
 		case tokOrd1_SUB:
@@ -663,7 +663,7 @@ func (this *PeepholeFoldConstants) performBigIntArithmeticOp(n Node, left Node, 
 			return 0
 		}
 	}
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_ADD:
 		if (lVal != nil) && equalsBy_(lVal, obj_(BigInteger_ZERO), (*BigInteger).equals) {
 			return right.cloneTree_1(true)
@@ -972,7 +972,7 @@ func (this *PeepholeFoldConstants) tryFoldShift(n Node, left Node, right Node) N
 	var rvalInt int32 = Double_intValue(rightVal)
 	var bits int32 = JSCompDoubles_ecmascriptToInt32(unbox_[float64](leftVal))
 	var result float64
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_LSH:
 		result = float64((bits << (uint32(rvalInt) & 31)))
 	case tokOrd1_RSH:
@@ -1352,7 +1352,7 @@ func (this *PeepholeFoldConstants) tryFoldGetProp(n Node) Node {
 			return n
 		}
 		var knownLength int32 = -1
-		switch left.ns_().token {
+		switch left.ts_().token {
 		case tokOrd1_ARRAYLIT:
 			if this.mayHaveSideEffects(left) {
 				return n
@@ -1531,7 +1531,7 @@ func (this *PeepholeFoldConstants) tryFoldObjectPropAccess(n Node, left Node, na
 	{
 		var c Node = left.getFirstChild()
 		for ; c != 0; c = c.getNext() {
-			switch c.ns_().token {
+			switch c.ts_().token {
 			case tokOrd1_SETTER_DEF:
 				if c.getString() == name {
 					if (key != 0) && !PeepholeFoldConstants_isGetterProp(key) {

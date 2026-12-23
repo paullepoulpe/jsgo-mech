@@ -56,7 +56,7 @@ func (this *StatementFusion) canFuseIntoOneStatement(block Node) bool {
 }
 
 func (this *StatementFusion) isFusableControlStatement(n Node) bool {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_IF, tokOrd1_THROW, tokOrd1_SWITCH, tokOrd1_EXPR_RESULT:
 		return true
 	case tokOrd1_RETURN:
@@ -96,7 +96,7 @@ func StatementFusion_fuseExpressionIntoControlFlowStatement(before Node, control
 	if !before.isExprResult() {
 		panic(new_IllegalArgumentException_String(objstr_("before must be expression result")))
 	}
-	switch control.ns_().token {
+	switch control.ts_().token {
 	case tokOrd1_IF, tokOrd1_RETURN, tokOrd1_THROW, tokOrd1_SWITCH, tokOrd1_EXPR_RESULT, tokOrd1_FOR:
 		before.detach()
 		StatementFusion_fuseExpressionIntoFirstChild(before.removeFirstChild(), control)

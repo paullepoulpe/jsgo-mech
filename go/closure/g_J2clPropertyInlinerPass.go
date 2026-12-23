@@ -390,7 +390,7 @@ func (this *J2clPropertyInlinerPass_StaticFieldGetterSetterInliner_GatherJ2CLCla
 			if !memberFunction.isStaticMember() {
 				continue
 			}
-			switch memberFunction.ns_().token {
+			switch memberFunction.ts_().token {
 			case tokOrd1_GETTER_DEF:
 				getterDefByName.Put(memberFunction.getString(), memberFunction)
 			case tokOrd1_SETTER_DEF:

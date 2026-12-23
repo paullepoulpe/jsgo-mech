@@ -109,7 +109,7 @@ func (this *OptimizeConstructors) addConstructorsToBeRemoved(name string, refs L
 func OptimizeConstructors_isAssigningReference(n Node) bool {
 	var parent Node = n.getParent()
 	var gparent Node = parent.getParent()
-	switch parent.ns_().token {
+	switch parent.ts_().token {
 	case tokOrd1_LET, tokOrd1_CONST, tokOrd1_VAR:
 		return n.hasChildren()
 	case tokOrd1_STRING_KEY:
@@ -162,7 +162,7 @@ func (this *OptimizeConstructors) unwrap(expr Node) Node {
 }
 
 func OptimizeConstructors_isDefinitionClassLiteralOrFunction(n Node) bool {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_FUNCTION:
 		return true
 	case tokOrd1_CLASS:

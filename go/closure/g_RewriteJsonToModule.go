@@ -42,7 +42,7 @@ func (this *RewriteJsonToModule) process_2(externs Node, root Node) {
 }
 
 func (this *RewriteJsonToModule) visit_impl(t *NodeTraversal, n Node, parent Node) {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_SCRIPT:
 		if !n.hasOneChild() {
 			this.compiler_.report(JSError_make_Node_DiagnosticType_StringArr(n, RewriteJsonToModule_JSON_UNEXPECTED_TOKEN, []string{}))

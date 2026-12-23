@@ -145,7 +145,7 @@ func (this *ControlFlowAnalysis) shouldTraverse(nodeTraversal *NodeTraversal, n 
 }
 
 func (this *ControlFlowAnalysis) shouldTraverseIntoChildren(n Node, parent Node) bool {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_FUNCTION:
 		if this.shouldTraverseFunctions || (n == this.cfg.getEntry().getValue()) {
 			*this.exceptionHandler = append(*this.exceptionHandler, n)
@@ -158,7 +158,7 @@ func (this *ControlFlowAnalysis) shouldTraverseIntoChildren(n Node, parent Node)
 	default:
 	}
 	if parent != 0 {
-		switch parent.ns_().token {
+		switch parent.ts_().token {
 		case tokOrd1_FOR, tokOrd1_FOR_IN, tokOrd1_FOR_OF, tokOrd1_FOR_AWAIT_OF:
 			var shouldTraverseForChild bool = (n == parent.getLastChild())
 			if !shouldTraverseForChild {
@@ -193,7 +193,7 @@ func (this *ControlFlowAnalysis) shouldTraverseIntoChildren(n Node, parent Node)
 }
 
 func (this *ControlFlowAnalysis) visit(t *NodeTraversal, n Node, parent Node) {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_IF:
 		this.handleIf(n)
 	case tokOrd1_WHILE:
@@ -357,7 +357,7 @@ func (this *ControlFlowAnalysis) handleStmtList(node Node) {
 		this.createEdge(node, ControlFlowGraph_Branch_UNCOND, ControlFlowAnalysis_computeFollowNode_Node_ControlFlowAnalysis(node, this))
 	}
 	if parent != 0 {
-		switch parent.ns_().token {
+		switch parent.ts_().token {
 		case tokOrd1_DEFAULT_CASE, tokOrd1_CASE, tokOrd1_TRY:
 		case tokOrd1_ROOT:
 			if node.isRoot() && (node.getNext() != 0) {
@@ -528,7 +528,7 @@ func ControlFlowAnalysis_computeFollowNode_Node_Node_ControlFlowAnalysis(fromNod
 	if ((parent == 0) || parent.isFunction()) || ((cfa != nil) && (node == cfa.root)) {
 		return 0
 	}
-	switch parent.ns_().token {
+	switch parent.ts_().token {
 	case tokOrd1_IF:
 		return ControlFlowAnalysis_computeFollowNode_Node_Node_ControlFlowAnalysis(fromNode, parent, cfa)
 	case tokOrd1_CASE, tokOrd1_DEFAULT_CASE:
@@ -583,7 +583,7 @@ func ControlFlowAnalysis_computeFollowNode_Node_Node_ControlFlowAnalysis(fromNod
 }
 
 func ControlFlowAnalysis_computeFallThrough(n Node) Node {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_DO, tokOrd1_FOR:
 		return ControlFlowAnalysis_computeFallThrough(n.getFirstChild())
 	case tokOrd1_FOR_IN, tokOrd1_FOR_OF, tokOrd1_FOR_AWAIT_OF:
@@ -684,7 +684,7 @@ func ControlFlowAnalysis_matchLabel(target Node, label string) bool {
 }
 
 func ControlFlowAnalysis_mayThrowException(n Node) bool {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_CALL, tokOrd1_OPTCHAIN_CALL, tokOrd1_TAGGED_TEMPLATELIT, tokOrd1_GETPROP, tokOrd1_OPTCHAIN_GETPROP, tokOrd1_GETELEM, tokOrd1_OPTCHAIN_GETELEM, tokOrd1_THROW, tokOrd1_NEW, tokOrd1_ASSIGN, tokOrd1_INC, tokOrd1_DEC, tokOrd1_INSTANCEOF, tokOrd1_IN, tokOrd1_YIELD, tokOrd1_AWAIT:
 		return true
 	case tokOrd1_FUNCTION:
@@ -703,7 +703,7 @@ func ControlFlowAnalysis_mayThrowException(n Node) bool {
 }
 
 func ControlFlowAnalysis_isBreakStructure(n Node, labeled bool) bool {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_FOR, tokOrd1_FOR_IN, tokOrd1_FOR_OF, tokOrd1_FOR_AWAIT_OF, tokOrd1_DO, tokOrd1_WHILE, tokOrd1_SWITCH:
 		return true
 	case tokOrd1_BLOCK, tokOrd1_IF, tokOrd1_TRY, tokOrd1_BREAK:

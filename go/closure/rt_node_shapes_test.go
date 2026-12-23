@@ -5,11 +5,12 @@ import (
 	"unsafe"
 )
 
-// A node has 48 bytes: 16 for its token and place, 8 for properties and type, 4 for its name, 16 that are read
-// seldom, and 4 for its own number. Nodes with the same properties share them.
+// A node has 46 bytes: 2 for its token, 8 for its place among its
+// siblings and children, 4 for its parent, 8 for properties and type, 4 for its name, 16 that are read seldom, and
+// 4 for its own number. Nodes with the same properties share them.
 func TestNodeRecords(t *testing.T) {
-	if n, h, c := unsafe.Sizeof(Node_ns_{}), unsafe.Sizeof(Node_hs_{}), unsafe.Sizeof(Node_cs_{}); n != 16 || h != 8 || c != 16 {
-		t.Fatalf("the records of a node have %d, %d and %d bytes", n, h, c)
+	if t1, n, w, h, c := unsafe.Sizeof(Node_ts_{}), unsafe.Sizeof(Node_ns_{}), unsafe.Sizeof(Node_ws_{}), unsafe.Sizeof(Node_hs_{}), unsafe.Sizeof(Node_cs_{}); t1 != 2 || n != 8 || w != 4 || h != 8 || c != 16 {
+		t.Fatalf("the records of a node have %d, %d, %d, %d and %d bytes", t1, n, w, h, c)
 	}
 	file := StaticSourceFile(new_SimpleSourceFile("a.js", StaticSourceFile_SourceKind_STRONG))
 	a, b := IR_name("a"), IR_name("b")

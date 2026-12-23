@@ -35,7 +35,7 @@ func CheckInterfaces_isInterface(jsDoc *JSDocInfo) bool {
 }
 
 func (this *CheckInterfaces) visit_impl(t *NodeTraversal, n Node, parent Node) {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_FUNCTION:
 		var jsdoc *JSDocInfo = NodeUtil_getBestJSDocInfo(n)
 		if CheckInterfaces_isInterface(jsdoc) {

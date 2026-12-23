@@ -174,7 +174,7 @@ func new_StripCode_Strip(outer_ *StripCode, decisionsLog *LogFile) *StripCode_St
 }
 
 func (this *StripCode_Strip) shouldTraverse(t *NodeTraversal, n Node, parent Node) bool {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_CALL, tokOrd1_NEW:
 		if this.isMethodOrCtorCallThatTriggersRemoval(t, n, parent) {
 			this.decisionsLog.log(Supplier[string](func() string {
@@ -191,7 +191,7 @@ func (this *StripCode_Strip) shouldTraverse(t *NodeTraversal, n Node, parent Nod
 }
 
 func (this *StripCode_Strip) visit(t *NodeTraversal, n Node, parent Node) {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_VAR, tokOrd1_CONST, tokOrd1_LET:
 		this.removeVarDeclarationsByNameOrRvalue(t, n, parent)
 	case tokOrd1_NAME:
@@ -257,7 +257,7 @@ func (this *StripCode_Strip) removeVarDeclarationsByNameOrRvalue(t *NodeTraversa
 }
 
 func (this *StripCode_Strip) maybeRemoveReferenceToRemovedVariable(t *NodeTraversal, n Node, parent Node) {
-	switch parent.ns_().token {
+	switch parent.ts_().token {
 	case tokOrd1_VAR, tokOrd1_CONST, tokOrd1_LET:
 	case tokOrd1_GETPROP, tokOrd1_GETELEM:
 		if (parent.getFirstChild() == n) && this.isReferenceToRemovedVar(n) {
@@ -392,7 +392,7 @@ func (this *StripCode_Strip) maybeEliminateExpressionByName(n Node) {
 func (this *StripCode_Strip) eliminateKeysWithStripNamesFromObjLit(n Node) {
 	var key Node = n.getFirstChild()
 	for key != 0 {
-		switch key.ns_().token {
+		switch key.ts_().token {
 		case tokOrd1_GETTER_DEF, tokOrd1_SETTER_DEF, tokOrd1_STRING_KEY, tokOrd1_MEMBER_FUNCTION_DEF:
 			if this.isStripName(key.getString()) {
 				var next Node = key.getNext()

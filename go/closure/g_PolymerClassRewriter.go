@@ -39,7 +39,7 @@ func PolymerClassRewriter_isFunctionArgInGoogLoadModule(n Node) bool {
 }
 
 func (this *PolymerClassRewriter) insertGeneratedDeclarationCodeToGlobalScope(enclosingNode Node, declarationCode Node) {
-	switch enclosingNode.ns_().token {
+	switch enclosingNode.ts_().token {
 	case tokOrd1_MODULE_BODY:
 		{
 			var insertionPoint Node = this.getNodeForInsertion(enclosingNode.getParent())
@@ -95,7 +95,7 @@ func (this *PolymerClassRewriter) getNodeForInsertion(enclosingScript Node) Node
 }
 
 func (this *PolymerClassRewriter) insertGeneratedPropsAndBehaviorCode(enclosingNode Node, statements Node) {
-	switch enclosingNode.ns_().token {
+	switch enclosingNode.ts_().token {
 	case tokOrd1_MODULE_BODY:
 		{
 			if enclosingNode.getParent().getBooleanProp(Node_GOOG_MODULE) {

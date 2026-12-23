@@ -262,7 +262,7 @@ func (this *VarCheck_NameRefInExternsCheck) shouldTraverse(t *NodeTraversal, n N
 
 func (this *VarCheck_NameRefInExternsCheck) visit(t *NodeTraversal, n Node, parent Node) {
 	if n.isName() {
-		switch parent.ns_().token {
+		switch parent.ts_().token {
 		case tokOrd1_VAR, tokOrd1_LET, tokOrd1_CONST, tokOrd1_FUNCTION, tokOrd1_CLASS, tokOrd1_PARAM_LIST, tokOrd1_DEFAULT_VALUE, tokOrd1_ITER_REST, tokOrd1_OBJECT_REST, tokOrd1_ARRAY_PATTERN:
 			return
 		case tokOrd1_STRING_KEY:
@@ -336,14 +336,14 @@ func (this *VarCheck_RedeclarationCheckHandler) onRedeclaration(s *Scope, name s
 	} else {
 		origParent = NodeUtil_getDeclaringParent(origNode)
 	}
-	switch parent.ns_().token {
+	switch parent.ts_().token {
 	case tokOrd1_CLASS, tokOrd1_CONST, tokOrd1_LET:
 		this.outer_.reportBlockScopedMultipleDeclaration(n, name, origNode)
 		return
 	default:
 	}
 	if origParent != 0 {
-		switch origParent.ns_().token {
+		switch origParent.ts_().token {
 		case tokOrd1_CLASS, tokOrd1_CONST, tokOrd1_LET:
 			this.outer_.reportBlockScopedMultipleDeclaration(n, name, origNode)
 			return

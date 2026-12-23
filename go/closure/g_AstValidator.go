@@ -133,7 +133,7 @@ func (this *AstValidator) validateStatement(n Node) {
 }
 
 func (this *AstValidator) validateStatement_2(n Node, isAmbient bool) {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_LABEL:
 		this.validateLabel(n)
 	case tokOrd1_BLOCK:
@@ -218,7 +218,7 @@ func (this *AstValidator) validateStatement_2(n Node, isAmbient bool) {
 func (this *AstValidator) validateExpression(n Node) {
 	this.validateTypeInformation(n)
 	this.validateRequiredInlinings(n)
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_NEW_TARGET:
 		this.validateFeature(FeatureSet_Feature_NEW_TARGET, n)
 		this.validateProperties(n)
@@ -317,7 +317,7 @@ func AstValidator_isAmong(token Token_rhino, tokens []Token_rhino) bool {
 }
 
 func (this *AstValidator) validatePseudoExpression(n Node, allowedPseudoexpressions []Token_rhino) {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_EMPTY:
 		if !AstValidator_isAmong(Token_rhino_EMPTY, allowedPseudoexpressions) {
 			panic(new_IllegalArgumentException_String(Strings_lenientFormat("Unexpected pseudoexpression %s", n.box_())))
@@ -350,7 +350,7 @@ func (this *AstValidator) validateTypeInformation(n Node) {
 			this.violation(("Found unresolved type " + objstr_(type_.self())), n)
 		}
 	}
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_CALL:
 		if !n.getFirstChild().isSuper() {
 			this.validateCallType(n)
@@ -490,7 +490,7 @@ func (this *AstValidator) validateImport(n Node) {
 		this.validateNodeType(Token_rhino_EMPTY, n.getFirstChild())
 	}
 	var secondChild Node = n.getSecondChild()
-	switch secondChild.ns_().token {
+	switch secondChild.ts_().token {
 	case tokOrd1_IMPORT_SPECS:
 		this.validateImportSpecifiers(secondChild)
 	case tokOrd1_IMPORT_STAR:
@@ -646,7 +646,7 @@ func (this *AstValidator) validateInterfaceMembers(n Node) {
 }
 
 func (this *AstValidator) validateInterfaceMember(n Node) {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_MEMBER_FUNCTION_DEF:
 		this.validateProperties(n)
 		this.validateChildCount(n)
@@ -733,7 +733,7 @@ func (this *AstValidator) validateClassMembers(n Node, isAmbient bool) {
 }
 
 func (this *AstValidator) validateClassMember(n Node, isAmbient bool) {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_MEMBER_FUNCTION_DEF:
 		this.validateFeature(FeatureSet_Feature_MEMBER_DECLARATIONS, n)
 		if n.isPrivateIdentifier() {
@@ -1090,7 +1090,7 @@ func (this *AstValidator) validateSuper(superNode Node) {
 }
 
 func (this *AstValidator) allowsSuperPropertyReference(n Node) bool {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_SCRIPT:
 		return false
 	case tokOrd1_MEMBER_FIELD_DEF, tokOrd1_COMPUTED_FIELD_DEF:
@@ -1128,7 +1128,7 @@ func (this *AstValidator) validateObjectPatternRest(contextType Token_rhino, n N
 }
 
 func (this *AstValidator) validateRest(contextType Token_rhino, n Node) {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_ITER_REST, tokOrd1_OBJECT_REST:
 	default:
 		this.violation("Unexpected node type.", n)
@@ -1207,7 +1207,7 @@ func (this *AstValidator) validateNameDeclarationChild(statement Node, declarati
 		this.validateProperties(n)
 		this.validateChildCountIn(n, (1 + minValues), (1 + maxValues))
 		var c Node = n.getFirstChild()
-		switch c.ns_().token {
+		switch c.ts_().token {
 		case tokOrd1_ARRAY_PATTERN:
 			this.validateArrayPattern(declaration, c)
 		case tokOrd1_OBJECT_PATTERN:
@@ -1224,7 +1224,7 @@ func (this *AstValidator) validateNameDeclarationChild(statement Node, declarati
 }
 
 func (this *AstValidator) validateLHS(contextType Token_rhino, n Node) {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_NAME:
 		this.validateName(n)
 	case tokOrd1_ARRAY_PATTERN:
@@ -1245,7 +1245,7 @@ func (this *AstValidator) validateGetPropGetElemInLHS(contextType Token_rhino, n
 		this.violation(("Invalid child for " + jtostr_(contextType) + " node"), n)
 		return
 	}
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_GETPROP:
 		this.validateGetProp(n)
 	case tokOrd1_GETELEM:
@@ -1261,7 +1261,7 @@ func (this *AstValidator) validateArrayPattern(type_ Token_rhino, n Node) {
 	{
 		var c Node = n.getFirstChild()
 		for ; c != 0; c = c.getNext() {
-			switch c.ns_().token {
+			switch c.ts_().token {
 			case tokOrd1_DEFAULT_VALUE:
 				this.validateDefaultValue(type_, c)
 			case tokOrd1_ITER_REST:
@@ -1282,7 +1282,7 @@ func (this *AstValidator) validateObjectPattern(type_ Token_rhino, n Node) {
 	{
 		var c Node = n.getFirstChild()
 		for ; c != 0; c = c.getNext() {
-			switch c.ns_().token {
+			switch c.ts_().token {
 			case tokOrd1_STRING_KEY:
 				this.validateObjectPatternStringKey(type_, c)
 			case tokOrd1_OBJECT_REST:
@@ -1544,7 +1544,7 @@ func (this *AstValidator) validateCompoundAssignmentExpression(n Node) {
 }
 
 func (this *AstValidator) validateAssignmentOpTarget(lhs Node, contextType Token_rhino) {
-	switch lhs.ns_().token {
+	switch lhs.ts_().token {
 	case tokOrd1_NAME:
 		this.validateName(lhs)
 	case tokOrd1_GETPROP, tokOrd1_GETELEM:
@@ -1662,7 +1662,7 @@ func (this *AstValidator) validateObjectLit(n Node) {
 }
 
 func (this *AstValidator) validateObjectLitKey(n Node) {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_GETTER_DEF:
 		this.validateObjectLitGetKey(n)
 	case tokOrd1_SETTER_DEF:
@@ -1734,7 +1734,7 @@ func (this *AstValidator) validateObjectPatternStringKey(type_ Token_rhino, n No
 	this.validateProperties(n)
 	this.validateChildCount_2(n, 1)
 	var c Node = n.getFirstChild()
-	switch c.ns_().token {
+	switch c.ts_().token {
 	case tokOrd1_DEFAULT_VALUE:
 		this.validateDefaultValue(type_, c)
 	default:
@@ -1876,7 +1876,7 @@ func (this *AstValidator) validateAmbientDeclaration(n Node) {
 }
 
 func (this *AstValidator) validateAmbientDeclarationHelper(n Node) {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_VAR, tokOrd1_LET, tokOrd1_CONST:
 		this.validateNameDeclarationHelper(n.getParent(), n.getToken(), n)
 	case tokOrd1_FUNCTION:
@@ -1904,7 +1904,7 @@ func (this *AstValidator) validateNamespace(n Node, isAmbient bool) {
 }
 
 func (this *AstValidator) validateNamespaceName(n Node) {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_NAME:
 		this.validateName(n)
 	case tokOrd1_GETPROP:

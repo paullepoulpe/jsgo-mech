@@ -30,7 +30,7 @@ func (this *Var) init_Var(name strId_, nameNode Node, scope *Scope, index int32,
 	this.AbstractVar.init_AbstractVar(name, nameNode, index, input, implicitGoogNamespaceDefinition)
 	this.scope_ = scope
 	if nameNode != 0 {
-		switch nameNode.ns_().token {
+		switch nameNode.ts_().token {
 		case tokOrd1_MODULE_BODY, tokOrd1_NAME, tokOrd1_IMPORT_STAR:
 		default:
 			panic(new_IllegalArgumentException_String(("Invalid name node " + tostrH_(nameNode))))

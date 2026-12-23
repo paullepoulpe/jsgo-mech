@@ -130,7 +130,7 @@ func (this *FlowSensitiveInlineVariables) readsInlinableName(n Node) bool {
 }
 
 func FlowSensitiveInlineVariables_isSafeValue(n Node) bool {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_GETELEM, tokOrd1_GETPROP, tokOrd1_OPTCHAIN_GETPROP, tokOrd1_OPTCHAIN_GETELEM, tokOrd1_CLASS, tokOrd1_ARRAYLIT, tokOrd1_OBJECTLIT, tokOrd1_REGEXP, tokOrd1_NEW:
 		return false
 	case tokOrd1_FUNCTION:
@@ -557,7 +557,7 @@ func new_FlowSensitiveInlineVariables_Candidate_1(outer_ *FlowSensitiveInlineVar
 }
 
 func (this *FlowSensitiveInlineVariables_Candidate_1) visit_impl(t *NodeTraversal, n Node, parent Node) {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_NAME:
 		if (n.getString() == this.outer_.varName_) && n.hasChildren() {
 			this.outer_.def = n

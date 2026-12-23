@@ -64,7 +64,7 @@ func (this *GatherGetterAndSetterProperties_GatherCallback) record(property stri
 }
 
 func (this *GatherGetterAndSetterProperties_GatherCallback) visit(n Node) {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_GETTER_DEF:
 		this.recordGetterDef(n)
 	case tokOrd1_SETTER_DEF:

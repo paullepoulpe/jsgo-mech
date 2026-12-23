@@ -102,7 +102,7 @@ func PureFunctionIdentifier_collectCallableLeaves(expr Node, astAnalyzer *AstAna
 }
 
 func PureFunctionIdentifier_collectCallableLeavesInternal(expr Node, results *TList[Node], astAnalyzer *AstAnalyzer) bool {
-	switch expr.ns_().token {
+	switch expr.ts_().token {
 	case tokOrd1_FUNCTION, tokOrd1_GETPROP, tokOrd1_OPTCHAIN_GETPROP, tokOrd1_NAME:
 		results.add(expr)
 		return true
@@ -151,7 +151,7 @@ func PureFunctionIdentifier_collectCallableLeavesInternal(expr Node, results *TL
 
 func PureFunctionIdentifier_isDefinitelyRValue(rvalue Node) bool {
 	var parent Node = rvalue.getParent()
-	switch parent.ns_().token {
+	switch parent.ts_().token {
 	case tokOrd1_AND, tokOrd1_ARRAYLIT, tokOrd1_CALL, tokOrd1_COALESCE, tokOrd1_COMMA, tokOrd1_EQ, tokOrd1_GETELEM, tokOrd1_GETPROP, tokOrd1_HOOK, tokOrd1_INSTANCEOF, tokOrd1_NEW, tokOrd1_NOT, tokOrd1_NAME, tokOrd1_OPTCHAIN_CALL, tokOrd1_OPTCHAIN_GETELEM, tokOrd1_OPTCHAIN_GETPROP, tokOrd1_OR, tokOrd1_RETURN, tokOrd1_SHEQ, tokOrd1_TAGGED_TEMPLATELIT, tokOrd1_TYPEOF, tokOrd1_YIELD:
 		return true
 	case tokOrd1_CASE, tokOrd1_IF, tokOrd1_SWITCH, tokOrd1_WHILE:
@@ -382,7 +382,7 @@ func PureFunctionIdentifier_isCallOrTaggedTemplateLit(invocation Node) bool {
 }
 
 func PureFunctionIdentifier_nameForReference(nameRef Node) string {
-	switch nameRef.ns_().token {
+	switch nameRef.ts_().token {
 	case tokOrd1_NAME:
 		return optstrOf_(nameRef.getString())
 	case tokOrd1_GETPROP, tokOrd1_OPTCHAIN_GETPROP:
@@ -532,7 +532,7 @@ func (this *PureFunctionIdentifier_FunctionBodyAnalyzer) updateSideEffectsForNod
 	if encloserSummary.mutatesGlobalState() {
 		return
 	}
-	switch node.ns_().token {
+	switch node.ts_().token {
 	case tokOrd1_ASSIGN:
 		var lhs Node = node.getFirstChild()
 		var rhsLocality Predicate[Node] = func() Predicate[Node] {

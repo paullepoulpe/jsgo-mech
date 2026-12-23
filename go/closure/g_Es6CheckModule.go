@@ -31,7 +31,7 @@ func (this *Es6CheckModule) process_2(externs Node, root Node) {
 }
 
 func (this *Es6CheckModule) visit_impl(t *NodeTraversal, n Node, parent Node) {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_THIS:
 		if t.inModuleHoistScope() {
 			t.report(n, Es6CheckModule_ES6_MODULE_REFERENCES_THIS, []string{})

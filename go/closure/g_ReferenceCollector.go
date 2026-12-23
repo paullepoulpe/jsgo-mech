@@ -146,7 +146,7 @@ func (this *ReferenceCollector) popLastBlock(root Node) {
 
 func ReferenceCollector_isBlockBoundary(n Node, parent Node) bool {
 	if parent != 0 {
-		switch parent.ns_().token {
+		switch parent.ts_().token {
 		case tokOrd1_DO, tokOrd1_FOR, tokOrd1_FOR_IN, tokOrd1_FOR_OF, tokOrd1_FOR_AWAIT_OF, tokOrd1_TRY, tokOrd1_WHILE, tokOrd1_WITH, tokOrd1_CLASS, tokOrd1_SWITCH_BODY:
 			return true
 		case tokOrd1_AND, tokOrd1_HOOK, tokOrd1_IF, tokOrd1_OR, tokOrd1_COALESCE, tokOrd1_OPTCHAIN_GETPROP, tokOrd1_OPTCHAIN_GETELEM, tokOrd1_OPTCHAIN_CALL, tokOrd1_DEFAULT_VALUE:

@@ -62,7 +62,7 @@ func (this *Es6RewriteDestructuring) shouldTraverse(t *NodeTraversal, n Node, pa
 		var scriptFeatures *FeatureSet = NodeUtil_getFeatureSetOfScript(n)
 		return scriptFeatures.containsAtLeastOneOf(this.featuresToTriggerRunningPass)
 	}
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_PARAM_LIST:
 		this.pullDestructuringOutOfParams(n, parent)
 	case tokOrd1_ARRAY_PATTERN, tokOrd1_OBJECT_PATTERN:
@@ -83,7 +83,7 @@ func (this *Es6RewriteDestructuring) shouldTraverse(t *NodeTraversal, n Node, pa
 }
 
 func (this *Es6RewriteDestructuring) visit(t *NodeTraversal, n Node, parent Node) {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_ARRAY_PATTERN, tokOrd1_OBJECT_PATTERN:
 		this.visitPattern(t, n)
 		if n == sliceTop_(tc_p_Es6RewriteDestructuring_PatternNestingLevel, this.patternNestingStack).pattern {
@@ -224,7 +224,7 @@ func (this *Es6RewriteDestructuring) getTempVariableName() string {
 
 func (this *Es6RewriteDestructuring) visitPattern(t *NodeTraversal, pattern Node) {
 	var parent Node = pattern.getParent()
-	switch parent.ns_().token {
+	switch parent.ts_().token {
 	case tokOrd1_DESTRUCTURING_LHS:
 		{
 			var declaration Node = parent.getParent()
@@ -257,7 +257,7 @@ func (this *Es6RewriteDestructuring) replacePattern(t *NodeTraversal, pattern No
 	if !NodeUtil_isStatement(nodeToDetach) {
 		panic(new_IllegalArgumentException_String(tostr_(nodeToDetach)))
 	}
-	switch pattern.ns_().token {
+	switch pattern.ts_().token {
 	case tokOrd1_ARRAY_PATTERN:
 		this.replaceArrayPattern(t, pattern, rhs, parent, nodeToDetach)
 	case tokOrd1_OBJECT_PATTERN:
@@ -416,7 +416,7 @@ func (this *Es6RewriteDestructuring) objectPatternRestRHS(objectPattern Node, re
 
 func (this *Es6RewriteDestructuring) deletionNodeForRestProperty(restTempVarNameNode Node, property Node) Node {
 	var get Node
-	switch property.ns_().token {
+	switch property.ts_().token {
 	case tokOrd1_STRING_KEY:
 		{
 			if property.isQuotedStringKey() {
@@ -531,7 +531,7 @@ func (this *Es6RewriteDestructuring) visitDestructuringPatternInVanillaForInnerV
 	for insertionPoint.getParent().isLabel() {
 		insertionPoint = insertionPoint.getParent()
 	}
-	switch declaration.ns_().token {
+	switch declaration.ts_().token {
 	case tokOrd1_CONST:
 		{
 			var block Node = IR_block_0().srcref(insertionPoint)

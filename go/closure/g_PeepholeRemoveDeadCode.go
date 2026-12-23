@@ -26,7 +26,7 @@ func new_PeepholeRemoveDeadCode() *PeepholeRemoveDeadCode {
 }
 
 func (this *PeepholeRemoveDeadCode) optimizeSubtree_impl(subtree Node) Node {
-	switch subtree.ns_().token {
+	switch subtree.ts_().token {
 	case tokOrd1_ASSIGN:
 		return this.tryFoldAssignment(subtree)
 	case tokOrd1_COMMA:
@@ -276,7 +276,7 @@ func (this *PeepholeRemoveDeadCode) trySimplifyUnusedResult(expression Node) Nod
 }
 
 func (this *PeepholeRemoveDeadCode) trySimplifyUnusedResultInternal(tree Node, sideEffectRoots *TDeque[Node]) bool {
-	switch tree.ns_().token {
+	switch tree.ts_().token {
 	case tokOrd1_OPTCHAIN_GETELEM, tokOrd1_OPTCHAIN_GETPROP, tokOrd1_OPTCHAIN_CALL:
 		if this.mayHaveSideEffects(tree) {
 			sideEffectRoots.add(tree)
@@ -349,7 +349,7 @@ func (this *PeepholeRemoveDeadCode) trySimplifyUnusedResultInternal(tree Node, s
 func PeepholeRemoveDeadCode_asDetachedExpression(expr Node) Node {
 	switch expr.getToken() {
 	case Token_rhino_ITER_SPREAD, Token_rhino_OBJECT_SPREAD:
-		switch expr.getParent().ns_().token {
+		switch expr.getParent().ts_().token {
 		case tokOrd1_ARRAYLIT, tokOrd1_NEW, tokOrd1_CALL, tokOrd1_OPTCHAIN_CALL:
 			expr = IR_arraylit([]Node{expr.detach()}).srcref(expr)
 		case tokOrd1_OBJECTLIT:
@@ -369,7 +369,7 @@ func PeepholeRemoveDeadCode_asDetachedExpression(expr Node) Node {
 }
 
 func PeepholeRemoveDeadCode_hasFixedPointParent(expr Node) bool {
-	switch expr.getParent().ns_().token {
+	switch expr.getParent().ts_().token {
 	case tokOrd1_AND, tokOrd1_COMMA, tokOrd1_HOOK, tokOrd1_OR, tokOrd1_COALESCE:
 		return true
 	case tokOrd1_ARRAYLIT, tokOrd1_OBJECTLIT:
@@ -579,7 +579,7 @@ func (this *PeepholeRemoveDeadCode) isUselessCase(caseNode Node, previousCase No
 				var blockChild Node = block.getFirstChild()
 			L_2:
 				for ; blockChild != 0; blockChild = blockChild.getNext() {
-					switch blockChild.ns_().token {
+					switch blockChild.ts_().token {
 					case tokOrd1_BREAK:
 						return (!blockChild.hasChildren() && ((defaultCase == 0) || (defaultCase == executingCase)))
 					case tokOrd1_VAR:
@@ -622,7 +622,7 @@ func (this *PeepholeRemoveDeadCode) areAllCaseTagsLiterals(switchBody Node) bool
 }
 
 func PeepholeRemoveDeadCode_isExit(n Node) bool {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_BREAK, tokOrd1_CONTINUE, tokOrd1_RETURN, tokOrd1_THROW:
 		return true
 	case tokOrd1_SWITCH:
@@ -645,7 +645,7 @@ func PeepholeRemoveDeadCode_isUnconditionalBlockExit(n Node) bool {
 	if lastStm == 0 {
 		return false
 	}
-	switch lastStm.ns_().token {
+	switch lastStm.ts_().token {
 	case tokOrd1_BREAK:
 		if !lastStm.hasChildren() {
 			return false
@@ -657,7 +657,7 @@ func PeepholeRemoveDeadCode_isUnconditionalBlockExit(n Node) bool {
 	{
 		var child Node = n.getFirstChild()
 		for ; child != lastStm; child = child.getNext() {
-			switch child.ns_().token {
+			switch child.ts_().token {
 			case tokOrd1_BREAK:
 				if !child.hasChildren() {
 					return false
@@ -893,7 +893,7 @@ func (this *PeepholeRemoveDeadCode) getConditionalRoot(n Node) Node {
 
 func PeepholeRemoveDeadCode_isExprConditional(n Node) bool {
 	if n.isExprResult() {
-		switch n.getFirstChild().ns_().token {
+		switch n.getFirstChild().ts_().token {
 		case tokOrd1_HOOK, tokOrd1_AND, tokOrd1_OR, tokOrd1_COALESCE:
 			return true
 		default:

@@ -32,7 +32,7 @@ func (this *RewriteLogicalAssignmentOperatorsPass) shouldTraverse(t *NodeTravers
 }
 
 func (this *RewriteLogicalAssignmentOperatorsPass) visit(t *NodeTraversal, logicalAssignment Node, parent Node) {
-	switch logicalAssignment.ns_().token {
+	switch logicalAssignment.ts_().token {
 	case tokOrd1_ASSIGN_OR, tokOrd1_ASSIGN_AND, tokOrd1_ASSIGN_COALESCE:
 		this.rewriteLogicalAssignmentOperatorsHelper.visitLogicalAssignmentOperator(t, logicalAssignment)
 	default:

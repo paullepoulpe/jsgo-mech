@@ -52,7 +52,7 @@ func (this *FindExportableNodes) visit_impl(t *NodeTraversal, n Node, parent Nod
 	var mode FindExportableNodes_Mode = 0
 	var export string = nullstr_
 	var context Node = 0
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_FUNCTION, tokOrd1_CLASS:
 		if parent.isScript() {
 			export = optstrFilter_(optstrOf_(NodeUtil_getName(n)), func(s string) bool {

@@ -50,7 +50,7 @@ func (this *CheckMissingRequires) shouldTraverse_4_impl(t *NodeTraversal, n Node
 }
 
 func (this *CheckMissingRequires) isInGlobalControlFlowScope(n Node) bool {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_SCRIPT, tokOrd1_ROOT:
 		return true
 	case tokOrd1_MODULE_BODY, tokOrd1_BLOCK:

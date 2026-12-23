@@ -123,7 +123,7 @@ func (this *LiveVariablesAnalysis) flowThrough_impl(node Node, input *LiveVariab
 }
 
 func (this *LiveVariablesAnalysis) computeGenKill(n Node, gen *BitSet, kill *BitSet, conditional bool) {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_SCRIPT, tokOrd1_ROOT, tokOrd1_FUNCTION, tokOrd1_BLOCK:
 		return
 	case tokOrd1_WHILE, tokOrd1_DO, tokOrd1_IF, tokOrd1_FOR:

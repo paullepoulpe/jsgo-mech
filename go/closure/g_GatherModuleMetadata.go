@@ -220,7 +220,7 @@ func new_GatherModuleMetadata_Finder(outer_ *GatherModuleMetadata) *GatherModule
 }
 
 func (this *GatherModuleMetadata_Finder) shouldTraverse(t *NodeTraversal, n Node, parent Node) bool {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_SCRIPT:
 		this.enterModule(t, n, t.getInput().getPath())
 	case tokOrd1_IMPORT, tokOrd1_EXPORT:
@@ -291,7 +291,7 @@ func (this *GatherModuleMetadata_Finder) visit(t *NodeTraversal, n Node, parent 
 			return
 		}
 	}
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_SCRIPT:
 		this.leaveModule()
 	case tokOrd1_NAME:

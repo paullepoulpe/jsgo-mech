@@ -530,7 +530,7 @@ func (this *RewriteAsyncFunctions_FunctionContext) visit_impl(t *NodeTraversal, 
 	if (this.contextRootNode == n) && this.contextRootNode.isAsyncFunction() {
 		this.outer_.convertAsyncFunction(t, this)
 	} else if this.asyncThisAndArgumentsContext != nil {
-		switch n.ns_().token {
+		switch n.ts_().token {
 		case tokOrd1_NAME:
 			if n.matchesName("arguments") {
 				n.setString((sstr_(RewriteAsyncFunctions_ASYNC_ARGUMENTS) + sstr_(this.asyncThisAndArgumentsContext.uniqueId)))

@@ -316,7 +316,7 @@ func (this *TypeInference) createFlowBrancher_impl(source Node, output FlowScope
 
 func (this *TypeInference) traverse(n Node, scope FlowScope) FlowScope {
 	var isTypeable bool = true
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_ASSIGN:
 		scope = this.traverseAssign(n, scope)
 	case tokOrd1_NAME:
@@ -469,7 +469,7 @@ func (this *TypeInference) initializeEnhancedForScope(source Node, output FlowSc
 		item = item.getFirstChild()
 	}
 	var newType *JSType
-	switch source.ns_().token {
+	switch source.ts_().token {
 	case tokOrd1_FOR_IN:
 		var iterKeyType *JSType = this.getNativeType(JSTypeNative_STRING_TYPE)
 		var objType *JSType = this.getJSType(obj).autobox()
@@ -537,7 +537,7 @@ func (this *TypeInference) traverseTaggedTemplateLit(tagTempLitNode Node, origin
 
 func (this *TypeInference) traverseSuper(superNode Node, currentScope FlowScope) {
 	var superNodeType *ObjectType = nil
-	switch superNode.getParent().ns_().token {
+	switch superNode.getParent().ts_().token {
 	case tokOrd1_CALL:
 		var scope *TypedScope = this.containerScope
 		for (scope != nil) && !NodeUtil_isNonArrowFunction(scope.getRootNode()) {
@@ -698,7 +698,7 @@ func (this *TypeInference) updateScopeForAssignment_5(scope FlowScope, target No
 	if TypeInference_isPossibleMixinApplication(target, right) {
 		TypeInference_addMissingInterfaceProperties(targetType)
 	}
-	switch target.ns_().token {
+	switch target.ts_().token {
 	case tokOrd1_NAME:
 		var varName string = target.getString()
 		var var_ *TypedVar = TypeInference_getDeclaredVar(scope, varName)
@@ -1046,7 +1046,7 @@ func (this *TypeInference) traverseClass(n Node, scope FlowScope) FlowScope {
 }
 
 func (this *TypeInference) traverseClassMemberRhs(member Node, scope FlowScope) FlowScope {
-	switch member.ns_().token {
+	switch member.ts_().token {
 	case tokOrd1_MEMBER_FIELD_DEF, tokOrd1_COMPUTED_FIELD_DEF:
 		var rhs Node = TypeInference_getRhsOfField(member)
 		if rhs != 0 {
@@ -1066,7 +1066,7 @@ func (this *TypeInference) traverseClassMemberRhs(member Node, scope FlowScope) 
 }
 
 func TypeInference_getRhsOfField(fieldNode Node) Node {
-	switch fieldNode.ns_().token {
+	switch fieldNode.ts_().token {
 	case tokOrd1_MEMBER_FIELD_DEF:
 		if fieldNode.hasOneChild() {
 			return fieldNode.getFirstChild()
@@ -1666,7 +1666,7 @@ func (this *TypeInference) setGetPropNodeTypeAfterChildrenTraversed(n Node, scop
 }
 
 func (this *TypeInference) setOptChainNodeTypeAfterChildrenTraversed(n Node, scopeAfterChildren FlowScope) FlowScope {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_OPTCHAIN_GETPROP:
 		return this.setGetPropNodeTypeAfterChildrenTraversed(n, scopeAfterChildren)
 	case tokOrd1_OPTCHAIN_GETELEM:
@@ -1851,7 +1851,7 @@ func (this *TypeInference) traverseShortCircuitingBinOp(n Node, left Node, leftO
 }
 
 func (this *TypeInference) traverseWithinShortCircuitingBinOp(n Node, scope FlowScope) *TypeInference_BooleanOutcomePair {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_AND:
 		return this.traverseAnd(n, scope)
 	case tokOrd1_OR:

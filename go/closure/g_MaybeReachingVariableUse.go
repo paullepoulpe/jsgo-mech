@@ -71,7 +71,7 @@ func (this *MaybeReachingVariableUse) hasExceptionHandler(cfgNode Node) bool {
 }
 
 func (this *MaybeReachingVariableUse) computeMayUse(n Node, cfgNode Node, output *MaybeReachingVariableUse_ReachingUses, conditional bool) {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_BLOCK, tokOrd1_ROOT, tokOrd1_FUNCTION:
 		return
 	case tokOrd1_NAME:

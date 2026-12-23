@@ -26,7 +26,7 @@ func (this *Es6RewriteArrowFunction) process_2(externs Node, root Node) {
 }
 
 func (this *Es6RewriteArrowFunction) shouldTraverse(t *NodeTraversal, n Node, parent Node) bool {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_SCRIPT:
 		*this.contextStack = append(*this.contextStack, this.contextForScript(n, t.getInput()))
 	case tokOrd1_FUNCTION:

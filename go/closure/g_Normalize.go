@@ -192,7 +192,7 @@ func (this *Normalize_NormalizeStatements) visit(t *NodeTraversal, n Node, paren
 	if this.makeDeclaredNamesUnique != nil {
 		this.makeDeclaredNamesUnique.visit(t, n, parent)
 	}
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_WHILE:
 		var expr Node = n.getFirstChild()
 		n.setToken(Token_rhino_FOR)
@@ -367,7 +367,7 @@ func (this *Normalize_NormalizeStatements) normalizeLabels(n Node) {
 		panic(new_IllegalArgumentException_0())
 	}
 	var last Node = n.getLastChild()
-	switch last.ns_().token {
+	switch last.ts_().token {
 	case tokOrd1_LABEL, tokOrd1_BLOCK, tokOrd1_FOR, tokOrd1_FOR_IN, tokOrd1_FOR_OF, tokOrd1_FOR_AWAIT_OF, tokOrd1_WHILE, tokOrd1_DO:
 		return
 	default:
@@ -399,7 +399,7 @@ func (this *Normalize_NormalizeStatements) extractForInitializer(n Node, before 
 			} else {
 				insertBeforeParent = beforeParent
 			}
-			switch c.ns_().token {
+			switch c.ts_().token {
 			case tokOrd1_LABEL:
 				this.extractForInitializer(c, insertBefore, insertBeforeParent)
 			case tokOrd1_FOR_IN, tokOrd1_FOR_OF, tokOrd1_FOR_AWAIT_OF:

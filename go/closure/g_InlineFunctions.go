@@ -495,7 +495,7 @@ func (this *InlineFunctions_FindCandidateFunctions) findNamedFunctions(t *NodeTr
 	if !NodeUtil_isStatement(n) {
 		return
 	}
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_VAR, tokOrd1_LET, tokOrd1_CONST:
 		if !n.hasOneChild() {
 			panic(new_IllegalStateException_String(tostr_(n)))
@@ -517,7 +517,7 @@ func (this *InlineFunctions_FindCandidateFunctions) findNamedFunctions(t *NodeTr
 }
 
 func (this *InlineFunctions_FindCandidateFunctions) findFunctionExpressions(t *NodeTraversal, n Node) {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_OPTCHAIN_CALL, tokOrd1_CALL:
 		var fnNode Node = 0
 		if n.getFirstChild().isFunction() {
@@ -590,7 +590,7 @@ func new_InlineFunctions_CallVisitor(fns *TMap[strId_, *InlineFunctions_Function
 }
 
 func (this *InlineFunctions_CallVisitor) visit_impl(t *NodeTraversal, n Node, parent Node) {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_OPTCHAIN_CALL, tokOrd1_CALL:
 		var child Node = n.getFirstChild()
 		var name strId_ // 0: none

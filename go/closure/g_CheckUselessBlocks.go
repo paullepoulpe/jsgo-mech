@@ -40,7 +40,7 @@ func (this *CheckUselessBlocks) allowLoneBlock(parent Node) {
 }
 
 func (this *CheckUselessBlocks) shouldTraverse(t *NodeTraversal, n Node, parent Node) bool {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_BLOCK:
 		if this.isLoneBlock(n) {
 			*this.loneBlocks = append(*this.loneBlocks, n)

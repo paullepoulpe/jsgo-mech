@@ -67,7 +67,7 @@ func (this *FunctionInjector) doesFunctionMeetMinimumRequirements(fnName string,
 	var blocksInjection Predicate_base[Node] = Predicate_base[Node](func(n Node) bool {
 		if n.isName() {
 			return (((n.getStringIs_(sid_eval)) || (fnName != "" && (n.getString() == fnName))) || (fnRecursionName != "" && (n.getString() == fnRecursionName)))
-		} else if n.isSuper() || (n.ns_().token == tokOrd1_NEW_TARGET) {
+		} else if n.isSuper() || (n.ts_().token == tokOrd1_NEW_TARGET) {
 			return true
 		}
 		return false

@@ -93,7 +93,7 @@ func (this *ControlFlowGraph[N]) getOptionalNodeComparator_impl(isForward bool) 
 
 func ControlFlowGraph_isEnteringNewCfgNode(n Node) bool {
 	var parent Node = n.getParent()
-	switch parent.ns_().token {
+	switch parent.ts_().token {
 	case tokOrd1_BLOCK, tokOrd1_ROOT, tokOrd1_SCRIPT, tokOrd1_TRY, tokOrd1_SWITCH_BODY:
 		return true
 	case tokOrd1_FUNCTION:

@@ -27,7 +27,7 @@ func new_PeepholeSubstituteAlternateSyntax(late bool) *PeepholeSubstituteAlterna
 }
 
 func (this *PeepholeSubstituteAlternateSyntax) optimizeSubtree_impl(node Node) Node {
-	switch node.ns_().token {
+	switch node.ts_().token {
 	case tokOrd1_ASSIGN_SUB:
 		return this.reduceSubstractionAssignment(node)
 	case tokOrd1_TRUE, tokOrd1_FALSE:
@@ -273,7 +273,7 @@ func (this *PeepholeSubstituteAlternateSyntax) tryReduceCall(node Node) Node {
 func (this *PeepholeSubstituteAlternateSyntax) tryReduceReturn(n Node) Node {
 	var result Node = n.getFirstChild()
 	if result != 0 {
-		switch result.ns_().token {
+		switch result.ts_().token {
 		case tokOrd1_VOID:
 			var operand Node = result.getFirstChild()
 			if !this.mayHaveSideEffects(operand) {
@@ -358,7 +358,7 @@ func PeepholeSubstituteAlternateSyntax_isSafeToFoldArrayConstructor(arg Node) Pe
 	} else if arg.getNext() != 0 {
 		action = PeepholeSubstituteAlternateSyntax_FoldArrayAction_SAFE_TO_FOLD_WITH_ARGS
 	} else {
-		switch arg.ns_().token {
+		switch arg.ts_().token {
 		case tokOrd1_STRINGLIT:
 			action = PeepholeSubstituteAlternateSyntax_FoldArrayAction_SAFE_TO_FOLD_WITH_ARGS
 		case tokOrd1_NUMBER:
@@ -397,7 +397,7 @@ func (this *PeepholeSubstituteAlternateSyntax) reduceSubstractionAssignment(n No
 
 func (this *PeepholeSubstituteAlternateSyntax) reduceTrueFalse(n Node) Node {
 	if this.late {
-		switch n.getParent().ns_().token {
+		switch n.getParent().ts_().token {
 		case tokOrd1_EQ, tokOrd1_GT, tokOrd1_GE, tokOrd1_LE, tokOrd1_LT, tokOrd1_NE:
 			var number Node = IR_number(float64(func() int32 {
 				if n.isTrue() {

@@ -56,7 +56,7 @@ func (this *FeatureCollector) visitSingleNode(contextStack *[]FeatureCollector_F
 
 func (this *FeatureCollector) recordScriptFeatures(contextStack *[]FeatureCollector_FeatureContext, node Node) {
 	var parentContext FeatureCollector_FeatureContext = sliceGetLast_(*contextStack)
-	switch node.ns_().token {
+	switch node.ts_().token {
 	case tokOrd1_FUNCTION:
 		if node.isAsyncGeneratorFunction() {
 			this.addScriptFeature(FeatureSet_Feature_ASYNC_GENERATORS)
@@ -206,7 +206,7 @@ func (this *FeatureCollector) addScriptFeature(x FeatureSet_Feature) {
 }
 
 func FeatureCollector_contextFor(contextStack *[]FeatureCollector_FeatureContext, node Node) FeatureCollector_FeatureContext {
-	switch node.ns_().token {
+	switch node.ts_().token {
 	case tokOrd1_PARAM_LIST:
 		return FeatureCollector_FeatureContext_PARAM_LIST
 	case tokOrd1_CLASS_MEMBERS:

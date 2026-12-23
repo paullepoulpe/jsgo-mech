@@ -29,7 +29,7 @@ func new_PeepholeMinimizeConditions(late bool) *PeepholeMinimizeConditions {
 }
 
 func (this *PeepholeMinimizeConditions) optimizeSubtree_impl(node Node) Node {
-	switch node.ns_().token {
+	switch node.ts_().token {
 	case tokOrd1_THROW, tokOrd1_RETURN:
 		var result Node = this.tryRemoveRedundantExit(node)
 		if result != node {
@@ -153,7 +153,7 @@ func (this *PeepholeMinimizeConditions) tryReplaceIf(n Node) Node {
 }
 
 func PeepholeMinimizeConditions_statementMustExitParent(n Node) bool {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_THROW, tokOrd1_RETURN:
 		return true
 	case tokOrd1_BLOCK:
@@ -253,7 +253,7 @@ func (this *PeepholeMinimizeConditions) tryMinimizeNot(n Node) Node {
 	var parent Node = n.getParent()
 	var notChild Node = n.getFirstChild()
 	var complementOperator Token_rhino
-	switch notChild.ns_().token {
+	switch notChild.ts_().token {
 	case tokOrd1_EQ:
 		complementOperator = Token_rhino_NE
 	case tokOrd1_NE:
@@ -605,7 +605,7 @@ func PeepholeMinimizeConditions_getBlockVar(n Node) Node {
 func PeepholeMinimizeConditions_consumesDanglingElse(n Node) bool {
 L_1:
 	for {
-		switch n.ns_().token {
+		switch n.ts_().token {
 		case tokOrd1_IF:
 			if n.getChildCount() < 3 {
 				return true
@@ -655,7 +655,7 @@ func (this *PeepholeMinimizeConditions) replaceNode(original Node, measuredNodeR
 
 func (this *PeepholeMinimizeConditions) performConditionSubstitutions(n Node) Node {
 	var parent Node = n.getParent()
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_OR, tokOrd1_AND:
 		var left Node = n.getFirstChild()
 		var right Node = n.getLastChild()

@@ -590,7 +590,7 @@ func new_TypedScopeCreator_IdentifyEnumsAndTypedefsAsNonNullable(registry *JSTyp
 }
 
 func (this *TypedScopeCreator_IdentifyEnumsAndTypedefsAsNonNullable) visit_impl(t *NodeTraversal, node Node, parent Node) {
-	switch node.ns_().token {
+	switch node.ts_().token {
 	case tokOrd1_LET, tokOrd1_CONST, tokOrd1_VAR:
 		{
 			var child Node = node.getFirstChild()
@@ -800,7 +800,7 @@ func (this *TypedScopeCreator_AbstractScopeBuilder) visitPostorder_impl(t *NodeT
 }
 
 func (this *TypedScopeCreator_AbstractScopeBuilder) attachLiteralTypes(n Node) {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_NULL:
 		n.setJSType(this.outer_.getNativeType(JSTypeNative_NULL_TYPE))
 	case tokOrd1_VOID:
@@ -1563,7 +1563,7 @@ func (this *TypedScopeCreator_AbstractScopeBuilder) getLValueRootScope(n Node) *
 	if root != 0 {
 		if root.isName() {
 			var nameParent Node = root.getParent()
-			switch nameParent.ns_().token {
+			switch nameParent.ts_().token {
 			case tokOrd1_VAR:
 				return this.currentHoistScope
 			case tokOrd1_LET, tokOrd1_CONST, tokOrd1_CLASS, tokOrd1_FUNCTION, tokOrd1_PARAM_LIST, tokOrd1_CATCH:
@@ -2222,7 +2222,7 @@ func (this *TypedScopeCreator_NormalScopeBuilder) visitPreorder_impl(t *NodeTrav
 }
 
 func (this *TypedScopeCreator_NormalScopeBuilder) visitPostorder_impl(t *NodeTraversal, n Node, parent Node) {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_CALL:
 		this.checkForClassDefiningCalls(n)
 	case tokOrd1_ASSIGN:
@@ -2412,7 +2412,7 @@ func (this *TypedScopeCreator_FunctionScopeBuilder) declareNamesInPositionalPara
 	if paramType == nil {
 		paramType = this.outer_.unknownType.up_JSType()
 	}
-	switch astParameter.ns_().token {
+	switch astParameter.ts_().token {
 	case tokOrd1_NAME:
 		this.declareSingleParameterName(isInferred, astParameter, paramType)
 	case tokOrd1_ITER_REST:
@@ -2580,7 +2580,7 @@ func (this *TypedScopeCreator_ClassScopeBuilder) defineGetterSetter(n Node) {
 	var name string = n.getString()
 	var methodType *FunctionType = n.getLastChild().getJSType().toMaybeFunctionType()
 	var propertyType *JSType
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_GETTER_DEF:
 		{
 			if methodType.isReturnTypeInferred() {

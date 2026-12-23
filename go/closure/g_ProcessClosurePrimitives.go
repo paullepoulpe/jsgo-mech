@@ -45,7 +45,7 @@ func (this *ProcessClosurePrimitives) process_2(externs Node, root Node) {
 }
 
 func (this *ProcessClosurePrimitives) visit_impl(t *NodeTraversal, n Node, parent Node) {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_CALL:
 		{
 			this.checkGoogFunctions(t, n)
@@ -104,7 +104,7 @@ func (this *ProcessClosurePrimitives) checkPossibleGoogProvideInit(namespace str
 		return
 	}
 	var n Node = expr.getRoot()
-	if n.ns_().token == tokOrd1_BANG {
+	if n.ts_().token == tokOrd1_BANG {
 		n = n.getFirstChild()
 	}
 	if (n.isStringLit() && !n.hasChildren()) && (n.getStringIs_(sid_Object)) {

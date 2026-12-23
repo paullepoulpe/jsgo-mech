@@ -557,7 +557,7 @@ func (this *GlobalNamespace_BuildGlobalNamespace) collect(t *NodeTraversal, scop
 			type_ = this.getValueType(n.getFirstChild())
 		}
 	case Token_rhino_NAME, Token_rhino_GETPROP, Token_rhino_OPTCHAIN_GETPROP:
-		switch parent.ns_().token {
+		switch parent.ts_().token {
 		case tokOrd1_VAR, tokOrd1_LET, tokOrd1_CONST:
 			isSet = true
 			var rvalue Node = n.getFirstChild()
@@ -735,7 +735,7 @@ func (this *GlobalNamespace_BuildGlobalNamespace) getNameForObjectPatternKey(str
 }
 
 func (this *GlobalNamespace_BuildGlobalNamespace) getValueType(n Node) GlobalNamespace_NameProp {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_CLASS:
 		return GlobalNamespace_NameProp_CLASS
 	case tokOrd1_OBJECTLIT:
@@ -876,7 +876,7 @@ func (this *GlobalNamespace_BuildGlobalNamespace) determineRefTypeForGet(n Node,
 				return GlobalNamespace_Ref_Type_DIRECT_GET
 			}
 		}
-		switch lhs.ns_().token {
+		switch lhs.ts_().token {
 		case tokOrd1_NAME, tokOrd1_GETPROP, tokOrd1_GETELEM, tokOrd1_ARRAY_PATTERN, tokOrd1_OBJECT_PATTERN:
 			type_ = GlobalNamespace_Ref_Type_ALIASING_GET
 		default:
@@ -1983,7 +1983,7 @@ func (this *GlobalNamespace_Name) getDocInfoForDeclaration(ref *GlobalNamespace_
 		if refParent == 0 {
 			return nil
 		}
-		switch refParent.ns_().token {
+		switch refParent.ts_().token {
 		case tokOrd1_FUNCTION, tokOrd1_ASSIGN, tokOrd1_CLASS:
 			return refParent.getJSDocInfo()
 		case tokOrd1_VAR, tokOrd1_LET, tokOrd1_CONST:

@@ -107,7 +107,7 @@ func (this *ExpressionDecomposer) exposeExpression_2(expressionRoot Node, subExp
 			if this.isSafeAssign(expressionParent, state.sideEffects) {
 			} else if !expressionToExpose.isFirstChildOf(expressionParent) {
 				var left Node = expressionParent.getFirstChild()
-				switch left.ns_().token {
+				switch left.ts_().token {
 				case tokOrd1_ARRAY_PATTERN, tokOrd1_OBJECT_PATTERN:
 				case tokOrd1_GETELEM, tokOrd1_GETPROP:
 					exposedSomething = (this.decomposeSubExpressions(left.getFirstChild(), 0, state) || exposedSomething)
@@ -243,7 +243,7 @@ func (this *ExpressionDecomposer) extractConditional(expr Node, injectionPoint N
 	var cond Node = 0
 	var trueExpr Node = this.astFactory_.createBlock([]Node{}).srcref(expr)
 	var falseExpr Node = this.astFactory_.createBlock([]Node{}).srcref(expr)
-	switch expr.ns_().token {
+	switch expr.ts_().token {
 	case tokOrd1_HOOK:
 		cond = first
 		trueExpr.addChildToFront(this.astFactory_.exprResult(ExpressionDecomposer_buildResultExpression(second, needResult, tempName)))
@@ -340,7 +340,7 @@ func (this *ExpressionDecomposer) extractExpression(expr Node, injectionPoint No
 		var spreadCopy Node = expr.cloneNode()
 		spreadCopy.addChildToBack(replacementValueNode)
 		expr.replaceWith(spreadCopy)
-		switch parent.ns_().token {
+		switch parent.ts_().token {
 		case tokOrd1_ARRAYLIT, tokOrd1_CALL, tokOrd1_NEW:
 			tempNameValue = this.astFactory_.createArraylit([]Node{expr}).srcref(expr.getOnlyChild())
 		case tokOrd1_OBJECTLIT:
@@ -454,7 +454,7 @@ func ExpressionDecomposer_findInjectionPoint(subExpression Node) Node {
 }
 
 func ExpressionDecomposer_isConditionalOp(n Node) bool {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_HOOK, tokOrd1_AND, tokOrd1_OR, tokOrd1_COALESCE, tokOrd1_OPTCHAIN_GETELEM, tokOrd1_OPTCHAIN_GETPROP, tokOrd1_OPTCHAIN_CALL:
 		return true
 	default:
@@ -468,7 +468,7 @@ func ExpressionDecomposer_findExpressionRoot(subExpression Node) Node {
 		var current Node = next_
 		next_ = current.getParent()
 		var parent Node = current.getParent()
-		switch current.ns_().token {
+		switch current.ts_().token {
 		case tokOrd1_EXPR_RESULT, tokOrd1_IF, tokOrd1_SWITCH, tokOrd1_RETURN, tokOrd1_THROW:
 			if !child.isFirstChildOf(current) {
 				panic(new_IllegalStateException_0())
@@ -555,7 +555,7 @@ func (this *ExpressionDecomposer) isSubexpressionMovable(expressionRoot Node, su
 }
 
 func ExpressionDecomposer_getEvaluationDirection(node Node) ExpressionDecomposer_EvaluationDirection {
-	switch node.ns_().token {
+	switch node.ts_().token {
 	case tokOrd1_DESTRUCTURING_LHS, tokOrd1_ASSIGN, tokOrd1_DEFAULT_VALUE:
 		if node.getFirstChild().isDestructuringPattern() {
 			return ExpressionDecomposer_EvaluationDirection_REVERSE
@@ -583,7 +583,7 @@ func (this *ExpressionDecomposer) getNextEvaluatedSibling(node Node, direction E
 func (this *ExpressionDecomposer) isSafeAssign(n Node, seenSideEffects bool) bool {
 	if n.isAssign() {
 		var lhs Node = n.getFirstChild()
-		switch lhs.ns_().token {
+		switch lhs.ts_().token {
 		case tokOrd1_NAME:
 			return true
 		case tokOrd1_GETPROP:

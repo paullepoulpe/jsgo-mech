@@ -152,7 +152,7 @@ func (this *SerializeTypesToPointers_SearchCallback) visit(t *NodeTraversal, n N
 }
 
 func (this *SerializeTypesToPointers_SearchCallback) addReferencedProperty(n Node) {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_GETPROP, tokOrd1_OPTCHAIN_GETPROP:
 		this.outer_.propertiesReferencedInAst.Add(strId_(n.getStringId_()))
 	case tokOrd1_STRING_KEY, tokOrd1_MEMBER_FUNCTION_DEF, tokOrd1_MEMBER_FIELD_DEF, tokOrd1_GETTER_DEF, tokOrd1_SETTER_DEF:

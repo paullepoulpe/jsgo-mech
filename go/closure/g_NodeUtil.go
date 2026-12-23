@@ -95,7 +95,7 @@ func NodeUtil_getBooleanValue(n Node) Tri {
 }
 
 func NodeUtil_getStringValue(n Node) string {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_STRINGLIT, tokOrd1_STRING_KEY:
 		return optstrOf_(n.getString())
 	case tokOrd1_TEMPLATELIT:
@@ -479,7 +479,7 @@ func NodeUtil_getNameNode(n Node) Node {
 		panic(new_IllegalStateException_String(tostr_(n)))
 	}
 	var parent Node = n.getParent()
-	switch parent.ns_().token {
+	switch parent.ts_().token {
 	case tokOrd1_NAME:
 		return parent
 	case tokOrd1_ASSIGN:
@@ -520,7 +520,7 @@ func NodeUtil_getNearestFunctionName(n Node) string {
 		return optstrOf_(name)
 	}
 	var parent Node = n.getParent()
-	switch parent.ns_().token {
+	switch parent.ts_().token {
 	case tokOrd1_MEMBER_FUNCTION_DEF, tokOrd1_SETTER_DEF, tokOrd1_GETTER_DEF, tokOrd1_STRING_KEY:
 		return optstrOf_(parent.getString())
 	case tokOrd1_NUMBER:
@@ -569,7 +569,7 @@ func NodeUtil_hasInstanceElements(classNode Node) bool {
 }
 
 func NodeUtil_isImmutableValue(n Node) bool {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_STRINGLIT, tokOrd1_NUMBER, tokOrd1_BIGINT, tokOrd1_NULL, tokOrd1_TRUE, tokOrd1_FALSE:
 		return true
 	case tokOrd1_CAST, tokOrd1_NOT, tokOrd1_VOID, tokOrd1_NEG:
@@ -607,7 +607,7 @@ func NodeUtil_getNumericLiteralValue(n Node) float64 {
 	if !NodeUtil_isNumericLiteral(n) {
 		panic(new_IllegalArgumentException_String(tostr_(n)))
 	}
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_NUMBER:
 		return n.getDouble()
 	case tokOrd1_POS:
@@ -620,7 +620,7 @@ func NodeUtil_getNumericLiteralValue(n Node) float64 {
 }
 
 func NodeUtil_isSymmetricOperation(n Node) bool {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_EQ, tokOrd1_NE, tokOrd1_SHEQ, tokOrd1_SHNE, tokOrd1_MUL:
 		return true
 	default:
@@ -629,7 +629,7 @@ func NodeUtil_isSymmetricOperation(n Node) bool {
 }
 
 func NodeUtil_isRelationalOperation(n Node) bool {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_GT, tokOrd1_GE, tokOrd1_LT, tokOrd1_LE:
 		return true
 	default:
@@ -680,7 +680,7 @@ func NodeUtil_isLiteralValue(n Node, includeFunctions bool) bool {
 		{
 			var child Node = n.getFirstChild()
 			for ; child != 0; child = child.getNext() {
-				switch child.ns_().token {
+				switch child.ts_().token {
 				case tokOrd1_MEMBER_FUNCTION_DEF, tokOrd1_GETTER_DEF, tokOrd1_SETTER_DEF:
 					if !includeFunctions {
 						return false
@@ -893,7 +893,7 @@ func NodeUtil_iteratesImpureIterable(node Node) bool {
 	case Token_rhino_FOR_OF, Token_rhino_FOR_AWAIT_OF:
 		iterable = node.getSecondChild()
 	case Token_rhino_ITER_REST:
-		switch parent.ns_().token {
+		switch parent.ts_().token {
 		case tokOrd1_PARAM_LIST:
 			return false
 		case tokOrd1_ARRAY_PATTERN:
@@ -908,7 +908,7 @@ func NodeUtil_iteratesImpureIterable(node Node) bool {
 }
 
 func NodeUtil_isPureIterable(node Node) bool {
-	switch node.ns_().token {
+	switch node.ts_().token {
 	case tokOrd1_ARRAYLIT, tokOrd1_STRINGLIT, tokOrd1_TEMPLATELIT:
 		return true
 	default:
@@ -940,7 +940,7 @@ func NodeUtil_canBeSideEffected_Node(n Node) bool {
 }
 
 func NodeUtil_canBeSideEffected_Node_Set_Scope(n Node, knownConstants *TSet[string], scope *Scope) bool {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_YIELD, tokOrd1_CALL, tokOrd1_OPTCHAIN_CALL, tokOrd1_NEW, tokOrd1_TAGGED_TEMPLATELIT, tokOrd1_AWAIT, tokOrd1_DYNAMIC_IMPORT:
 		return true
 	case tokOrd1_NAME:
@@ -1024,7 +1024,7 @@ func NodeUtil_precedence(type_ Token_rhino) int32 {
 }
 
 func NodeUtil_isUndefined(n Node) bool {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_VOID:
 		return true
 	case tokOrd1_NAME:
@@ -1039,7 +1039,7 @@ func NodeUtil_isNullOrUndefined(n Node) bool {
 }
 
 func NodeUtil_getKnownValueType(n Node) NodeUtil_ValueType {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_CAST:
 		return NodeUtil_getKnownValueType(n.getFirstChild())
 	case tokOrd1_ASSIGN, tokOrd1_COMMA:
@@ -1226,7 +1226,7 @@ func NodeUtil_isCommutative(type_ Token_rhino) bool {
 }
 
 func NodeUtil_isAssignmentOp(n Node) bool {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_ASSIGN, tokOrd1_ASSIGN_BITOR, tokOrd1_ASSIGN_BITXOR, tokOrd1_ASSIGN_BITAND, tokOrd1_ASSIGN_LSH, tokOrd1_ASSIGN_RSH, tokOrd1_ASSIGN_URSH, tokOrd1_ASSIGN_ADD, tokOrd1_ASSIGN_SUB, tokOrd1_ASSIGN_MUL, tokOrd1_ASSIGN_EXPONENT, tokOrd1_ASSIGN_DIV, tokOrd1_ASSIGN_MOD, tokOrd1_ASSIGN_OR, tokOrd1_ASSIGN_AND, tokOrd1_ASSIGN_COALESCE:
 		return true
 	default:
@@ -1235,7 +1235,7 @@ func NodeUtil_isAssignmentOp(n Node) bool {
 }
 
 func NodeUtil_isLogicalAssignmentOp(n Node) bool {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_ASSIGN_OR, tokOrd1_ASSIGN_AND, tokOrd1_ASSIGN_COALESCE:
 		return true
 	default:
@@ -1248,7 +1248,7 @@ func NodeUtil_isCompoundAssignmentOp(n Node) bool {
 }
 
 func NodeUtil_getOpFromAssignmentOp(n Node) Token_rhino {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_ASSIGN_BITOR:
 		return Token_rhino_BITOR
 	case tokOrd1_ASSIGN_BITXOR:
@@ -1511,7 +1511,7 @@ func NodeUtil_getNonOptChainToken(optChainToken Token_rhino) Token_rhino {
 }
 
 func NodeUtil_isBlockScopedDeclaration(n Node) bool {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_LET, tokOrd1_CONST, tokOrd1_CATCH:
 		return true
 	case tokOrd1_CLASS:
@@ -1576,7 +1576,7 @@ func NodeUtil_isAnyFor(n Node) bool {
 }
 
 func NodeUtil_isLoopStructure(n Node) bool {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_FOR, tokOrd1_FOR_IN, tokOrd1_FOR_OF, tokOrd1_FOR_AWAIT_OF, tokOrd1_DO, tokOrd1_WHILE:
 		return true
 	default:
@@ -1585,7 +1585,7 @@ func NodeUtil_isLoopStructure(n Node) bool {
 }
 
 func NodeUtil_getLoopCodeBlock(n Node) Node {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_FOR, tokOrd1_FOR_IN, tokOrd1_FOR_OF, tokOrd1_FOR_AWAIT_OF, tokOrd1_WHILE:
 		return n.getLastChild()
 	case tokOrd1_DO:
@@ -1610,7 +1610,7 @@ func NodeUtil_isWithinLoop(n Node) bool {
 }
 
 func NodeUtil_isControlStructure(n Node) bool {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_FOR, tokOrd1_FOR_IN, tokOrd1_FOR_OF, tokOrd1_FOR_AWAIT_OF, tokOrd1_DO, tokOrd1_WHILE, tokOrd1_WITH, tokOrd1_IF, tokOrd1_LABEL, tokOrd1_TRY, tokOrd1_CATCH, tokOrd1_SWITCH, tokOrd1_CASE, tokOrd1_DEFAULT_CASE:
 		return true
 	default:
@@ -1619,7 +1619,7 @@ func NodeUtil_isControlStructure(n Node) bool {
 }
 
 func NodeUtil_isControlStructureCodeBlock(parent Node, n Node) bool {
-	switch parent.ns_().token {
+	switch parent.ts_().token {
 	case tokOrd1_DO:
 		return (parent.getFirstChild() == n)
 	case tokOrd1_TRY:
@@ -1639,7 +1639,7 @@ func NodeUtil_isControlStructureCodeBlock(parent Node, n Node) bool {
 }
 
 func NodeUtil_getConditionExpression(n Node) Node {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_IF, tokOrd1_WHILE:
 		return n.getFirstChild()
 	case tokOrd1_DO:
@@ -1658,7 +1658,7 @@ func NodeUtil_isStatementBlock(n Node) bool {
 }
 
 func NodeUtil_createsBlockScope(n Node) bool {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_BLOCK:
 		var parent Node = n.getParent()
 		if ((parent != 0) && (parent.isBlock() || parent.isScript())) && n.isSyntheticBlock() {
@@ -1691,7 +1691,7 @@ func NodeUtil_isStraightLineFunction(fn Node) bool {
 	}
 	var ended bool = false
 	for stmt := body.getFirstChild(); stmt != 0; stmt = stmt.getNext() {
-		switch stmt.ns_().token {
+		switch stmt.ts_().token {
 		case tokOrd1_FUNCTION:
 		case tokOrd1_EXPR_RESULT, tokOrd1_VAR, tokOrd1_LET, tokOrd1_CONST, tokOrd1_EMPTY:
 			if ended {
@@ -1722,7 +1722,7 @@ func NodeUtil_isStatementParent(parent Node) bool {
 }
 
 func NodeUtil_isDeclarationParent(parent Node) bool {
-	switch parent.ns_().token {
+	switch parent.ts_().token {
 	case tokOrd1_DECLARE, tokOrd1_EXPORT:
 		return true
 	default:
@@ -1930,7 +1930,7 @@ func NodeUtil_canMergeBlock(block Node) bool {
 		var c Node = block.getFirstChild()
 	L_1:
 		for ; c != 0; c = c.getNext() {
-			switch c.ns_().token {
+			switch c.ts_().token {
 			case tokOrd1_LABEL:
 				if NodeUtil_canMergeBlock(c) {
 					continue L_1
@@ -1998,7 +1998,7 @@ func NodeUtil_isFunctionDeclaration(n Node) bool {
 func NodeUtil_isMethodDeclaration(n Node) bool {
 	if n.isFunction() {
 		var parent Node = n.getParent()
-		switch parent.ns_().token {
+		switch parent.ts_().token {
 		case tokOrd1_GETTER_DEF, tokOrd1_SETTER_DEF, tokOrd1_MEMBER_FUNCTION_DEF:
 			return true
 		case tokOrd1_COMPUTED_PROP:
@@ -2029,7 +2029,7 @@ func NodeUtil_isBlockScopedFunctionDeclaration(n Node) bool {
 	}
 	var current Node = n.getParent()
 	for current != 0 {
-		switch current.ns_().token {
+		switch current.ts_().token {
 		case tokOrd1_BLOCK:
 			return !current.getParent().isFunction()
 		case tokOrd1_FUNCTION, tokOrd1_SCRIPT, tokOrd1_DECLARE, tokOrd1_EXPORT, tokOrd1_MODULE_BODY:
@@ -2157,7 +2157,7 @@ func NodeUtil_isNameDeclOrSimpleAssignLhs(n Node, parent Node) bool {
 }
 
 func NodeUtil_isLValue(n Node) bool {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_NAME, tokOrd1_GETPROP, tokOrd1_GETELEM:
 	default:
 		return false
@@ -2166,7 +2166,7 @@ func NodeUtil_isLValue(n Node) bool {
 	if parent == 0 {
 		return false
 	}
-	switch parent.ns_().token {
+	switch parent.ts_().token {
 	case tokOrd1_IMPORT_SPEC:
 		return (parent.getLastChild() == n)
 	case tokOrd1_VAR, tokOrd1_LET, tokOrd1_CONST, tokOrd1_ITER_REST, tokOrd1_OBJECT_REST, tokOrd1_PARAM_LIST, tokOrd1_IMPORT, tokOrd1_INC, tokOrd1_DEC, tokOrd1_CATCH:
@@ -2195,7 +2195,7 @@ func NodeUtil_isDeclarationLValue(n Node) bool {
 		return false
 	}
 	var parent Node = n.getParent()
-	switch parent.ns_().token {
+	switch parent.ts_().token {
 	case tokOrd1_IMPORT_SPEC, tokOrd1_VAR, tokOrd1_LET, tokOrd1_CONST, tokOrd1_PARAM_LIST, tokOrd1_IMPORT, tokOrd1_CATCH, tokOrd1_CLASS, tokOrd1_FUNCTION:
 		return true
 	case tokOrd1_STRING_KEY, tokOrd1_OBJECT_PATTERN, tokOrd1_ARRAY_PATTERN, tokOrd1_COMPUTED_PROP, tokOrd1_DEFAULT_VALUE, tokOrd1_ITER_REST, tokOrd1_OBJECT_REST:
@@ -2290,7 +2290,7 @@ func NodeUtil_getEnclosingTarget(targetNode Node) Node {
 		parent = nn_
 		targetIsFirstChild = (targetNode == parent.getFirstChild())
 	}
-	switch parent.ns_().token {
+	switch parent.ts_().token {
 	case tokOrd1_ARRAY_PATTERN:
 		return parent
 	case tokOrd1_OBJECT_PATTERN:
@@ -2351,7 +2351,7 @@ func NodeUtil_getEnclosingTarget(targetNode Node) Node {
 }
 
 func NodeUtil_isLhsByDestructuring(n Node) bool {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_NAME, tokOrd1_GETPROP, tokOrd1_GETELEM:
 		return NodeUtil_isLhsByDestructuringHelper(n)
 	default:
@@ -2362,7 +2362,7 @@ func NodeUtil_isLhsByDestructuring(n Node) bool {
 func NodeUtil_isLhsByDestructuringHelper(n Node) bool {
 	var parent Node = n.getParent()
 	var grandparent Node = n.getGrandparent()
-	switch parent.ns_().token {
+	switch parent.ts_().token {
 	case tokOrd1_ARRAY_PATTERN, tokOrd1_ITER_REST, tokOrd1_OBJECT_REST:
 		return true
 	case tokOrd1_COMPUTED_PROP:
@@ -2377,7 +2377,7 @@ func NodeUtil_isLhsByDestructuringHelper(n Node) bool {
 }
 
 func NodeUtil_mayBeObjectLitKey(node Node) bool {
-	switch node.ns_().token {
+	switch node.ts_().token {
 	case tokOrd1_STRING_KEY, tokOrd1_GETTER_DEF, tokOrd1_SETTER_DEF, tokOrd1_MEMBER_FUNCTION_DEF:
 		return true
 	default:
@@ -2398,7 +2398,7 @@ func NodeUtil_getObjectOrClassLitKeyName(key Node) string {
 }
 
 func NodeUtil_getObjectOrClassLitKeyNode(key Node) Node {
-	switch key.ns_().token {
+	switch key.ts_().token {
 	case tokOrd1_STRING_KEY, tokOrd1_GETTER_DEF, tokOrd1_SETTER_DEF, tokOrd1_MEMBER_FUNCTION_DEF, tokOrd1_MEMBER_FIELD_DEF:
 		return key
 	case tokOrd1_COMPUTED_PROP, tokOrd1_COMPUTED_FIELD_DEF:
@@ -2412,7 +2412,7 @@ func NodeUtil_getObjectOrClassLitKeyNode(key Node) Node {
 }
 
 func NodeUtil_isGetOrSetKey(node Node) bool {
-	switch node.ns_().token {
+	switch node.ts_().token {
 	case tokOrd1_GETTER_DEF, tokOrd1_SETTER_DEF:
 		return true
 	case tokOrd1_COMPUTED_PROP:
@@ -2545,7 +2545,7 @@ func NodeUtil_redeclareVarsInsideBranch(branch Node) {
 
 func NodeUtil_canContainHoistedVarsDecls(n Node) bool {
 	if NodeUtil_isStatement(n) {
-		switch n.ns_().token {
+		switch n.ts_().token {
 		case tokOrd1_EXPR_RESULT, tokOrd1_RETURN, tokOrd1_THROW, tokOrd1_BREAK, tokOrd1_CONTINUE, tokOrd1_EMPTY, tokOrd1_DEBUGGER:
 			return false
 		default:
@@ -2570,7 +2570,7 @@ crawl_ancestors_:
 		if ancestor == 0 {
 			break
 		}
-		switch ancestor.ns_().token {
+		switch ancestor.ts_().token {
 		case tokOrd1_SCRIPT, tokOrd1_MODULE_BODY:
 			addingRoot = ancestor
 			break crawl_ancestors_
@@ -2794,7 +2794,7 @@ func NodeUtil_getVarsDeclaredInBranch(root Node) CollectionT[Node] {
 }
 
 func NodeUtil_getLhsNodesHelper(n Node, consumer Consumer[Node]) {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_IMPORT:
 		NodeUtil_getLhsNodesHelper(n.getFirstChild(), consumer)
 		NodeUtil_getLhsNodesHelper(n.getSecondChild(), consumer)
@@ -2861,7 +2861,7 @@ func NodeUtil_isObjectCreateWithPropertiesDefinition(n Node) bool {
 }
 
 func NodeUtil_isKnownGlobalObjectReference(n Node) bool {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_NAME:
 		return (n.getStringIs_(sid_Object))
 	case tokOrd1_GETPROP:
@@ -2933,7 +2933,7 @@ func NodeUtil_isPrototypeAssignment(getProp Node) bool {
 
 func NodeUtil_isPropertyTest(compiler *AbstractCompiler, propAccess Node) bool {
 	var parent Node = propAccess.getParent()
-	switch parent.ns_().token {
+	switch parent.ts_().token {
 	case tokOrd1_CALL:
 		return ((parent.getFirstChild() != propAccess) && compiler.getCodingConvention().isPropertyTestFunction(parent))
 	case tokOrd1_IF, tokOrd1_WHILE, tokOrd1_DO, tokOrd1_FOR, tokOrd1_FOR_IN:
@@ -2961,7 +2961,7 @@ func NodeUtil_isPropertyTest(compiler *AbstractCompiler, propAccess Node) bool {
 
 func NodeUtil_isPropertyAbsenceTest(propAccess Node) bool {
 	var parent Node = propAccess.getParent()
-	switch parent.ns_().token {
+	switch parent.ts_().token {
 	case tokOrd1_EQ, tokOrd1_SHEQ:
 		var other Node
 		if parent.getFirstChild() == propAccess {
@@ -3357,7 +3357,7 @@ func NodeUtil_newCallNode(callTarget Node, parameters []Node) Node {
 }
 
 func NodeUtil_evaluatesToLocalValue(value Node) bool {
-	switch value.ns_().token {
+	switch value.ts_().token {
 	case tokOrd1_ASSIGN:
 		return NodeUtil_isImmutableValue(value.getLastChild())
 	case tokOrd1_COMMA:
@@ -3404,7 +3404,7 @@ func NodeUtil_mayBeUndefined(n Node) bool {
 }
 
 func NodeUtil_isDefinedValue(value Node) bool {
-	switch value.ns_().token {
+	switch value.ts_().token {
 	case tokOrd1_ASSIGN, tokOrd1_CAST, tokOrd1_COMMA:
 		return NodeUtil_isDefinedValue(value.getLastChild())
 	case tokOrd1_COALESCE:
@@ -3610,7 +3610,7 @@ func NodeUtil_getBestLValue(n Node) Node {
 
 func NodeUtil_getRValueOfLValue(n Node) Node {
 	var parent Node = n.getParent()
-	switch parent.ns_().token {
+	switch parent.ts_().token {
 	case tokOrd1_ASSIGN, tokOrd1_ASSIGN_BITOR, tokOrd1_ASSIGN_BITXOR, tokOrd1_ASSIGN_BITAND, tokOrd1_ASSIGN_LSH, tokOrd1_ASSIGN_RSH, tokOrd1_ASSIGN_URSH, tokOrd1_ASSIGN_ADD, tokOrd1_ASSIGN_SUB, tokOrd1_ASSIGN_MUL, tokOrd1_ASSIGN_EXPONENT, tokOrd1_ASSIGN_DIV, tokOrd1_ASSIGN_MOD, tokOrd1_ASSIGN_OR, tokOrd1_ASSIGN_AND, tokOrd1_ASSIGN_COALESCE, tokOrd1_DESTRUCTURING_LHS:
 		return n.getNext()
 	case tokOrd1_VAR, tokOrd1_LET, tokOrd1_CONST:
@@ -3685,7 +3685,7 @@ func NodeUtil_getBestLValueRoot(lValue Node) Node {
 	if lValue == 0 {
 		return 0
 	}
-	switch lValue.ns_().token {
+	switch lValue.ts_().token {
 	case tokOrd1_STRING_KEY:
 		return NodeUtil_getBestLValueRoot(NodeUtil_getBestLValue(lValue.getParent()))
 	case tokOrd1_GETPROP, tokOrd1_GETELEM:
@@ -3699,7 +3699,7 @@ func NodeUtil_getBestLValueRoot(lValue Node) Node {
 
 func NodeUtil_isExpressionResultUsed(expr Node) bool {
 	var parent Node = expr.getParent()
-	switch parent.ns_().token {
+	switch parent.ts_().token {
 	case tokOrd1_BLOCK, tokOrd1_EXPR_RESULT:
 		return false
 	case tokOrd1_CAST:
@@ -3739,7 +3739,7 @@ func NodeUtil_isExecutedExactlyOnce(n Node) bool {
 				break
 			}
 			var parent Node = n.getParent()
-			switch parent.ns_().token {
+			switch parent.ts_().token {
 			case tokOrd1_IF, tokOrd1_HOOK, tokOrd1_AND, tokOrd1_OR, tokOrd1_COALESCE, tokOrd1_ASSIGN_OR, tokOrd1_ASSIGN_AND, tokOrd1_ASSIGN_COALESCE, tokOrd1_OPTCHAIN_GETELEM, tokOrd1_OPTCHAIN_CALL, tokOrd1_DEFAULT_VALUE:
 				if parent.getFirstChild() != n {
 					return false
@@ -3802,7 +3802,7 @@ func NodeUtil_numberNode(value float64, srcref Node) Node {
 }
 
 func NodeUtil_isNaN(n Node) bool {
-	return (((n.isName() && (n.getStringIs_(sid_NaN))) || (((((n.ns_().token == tokOrd1_DIV) && n.getFirstChild().isNumber()) && (n.getFirstChild().getDouble() == 0)) && n.getLastChild().isNumber()) && (n.getLastChild().getDouble() == 0))) || n.matchesQualifiedNameNode(NodeUtil_NUMBER_NAN))
+	return (((n.isName() && (n.getStringIs_(sid_NaN))) || (((((n.ts_().token == tokOrd1_DIV) && n.getFirstChild().isNumber()) && (n.getFirstChild().getDouble() == 0)) && n.getLastChild().isNumber()) && (n.getLastChild().getDouble() == 0))) || n.matchesQualifiedNameNode(NodeUtil_NUMBER_NAN))
 }
 
 func NodeUtil_countAstSizeUpToLimit(n Node, limit int32) int32 {

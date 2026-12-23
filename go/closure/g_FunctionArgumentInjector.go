@@ -218,7 +218,7 @@ func (this *FunctionArgumentInjector) gatherCallArgumentsNeedingTemps(compiler *
 		} else if NodeUtil_canBeSideEffected_Node(cArg) && namesAfterSideEffects.Has(parameterName) {
 			requiresTemporary = true
 		} else if references > 1 {
-			switch cArg.ns_().token {
+			switch cArg.ts_().token {
 			case tokOrd1_NAME:
 				var name string = cArg.getString()
 				requiresTemporary = (convention.isExported_2(name, true) || convention.isExported_2(name, false))
@@ -261,7 +261,7 @@ func (this *FunctionArgumentInjector) mayHaveConditionalCode(n Node) bool {
 	{
 		var c Node = n.getFirstChild()
 		for ; c != 0; c = c.getNext() {
-			switch c.ns_().token {
+			switch c.ts_().token {
 			case tokOrd1_FUNCTION, tokOrd1_AND, tokOrd1_OR, tokOrd1_HOOK, tokOrd1_COALESCE, tokOrd1_OPTCHAIN_CALL, tokOrd1_OPTCHAIN_GETELEM, tokOrd1_OPTCHAIN_GETPROP:
 				return true
 			default:
@@ -301,7 +301,7 @@ func FunctionArgumentInjector_gatherLocalNames(n Node, names *TSet[string]) {
 		}
 		return
 	} else if n.isName() {
-		switch n.getParent().ns_().token {
+		switch n.getParent().ts_().token {
 		case tokOrd1_VAR, tokOrd1_LET, tokOrd1_CONST, tokOrd1_CATCH:
 			names.Add(n.getString())
 		default:

@@ -197,18 +197,18 @@ func (this *ImplicitNullabilityCheck_1) visit(node Node) {
 	}
 	var parent Node = node.getParent()
 	if parent != 0 {
-		switch parent.ns_().token {
+		switch parent.ts_().token {
 		case tokOrd1_BANG, tokOrd1_QMARK, tokOrd1_THIS, tokOrd1_NEW, tokOrd1_TYPEOF:
 			return
 		case tokOrd1_PIPE:
 			var gp Node = parent.getParent()
-			if (gp != 0) && (gp.ns_().token == tokOrd1_QMARK) {
+			if (gp != 0) && (gp.ts_().token == tokOrd1_QMARK) {
 				return
 			}
 			{
 				var child Node = parent.getFirstChild()
 				for ; child != 0; child = child.getNext() {
-					if (child.isStringLit() && (child.getStringIs_(sid_null))) || (child.ns_().token == tokOrd1_QMARK) {
+					if (child.isStringLit() && (child.getStringIs_(sid_null))) || (child.ts_().token == tokOrd1_QMARK) {
 						return
 					}
 				}

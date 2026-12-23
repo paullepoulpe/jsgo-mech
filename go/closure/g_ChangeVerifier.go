@@ -115,7 +115,7 @@ func (this *ChangeVerifier) verifyNodeChange(passNameMsg string, n Node, snapsho
 
 func (this *ChangeVerifier) getNameForNode(n Node) string {
 	var sourceName string = NodeUtil_getSourceName(n)
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_SCRIPT:
 		return ("SCRIPT: " + sstr_(sourceName))
 	case tokOrd1_FUNCTION:

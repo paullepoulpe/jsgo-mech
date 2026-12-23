@@ -103,7 +103,7 @@ func new_SyntacticScopeCreator_ScopeScanner(compiler *AbstractCompiler, redeclar
 func (this *SyntacticScopeCreator_ScopeScanner) populate() {
 	var n Node = this.scope_.getRootNode()
 	this.inputId = NodeUtil_getInputId(n)
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_FUNCTION:
 		var fnNameNode Node = n.getFirstChild()
 		var args Node = fnNameNode.getNext()
@@ -159,7 +159,7 @@ func (this *SyntacticScopeCreator_ScopeScanner) declareLHS(s *Scope, n Node) {
 }
 
 func SyntacticScopeCreator_declaresNothing(root Node) bool {
-	switch root.ns_().token {
+	switch root.ts_().token {
 	case tokOrd1_FUNCTION:
 		var fnNameNode Node = root.getFirstChild()
 		return (!fnNameNode.getNext().hasChildren() && ((fnNameNode.getString() == "") || !NodeUtil_isFunctionExpression(root)))
@@ -177,7 +177,7 @@ func SyntacticScopeCreator_declaresNothing(root Node) bool {
 }
 
 func SyntacticScopeCreator_mayDeclare(n Node, root Node, hoisted bool, blockLevel bool) bool {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_VAR:
 		return hoisted
 	case tokOrd1_LET, tokOrd1_CONST:
@@ -207,7 +207,7 @@ func SyntacticScopeCreator_mayDeclare(n Node, root Node, hoisted bool, blockLeve
 }
 
 func (this *SyntacticScopeCreator_ScopeScanner) scanVars(n Node, hoistScope *Scope, blockScope *Scope) {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_VAR:
 		if hoistScope != nil {
 			this.declareLHS(hoistScope, n)

@@ -48,7 +48,7 @@ func (this *AliasStrings) process_2(externs Node, root Node) {
 }
 
 func (this *AliasStrings) shouldTraverse(nodeTraversal *NodeTraversal, n Node, parent Node) bool {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_TEMPLATELIT, tokOrd1_TAGGED_TEMPLATELIT, tokOrd1_TEMPLATELIT_SUB:
 		return false
 	case tokOrd1_CALL:

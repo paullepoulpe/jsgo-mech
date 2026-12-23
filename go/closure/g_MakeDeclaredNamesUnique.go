@@ -73,7 +73,7 @@ func (this *MakeDeclaredNamesUnique) exitScope_impl(t *NodeTraversal) {
 }
 
 func (this *MakeDeclaredNamesUnique) visit_impl(t *NodeTraversal, n Node, parent Node) {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_NAME, tokOrd1_IMPORT_STAR:
 		this.visitNameOrImportStar(t, n, parent)
 	default:

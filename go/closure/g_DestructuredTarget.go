@@ -74,7 +74,7 @@ func DestructuredTarget_createTarget(registry *JSTypeRegistry, destructuringPatt
 	}
 	var builder *DestructuredTarget_Builder = new_DestructuredTarget_Builder(registry, destructuringChild.getParent(), destructuringPatternType)
 	var value Node
-	switch destructuringChild.ns_().token {
+	switch destructuringChild.ts_().token {
 	case tokOrd1_STRING_KEY:
 		builder.setObjectPatternKey(destructuringChild)
 		value = destructuringChild.getFirstChild()

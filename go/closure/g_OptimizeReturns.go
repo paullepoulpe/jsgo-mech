@@ -115,7 +115,7 @@ func (this *OptimizeReturns) isClassMemberDefinition(n Node) bool {
 }
 
 func OptimizeReturns_isCandidateFunction(n Node) bool {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_FUNCTION:
 		return !NodeUtil_isNamedFunctionExpression(n)
 	case tokOrd1_COMMA, tokOrd1_CAST:
@@ -144,7 +144,7 @@ func (this *OptimizeReturns) rewriteReturns(fnNode Node) {
 }
 
 func (this *OptimizeReturns) isRemovableValue(n Node) bool {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_TEMPLATELIT, tokOrd1_ARRAYLIT:
 		{
 			var child Node = n.getFirstChild()

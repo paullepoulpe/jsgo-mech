@@ -1480,7 +1480,7 @@ func CodeGenerator_isBlockDeclOrDo(n Node) bool {
 			}
 		}
 	} else {
-		switch n.ns_().token {
+		switch n.ts_().token {
 		case tokOrd1_LET, tokOrd1_CONST, tokOrd1_FUNCTION, tokOrd1_CLASS, tokOrd1_DO:
 			return true
 		default:
@@ -1941,7 +1941,7 @@ func CodeGenerator_getContextForArrowFunctionBody(context CodeGenerator_Context)
 }
 
 func (this *CodeGenerator) processEnd(n Node, context CodeGenerator_Context) {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_CLASS, tokOrd1_INTERFACE, tokOrd1_ENUM, tokOrd1_NAMESPACE:
 		this.cc.endClass((context == CodeGenerator_Context_STATEMENT))
 	case tokOrd1_FUNCTION:

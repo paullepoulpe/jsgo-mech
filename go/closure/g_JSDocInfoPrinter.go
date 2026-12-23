@@ -170,7 +170,7 @@ func (this *JSDocInfoPrinter) print(info *JSDocInfo) string {
 		multiline = true
 		Map_forEachT_[string, *JSTypeExpression](templates.asMapT(), BiConsumer[string, *JSTypeExpression](func(name string, boundExpr *JSTypeExpression) {
 			var boundRoot Node = boundExpr.getRoot()
-			if (boundRoot.ns_().token == tokOrd1_QMARK) && !boundRoot.hasChildren() {
+			if (boundRoot.ts_().token == tokOrd1_QMARK) && !boundRoot.hasChildren() {
 				parts.add(("@template " + sstr_(name)))
 			} else {
 				parts.add(this.buildAnnotationWithType_3("template", boundExpr, optstrOf_(name)))
@@ -298,7 +298,7 @@ func (this *JSDocInfoPrinter) print(info *JSDocInfo) string {
 }
 
 func (this *JSDocInfoPrinter) stripBang(typeNode Node) Node {
-	if typeNode.ns_().token == tokOrd1_BANG {
+	if typeNode.ts_().token == tokOrd1_BANG {
 		typeNode = typeNode.getFirstChild()
 	}
 	return typeNode
@@ -356,7 +356,7 @@ func (this *JSDocInfoPrinter) appendTypeNode(sb *strBuilder_, typeNode Node) {
 		sb.append(typeNode.getOriginalName())
 		return
 	}
-	switch typeNode.ns_().token {
+	switch typeNode.ts_().token {
 	case tokOrd1_BANG:
 		sb.append("!")
 		this.appendTypeNode(sb, typeNode.getFirstChild())

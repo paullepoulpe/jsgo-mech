@@ -54,7 +54,7 @@ func (this *ProductionCoverageInstrumentationCallback) visit(traversal *NodeTrav
 	var fileName string = traversal.getSourceName()
 	var sourceFileName string = node.getSourceFileName()
 	var functionName string = slicePeekTop_(tc_string, this.functionNameStack)
-	switch node.ns_().token {
+	switch node.ts_().token {
 	case tokOrd1_FUNCTION:
 		slicePop_(tc_string, &this.functionNameStack)
 		this.instrumentBlockNode(node.getLastChild(), fileName, functionName, ProductionCoverageInstrumentationCallback_Type_FUNCTION)

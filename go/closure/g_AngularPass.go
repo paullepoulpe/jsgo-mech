@@ -99,7 +99,7 @@ func (this *AngularPass) addNode(n Node) {
 	var injectAfter Node = 0
 	var fn Node = 0
 	var name string = nullstr_
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_ASSIGN:
 		if !n.getFirstChild().isQualifiedName() {
 			this.compiler_.report(JSError_make_Node_DiagnosticType_StringArr(n, AngularPass_INJECTED_FUNCTION_ON_NON_QNAME, []string{}))

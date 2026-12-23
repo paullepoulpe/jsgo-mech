@@ -584,7 +584,7 @@ func new_PolyfillUsageFinder_Traverser(outer_ *PolyfillUsageFinder, compiler *Ab
 }
 
 func (this *PolyfillUsageFinder_Traverser) visitGuarded_impl(traversal *NodeTraversal, node Node, parent Node) {
-	switch node.ns_().token {
+	switch node.ts_().token {
 	case tokOrd1_NAME:
 		if this.outer_.polyfills.names_.has(node.getStringId_()) {
 			this.visitName(traversal, node)

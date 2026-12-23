@@ -949,7 +949,7 @@ func (this *InlineAndCollapseProperties_CollapseProperties) canEliminate(name *G
 		{
 			var child Node = rvalue.getFirstChild()
 			for ; child != 0; child = child.getNext() {
-				switch child.ns_().token {
+				switch child.ts_().token {
 				case tokOrd1_GETTER_DEF, tokOrd1_SETTER_DEF, tokOrd1_COMPUTED_PROP, tokOrd1_OBJECT_SPREAD:
 					return false
 				case tokOrd1_STRING_KEY, tokOrd1_MEMBER_FUNCTION_DEF:
@@ -1280,7 +1280,7 @@ func (this *InlineAndCollapseProperties_CollapseProperties) updateGlobalNameDecl
 	}
 	var isSimpleName bool = n.isSimpleName()
 	var declNode Node = decl.getNode()
-	switch declNode.getParent().ns_().token {
+	switch declNode.getParent().ts_().token {
 	case tokOrd1_ASSIGN:
 		this.logDeclarationAction(n, declNode, "updating assignment")
 		this.updateGlobalNameDeclarationAtAssignNode(n, alias, canCollapseChildNames)
@@ -1480,7 +1480,7 @@ func (this *InlineAndCollapseProperties_CollapseProperties) declareVariablesForO
 		for ; key != 0; key = nextKey {
 			var value Node = key.getFirstChild()
 			nextKey = key.getNext()
-			switch key.ns_().token {
+			switch key.ts_().token {
 			case tokOrd1_GETTER_DEF, tokOrd1_SETTER_DEF, tokOrd1_COMPUTED_PROP, tokOrd1_OBJECT_SPREAD:
 				continue L_1
 			case tokOrd1_STRING_KEY, tokOrd1_MEMBER_FUNCTION_DEF:
@@ -1680,7 +1680,7 @@ func new_InlineAndCollapseProperties_InlineAliases_AliasesCollector(outer_ *Inli
 }
 
 func (this *InlineAndCollapseProperties_InlineAliases_AliasesCollector) visit_impl(t *NodeTraversal, n Node, parent Node) {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_VAR, tokOrd1_CONST, tokOrd1_LET:
 		if n.hasOneChild() && t.inGlobalScope() {
 			this.visitAliasDefinition(n.getFirstChild(), NodeUtil_getBestJSDocInfo(n.getFirstChild()))
@@ -1738,7 +1738,7 @@ func new_InlineAndCollapseProperties_InlineAliases_AliasesInliner(outer_ *Inline
 }
 
 func (this *InlineAndCollapseProperties_InlineAliases_AliasesInliner) visit_impl(t *NodeTraversal, n Node, parent Node) {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_NAME, tokOrd1_GETPROP:
 		if n.isQualifiedName() && has_(this.outer_.aliases_, n.getQualifiedName()) {
 			if this.isLeftmostNameLocal(t, n) {

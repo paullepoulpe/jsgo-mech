@@ -27,7 +27,7 @@ func new_OptimizeLetAndConstPeephole(assumeOutputIsWrapped bool) *OptimizeLetAnd
 }
 
 func (this *OptimizeLetAndConstPeephole) optimizeSubtree_impl(subtree Node) Node {
-	switch subtree.ns_().token {
+	switch subtree.ts_().token {
 	case tokOrd1_LET:
 		return this.processLet(subtree)
 	case tokOrd1_CONST:

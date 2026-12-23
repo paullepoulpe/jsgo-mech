@@ -37,7 +37,7 @@ func (this *SubstituteEs6Syntax) process_2(externs Node, root Node) {
 }
 
 func (this *SubstituteEs6Syntax) visit_impl(t *NodeTraversal, n Node, parent Node) {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_FUNCTION:
 		if n.isArrowFunction() {
 			this.maybeSimplifyArrowFunctionBody(n, n.getLastChild())

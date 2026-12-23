@@ -57,7 +57,7 @@ func (this *ExtraRequireRemover) shouldTraverse(t *NodeTraversal, n Node, parent
 
 func (this *ExtraRequireRemover) visit(t *NodeTraversal, n Node, parent Node) {
 	this.maybeAddJsDocUsages(n)
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_NAME:
 		if !NodeUtil_isLValue(n) && !parent.isGetProp() {
 			this.visitQualifiedName(n)

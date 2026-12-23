@@ -29,7 +29,7 @@ func (this *EsModuleProcessor) process(metadata *ModuleMetadataMap_ModuleMetadat
 }
 
 func (this *EsModuleProcessor) shouldTraverse(t *NodeTraversal, n Node, parent Node) bool {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_ROOT, tokOrd1_SCRIPT, tokOrd1_MODULE_BODY, tokOrd1_EXPORT, tokOrd1_IMPORT:
 		return true
 	default:
@@ -38,7 +38,7 @@ func (this *EsModuleProcessor) shouldTraverse(t *NodeTraversal, n Node, parent N
 }
 
 func (this *EsModuleProcessor) visit(t *NodeTraversal, n Node, parent Node) {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_EXPORT:
 		this.visitExport(t, n)
 	case tokOrd1_IMPORT:

@@ -901,7 +901,7 @@ func new_ProcessCommonJSModules_RewriteModule(outer_ *ProcessCommonJSModules, al
 }
 
 func (this *ProcessCommonJSModules_RewriteModule) visit_impl(t *NodeTraversal, n Node, parent Node) {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_SCRIPT:
 		for clazz := range sliceAll_(&this.rewrittenClassExpressions) {
 			clazz.getFirstChild().replaceWith(IR_empty().srcref(clazz.getFirstChild()))
@@ -1184,7 +1184,7 @@ func (this *ProcessCommonJSModules_RewriteModule) updateNameReference(t *NodeTra
 	var newNameIsQualified bool = (strings.Contains(newName, "."))
 	var newNameIsModuleExport bool = optstrOf_(newName) == this.outer_.getBasePropertyImport(ProcessCommonJSModules_getModuleName(t.getInput()))
 	var newNameDeclaration *Var = t.getVar(newName)
-	switch parent.ns_().token {
+	switch parent.ts_().token {
 	case tokOrd1_CLASS:
 		if (parent.getIndexOfChild(nameRef) == 0) && (newNameIsQualified || requireFunctionExpressions) {
 			this.rewrittenClassExpressions = append(this.rewrittenClassExpressions, parent)
@@ -1622,7 +1622,7 @@ func new_ProcessCommonJSModules_FindImportsAndExports_1(outer_ *ProcessCommonJSM
 }
 
 func (this *ProcessCommonJSModules_FindImportsAndExports_1) visit(node Node) {
-	switch node.ns_().token {
+	switch node.ts_().token {
 	case tokOrd1_NAME:
 		if (node.getStringIs_(sid_module)) || (node.getStringIs_(sid_define)) {
 			break

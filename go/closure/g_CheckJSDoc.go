@@ -89,7 +89,7 @@ func (this *CheckJSDoc) validateSuppress(n Node, info *JSDocInfo) {
 	if (info == nil) || info.getSuppressions().IsEmpty() {
 		return
 	}
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_FUNCTION, tokOrd1_CLASS, tokOrd1_VAR, tokOrd1_LET, tokOrd1_CONST, tokOrd1_SCRIPT, tokOrd1_MEMBER_FUNCTION_DEF, tokOrd1_GETTER_DEF, tokOrd1_SETTER_DEF, tokOrd1_MEMBER_FIELD_DEF, tokOrd1_COMPUTED_FIELD_DEF:
 		return
 	case tokOrd1_COMPUTED_PROP:
@@ -273,7 +273,7 @@ func (this *CheckJSDoc) validateFunctionJsDoc(n Node, info *JSDocInfo) {
 }
 
 func (this *CheckJSDoc) isJSDocOnFunctionNode(n Node, info *JSDocInfo) bool {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_FUNCTION, tokOrd1_GETTER_DEF, tokOrd1_SETTER_DEF, tokOrd1_MEMBER_FUNCTION_DEF, tokOrd1_STRING_KEY, tokOrd1_COMPUTED_PROP, tokOrd1_EXPORT, tokOrd1_MEMBER_FIELD_DEF, tokOrd1_COMPUTED_FIELD_DEF:
 		return true
 	case tokOrd1_GETELEM, tokOrd1_GETPROP:
@@ -300,7 +300,7 @@ func (this *CheckJSDoc) validateMsgJsDoc(n Node, info *JSDocInfo) {
 	var hasNonDescMsgTag bool = (info.getMeaning() != nullstr_ || info.getAlternateMessageId() != nullstr_)
 	if hasNonDescMsgTag || (info.getDescription() != nullstr_ && !CheckJSDoc_isFromTs(n)) {
 		var descOkay bool = false
-		switch n.ns_().token {
+		switch n.ts_().token {
 		case tokOrd1_ASSIGN, tokOrd1_VAR, tokOrd1_LET, tokOrd1_CONST:
 			descOkay = CheckJSDoc_isValidMsgName(n.getFirstChild())
 		case tokOrd1_STRING_KEY:
@@ -330,7 +330,7 @@ func CheckJSDoc_isValidMsgName(nameNode Node) bool {
 func (this *CheckJSDoc) validateTypeAnnotations(n Node, info *JSDocInfo) {
 	if (info != nil) && info.hasType() {
 		var valid bool = false
-		switch n.ns_().token {
+		switch n.ts_().token {
 		case tokOrd1_FUNCTION:
 			valid = NodeUtil_isFunctionDeclaration(n)
 		case tokOrd1_NAME:
@@ -426,7 +426,7 @@ func (this *CheckJSDoc) validateDefaultValue(n Node) {
 			return
 		}
 		var typeNode Node = typeExpr.getRoot()
-		if typeNode.ns_().token != tokOrd1_EQUALS {
+		if typeNode.ts_().token != tokOrd1_EQUALS {
 			this.report(typeNode, CheckJSDoc_DEFAULT_PARAM_MUST_BE_MARKED_OPTIONAL, []string{})
 		}
 	}

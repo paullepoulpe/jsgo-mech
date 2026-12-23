@@ -67,7 +67,7 @@ func (this *CheckExtraRequires) extractNamespaceIfForwardDeclare(call Node) stri
 
 func (this *CheckExtraRequires) visit_impl(t *NodeTraversal, n Node, parent Node) {
 	this.maybeAddJsDocUsages(n)
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_NAME:
 		if (!NodeUtil_isLValue(n) && !parent.isGetProp()) && !parent.isImportSpec() {
 			this.visitQualifiedName(n)

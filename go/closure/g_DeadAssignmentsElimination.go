@@ -111,7 +111,7 @@ L_2:
 		if n == 0 {
 			continue
 		}
-		switch n.ns_().token {
+		switch n.ts_().token {
 		case tokOrd1_IF, tokOrd1_WHILE, tokOrd1_DO:
 			this.tryRemoveAssignment(t, NodeUtil_getConditionExpression(n), state, allVarsInFn)
 			continue L_2
@@ -232,7 +232,7 @@ func (this *DeadAssignmentsElimination) tryRemoveAssignment_5(t *NodeTraversal, 
 func (this *DeadAssignmentsElimination) isVariableStillLiveWithinExpression(n Node, exprRoot Node, variable string) bool {
 	for n != exprRoot {
 		var state DeadAssignmentsElimination_VariableLiveness = DeadAssignmentsElimination_VariableLiveness_MAYBE_LIVE
-		switch n.getParent().ns_().token {
+		switch n.getParent().ts_().token {
 		case tokOrd1_OR, tokOrd1_AND, tokOrd1_COALESCE, tokOrd1_OPTCHAIN_GETPROP, tokOrd1_OPTCHAIN_GETELEM, tokOrd1_OPTCHAIN_CALL:
 			{
 				var sibling Node = n.getNext()
@@ -290,7 +290,7 @@ func (this *DeadAssignmentsElimination) isVariableReadBeforeKill(n Node, variabl
 			return DeadAssignmentsElimination_VariableLiveness_READ
 		}
 	}
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_OR, tokOrd1_AND, tokOrd1_COALESCE, tokOrd1_OPTCHAIN_GETPROP, tokOrd1_OPTCHAIN_GETELEM:
 		var v1 DeadAssignmentsElimination_VariableLiveness = this.isVariableReadBeforeKill(n.getFirstChild(), variable)
 		var v2 DeadAssignmentsElimination_VariableLiveness = this.isVariableReadBeforeKill(n.getLastChild(), variable)

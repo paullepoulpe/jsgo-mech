@@ -49,7 +49,7 @@ func (this *ProcessConstJsdocCallback) visit_impl(t *NodeTraversal, n Node, pare
 		}
 	case Token_rhino_EXPR_RESULT:
 		var expr Node = n.getFirstChild()
-		switch expr.ns_().token {
+		switch expr.ts_().token {
 		case tokOrd1_CALL:
 			var callee Node = expr.getFirstChild()
 			if ProcessConstJsdocCallback_GOOG_PROVIDE.matches(callee) {

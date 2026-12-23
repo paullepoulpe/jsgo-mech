@@ -202,7 +202,7 @@ func (this *OptimizeParameters) classContainsClassFieldWithRHSSideEffects(classN
 }
 
 func (this *OptimizeParameters) allDefinitionsAreCandidateFunctions(n Node) bool {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_CLASS:
 		if NodeUtil_isNamedClassExpression(n) {
 			return false
@@ -485,7 +485,7 @@ func (this *OptimizeParameters) setParameterSideEffectInfo(p *OptimizeParameters
 }
 
 func OptimizeParameters_isMovableValue(n Node, globalScope *Scope) bool {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_AWAIT, tokOrd1_YIELD, tokOrd1_THIS, tokOrd1_SUPER, tokOrd1_ITER_SPREAD, tokOrd1_OBJECT_SPREAD, tokOrd1_NEW_TARGET, tokOrd1_IMPORT_META:
 		return false
 	case tokOrd1_FUNCTION:

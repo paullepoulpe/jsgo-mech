@@ -230,7 +230,7 @@ func new_ClosureModuleProcessor_ModuleProcessingCallback(metadata *ModuleMetadat
 }
 
 func (this *ClosureModuleProcessor_ModuleProcessingCallback) shouldTraverse_impl(t *NodeTraversal, n Node, parent Node) bool {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_MODULE_BODY, tokOrd1_SCRIPT, tokOrd1_CALL, tokOrd1_BLOCK:
 		return true
 	case tokOrd1_FUNCTION:

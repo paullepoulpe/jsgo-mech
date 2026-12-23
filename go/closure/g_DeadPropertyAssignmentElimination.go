@@ -262,7 +262,7 @@ func (this *DeadPropertyAssignmentElimination_FindCandidateAssignmentTraversal) 
 }
 
 func DeadPropertyAssignmentElimination_FindCandidateAssignmentTraversal_isConditionalExpression(n Node) bool {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_AND, tokOrd1_OR, tokOrd1_HOOK, tokOrd1_COALESCE, tokOrd1_OPTCHAIN_CALL, tokOrd1_OPTCHAIN_GETELEM, tokOrd1_OPTCHAIN_GETPROP:
 		return true
 	default:
@@ -298,7 +298,7 @@ func (this *DeadPropertyAssignmentElimination_FindCandidateAssignmentTraversal) 
 }
 
 func (this *DeadPropertyAssignmentElimination_FindCandidateAssignmentTraversal) visitNode(n Node, parent Node) bool {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_GETPROP:
 		if n.isGetProp() && Collection_contains_s(Collection(Set_un_(this.skiplistedPropNames)), n.getString()) {
 			this.markAllPropsRead()

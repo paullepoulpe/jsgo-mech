@@ -80,7 +80,7 @@ func (this *ScopedAliases) process_2(externs Node, root Node) {
 }
 
 func ScopedAliases_isValidAliasRhs(rhs Node) bool {
-	switch rhs.ns_().token {
+	switch rhs.ts_().token {
 	case tokOrd1_GETPROP:
 		return ScopedAliases_isValidAliasRhs(rhs.getFirstChild())
 	case tokOrd1_NAME:
@@ -101,7 +101,7 @@ func ScopedAliases_isAliasDefinition(nameNode Node) bool {
 }
 
 func ScopedAliases_getAliasedNamespace(rhs Node) string {
-	switch rhs.ns_().token {
+	switch rhs.ts_().token {
 	case tokOrd1_GETPROP:
 		return (sstr_(ScopedAliases_getAliasedNamespace(rhs.getFirstChild())) + "." + sstr_(rhs.getString()))
 	case tokOrd1_NAME:
@@ -640,7 +640,7 @@ func (this *ScopedAliases_Traversal) recordAlias(aliasVar *Var) {
 }
 
 func (this *ScopedAliases_Traversal) containsInvalidGoogModuleGet(expression Node) bool {
-	switch expression.ns_().token {
+	switch expression.ts_().token {
 	case tokOrd1_NAME:
 		return false
 	case tokOrd1_GETPROP:

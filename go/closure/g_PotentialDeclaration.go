@@ -186,7 +186,7 @@ func (this *PotentialDeclaration) simplifyEnumValues(compiler *AbstractCompiler)
 
 func (this *PotentialDeclaration) isDefiniteDeclaration_impl(compiler *AbstractCompiler) bool {
 	var parent Node = this.getLhs().getParent()
-	switch parent.ns_().token {
+	switch parent.ts_().token {
 	case tokOrd1_DEFAULT_VALUE:
 		if !parent.getParent().isStringKey() {
 			return false
@@ -245,7 +245,7 @@ func PotentialDeclaration_isAliasDeclaration(lhs Node, rhs Node) bool {
 }
 
 func PotentialDeclaration_isQualifiedAliasExpression(n Node) bool {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_NAME:
 		return !n.getStringIs_(sidx_)
 	case tokOrd1_THIS, tokOrd1_SUPER:
@@ -535,7 +535,7 @@ func (this *PotentialDeclaration_DefineDeclaration) simplify_impl(compiler *Abst
 }
 
 func PotentialDeclaration_DefineDeclaration_from(callNode Node) *PotentialDeclaration_DefineDeclaration {
-	switch callNode.getParent().ns_().token {
+	switch callNode.getParent().ts_().token {
 	case tokOrd1_EXPR_RESULT:
 		return new_PotentialDeclaration_DefineDeclaration(callNode.getSecondChild().getString(), callNode, callNode.getLastChild())
 	case tokOrd1_ASSIGN:

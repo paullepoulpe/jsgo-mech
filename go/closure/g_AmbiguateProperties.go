@@ -305,7 +305,7 @@ func new_AmbiguateProperties_ProcessPropertiesAndConstructors(outer_ *AmbiguateP
 }
 
 func (this *AmbiguateProperties_ProcessPropertiesAndConstructors) visit_impl(t *NodeTraversal, n Node, parent Node) {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_GETPROP, tokOrd1_OPTCHAIN_GETPROP:
 		this.processGetProp(n)
 		return
@@ -370,7 +370,7 @@ func (this *AmbiguateProperties_ProcessPropertiesAndConstructors) processObjectP
 	if !objectLit.isObjectLit() && !objectLit.isObjectPattern() {
 		panic(new_IllegalArgumentException_String(tostr_(objectLit)))
 	}
-	switch key.ns_().token {
+	switch key.ts_().token {
 	case tokOrd1_COMPUTED_PROP:
 		if key.getFirstChild().isStringLit() {
 			this.outer_.quotedNames.Add(key.getFirstChild().getString())

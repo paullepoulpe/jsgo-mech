@@ -154,7 +154,7 @@ func (this *Denormalize) isCollapsableLogicalAssign(n Node) bool {
 }
 
 func (this *Denormalize) getAssignOpFromOp(n Node) Token_rhino {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_BITOR:
 		return Token_rhino_ASSIGN_BITOR
 	case tokOrd1_BITXOR:
@@ -191,7 +191,7 @@ func (this *Denormalize) getAssignOpFromOp(n Node) Token_rhino {
 }
 
 func (this *Denormalize) hasCorrespondingAssignmentOp(n Node) bool {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_BITOR, tokOrd1_BITXOR, tokOrd1_BITAND, tokOrd1_LSH, tokOrd1_RSH, tokOrd1_URSH, tokOrd1_ADD, tokOrd1_SUB, tokOrd1_MUL, tokOrd1_DIV, tokOrd1_MOD:
 		return true
 	default:

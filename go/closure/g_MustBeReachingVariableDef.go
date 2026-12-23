@@ -57,7 +57,7 @@ func (this *MustBeReachingVariableDef) flowThrough_impl(n Node, input *MustBeRea
 }
 
 func (this *MustBeReachingVariableDef) computeMustDef(n Node, cfgNode Node, output *MustBeReachingVariableDef_MustDef, conditional bool) {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_BLOCK, tokOrd1_ROOT, tokOrd1_FUNCTION:
 		return
 	case tokOrd1_WHILE, tokOrd1_DO, tokOrd1_IF, tokOrd1_FOR:

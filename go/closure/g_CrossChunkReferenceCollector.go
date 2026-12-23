@@ -216,7 +216,7 @@ func (this *CrossChunkReferenceCollector) canMoveValue(scope *Scope, valueNode N
 		{
 			var child Node = valueNode.getFirstChild()
 			for ; child != 0; child = child.getNext() {
-				switch child.ns_().token {
+				switch child.ts_().token {
 				case tokOrd1_MEMBER_FUNCTION_DEF, tokOrd1_GETTER_DEF, tokOrd1_SETTER_DEF:
 				case tokOrd1_COMPUTED_PROP:
 					if !this.canMoveValue(scope, child.getFirstChild()) || !this.canMoveValue(scope, child.getLastChild()) {

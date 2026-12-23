@@ -34,7 +34,7 @@ func (this *CheckJSDocStyle) process_2(externs Node, root Node) {
 }
 
 func (this *CheckJSDocStyle) visit_impl(t *NodeTraversal, n Node, unused Node) {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_FUNCTION:
 		this.visitFunction(t, n)
 	case tokOrd1_CLASS:

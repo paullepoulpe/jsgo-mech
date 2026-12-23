@@ -81,7 +81,7 @@ func (this *RewriteAsyncIteration) shouldTraverse(nodeTraversal *NodeTraversal, 
 
 func (this *RewriteAsyncIteration) visit(t *NodeTraversal, n Node, parent Node) {
 	var ctx *RewriteAsyncIteration_LexicalContext = sliceTop_(tc_p_RewriteAsyncIteration_LexicalContext, *this.contextStack)
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_PARAM_LIST:
 		if !equalsId_(n, ctx.contextRoot) {
 			panic(new_IllegalStateException_String(tostr_(n)))

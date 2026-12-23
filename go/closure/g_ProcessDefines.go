@@ -326,7 +326,7 @@ func (this *ProcessDefines) handleClosureDefinesValue(stringNode Node, valueNode
 }
 
 func ProcessDefines_isValidClosureDefinesValue(val Node) bool {
-	switch val.ns_().token {
+	switch val.ts_().token {
 	case tokOrd1_STRINGLIT, tokOrd1_NUMBER, tokOrd1_TRUE, tokOrd1_FALSE:
 		return true
 	case tokOrd1_NEG:
@@ -354,7 +354,7 @@ func (this *ProcessDefines) isValidDefineValue(val Node) Tri {
 	if val == 0 {
 		return Tri_FALSE
 	}
-	switch val.ns_().token {
+	switch val.ts_().token {
 	case tokOrd1_STRINGLIT, tokOrd1_NUMBER, tokOrd1_TRUE, tokOrd1_FALSE:
 		return Tri_TRUE
 	case tokOrd1_AND, tokOrd1_OR, tokOrd1_COALESCE, tokOrd1_ADD, tokOrd1_BITAND, tokOrd1_BITNOT, tokOrd1_BITOR, tokOrd1_BITXOR, tokOrd1_DIV, tokOrd1_EQ, tokOrd1_EXPONENT, tokOrd1_GE, tokOrd1_GT, tokOrd1_LE, tokOrd1_LSH, tokOrd1_LT, tokOrd1_MOD, tokOrd1_MUL, tokOrd1_NE, tokOrd1_RSH, tokOrd1_SHEQ, tokOrd1_SHNE, tokOrd1_SUB, tokOrd1_URSH:

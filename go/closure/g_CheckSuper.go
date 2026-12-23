@@ -32,7 +32,7 @@ func (this *CheckSuper) process_2(externs Node, root Node) {
 }
 
 func (this *CheckSuper) shouldTraverse(t *NodeTraversal, n Node, parent Node) bool {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_ROOT:
 		if !this.contextStack.isEmpty() {
 			panic(new_IllegalStateException_0())
@@ -79,7 +79,7 @@ func (this *CheckSuper) visit(t *NodeTraversal, n Node, parent Node) {
 	if currentContext == nil {
 		panic(new_NullPointerException_0())
 	}
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_SUPER:
 		if this.isSuperConstructorCall(n) {
 		} else if this.isSuperPropertyAccess(n) {

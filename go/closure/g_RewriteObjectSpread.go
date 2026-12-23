@@ -32,7 +32,7 @@ func (this *RewriteObjectSpread) shouldTraverse(t *NodeTraversal, n Node, parent
 }
 
 func (this *RewriteObjectSpread) visit(t *NodeTraversal, n Node, parent Node) {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_OBJECTLIT:
 		this.visitObject(n)
 	default:

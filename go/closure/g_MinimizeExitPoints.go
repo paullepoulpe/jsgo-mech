@@ -28,7 +28,7 @@ func (this *MinimizeExitPoints) optimizeSubtree_impl(n Node) Node {
 	if !this.isASTNormalized() {
 		panic(new_IllegalStateException_String(objstr_("MinimizeExitPoints requires the AST to be normalized")))
 	}
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_LABEL:
 		this.tryMinimizeExits(n.getLastChild(), Token_rhino_BREAK, optstrOf_(n.getFirstChild().getString()))
 	case tokOrd1_FOR, tokOrd1_FOR_IN, tokOrd1_FOR_OF, tokOrd1_FOR_AWAIT_OF, tokOrd1_WHILE:

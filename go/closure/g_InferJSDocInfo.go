@@ -36,7 +36,7 @@ func (this *InferJSDocInfo) process_2(externs Node, root Node) {
 }
 
 func (this *InferJSDocInfo) visit_impl(t *NodeTraversal, n Node, parent Node) {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_NAME:
 		this.inferJSDocForName(n, parent)
 		return

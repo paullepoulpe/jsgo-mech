@@ -162,7 +162,7 @@ func (this GuardedCallback_Context) propagate(newSafe bool) GuardedCallback_Cont
 
 func (this GuardedCallback_Context) descend(at int32, compiler *AbstractCompiler, parent Node, child Node) GuardedCallback_Context {
 	var first bool = (child == parent.getFirstChild())
-	switch parent.ns_().token {
+	switch parent.ts_().token {
 	case tokOrd1_CAST:
 		return this
 	case tokOrd1_COMMA:

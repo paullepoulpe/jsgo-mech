@@ -146,7 +146,7 @@ func new_Es6RewriteModulesToCommonJsModules_Rewriter(compiler *AbstractCompiler,
 }
 
 func (this *Es6RewriteModulesToCommonJsModules_Rewriter) visit_impl(t *NodeTraversal, n Node, parent Node) {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_IMPORT:
 		this.visitImport(t.getInput().getPath(), n)
 	case tokOrd1_EXPORT:

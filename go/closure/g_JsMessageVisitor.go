@@ -60,7 +60,7 @@ func (this *JsMessageVisitor) checkMessageInitialization(traversal *NodeTraversa
 	var possiblyObfuscatedMessageKey string
 	var msgNode Node
 	var jsDocInfo *JSDocInfo
-	switch node.ns_().token {
+	switch node.ts_().token {
 	case tokOrd1_NAME:
 		if (parent == 0) || !NodeUtil_isNameDeclaration(parent) {
 			return
@@ -313,7 +313,7 @@ func (this *JsMessageVisitor) checkIfMessageDuplicated(msgName string, msgNode N
 }
 
 func JsMessageVisitor_extractStringFromStringExprNode(node Node) *Outcome_base[string] {
-	switch node.ns_().token {
+	switch node.ts_().token {
 	case tokOrd1_STRINGLIT:
 		return Outcome_base_ok_Object[string](node.getString())
 	case tokOrd1_TEMPLATELIT:

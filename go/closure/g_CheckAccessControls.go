@@ -70,7 +70,7 @@ func (this *CheckAccessControls) bestInstanceTypeForMethodOrCtor(n Node) *Object
 	if NodeUtil_isFunctionDeclaration(n) || n.isClass() {
 		return CheckAccessControls_instanceTypeFor(n.getJSType())
 	}
-	switch parent.ns_().token {
+	switch parent.ts_().token {
 	case tokOrd1_NAME:
 		return CheckAccessControls_instanceTypeFor(n.getJSType())
 	case tokOrd1_ASSIGN:
@@ -674,7 +674,7 @@ func (this *CheckAccessControls) createPropertyReference(sourceNode Node) *Check
 		}
 	case Token_rhino_STRING_KEY, Token_rhino_GETTER_DEF, Token_rhino_SETTER_DEF, Token_rhino_MEMBER_FUNCTION_DEF, Token_rhino_MEMBER_FIELD_DEF:
 		{
-			switch parent.ns_().token {
+			switch parent.ts_().token {
 			case tokOrd1_OBJECTLIT:
 				if !parent.getJSType().isLiteralObject() {
 					return nil

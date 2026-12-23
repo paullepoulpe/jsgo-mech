@@ -32,7 +32,7 @@ func (this *ConvertToDottedProperties) process_2(externs Node, root Node) {
 }
 
 func (this *ConvertToDottedProperties) visit_impl(t *NodeTraversal, n Node, parent Node) {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_COMPUTED_PROP, tokOrd1_COMPUTED_FIELD_DEF:
 		var leftElem Node = n.getFirstChild()
 		var rightElem Node = leftElem.getNext()

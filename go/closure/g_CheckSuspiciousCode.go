@@ -35,7 +35,7 @@ func (this *CheckSuspiciousCode) visit_impl(t *NodeTraversal, n Node, parent Nod
 }
 
 func (this *CheckSuspiciousCode) checkMissingSemicolon(t *NodeTraversal, n Node) {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_IF:
 		var trueCase Node = n.getSecondChild()
 		CheckSuspiciousCode_reportIfWasEmpty(t, trueCase)
@@ -59,7 +59,7 @@ func CheckSuspiciousCode_reportIfWasEmpty(t *NodeTraversal, block Node) {
 }
 
 func (this *CheckSuspiciousCode) checkNaN(t *NodeTraversal, n Node) {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_EQ, tokOrd1_GE, tokOrd1_GT, tokOrd1_LE, tokOrd1_LT, tokOrd1_NE, tokOrd1_SHEQ, tokOrd1_SHNE:
 		CheckSuspiciousCode_reportIfNaN(t, n.getFirstChild())
 		CheckSuspiciousCode_reportIfNaN(t, n.getLastChild())
@@ -130,7 +130,7 @@ func CheckSuspiciousCode_checkSuspiciousBreakingOutOfOptionalChain(t *NodeTraver
 }
 
 func (this *CheckSuspiciousCode) getBooleanValueWithTypes(n Node) Tri {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_ASSIGN, tokOrd1_COMMA:
 		return this.getBooleanValueWithTypes(n.getLastChild())
 	case tokOrd1_NOT:

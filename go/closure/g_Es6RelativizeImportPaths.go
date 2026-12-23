@@ -52,7 +52,7 @@ func new_Es6RelativizeImportPaths_Rewriter() *Es6RelativizeImportPaths_Rewriter 
 }
 
 func (this *Es6RelativizeImportPaths_Rewriter) shouldTraverse_impl(nodeTraversal *NodeTraversal, n Node, parent Node) bool {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_ROOT, tokOrd1_MODULE_BODY, tokOrd1_SCRIPT:
 		return true
 	case tokOrd1_IMPORT:

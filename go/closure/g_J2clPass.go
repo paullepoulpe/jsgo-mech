@@ -176,7 +176,7 @@ func (this *J2clPass_ClassStaticFunctionsInliner_FunctionDefsCollector) shouldTr
 
 func (this *J2clPass_ClassStaticFunctionsInliner_FunctionDefsCollector) visit(t *NodeTraversal, n Node, parent Node) {
 	var fnName string
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_ASSIGN:
 		if !n.getLastChild().isFunction() {
 			return
@@ -197,7 +197,7 @@ func (this *J2clPass_ClassStaticFunctionsInliner_FunctionDefsCollector) visit(t 
 		}
 		var inlinableFunction *J2clPass_ClassStaticFunctionsInliner_InlinableFunction = new_J2clPass_ClassStaticFunctionsInliner_InlinableFunction(n.getLastChild(), inlineSpec.inliningMode_)
 		var qualifiedFnName string
-		switch n.ns_().token {
+		switch n.ts_().token {
 		case tokOrd1_ASSIGN:
 			qualifiedFnName = optstrFilter_(optstrOf_(n.getFirstChild().getQualifiedName()), func(s string) bool {
 				return s != ""

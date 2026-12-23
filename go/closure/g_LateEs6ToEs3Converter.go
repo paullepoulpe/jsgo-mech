@@ -47,7 +47,7 @@ func LateEs6ToEs3Converter_findTemplateLitInsertionPoint(script Node) Node {
 }
 
 func (this *LateEs6ToEs3Converter) visit(t *NodeTraversal, n Node, parent Node) {
-	switch n.ns_().token {
+	switch n.ts_().token {
 	case tokOrd1_ASSIGN:
 		var lhs Node = n.getFirstChild()
 		var rhs Node = n.getSecondChild()
