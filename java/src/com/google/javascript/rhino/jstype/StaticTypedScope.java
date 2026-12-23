@@ -93,4 +93,20 @@ public interface StaticTypedScope extends StaticScope {
     }
     return null;
   }
+
+  /** Same as {@code lookupQualifiedName(QualifiedName.of(qname))}, without making the object. */
+  default @Nullable JSType lookupQualifiedString(String qname) {
+    StaticTypedSlot slot = getSlot(qname);
+    if (slot != null && !slot.isTypeInferred()) {
+      return slot.getType();
+    }
+    int dot = qname.lastIndexOf('.');
+    if (dot >= 0) {
+      JSType type = lookupQualifiedString(qname.substring(0, dot));
+      if (type != null && !type.isUnknownType()) {
+        return type.findPropertyType(qname.substring(dot + 1));
+      }
+    }
+    return null;
+  }
 }

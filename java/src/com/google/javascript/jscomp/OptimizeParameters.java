@@ -737,6 +737,10 @@ class OptimizeParameters implements CompilerPass, OptimizeCalls.CallGraphCompile
       return false; // Fast path; there can't possibly be back-refs.
     }
 
+    if (hasOnlyPlainNames(paramList)) {
+      return hasRepeatedName(paramList);
+    }
+
     SimpleListMultimap<String, Node> namesByNames = SimpleListMultimap.create();
     NodeUtil.visitPostOrder(
         paramList,
@@ -758,6 +762,26 @@ class OptimizeParameters implements CompilerPass, OptimizeCalls.CallGraphCompile
       }
     }
 
+    return false;
+  }
+
+  private static boolean hasOnlyPlainNames(Node paramList) {
+    for (Node p = paramList.getFirstChild(); p != null; p = p.getNext()) {
+      if (!p.isName() || p.hasChildren()) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  private static boolean hasRepeatedName(Node paramList) {
+    for (Node p = paramList.getSecondChild(); p != null; p = p.getNext()) {
+      for (Node q = paramList.getFirstChild(); q != p; q = q.getNext()) {
+        if (q.getString().equals(p.getString())) {
+          return true;
+        }
+      }
+    }
     return false;
   }
 

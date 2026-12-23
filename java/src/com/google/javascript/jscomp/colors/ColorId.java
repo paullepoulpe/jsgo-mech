@@ -119,7 +119,7 @@ public final class ColorId implements Serializable, LogsGson.Able {
     }
     Arrays.sort(sorted);
 
-    Hasher hasher = FARM_64.newHasher();
+    Hasher hasher = FARM_64.newHasher(sorted.length * Long.BYTES);
     for (int i = 0; i < sorted.length; i++) {
       hasher.putLong(sorted[i]);
     }

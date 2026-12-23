@@ -150,16 +150,12 @@ class MinimizedCondition {
         Node complementNode = new Node(n.isAnd() ? Token.OR : Token.AND).srcref(n);
         MinimizedCondition leftSubtree = computeMinimizedCondition(n.getFirstChild());
         MinimizedCondition rightSubtree = computeMinimizedCondition(n.getLastChild());
-        MeasuredNode positive =
-            pickBest(
-                MeasuredNode.addNode(n, leftSubtree.positive, rightSubtree.positive),
-                MeasuredNode.addNode(complementNode, leftSubtree.negative, rightSubtree.negative)
-                    .negate());
-        MeasuredNode negative =
-            pickBest(
-                MeasuredNode.addNode(n, leftSubtree.positive, rightSubtree.positive).negate(),
-                MeasuredNode.addNode(complementNode, leftSubtree.negative, rightSubtree.negative)
-                    .change());
+        // Each is needed twice, and a MeasuredNode never changes.
+        MeasuredNode both = MeasuredNode.addNode(n, leftSubtree.positive, rightSubtree.positive);
+        MeasuredNode complement =
+            MeasuredNode.addNode(complementNode, leftSubtree.negative, rightSubtree.negative);
+        MeasuredNode positive = pickBest(both, complement.negate());
+        MeasuredNode negative = pickBest(both.negate(), complement.change());
         yield new MinimizedCondition(positive, negative);
       }
       case HOOK -> {

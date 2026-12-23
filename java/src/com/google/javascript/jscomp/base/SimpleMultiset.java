@@ -62,9 +62,16 @@ public final class SimpleMultiset<E> implements Iterable<E>, SimpleCollection, S
     return new SimpleMultiset<>(new TreeMap<>());
   }
 
-  /** Returns a new immutable empty multiset. */
+  private static final SimpleMultiset<Object> EMPTY = create();
+
+  static {
+    EMPTY.frozen = true;
+  }
+
+  /** Returns the immutable empty multiset. */
+  @SuppressWarnings("unchecked") // it never holds an element
   public static <E> SimpleMultiset<E> of() {
-    return SimpleMultiset.<E>create().immutableCopy();
+    return (SimpleMultiset<E>) EMPTY;
   }
 
   /**
@@ -80,6 +87,12 @@ public final class SimpleMultiset<E> implements Iterable<E>, SimpleCollection, S
 
   /** Returns an immutable copy with the same iteration order; mutators of the copy throw. */
   public SimpleMultiset<E> immutableCopy() {
+    if (frozen) {
+      return this;
+    }
+    if (counts.isEmpty()) {
+      return of();
+    }
     SimpleMultiset<E> copy = create();
     copy.counts.putAll(counts);
     copy.totalCount = totalCount;

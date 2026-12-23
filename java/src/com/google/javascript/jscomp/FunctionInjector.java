@@ -879,16 +879,16 @@ class FunctionInjector {
       }
     }
 
+    // Limit the inlining. There is always an argument: the map below has at least `this`.
+    if (!namesToAlias.isEmpty()) {
+      return CanInlineResult.NO;
+    }
+
     ImmutableMap<String, ParamArgPair> args =
         functionArgumentInjector.getFunctionCallParameterMap(
             fnNode, callNode, this.throwawayNameSupplier);
     boolean hasArgs = !args.isEmpty();
     if (hasArgs) {
-      // Limit the inlining
-      if (!namesToAlias.isEmpty()) {
-        return CanInlineResult.NO;
-      }
-
       ImmutableSet<String> allTemps =
           functionArgumentInjector.gatherCallArgumentsNeedingTemps(
               compiler, fnNode, args, namesToAlias, compiler.getCodingConvention());

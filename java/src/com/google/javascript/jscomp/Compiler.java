@@ -834,7 +834,7 @@ public class Compiler extends AbstractCompiler implements ErrorHandler, SourceFi
     // Using gvpr(1) is recommended to extract the parts of the graph that are of interest.
     // `dot -Tpng graph_file.dot > graph_file.png` will render an image.
     try (LogFile chunkGraphLog = createOrReopenLog(this.getClass(), "chunk_graph.dot")) {
-      chunkGraphLog.logString(DotFormatter.toDot(chunkGraph.toGraphvizGraph()));
+      chunkGraphLog.log(() -> DotFormatter.toDot(chunkGraph.toGraphvizGraph()));
     }
 
     this.runtimeJsLibManager =

@@ -53,7 +53,13 @@ public final class CheckDuplicateCase extends AbstractPostOrderCallback implemen
       Node switchBody = n.getSecondChild();
       Set<String> cases = new LinkedHashSet<>();
       for (Node curr = switchBody.getFirstChild(); curr != null; curr = curr.getNext()) {
-        String source = compiler.toSource(curr.getFirstChild());
+        if (curr.isDefaultCase()) {
+          continue; // its child is the body
+        }
+        Node expr = curr.getFirstChild();
+        // no source starts with the character 0
+        String source =
+            expr.isStringLit() ? "\0" + expr.getString() : compiler.toSource(expr);
         if (!cases.add(source)) {
           t.report(curr, DUPLICATE_CASE);
         }

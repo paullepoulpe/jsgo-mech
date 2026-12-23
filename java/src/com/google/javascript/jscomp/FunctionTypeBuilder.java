@@ -47,7 +47,6 @@ import com.google.javascript.rhino.jstype.ObjectType;
 import com.google.javascript.rhino.jstype.StaticTypedScope;
 import com.google.javascript.rhino.jstype.TemplateType;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -631,14 +630,8 @@ final class FunctionTypeBuilder {
     }
 
     // arguments
-    final Iterator<Parameter> oldParameters;
-    Parameter oldParameterType = null;
-    if (parameters != null) {
-      oldParameters = parameters.iterator();
-      oldParameterType = oldParameters.hasNext() ? oldParameters.next() : null;
-    } else {
-      oldParameters = Collections.emptyIterator();
-    }
+    final ImmutableList<Parameter> oldParameters =
+        parameters != null ? parameters : ImmutableList.of();
 
     FunctionParamBuilder builder = new FunctionParamBuilder(typeRegistry);
     boolean warnedAboutArgList = false;
@@ -647,6 +640,8 @@ final class FunctionTypeBuilder {
     boolean isVarArgs = false;
     int paramIndex = 0;
     for (Node param = paramsParent.getFirstChild(); param != null; param = param.getNext()) {
+      Parameter oldParameterType =
+          paramIndex < oldParameters.size() ? oldParameters.get(paramIndex) : null;
       boolean isOptionalParam = false;
       final Node paramLhs;
 
@@ -702,14 +697,12 @@ final class FunctionTypeBuilder {
       warnedAboutArgList |=
           addParameter(builder, parameterType, warnedAboutArgList, isOptionalParam, isVarArgs);
 
-      oldParameterType = oldParameters.hasNext() ? oldParameters.next() : null;
       paramIndex++;
     }
     // Copy over any old parameters that aren't in the param list.
     if (!isVarArgs) {
-      while (oldParameterType != null && !isVarArgs) {
-        builder.newParameterFrom(oldParameterType);
-        oldParameterType = oldParameters.hasNext() ? oldParameters.next() : null;
+      for (; paramIndex < oldParameters.size(); paramIndex++) {
+        builder.newParameterFrom(oldParameters.get(paramIndex));
       }
     }
 

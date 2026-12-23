@@ -320,11 +320,8 @@ final class TypedScopeCreator implements ScopeCreator, StaticSymbolTable<TypedVa
 
   @Override
   public Iterable<TypedVar> getAllSymbols() {
-    List<TypedVar> vars = new ArrayList<>();
-    for (TypedScope s : memoized.values()) {
-      Iterables.addAll(vars, s.getAllSymbols());
-    }
-    return vars;
+    return Iterables.concat(
+        Iterables.transform(memoized.values(), (TypedScope s) -> s.getAllSymbols()));
   }
 
   /**
@@ -1489,7 +1486,7 @@ final class TypedScopeCreator implements ScopeCreator, StaticSymbolTable<TypedVa
 
       // The scope is null for modules that were not visited yet.
       if (exportScope != null) {
-        JSType type = exportScope.lookupQualifiedName(QualifiedName.of(exportedName.getName()));
+        JSType type = exportScope.lookupQualifiedString(exportedName.getName());
 
         // The type is null if either the name is inferred or this is an early ref.
         if (type != null) {
@@ -1637,7 +1634,7 @@ final class TypedScopeCreator implements ScopeCreator, StaticSymbolTable<TypedVa
         if (extendsNode.isQualifiedName()) {
           String superclass = extendsNode.getQualifiedName();
           // Look up qualified names in the scope (types won't be set on the AST until inference).
-          ctorType = currentScope.lookupQualifiedName(QualifiedName.of(superclass));
+          ctorType = currentScope.lookupQualifiedString(superclass);
           if (ctorType == null) {
             TypedVar var = currentScope.getVar(superclass);
             ctorType = var != null ? var.getType() : null;
@@ -1804,7 +1801,7 @@ final class TypedScopeCreator implements ScopeCreator, StaticSymbolTable<TypedVa
         Optional<String> ownerName = NodeUtil.getBestLValueName(ownerNode);
         if (ownerName.isPresent()) {
           ownerType =
-              ObjectType.cast(currentScope.lookupQualifiedName(QualifiedName.of(ownerName.get())));
+              ObjectType.cast(currentScope.lookupQualifiedString(ownerName.get()));
         }
 
         if (ownerName.isPresent() && name.isPresent()) {
@@ -2667,10 +2664,10 @@ final class TypedScopeCreator implements ScopeCreator, StaticSymbolTable<TypedVa
       if (relationship != null) {
         ObjectType superClass =
             TypeValidator.getInstanceOfCtor(
-                currentScope.lookupQualifiedName(QualifiedName.of(relationship.superclassName.get())));
+                currentScope.lookupQualifiedString(relationship.superclassName.get()));
         ObjectType subClass =
             TypeValidator.getInstanceOfCtor(
-                currentScope.lookupQualifiedName(QualifiedName.of(relationship.subclassName.get())));
+                currentScope.lookupQualifiedString(relationship.subclassName.get()));
         if (superClass != null && subClass != null) {
           // superCtor and subCtor might be structural constructors
           // (like {function(new:Object)}) so we need to resolve them back

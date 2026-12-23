@@ -63,6 +63,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 import org.jspecify.annotations.Nullable;
 
@@ -2088,6 +2089,10 @@ public class JSDocInfo implements Serializable {
       populated = true;
       ImmutableMap.Builder<ImmutableSet<String>, String> mapBuilder = ImmutableMap.builder();
       ImmutableMap<ImmutableSet<String>, String> current = getProp(SUPPRESSIONS);
+      if (current == null && description.isEmpty()) {
+        setProp(SUPPRESSIONS, suppressionsOf(suppressions));
+        return;
+      }
       if (current != null) {
         if (current.containsKey(suppressions)) {
           // Exact @suppress warning exists already. Return without recording.
@@ -2979,6 +2984,20 @@ public class JSDocInfo implements Serializable {
       return false;
     }
   }
+
+  /**
+   * The map of one set of suppressions without a description: one map for all comments with the same
+   * names in the same order.
+   */
+  private static ImmutableMap<ImmutableSet<String>, String> suppressionsOf(
+      ImmutableSet<String> suppressions) {
+    return suppressionMaps.computeIfAbsent(
+        suppressions.asList(), (names) -> ImmutableMap.of(internSet(suppressions), ""));
+  }
+
+  private static final ConcurrentHashMap<
+          ImmutableList<String>, ImmutableMap<ImmutableSet<String>, String>>
+      suppressionMaps = new ConcurrentHashMap<>();
 
   private static ImmutableSet<String> internSet(Set<String> strings) {
     ImmutableSet.Builder<String> interned = ImmutableSet.builderWithExpectedSize(strings.size());

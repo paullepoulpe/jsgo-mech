@@ -2578,9 +2578,9 @@ public final class TypeCheck implements NodeTraversal.Callback, CompilerPass {
     SubclassRelationship relationship = compiler.getCodingConvention().getClassesDefinedByCall(n);
     TypedScope scope = t.getTypedScope();
     if (relationship != null) {
-      JSType superClass = scope.lookupQualifiedName(QualifiedName.of(relationship.superclassName.get()));
+      JSType superClass = scope.lookupQualifiedString(relationship.superclassName.get());
       ObjectType superClassInstanceType = TypeValidator.getInstanceOfCtor(superClass);
-      JSType subClass = scope.lookupQualifiedName(QualifiedName.of(relationship.subclassName.get()));
+      JSType subClass = scope.lookupQualifiedString(relationship.subclassName.get());
       ObjectType subClassInstance = TypeValidator.getInstanceOfCtor(subClass);
       if (relationship.type == SubclassType.INHERITS
           && superClassInstanceType != null
