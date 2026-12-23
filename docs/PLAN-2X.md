@@ -3,7 +3,8 @@
 Status 2026-12-23, measured after step 630, 1,800 files, wall time, one compiler thread: **2.05x the stock release, 1.81x
 pre-flip Java. The goal, 2x in every stage, is not reached.** CHECKS decides: 1.76x stock and 1.54x pre-flip Java
 (section 4c). The Go work is paused since 23 December; an
-experiment in Rust, with oxc's parser, is in `rust/`: so far parser, nodes, JSDoc and printer (see `rust/README.md`). Sections 2 and 3 are from the start of the work and explain where the gap was.
+experiment in Rust, with oxc's parser, is in `rust/`: so far parser, nodes, JSDoc,
+printer, scopes and the types, not yet type checking (see `rust/README.md`). Sections 2 and 3 are from the start of the work and explain where the gap was.
 
 ## 0. To continue from here
 

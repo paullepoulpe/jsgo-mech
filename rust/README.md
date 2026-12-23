@@ -11,7 +11,8 @@ The output has to stay the same, byte for byte, as with the Go version.
 | JSDoc (`jsdoc.rs`) | port of `JsDocInfoParser`, `JSDocInfo`, `TypeTransformationParser`; oxc only finds the comments |
 | printer (`print.rs`) | port of `CodeGenerator` and the compact `CodePrinter`; oxc's prints other text |
 | scopes (`walk.rs`) | port of `NodeTraversal`, `SyntacticScopeCreator`, `Scope`, `Var`, with one table for all names |
-| checks, types, optimizations | to be ported; oxc's own make other choices |
+| types (`types/`) | port of `rhino.jstype` and `TypedScope`: a type is a number, its fields are in a few arrays |
+| checks, optimizations | to be ported; oxc's own make other choices |
 
 ## State
 
@@ -33,6 +34,15 @@ for all files of the benchmark (21.5 MB) and for `check/js`.
 variables in their order, the variable of every name and every second declaration have to be Java's, in the
 order of the walk. They are the same for the benchmark (192,674 scopes, 595,683 names, 9,747 second
 declarations) and for `check/js`.
+
+`check/types.sh JAR FLAGFILE WORK MOST PAIRS` compares the type system. It evaluates the type expressions in the
+JSDoc of the files (those of the benchmark: 11,163 different ones, half of them before the names are declared, half
+after). For the names in them (the first 3,000 of 6,054) it makes up classes, interfaces, records and enums, with
+superclasses, template types and properties that the hash of the name chooses. Then each type is printed and asked
+40 things, 12 of them about properties, and 60,000 random pairs are compared: equality, subtypes, casts, joins, meets,
+and what `==`, `!=` and `!==` leave of both sides. All answers and all warnings are Java's. Ported but not compared yet, because
+only real scopes use them: names that go through variables, properties or `goog.module`, `typeof` of a variable,
+symbols as property names, and most of `TypedScope`.
 
 `parsebench FLAGFILE ROUNDS`, one thread, 4,319 files, 43.3 MB, and the same work in Java v20261104 (serial
 collector, 8 GB heap), one after the other on the same machine, 23 December:
@@ -65,10 +75,26 @@ A scope has no map. An array says for each name which variable it means at the m
 it hides. So a look-up does not depend on the depth, and scopes and variables are in two arrays, 16 bytes and 20
 bytes each, instead of objects and maps.
 
+The same questions to 500,000 random pairs of those types (`types FLAGFILE ROUNDS 6000 500000`; Java: `DumpTypes`
+with the same arguments; equality, subtypes both ways, cast, join, meet), 23 December:
+
+| | Rust | Java, first round | Java, after 2 rounds |
+|---|---|---|---|
+| questions to types | **0.54 to 0.66 s** | 1.84 s | 1.45 to 1.59 s |
+
+This is the smallest difference so far, about 2.5 times, and random pairs are not what the compiler asks: only the checks will tell.
+The Rust version gets slower with the rounds, because nothing frees the types that a join makes: a round makes 520,000 of
+them, 75 bytes each. Whether to make each union only once is to be measured with type inference.
+
+What most questions need of a type is in 20 bytes: its class, its flags and the one type it leads to. All
+properties of all objects are in one array, 24 bytes each, found by object and name in one table; 64 bits in the
+object say which names it can not have.
+
 ## Next
 
 1. Features, errors and the other warnings of `Parser` and `IRFactory`. oxc's messages are not Closure's: a file that
    oxc rejects needs Closure's message. A few things oxc accepts and Closure does not (`export {a as "b"}`).
-2. The types (`rhino.jstype`), then the passes in the order of the compiler, each compared with Java after it runs.
+2. Type checking: `TypedScopeCreator`, control flow and data flow, `TypeInference`, `TypeCheck`; then the other passes
+   in the order of the compiler, each compared with Java after it runs.
 3. The rest of the printer: pretty printing, licenses, source maps.
 4. `@closureUnaware`, and the errors in the text of a `@template T := ... =:`.

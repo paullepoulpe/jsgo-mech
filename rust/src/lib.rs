@@ -5,4 +5,5 @@ pub mod names;
 pub mod node;
 pub mod print;
 pub mod token;
+pub mod types;
 pub mod walk;
