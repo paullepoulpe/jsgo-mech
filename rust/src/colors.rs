@@ -193,6 +193,8 @@ pub struct ColorsBuilder {
     by_id: HashMap<u64, Color, FxBuildHasher>,
     entries: Vec<(u32, u32)>,
     seen: HashSet<(u32, u32), FxBuildHasher>,
+    /// The colors of each shard of the libraries, by their numbers there.
+    pub shards: Vec<Vec<Color>>,
 }
 
 impl ColorsBuilder {
@@ -203,6 +205,7 @@ impl ColorsBuilder {
             by_id: HashMap::default(),
             entries: vec![],
             seen: HashSet::default(),
+            shards: vec![],
         };
         for id in AXIOMATIC {
             b.color(id);
@@ -306,6 +309,7 @@ impl ColorsBuilder {
             fields(e.bytes()).for_each(|(k, v)| edge[k as usize - 1] = v.number() as usize);
             self.supertype(colors[edge[0]], colors[edge[1]]);
         }
+        self.shards.push(colors);
     }
 
     pub fn build(mut self) -> Colors {

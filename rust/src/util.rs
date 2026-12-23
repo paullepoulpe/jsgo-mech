@@ -36,7 +36,7 @@ impl Ast {
         if !first.is_null() && self.place(first)[0] != NOWHERE && self.file_of(self.place(first)[0]).name == NAME {
             return first;
         }
-        let base = self.files.last().map_or(0, |f| f.base + f.text.len() as u32 + 1);
+        let base = self.files.last().map_or(0, File::end);
         self.files.push(File::new(NAME.into(), String::new(), base));
         let script = self.make(SCRIPT);
         self.set_place(script, [base, 0]);

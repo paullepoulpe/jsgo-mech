@@ -4,7 +4,9 @@ use crate::chunks::Chunks;
 use crate::consts::infer_consts;
 use crate::convert::convert;
 use crate::globals::Globals;
+use crate::order::sort;
 use crate::node::{Ast, File, Node, flag};
+use crate::polyfills::{inject_for_transpilation, inject_polyfills};
 use crate::program::Program;
 use crate::provides::rewrite_provides;
 use crate::token::Token::*;
@@ -98,7 +100,8 @@ impl Clock {
     }
 }
 
-fn parse(names: &[String], externs: usize) -> (Ast, Node, u32) {
+/// The trees of the files. The program borrows the texts, the files keep them.
+fn parse(files: Vec<(String, String)>, externs: usize) -> (Ast, Node, u32) {
     let mut arena = Allocator::default();
     let mut ast = Ast::new();
     let root = ast.make(ROOT);
@@ -106,18 +109,16 @@ fn parse(names: &[String], externs: usize) -> (Ast, Node, u32) {
     ast.add_back(root, roots[0]);
     ast.add_back(root, roots[1]);
     let (mut base, mut end) = (0, 0);
-    for (i, path) in names.iter().enumerate() {
-        let text = std::fs::read_to_string(path).unwrap_or_else(|e| panic!("{path}: {e}"));
+    for (i, (path, text)) in files.into_iter().enumerate() {
         let mut p = Parser::new(&arena, &text, SourceType::script()).parse();
         if !p.diagnostics.is_empty() {
             p = Parser::new(&arena, &text, SourceType::mjs()).parse();
             assert!(p.diagnostics.is_empty(), "{path}: {:?}", p.diagnostics);
         }
-        let len = text.len() as u32 + 1;
-        // The program borrows the text, the file keeps it.
-        let script = convert(&mut ast, File::new(path.to_string(), text.clone(), base), &p.program);
+        let file = File::new(path, text.clone(), base);
+        base = file.end();
+        let script = convert(&mut ast, file, &p.program);
         ast.add_back(roots[(i >= externs) as usize], script);
-        base += len;
         if i < externs {
             end = base;
         }
@@ -125,6 +126,10 @@ fn parse(names: &[String], externs: usize) -> (Ast, Node, u32) {
         arena.reset();
     }
     (ast, root, end)
+}
+
+fn read(path: &String) -> (String, String) {
+    (path.clone(), std::fs::read_to_string(path).unwrap_or_else(|e| panic!("{path}: {e}")))
 }
 
 pub struct Compiled {
@@ -140,9 +145,21 @@ pub fn compile(flags: &Flags, builtin: &[String]) -> Compiled {
     let externs_count = names.len();
     names.extend(flags.js.iter().cloned());
     let chunks: Vec<&str> = flags.chunks.iter().map(|c| &**c).collect();
-    let chunks = Chunks::new(&chunks, externs_count, flags.js.len());
-    let (mut ast, root, end) = parse(&names, externs_count);
+    let mut chunks = Chunks::new(&chunks, externs_count, flags.js.len());
+    let (mut ast, mut root, mut end) = parse(names.iter().map(read).collect(), externs_count);
     clock.lap("parse");
+    let js = ast.last(root);
+    if let Some(order) = sort(&mut ast, js, &chunks, externs_count) {
+        // The nodes have to be in the order of the program, so again from the beginning.
+        let mut files: Vec<_> = names[..externs_count].iter().map(read).collect();
+        files.extend(order.files.iter().zip(&order.chunks).map(|(&i, c)| match i {
+            u32::MAX => (format!("{}$fillFile", chunks.names[c.0 as usize]), String::new()),
+            i => read(&names[externs_count + i as usize]),
+        }));
+        chunks.set_files(externs_count, &order.chunks);
+        (ast, root, end) = parse(files, externs_count);
+        clock.lap("parse in another order");
+    }
 
     let mut warnings = vec![];
     let (externs, js) = (ast.first(root), ast.last(root));
@@ -160,7 +177,7 @@ pub fn compile(flags: &Flags, builtin: &[String]) -> Compiled {
     let preserve = ast.names.add(b"JSCOMPILER_PRESERVE");
     let mut unfulfilled = vec![];
     let script = ast.synthetic_externs(externs);
-    let needs_preserve = (!x.has_preserve && !x.useless.is_empty()).then_some((preserve, None));
+    let needs_preserve = (!x.has_preserve && !x.synthesized.iter().any(|s| s.0 == preserve) && !x.useless.is_empty()).then_some((preserve, None));
     for (name, used) in x.synthesized.iter().map(|&(s, u)| (s, Some(u))).chain(needs_preserve) {
         let (var, n) = (ast.make(VAR), ast.make_string(NAME, name));
         ast.set(n, flag::IS_CONSTANT_NAME, used.is_none());
@@ -196,11 +213,24 @@ pub fn compile(flags: &Flags, builtin: &[String]) -> Compiled {
     let mut p = Program::new(x, root, chunks);
     p.unfulfilled = unfulfilled;
     clock.lap("typesToColors");
+    // The passes by the names that Java has for them.
+    type Pass = (&'static str, fn(&mut Program));
+    const PASSES: &[Pass] = &[
+        ("removeUnnecessarySyntheticExterns", Program::remove_unnecessary_externs),
+        ("es6InjectRuntimeLibraries", inject_for_transpilation),
+        ("RewritePolyfills", inject_polyfills),
+        ("closureProvidesRequires", rewrite_provides),
+    ];
     let stop = flags.stop_after.as_deref();
-    if stop != Some("typesToColors") {
-        p.remove_unnecessary_externs();
-        rewrite_provides(&mut p);
-        clock.lap("closureProvidesRequires");
+    for (name, run) in PASSES {
+        if stop == Some("typesToColors") {
+            break;
+        }
+        run(&mut p);
+        clock.lap(name);
+        if stop == Some(name) {
+            break;
+        }
     }
     Compiled { program: p, warnings }
 }

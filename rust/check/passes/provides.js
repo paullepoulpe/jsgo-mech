@@ -1,0 +1,16 @@
+/** @provideGoog */ var unusedx;
+goog.provide('p.q');
+goog.provide('p.q.r');
+goog.provide('p.Klass');
+goog.provide('p.en');
+goog.provide('p.fn');
+goog.provide('solo');
+goog.require('p.q');
+p.q.x = 1;
+/** @constructor */ p.Klass = function() {};
+p.Klass.stat = 2;
+/** @enum {number} */ p.en = {A: 1};
+p.fn = function() { return p.q.r; };
+p.fn.sub = p.en.A;
+solo.a = 3;
+var user = [p.q.x, p.q.r, p.Klass, p.en, p.fn, solo];

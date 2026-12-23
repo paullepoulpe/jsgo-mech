@@ -2,10 +2,12 @@
 use crate::chunks::{Chunk, Chunks};
 use crate::colors::{Color, Colors};
 use crate::jsdoc::prop;
+use crate::libraries::{Libraries, TREES};
 use crate::names::Str;
 use crate::node::{Ast, Node, flag};
 use crate::token::Token::*;
 use crate::typed::Typed;
+use crate::types::Converted;
 use crate::walk::{Visitor, Walk};
 use rustc_hash::{FxHashMap, FxHashSet};
 
@@ -18,6 +20,7 @@ pub struct Program {
     pub colors: Colors,
     /// By node.
     node_colors: Vec<Color>,
+    pub libraries: Libraries,
     pub chunks: Chunks,
     pub define_names: FxHashSet<Str>,
     /// The values from the program, CLOSURE_DEFINES.
@@ -28,14 +31,11 @@ pub struct Program {
     pub unfulfilled: Vec<Node>,
 }
 
-/// The typed trees of the runtime libraries, as Java's compiler has them.
-pub static LIBRARIES: &[u8] = include_bytes!("../data/runtime_libs.typedast");
-
 impl Program {
     /// RemoveCastNodes and ConvertTypesToColors.
     pub fn new(x: Typed, root: Node, chunks: Chunks) -> Program {
         let externs_end = x.t.externs_end;
-        let (mut ast, colors, node_colors) = x.t.into_colors(&x.checked.mismatches, LIBRARIES);
+        let Converted { mut ast, colors, nodes, libraries } = x.t.into_colors(&x.checked.mismatches, TREES);
         ast.docs.simplify(&mut ast.names);
         for &(n, _) in &x.checked.before_cast {
             ast.set(n, flag::COLOR_FROM_CAST, true);
@@ -58,7 +58,8 @@ impl Program {
             root,
             externs_end,
             colors,
-            node_colors,
+            node_colors: nodes,
+            libraries: Libraries::new(libraries),
             chunks,
             define_names: x.define_names,
             closure_defines: x.closure_defines,
@@ -85,6 +86,12 @@ impl Program {
         }
     }
 
+    pub fn is_in_js(&self, mut n: Node) -> bool {
+        while !n.is_null() && self.ast.token(n) != SCRIPT {
+            n = self.ast.parent(n);
+        }
+        !n.is_null() && self.ast.parent(n) == self.js
+    }
     pub fn color(&self, n: Node) -> Color {
         self.node_colors.get(n.0 as usize).copied().unwrap_or(Color::NULL)
     }

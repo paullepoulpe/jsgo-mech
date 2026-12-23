@@ -25,6 +25,15 @@ struct Collector<'a> {
     bytes: Vec<u8>,
 }
 
+pub struct Converted {
+    pub ast: Ast,
+    pub colors: Colors,
+    /// The colors by node.
+    pub nodes: Vec<Color>,
+    /// The colors of the libraries, by their numbers there.
+    pub libraries: Vec<Vec<Color>>,
+}
+
 impl Collector<'_> {
     fn is_of_color(&mut self, t: Type, c: Color) -> u32 {
         let next = self.records.len() as u32;
@@ -260,7 +269,7 @@ impl Types {
     }
 
     /// ConvertTypesToColors, without the comments. The colors are by node.
-    pub fn into_colors(mut self, mismatches: &[(Node, Type, Type)], libraries: &[u8]) -> (Ast, Colors, Vec<Color>) {
+    pub fn into_colors(mut self, mismatches: &[(Node, Type, Type)], libraries: &[u8]) -> Converted {
         use Native as N;
         let mut invalid = vec![];
         for &(_, found, required) in mismatches {
@@ -426,7 +435,8 @@ impl Types {
         for &(sub, sup) in &c.edges {
             c.b.supertype(color_of(sub), color_of(sup));
         }
+        let libraries = std::mem::take(&mut c.b.shards);
         let colors = c.b.build();
-        (self.ast, colors, nodes)
+        Converted { ast: self.ast, colors, nodes, libraries }
     }
 }

@@ -8,6 +8,7 @@
 //! - `lists`: the parts of unions, parameters, template types. A list never changes.
 //! - `stack`: where a list is while it is made. Who pushes, truncates.
 mod colors;
+pub use colors::Converted;
 pub mod function_type;
 pub mod registry;
 mod relate;

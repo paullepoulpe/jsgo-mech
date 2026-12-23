@@ -51,6 +51,11 @@ impl Chunks {
         assert_eq!(c.of.len(), externs + files, "the files of the chunks");
         c
     }
+    /// Other files, in the order of the chunks, after the first `externs` ones.
+    pub fn set_files(&mut self, externs: usize, of: &[Chunk]) {
+        self.of.truncate(externs);
+        self.of.extend(of);
+    }
     pub fn len(&self) -> usize {
         self.names.len()
     }

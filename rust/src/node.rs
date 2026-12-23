@@ -64,9 +64,13 @@ pub struct File {
     pub name: String,
     pub text: String,
     pub base: u32,
+    end: u32,
     ascii: bool,
     lines: Vec<u32>,
 }
+
+/// The columns that a line of a file without a text can have.
+const WIDTH: u32 = 1024;
 
 impl File {
     pub fn new(name: String, text: String, base: u32) -> File {
@@ -82,7 +86,25 @@ impl File {
             };
             lines.push((i + n) as u32);
         }
-        File { name, text, base, ascii, lines }
+        let end = base + text.len() as u32 + 1;
+        File { name, text, base, end, ascii, lines }
+    }
+    /// A file of which only the lines and columns are known, not the text.
+    pub fn with_lines(name: String, base: u32) -> File {
+        File { name, text: String::new(), base, end: base, ascii: true, lines: vec![] }
+    }
+    /// Where the next file can begin.
+    pub fn end(&self) -> u32 {
+        self.end
+    }
+    /// The end of a file without a text, by the last place in it.
+    pub fn set_end(&mut self, last: u32) {
+        self.end = last + WIDTH;
+    }
+    /// The place, after the base, in a file without a text.
+    pub fn offset(line: u32, column: u32) -> u32 {
+        assert!(column < WIDTH);
+        line * WIDTH + column
     }
 
     /// The number of UTF-16 units of a piece of the text, which is how Java counts.
@@ -99,6 +121,9 @@ impl File {
 
     /// The line, from 1, and the column, from 0, of an offset.
     pub fn line_column(&self, offset: u32) -> (u32, u32) {
+        if self.lines.is_empty() {
+            return (offset / WIDTH, offset % WIDTH);
+        }
         let l = self.lines.partition_point(|&s| s <= offset);
         (l as u32, self.units(self.lines[l - 1], offset))
     }

@@ -241,6 +241,21 @@ impl Docs {
     pub fn is_blank(&self, d: Doc) -> bool {
         self.bits(d) == 0 && self.keys(d) == 0
     }
+    /// A comment with these values and lists.
+    pub fn of_parts(&mut self, bits: u64, mut values: Vec<(usize, u32)>, modifies: &[u32], suppressions: &[u32]) -> Doc {
+        if !modifies.is_empty() {
+            values.push((prop::MODIFIES, self.data.len() as u32));
+            self.data.push(modifies.len() as u32);
+            self.data.extend(modifies);
+        }
+        if !suppressions.is_empty() {
+            values.push((prop::SUPPRESSIONS, self.data.len() as u32));
+            self.data.extend([suppressions.len() as u32 + 1, suppressions.len() as u32]);
+            self.data.extend(suppressions);
+        }
+        values.sort_unstable_by_key(|v| v.0);
+        self.push(bits, &values)
+    }
     fn push(&mut self, bits: u64, values: &[(usize, u32)]) -> Doc {
         let at = self.data.len() as u32;
         self.data.extend(values.iter().map(|v| v.1));
