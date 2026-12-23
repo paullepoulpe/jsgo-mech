@@ -1220,3 +1220,5 @@ ea521b4b0 patch 624-ea521b4b0-manual.patch
 781352602 patch 628-781352602-manual.patch
 # 629. postflip (runtime and manual): collections that grow from blocks start larger or at their size; unique names, class property names and paths are not built again when known; numbers of saved types without boxing; entries of a map read as pairs; uses of the reaching analysis in blocks; JSGO_HEAP_DUMP writes what is alive for tools/heapdump
 783b4d2c2 patch 629-783b4d2c2-manual.patch
+# 630. postflip (runtime and manual): a reference holds its node and a place shared with the references next to it (16 bytes, not 32); the largest tables of repeated passes are made at the size of the last run; no map of type pointers by type when they are found by code; a set nothing else holds is frozen, not copied; variable experts are used again from scope to scope; combinations of suppressions are shared; pointers of union types without boxing
+865fae05e patch 630-865fae05e-manual.patch
