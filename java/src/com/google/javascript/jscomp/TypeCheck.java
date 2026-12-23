@@ -1672,7 +1672,9 @@ public final class TypeCheck implements NodeTraversal.Callback, CompilerPass {
 
     boolean declaredOverride = declaresOverride(info);
     @Nullable ObjectType supertypeWithProperty = null;
-    for (ObjectType type : receiverType.getImplicitPrototypeChain()) {
+    for (ObjectType type = receiverType.getImplicitPrototype();
+        type != null;
+        type = type.getImplicitPrototype()) {
       // We want to report the supertype that actually had the overridden declaration.
       if (type.hasOwnPropertyKey(propertyName)) {
         // We only care about the lowest match in the chain because it must be the most

@@ -208,6 +208,9 @@ public final class SimpleMultiset<E> implements Iterable<E>, SimpleCollection, S
   /** Iterates over a snapshot. */
   @Override
   public Iterator<E> iterator() {
+    if (frozen && totalCount == counts.size()) {
+      return Collections.unmodifiableSet(counts.keySet()).iterator();
+    }
     return asList().iterator();
   }
 

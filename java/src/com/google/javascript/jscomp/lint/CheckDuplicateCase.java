@@ -15,6 +15,7 @@
  */
 package com.google.javascript.jscomp.lint;
 
+import com.google.common.base.CharMatcher;
 import com.google.javascript.jscomp.AbstractCompiler;
 import com.google.javascript.jscomp.CompilerPass;
 import com.google.javascript.jscomp.DiagnosticType;
@@ -52,18 +53,33 @@ public final class CheckDuplicateCase extends AbstractPostOrderCallback implemen
     if (n.isSwitch()) {
       Node switchBody = n.getSecondChild();
       Set<String> cases = new LinkedHashSet<>();
+      boolean plain = true; // a cast may print as what is in it
+      for (Node curr = switchBody.getFirstChild(); curr != null; curr = curr.getNext()) {
+        plain = plain && (curr.isDefaultCase() || !curr.getFirstChild().isCast());
+      }
       for (Node curr = switchBody.getFirstChild(); curr != null; curr = curr.getNext()) {
         if (curr.isDefaultCase()) {
           continue; // its child is the body
         }
         Node expr = curr.getFirstChild();
-        // no source starts with the character 0
-        String source =
-            expr.isStringLit() ? "\0" + expr.getString() : compiler.toSource(expr);
-        if (!cases.add(source)) {
+        if (!cases.add(plain ? plainSource(expr) : compiler.toSource(expr))) {
           t.report(curr, DUPLICATE_CASE);
         }
       }
     }
+  }
+
+  /** What two expressions have in common just when they print alike; no other source starts so. */
+  private String plainSource(Node expr) {
+    if (expr.isStringLit()) {
+      return "\0" + expr.getString();
+    }
+    if (expr.isNumber() && expr.getDouble() == (int) expr.getDouble()) {
+      return "\1" + (int) expr.getDouble();
+    }
+    if (expr.isName() && CharMatcher.ascii().matchesAllOf(expr.getString())) {
+      return expr.getString();
+    }
+    return compiler.toSource(expr);
   }
 }

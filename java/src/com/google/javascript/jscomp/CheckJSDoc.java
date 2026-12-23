@@ -18,7 +18,6 @@ package com.google.javascript.jscomp;
 
 import static com.google.common.base.Preconditions.checkState;
 
-import com.google.common.collect.Iterables;
 import com.google.javascript.jscomp.NodeTraversal.AbstractPostOrderCallback;
 import com.google.javascript.jscomp.parsing.parser.trees.Comment;
 import com.google.javascript.rhino.JSDocInfo;
@@ -217,7 +216,7 @@ final class CheckJSDoc extends AbstractPostOrderCallback implements CompilerPass
   private static boolean containsOnlySuppressionFor(JSDocInfo jsdoc, String allowedSuppression) {
     Set<String> suppressions = jsdoc.getSuppressions();
     return suppressions.size() == 1
-        && Iterables.getOnlyElement(suppressions).equals(allowedSuppression);
+        && suppressions.contains(allowedSuppression);
   }
 
   private void validateTypedefs(Node n, JSDocInfo info) {

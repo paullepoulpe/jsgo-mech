@@ -19,6 +19,7 @@ package com.google.javascript.jscomp.serialization;
 import static com.google.common.base.Preconditions.checkArgument;
 import static com.google.common.base.Preconditions.checkNotNull;
 import static com.google.common.base.Preconditions.checkState;
+import static com.google.common.base.Strings.lenientFormat;
 
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableSet;
@@ -244,11 +245,12 @@ final class TypedAstSerializer {
     SourceFile sourceFile = (SourceFile) n.getStaticSourceFile();
     if (sourceFile == null) {
       // TODO(b/186056977): enforce that SourceFile is not null in externs as well as code.
-      checkState(
-          subtreeSourceFiles.peekLast().isExtern(),
-          "Unexpected null SourceFile for node %s with parent %s",
-          n.toStringTree(),
-          n.getParent());
+      if (!subtreeSourceFiles.peekLast().isExtern()) {
+        throw new IllegalStateException(
+            lenientFormat(
+                "Unexpected null SourceFile for node %s with parent %s",
+                n.toStringTree(), n.getParent()));
+      }
       return 0; // not set
     }
 
