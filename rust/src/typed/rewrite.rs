@@ -1239,10 +1239,7 @@ impl Typed {
             .filter(|x| !s.legacy.contains(&x.0) && self.t.own_var(self.global, x.0) == 0)
             .collect();
         if !missing.is_empty() {
-            let externs = self.t.ast.first(self.t.scope_root(self.global));
-            let script = self.t.ast.make(SCRIPT);
-            self.t.ast.set_place(script, [NOWHERE, 0]);
-            self.t.ast.insert_before(script, self.t.ast.first(externs));
+            let script = self.synthetic_externs();
             for &&(name, at) in &missing {
                 let a = &mut self.t.ast;
                 let (var, node) = (a.make(VAR), a.make_string(NAME, name));

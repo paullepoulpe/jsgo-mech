@@ -1,6 +1,7 @@
 #!/bin/sh
 # rewrite.sh JAR FLAGFILE WORK: compares the trees after ClosureRewriteModule with Java's: every
-# node, its type and its comment, and the warnings of the pass and of the checks that run after it.
+# node, its type and its comment, and the warnings of the pass and of the checks that run after it;
+# then goog.callerLocation, @export and the names in the types of the externs.
 set -e
 here=$(cd "$(dirname "$0")" && pwd); mkdir -p "$3/classes"
 unset JAVA_TOOL_OPTIONS _JAVA_OPTIONS

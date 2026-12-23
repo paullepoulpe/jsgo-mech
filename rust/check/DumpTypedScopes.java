@@ -267,6 +267,32 @@ public final class DumpTypedScopes {
         .process(c.getRoot().getFirstChild(), c.getRoot().getLastChild());
   }
 
+  static boolean local;
+  static List<String> exported;
+
+  /** What comes after the checks and before the optimizations, without ProcessDefines. */
+  static void export(Compiler c) {
+    Node externs = c.getRoot().getFirstChild();
+    Node js = c.getRoot().getLastChild();
+    long start = System.nanoTime();
+    new RewriteCallerCodeLocation(c).process(externs, js);
+    long callers = System.nanoTime();
+    var convention = c.getCodingConvention();
+    var pass =
+        new GenerateExports(
+            c,
+            local,
+            convention.getExportSymbolFunction(),
+            convention.getExportPropertyFunction());
+    pass.process(externs, js);
+    long exports = System.nanoTime();
+    new GatherExternProperties(c, GatherExternProperties.Mode.CHECK).process(externs, js);
+    System.out.printf(
+        "caller locations %.1f ms, exports %.1f ms, extern names %.1f ms%n",
+        (callers - start) / 1e6, (exports - callers) / 1e6, (System.nanoTime() - exports) / 1e6);
+    exported = new ArrayList<>(new TreeSet<>(pass.getExportedVariableNames()));
+  }
+
   /** The trees after the rewriting, with the types of all nodes. */
   static void rewritten(Compiler c, List<String> last) throws Exception {
     errors.sort(
@@ -283,12 +309,20 @@ public final class DumpTypedScopes {
     }
     for (Node r = c.getRoot().getFirstChild(); r != null; r = r.getNext()) {
       for (Node s = r.getFirstChild(); s != null; s = s.getNext()) {
-        String tree = com.google.javascript.rhino.DumpNodes.text(s);
-        // The script for names that are nowhere has no place.
-        b.append(tree.replaceFirst("^0 SCRIPT 1:0 0 0\n(?=1 VAR)", "0 SCRIPT -1:-1 0 0\n"));
+        b.append(com.google.javascript.rhino.DumpNodes.text(s));
       }
     }
     nodes(c.getRoot());
+    for (String name : exported) {
+      b.append("exported ");
+      text(name);
+      b.append('\n');
+    }
+    for (String name : new TreeSet<>(c.getExternProperties())) {
+      b.append("extern ");
+      text(name);
+      b.append('\n');
+    }
     for (String line : last) {
       b.append(line).append('\n');
     }
@@ -310,6 +344,7 @@ public final class DumpTypedScopes {
       if (line.startsWith("--js=")) {
         names.add(line.substring(5));
       }
+      local |= line.equals("--export_local_property_definitions");
     }
     int rounds = args[1].matches("\\d+") ? Integer.parseInt(args[1]) : 0;
     boolean infers = args.length > 3;
@@ -339,6 +374,10 @@ public final class DumpTypedScopes {
         System.out.printf("goog.module %.1f ms, ", (System.nanoTime() - start) / 1e6);
       }
       List<String> last = checks ? after(c) : List.of();
+      if (rewrites) {
+        files.put(c.SYNTHETIC_EXTERNS_FILE.getName(), names.size());
+        export(c);
+      }
       if (rounds > 0) {
         System.out.printf(
             "%.1f ms InferConsts, %.1f ms typed scopes, %.1f ms inference, %.1f ms check%n",

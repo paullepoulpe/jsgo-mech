@@ -8,6 +8,7 @@ pub mod after;
 mod builder;
 mod calls;
 pub mod check;
+pub mod export;
 mod flow;
 mod infer;
 pub mod modules;
@@ -55,6 +56,10 @@ pub struct Typed {
     provided: FxHashMap<Node, Vec<Str>>,
     imports: Vec<WeakImport>,
     unresolved: Vec<Node>,
+    /// The roots of the names with an @export: they keep their names.
+    pub exported: FxHashSet<Str>,
+    /// Properties that the types of the externs name: they keep their names.
+    pub extern_properties: FxHashSet<Str>,
 
     // For the inference.
     /// Functions, static blocks and the program, in the order the walk comes to them.
@@ -251,6 +256,8 @@ pub fn create(ast: Ast, root: Node, externs_end: u32) -> Typed {
         provided: FxHashMap::default(),
         imports: vec![],
         unresolved: vec![],
+        exported: FxHashSet::default(),
+        extern_properties: FxHashSet::default(),
         to_infer: vec![],
         infer_names,
         flows: flow::Flows::default(),

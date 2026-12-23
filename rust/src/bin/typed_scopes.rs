@@ -107,10 +107,15 @@ fn nodes(out: &mut String, t: &mut Types, n: Node) {
     }
 }
 
-/// The trees after ClosureRewriteModule, with the types of all nodes.
-fn rewritten(x: &mut Typed, root: Node) -> String {
+/// The trees after ClosureRewriteModule and what follows it, with the types of all nodes.
+fn rewritten(x: &mut Typed, root: Node, local: bool) -> String {
     let mut out = String::new();
     let mut found = x.rewrite_modules();
+    let mut checks = String::new();
+    after(x, &mut checks);
+    found.extend(x.rewrite_caller_locations());
+    found.extend(x.generate_exports(local));
+    x.gather_extern_types();
     let a = &x.t.ast;
     found.sort_by_key(|w| a.place(w.node)[0]);
     for w in &found {
@@ -124,8 +129,17 @@ fn rewritten(x: &mut Typed, root: Node) -> String {
         jsgo_rs::dump::write_tree(&mut out, a, s);
     }
     nodes(&mut out, &mut x.t, root);
-    after(x, &mut out);
-    out
+    for (what, all) in [("exported", &x.exported), ("extern", &x.extern_properties)] {
+        let names = &x.t.ast.names;
+        let mut all: Vec<_> = all.iter().map(|&s| names.get(s)).collect();
+        all.sort_by(|a, b| jsgo_rs::types::compare_strings(a, b));
+        for s in all {
+            write!(out, "{what} ").unwrap();
+            text(&mut out, s);
+            out.push('\n');
+        }
+    }
+    out + &checks
 }
 
 /// The warnings of the checks after the types, in the order of the program.
@@ -243,6 +257,7 @@ fn run() {
     let mut names: Vec<&str> = list.lines().collect();
     let externs = names.len();
     names.extend(flags.lines().filter_map(|l| l.strip_prefix("--js=")));
+    let local = flags.lines().any(|l| l == "--export_local_property_definitions");
     let rounds = args[2].parse::<usize>().ok();
     for _ in 0..rounds.unwrap_or(1) {
         let (mut ast, root, end) = parse(&names, externs);
@@ -274,8 +289,18 @@ fn run() {
         let t = Instant::now();
         let found = if checks && rounds.is_some() { x.check_after().len() } else { 0 };
         let last = t.elapsed().as_secs_f64() * 1e3;
+        if rewrites && rounds.is_some() {
+            let t = Instant::now();
+            x.rewrite_caller_locations();
+            let callers = t.elapsed().as_secs_f64() * 1e3;
+            x.generate_exports(local);
+            let exports = t.elapsed().as_secs_f64() * 1e3 - callers;
+            x.gather_extern_types();
+            let names = t.elapsed().as_secs_f64() * 1e3 - callers - exports;
+            print!("{callers:.1} ms caller locations, {exports:.1} ms exports, {names:.1} ms extern names, ");
+        }
         if rounds.is_none() {
-            let out = if rewrites { rewritten(&mut x, root) } else { dump(&mut x, root, checks) };
+            let out = if rewrites { rewritten(&mut x, root, local) } else { dump(&mut x, root, checks) };
             std::fs::write(&args[2], out).unwrap();
         } else {
             let (n, m) = (x.t.len(), x.t.memory() >> 20);
