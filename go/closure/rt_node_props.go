@@ -164,14 +164,14 @@ func (p Node_props_) id() Node_propsId_ {
 }
 
 // props_ is a copy of the node's properties, to change and give back with setProps_.
-func (this Node) props_() Node_props_ { return *this.cs_().propListHead.at() }
+func (this Node) props_() Node_props_ { return *this.hs_().propListHead.at() }
 
 // setProps_ makes p the node's properties. JSDoc and the input id are only ever in a side entry, and nearly
 // every visit of a node asks for its JSDoc: a node that has got a side entry is marked in the record that
 // holds its token, so one without the mark answers from the record the visit has read already. The mark is
 // never taken back: a marked node looks at its list.
 func (this Node) setProps_(p Node_props_) {
-	this.cs_().propListHead = p.id()
+	this.hs_().propListHead = p.id()
 	if p.aux&1 != 0 {
 		this.ns_().ext_ = 1
 	}
@@ -542,7 +542,7 @@ func (this Node) removeProp(prop *Node_Prop) {
 // ---------------------------------------------------------------- the field as Java sees it
 
 func (this Node) propListHead_isnull_() bool {
-	return this.cs_().propListHead == 0
+	return this.hs_().propListHead == 0
 }
 
 // propListHead_copy_ gives this node the list of o (Java shares the immutable list).
@@ -550,9 +550,9 @@ func (this Node) propListHead_copy_(o Node) {
 	if this == o {
 		return
 	}
-	id := o.cs_().propListHead
-	if (this.cs_().propListHead|id)&nodePropOwn_ == 0 {
-		this.cs_().propListHead = id
+	id := o.hs_().propListHead
+	if (this.hs_().propListHead|id)&nodePropOwn_ == 0 {
+		this.hs_().propListHead = id
 		return
 	}
 	r := this.props_()

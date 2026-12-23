@@ -579,7 +579,7 @@ func new_TypedAstSerializer_JSTypeSerializer(typesToPointers *SerializeTypesToPo
 }
 
 func (this *TypedAstSerializer_JSTypeSerializer) getTypeForNode(node Node) int32 {
-	c := node.cs_().jstypeOrColor
+	c := node.hs_().jstypeOrColor
 	if c&1 == 0 {
 		return TypedAstSerializer_NO_POINTER
 	}

@@ -138,7 +138,7 @@ func (this *SerializeTypesToPointers_SearchCallback) visit(t *NodeTraversal, n N
 	if n.isRoot() {
 		return
 	}
-	if c := n.cs_().jstypeOrColor; c&1 != 0 && this.outer_.pointerOfCode_(c) == 0 {
+	if c := n.hs_().jstypeOrColor; c&1 != 0 && this.outer_.pointerOfCode_(c) == 0 {
 		pointer := this.outer_.jstypeReconserializer.serializeType(n.getJSType()) // it knows the types it has seen
 		if this.outer_.keepsByJstype_ {
 			this.outer_.typePointersByJstype.put(n.getJSType(), any(int32(pointer)))

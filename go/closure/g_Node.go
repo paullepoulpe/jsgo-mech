@@ -26,14 +26,10 @@ func (this Node) ns_() *Node_ns_ {
 }
 
 type Node_cs_ struct {
-	propListHead  Node_propsId_ // (rt_node_props.go)
-	self_         uint32
-	previous      Node
-	linenoCharno  int32
-	length_       int32
-	jstypeOrColor uint32
-	originalName  uint32
-	payload       uint32
+	previous     Node
+	linenoCharno int32
+	length_      int32
+	originalName uint32
 }
 
 var Node_cs_chunks_ [handleChunks_]*[handleChunkSize_]Node_cs_
@@ -42,9 +38,27 @@ func (this Node) cs_() *Node_cs_ {
 	return &Node_cs_chunks_[this>>handleShift_][uint16(this)]
 }
 
-func (this Node) payload_c_() *uint32 {
-	return &this.cs_().payload
+// What passes read of a node apart from its token and place in the tree is dense: the properties and the type
+// here, the name or number in the next column; what is read seldom is in Node_cs_ (post-flip).
+type Node_hs_ struct {
+	propListHead  Node_propsId_ // (rt_node_props.go)
+	jstypeOrColor uint32
 }
+
+var Node_hs_chunks_ [handleChunks_]*[handleChunkSize_]Node_hs_
+
+func (this Node) hs_() *Node_hs_ {
+	return &Node_hs_chunks_[this>>handleShift_][uint16(this)]
+}
+
+var Node_payload_c_chunks_ [handleChunks_]*[handleChunkSize_]uint32
+
+func (this Node) payload_c_() *uint32 {
+	return &Node_payload_c_chunks_[this>>handleShift_][uint16(this)]
+}
+
+// Node_self_chunks_ holds each node's own number, for handleBox_.
+var Node_self_chunks_ [handleChunks_]*[handleChunkSize_]uint32
 
 func (this Node) payload_get_() any {
 	return valcode_get_((*this.payload_c_()))
@@ -91,15 +105,15 @@ func (this Node) payload_copy_(o Node) {
 }
 
 func (this Node) propListHead_p_() *Node_props_ {
-	return this.cs_().propListHead.at() // only to read
+	return this.hs_().propListHead.at() // only to read
 }
 
 func (this Node) jstypeOrColor_get_() any {
-	return htab_get_(this.cs_().jstypeOrColor)
+	return htab_get_(this.hs_().jstypeOrColor)
 }
 
 func (this Node) jstypeOrColor_set_(v any) {
-	htab_set_(&this.cs_().jstypeOrColor, v, is_JSType(v))
+	htab_set_(&this.hs_().jstypeOrColor, v, is_JSType(v))
 }
 
 var Node_count_ uint32 = handleChunkSize_
@@ -110,9 +124,12 @@ func Node_alloc_() Node {
 		handleGrow_(h)
 		Node_ns_chunks_[h>>handleShift_] = new([handleChunkSize_]Node_ns_)
 		Node_cs_chunks_[h>>handleShift_] = new([handleChunkSize_]Node_cs_)
+		Node_hs_chunks_[h>>handleShift_] = new([handleChunkSize_]Node_hs_)
+		Node_payload_c_chunks_[h>>handleShift_] = new([handleChunkSize_]uint32)
+		Node_self_chunks_[h>>handleShift_] = new([handleChunkSize_]uint32)
 	}
 	Node_count_ = h + 1
-	Node(h).cs_().self_ = h
+	Node_self_chunks_[h>>handleShift_][uint16(h)] = h
 	return Node(h)
 }
 
@@ -126,7 +143,7 @@ func (this Node) box_() any {
 	if this == 0 {
 		return nil
 	}
-	return handleBox_(Node_proto_, &this.cs_().self_)
+	return handleBox_(Node_proto_, &Node_self_chunks_[this>>handleShift_][uint16(this)])
 }
 
 func Node_of_(v any) Node {
@@ -137,7 +154,7 @@ func Node_of_(v any) Node {
 }
 
 func init() {
-	handleColumns_ = append(handleColumns_, handleColumn_{"Node", "Node_ns_", Node_ns_{}}, handleColumn_{"Node", "Node_cs_", Node_cs_{}})
+	handleColumns_ = append(handleColumns_, handleColumn_{"Node", "Node_ns_", Node_ns_{}}, handleColumn_{"Node", "Node_cs_", Node_cs_{}}, handleColumn_{"Node", "Node_hs_", Node_hs_{}}, handleColumn_{"Node", "payload column", *new(uint32)}, handleColumn_{"Node", "self column", *new(uint32)})
 }
 
 func init() {
@@ -156,7 +173,7 @@ func init() {
 			if !(h.ns_().token == 0) {
 				c[3]++
 			}
-			if !(h.cs_().propListHead == 0) {
+			if !(h.hs_().propListHead == 0) {
 				c[4]++
 			}
 			if !(h.cs_().previous == 0) {
@@ -168,7 +185,7 @@ func init() {
 			if !(h.cs_().length_ == 0) {
 				c[7]++
 			}
-			if !(h.cs_().jstypeOrColor == 0) {
+			if !(h.hs_().jstypeOrColor == 0) {
 				c[8]++
 			}
 			if !(h.cs_().originalName <= 1) {
@@ -1178,7 +1195,7 @@ func (this Node) toString_4(sb *strBuilder_, printSource bool, printAnnotations 
 			sb.append_char(']')
 		}
 	}
-	if printType && (this.cs_().jstypeOrColor != 0) {
+	if printType && (this.hs_().jstypeOrColor != 0) {
 		sb.append(" : ")
 		sb.append(Object_toString(this.jstypeOrColor_get_()))
 	}
@@ -1240,7 +1257,7 @@ func (this Node) toJson(sb Appendable) {
 		}
 		Appendable_append_s(sb, "}")
 	}
-	if this.cs_().jstypeOrColor != 0 {
+	if this.hs_().jstypeOrColor != 0 {
 		sb.append_char(',')
 		Appendable_append_s(sb, Node_createJsonPair("typeString", JString_replace_s(Object_toString(this.jstypeOrColor_get_()), "\"", "\\\"")))
 	}
@@ -1956,7 +1973,7 @@ func (this Node) cloneNode_1(cloneTypeExprs bool) Node {
 func Node_copyBaseNodeFields(source Node, dest Node, cloneTypeExprs bool) {
 	dest.cs_().linenoCharno = source.cs_().linenoCharno
 	dest.cs_().length_ = source.cs_().length_
-	htab_copy_(&dest.cs_().jstypeOrColor, source.cs_().jstypeOrColor)
+	htab_copy_(&dest.hs_().jstypeOrColor, source.hs_().jstypeOrColor)
 	dest.cs_().originalName = source.cs_().originalName
 	dest.propListHead_copy_(source)
 	if cloneTypeExprs {
@@ -2045,7 +2062,7 @@ func (this Node) srcrefTreeIfMissing(other Node) Node {
 }
 
 func (this Node) getJSType() *JSType {
-	if c := this.cs_().jstypeOrColor; c&1 != 0 {
+	if c := this.hs_().jstypeOrColor; c&1 != 0 {
 		return htabAs_[JSType](c)
 	}
 	return nil
@@ -2060,7 +2077,7 @@ func (this Node) getJSTypeRequired() *JSType {
 }
 
 func (this Node) setJSType(x *JSType) Node {
-	loc := &this.cs_().jstypeOrColor
+	loc := &this.hs_().jstypeOrColor
 	if *loc != 0 && *loc&1 == 0 {
 		panic(new_IllegalStateException_String(tostr_(this)))
 	}
@@ -2079,7 +2096,7 @@ func (this Node) getColor() *Color {
 }
 
 func (this Node) setColor(x *Color) Node {
-	if this.cs_().jstypeOrColor != 0 && !is_[*Color](this.jstypeOrColor_get_()) {
+	if this.hs_().jstypeOrColor != 0 && !is_[*Color](this.jstypeOrColor_get_()) {
 		panic(new_IllegalStateException_String(tostr_(this)))
 	}
 	this.jstypeOrColor_set_(obj_(x))
@@ -2087,7 +2104,7 @@ func (this Node) setColor(x *Color) Node {
 }
 
 func (this Node) copyTypeFrom(other Node) Node {
-	htab_copy_(&this.cs_().jstypeOrColor, other.cs_().jstypeOrColor)
+	htab_copy_(&this.hs_().jstypeOrColor, other.hs_().jstypeOrColor)
 	return this
 }
 
