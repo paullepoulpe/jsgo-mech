@@ -1,7 +1,7 @@
-//! AstAnalyzer: whether it matters that an expression runs. As it is before
-//! PureFunctionIdentifier, which marks calls of functions that do nothing.
+//! AstAnalyzer: whether it matters that an expression runs.
 use crate::colors::Color;
 use crate::node::{Ast, Node, flag};
+use crate::purity::has_only_local_arguments;
 use crate::token::Token::{self, *};
 use crate::util::is_assignment;
 
@@ -103,12 +103,15 @@ impl Effects<'_> {
     }
 
     /// functionCallHasSideEffects.
-    fn call(self, n: Node) -> bool {
+    pub fn call(self, n: Node) -> bool {
         let a = self.ast;
         let callee = a.first(n);
         let param = a.next(callee);
         let name = |n| a.names.get(a.string(n));
         let one = param.is_null();
+        if self.changes_only_arguments(n) {
+            return false;
+        }
         match a.token(callee) {
             NAME => !matches!(
                 name(callee),
@@ -121,6 +124,9 @@ impl Effects<'_> {
                     b"valueOf" if one => return false,
                     b"toString" if one || a.next(param).is_null() => return false,
                     _ => {}
+                }
+                if a.flags(n) | flag::NO_THIS_CHANGE == a.flags(n) | flag::NO_EFFECTS && a.is_local_value(owner) {
+                    return false;
                 }
                 if a.token(callee) == GETPROP && a.token(owner) == NAME && name(owner) == b"Math" {
                     match method {
@@ -153,8 +159,18 @@ impl Effects<'_> {
         }
     }
 
+    /// Nothing at all, or arguments that nobody else knows of.
+    fn changes_only_arguments(self, n: Node) -> bool {
+        let f = self.ast.flags(n);
+        let all = f & flag::NO_EFFECTS == flag::NO_EFFECTS;
+        all || f | flag::NO_ARGUMENT_CHANGE == f | flag::NO_EFFECTS && has_only_local_arguments(self.ast, n)
+    }
+
     /// constructorCallHasSideEffects.
-    fn construct(self, n: Node) -> bool {
+    pub fn construct(self, n: Node) -> bool {
+        if self.changes_only_arguments(n) {
+            return false;
+        }
         let f = self.ast.first(n);
         self.ast.token(f) != NAME
             || !matches!(
@@ -221,7 +237,8 @@ impl Ast {
             }
             DYNAMIC_IMPORT | DELPROP | INC | DEC | CLASS | FUNCTION | REGEXP | EMPTY | ARRAYLIT | OBJECTLIT
             | TEMPLATELIT => true,
-            THIS | SUPER | GETELEM | GETPROP | OPTCHAIN_GETELEM | OPTCHAIN_GETPROP | TAGGED_TEMPLATELIT | NEW
+            NEW => self.flags(n) | flag::NO_THIS_CHANGE == self.flags(n) | flag::NO_EFFECTS,
+            THIS | SUPER | GETELEM | GETPROP | OPTCHAIN_GETELEM | OPTCHAIN_GETPROP | TAGGED_TEMPLATELIT
             | ITER_SPREAD | OBJECT_SPREAD | NEW_TARGET | YIELD | AWAIT | ASSIGN_OR | ASSIGN_AND | ASSIGN_COALESCE => {
                 false
             }

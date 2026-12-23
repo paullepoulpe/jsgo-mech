@@ -171,6 +171,9 @@ public final class DumpNodes {
     }
     flags |= colors != null && n.isColorFromTypeCast() ? 1 << 29 : 0;
     flags |= n.isUnusedParameter() ? 1 << 30 : 0;
+    if (n.isCall() || n.isNew() || n.isOptChainCall() || n.isTaggedTemplateLit()) {
+      flags |= (~n.getSideEffectFlags() & 15) << 11;
+    }
     b.append(depth).append(' ').append(n.getToken()).append(' ').append(n.getLineno()).append(':');
     b.append(n.getCharno()).append(' ').append(n.getLength()).append(' ');
     b.append(Integer.toHexString(flags));

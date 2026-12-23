@@ -19,6 +19,7 @@ use crate::removal::{gather_extern_properties, remove_closure_code, replace_id_g
 use crate::token::Token::*;
 use crate::typed::create;
 use crate::disambiguate::disambiguate;
+use crate::purity::mark_pure_functions;
 use crate::unused::remove as remove_unused;
 use crate::variables::{infer_constants, inline};
 use oxc_allocator::Allocator;
@@ -274,6 +275,7 @@ pub fn compile(flags: &Flags, builtin: &[String]) -> Compiled {
         }),
         ("removeUnusedCode", remove_unused),
         ("disambiguateProperties", disambiguate),
+        ("markPureFunctions", mark_pure_functions),
     ];
     let stop = flags.stop_after.as_deref();
     for (name, run) in PASSES {

@@ -35,6 +35,12 @@ pub mod flag {
     pub const ARROW_FN: u32 = 1 << 12;
     pub const ASYNC_FN: u32 = 1 << 13;
     pub const YIELD_ALL: u32 = 1 << 14;
+    // Of calls, where the four above mean nothing: what they do not do. See purity.rs.
+    pub const NO_GLOBAL_CHANGE: u32 = 1 << 11;
+    pub const NO_THIS_CHANGE: u32 = 1 << 12;
+    pub const NO_ARGUMENT_CHANGE: u32 = 1 << 13;
+    pub const NO_THROW: u32 = 1 << 14;
+    pub const NO_EFFECTS: u32 = 15 << 11;
     pub const EXPORT_DEFAULT: u32 = 1 << 15;
     pub const EXPORT_ALL_FROM: u32 = 1 << 16;
     pub const COMPUTED_PROP_METHOD: u32 = 1 << 17;

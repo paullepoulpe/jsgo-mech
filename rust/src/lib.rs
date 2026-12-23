@@ -30,6 +30,7 @@ pub mod polyfills;
 pub mod program;
 pub mod proto;
 pub mod provides;
+pub mod purity;
 pub mod removal;
 pub mod token;
 pub mod typed;

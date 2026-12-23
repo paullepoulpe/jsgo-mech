@@ -130,6 +130,13 @@ impl Docs {
             &self.data[at + 1..at + 1 + self.data[at] as usize]
         })
     }
+    /// Whether @modifies names `this`, and whether it names something else.
+    pub fn modifies(&self, d: Doc, names: &Names) -> Option<(bool, bool)> {
+        self.get(d, prop::MODIFIES)?;
+        let is_this = |s: &u32| names.get(Str(*s)) == b"this";
+        let l = self.list(d, prop::MODIFIES);
+        Some((l.iter().any(is_this), !l.iter().all(is_this)))
+    }
     pub fn has(&self, d: Doc, bits: u64) -> bool {
         self.bits(d) & bits != 0
     }

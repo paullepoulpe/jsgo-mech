@@ -583,8 +583,10 @@ impl Ast {
     /// Node.isEquivalentTo, where `f` has to hold for each pair of nodes as well.
     fn is_same_as(&self, x: Node, y: Node, f: &dyn Fn(Node, Node) -> bool) -> bool {
         let t = self.token(x);
+        let is_call = matches!(t, CALL | NEW | OPTCHAIN_CALL | TAGGED_TEMPLATELIT);
+        let compared = if is_call { COMPARED & !flag::NO_EFFECTS } else { COMPARED };
         if t != self.token(y)
-            || (self.flags(x) ^ self.flags(y)) & COMPARED != 0
+            || (self.flags(x) ^ self.flags(y)) & compared != 0
             || self.has_string(x) && self.string(x) != self.string(y)
             || t == NUMBER && self.number(x) != self.number(y)
             || t == TEMPLATELIT_STRING && self.template(x) != self.template(y)
