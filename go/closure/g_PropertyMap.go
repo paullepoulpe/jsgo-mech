@@ -5,19 +5,84 @@ package closure
 import "slices"
 
 type PropertyMap struct {
-	parentSource             *ObjectType
-	properties               TMap[strId_, *Property] // by the id of the name, as declared (post-flip)
-	names_                   *TSet[string]           // the names in the order of the TreeMap, once asked for
+	parentSource        *ObjectType
+	properties          TMap[strId_, *Property] // by the id of the name, as declared (post-flip)
+	ext_                *PropertyMap_ext_       // of what few objects have; nil until one is set (post-flip)
+	cachedKeySetCounter int32
+}
+
+// PropertyMap_ext_ holds the fields of a PropertyMap that few objects ever set (post-flip).
+type PropertyMap_ext_ struct {
+	names_                   *TSet[string] // the names in the order of the TreeMap, once asked for
 	knownSymbols             *TMap[*KnownSymbolType, *Property]
 	cachedKeySet             SetT[string]
 	cachedKnownSymbolsKeySet *TSet[*KnownSymbolType]
-	cachedKeySetCounter      int32
+}
+
+// extOf_PropertyMap_ is the record to write to.
+func (this *PropertyMap) extOf_PropertyMap_() *PropertyMap_ext_ {
+	if this.ext_ == nil {
+		this.ext_ = &PropertyMap_ext_{}
+	}
+	return this.ext_
+}
+
+func (this *PropertyMap) names__x_() *TSet[string] {
+	if this.ext_ == nil {
+		return nil
+	}
+	return this.ext_.names_
+}
+
+func (this *PropertyMap) set_names__x_(v *TSet[string]) {
+	if this.ext_ != nil || v != nil {
+		this.extOf_PropertyMap_().names_ = v
+	}
+}
+
+func (this *PropertyMap) knownSymbols_x_() *TMap[*KnownSymbolType, *Property] {
+	if this.ext_ == nil {
+		return nil
+	}
+	return this.ext_.knownSymbols
+}
+
+func (this *PropertyMap) set_knownSymbols_x_(v *TMap[*KnownSymbolType, *Property]) {
+	if this.ext_ != nil || v != nil {
+		this.extOf_PropertyMap_().knownSymbols = v
+	}
+}
+
+func (this *PropertyMap) cachedKeySet_x_() SetT[string] {
+	if this.ext_ == nil {
+		return nil
+	}
+	return this.ext_.cachedKeySet
+}
+
+func (this *PropertyMap) set_cachedKeySet_x_(v SetT[string]) {
+	if this.ext_ != nil || v != nil {
+		this.extOf_PropertyMap_().cachedKeySet = v
+	}
+}
+
+func (this *PropertyMap) cachedKnownSymbolsKeySet_x_() *TSet[*KnownSymbolType] {
+	if this.ext_ == nil {
+		return nil
+	}
+	return this.ext_.cachedKnownSymbolsKeySet
+}
+
+func (this *PropertyMap) set_cachedKnownSymbolsKeySet_x_(v *TSet[*KnownSymbolType]) {
+	if this.ext_ != nil || v != nil {
+		this.extOf_PropertyMap_().cachedKnownSymbolsKeySet = v
+	}
 }
 
 func (this *PropertyMap) finit_PropertyMap() {
 	this.parentSource = nil
-	this.cachedKeySet = nil
-	this.cachedKnownSymbolsKeySet = nil
+	this.set_cachedKeySet_x_(nil)
+	this.set_cachedKnownSymbolsKeySet_x_(nil)
 	this.cachedKeySetCounter = 0
 }
 
@@ -124,8 +189,8 @@ func (this *PropertyMap) getOwnPropertyKey_(propertyName propKey_) *Property {
 	if propertyName.symbol == nil {
 		return this.properties.Get(propertyName.id)
 	}
-	if this.knownSymbols != nil {
-		return this.knownSymbols.Get(propertyName.symbol)
+	if this.knownSymbols_x_() != nil {
+		return this.knownSymbols_x_().Get(propertyName.symbol)
 	}
 	return nil
 }
@@ -145,18 +210,18 @@ func propKeyOf_(key Property_Key) propKey_ {
 
 // propertyNames_ is the key set of the TreeMap: a set that does not change, made again after a new name.
 func (this *PropertyMap) propertyNames_() *TSet[string] {
-	if this.names_ == nil {
+	if this.names__x_() == nil {
 		names := make([]string, 0, this.properties.Len())
 		for id := range this.properties.Keys() {
 			names = append(names, strid_str_(uint32(id)))
 		}
 		slices.SortFunc(names, func(a, b string) int { return int(utf16Compare_(a, b)) })
-		this.names_ = newTSortedSet_(tc_string)
+		this.set_names__x_(newTSortedSet_(tc_string))
 		for _, name := range names {
-			this.names_.Add(name)
+			this.names__x_().Add(name)
 		}
 	}
-	return this.names_
+	return this.names__x_()
 }
 
 func (this *PropertyMap) getPropertiesCount() int32 {
@@ -172,8 +237,8 @@ func (this *PropertyMap) getOwnPropertyNames() SetT[string] {
 }
 
 func (this *PropertyMap) getOwnKnownSymbols() SetT[*KnownSymbolType] {
-	if this.knownSymbols != nil {
-		return this.knownSymbols.keySetT()
+	if this.knownSymbols_x_() != nil {
+		return this.knownSymbols_x_().keySetT()
 	}
 	return tsetEmptyImm_(tch_p_KnownSymbolType).asSetT()
 }
@@ -187,20 +252,20 @@ func (this *PropertyMap) getAllKeys() *PropertyMap_AllKeys {
 			maxAncestorCounter = ancestor.cachedKeySetCounter
 		}
 	}
-	if (maxAncestorCounter != this.cachedKeySetCounter) || (this.cachedKeySet == nil) {
+	if (maxAncestorCounter != this.cachedKeySetCounter) || (this.cachedKeySet_x_() == nil) {
 		var keys *TSet[string] = newTSortedSet_(tc_string)
 		var knownSymbolsKeys *TSet[*KnownSymbolType] = newTSet_(tch_p_KnownSymbolType)
 		for ancestor := range ancestors.All() {
 			ancestor.cachedKeySetCounter = maxAncestorCounter
-			ancestor.cachedKeySet = nil
-			ancestor.cachedKnownSymbolsKeySet = nil
+			ancestor.set_cachedKeySet_x_(nil)
+			ancestor.set_cachedKnownSymbolsKeySet_x_(nil)
 			tsetAddAllOfT_(keys, Collection(Set_un_(ancestor.getOwnPropertyNames())))
 			tsetAddAllOfT_(knownSymbolsKeys, Collection(Set_un_(ancestor.getOwnKnownSymbols())))
 		}
-		this.cachedKeySet = setAs_(tc_string, ImmutableSortedSet_as_Set(ImmutableSortedSet_copyOfSorted(keys.asSorted())))
-		this.cachedKnownSymbolsKeySet = immutableSetCopyOfT_(tch_p_KnownSymbolType, knownSymbolsKeys)
+		this.set_cachedKeySet_x_(setAs_(tc_string, ImmutableSortedSet_as_Set(ImmutableSortedSet_copyOfSorted(keys.asSorted()))))
+		this.set_cachedKnownSymbolsKeySet_x_(immutableSetCopyOfT_(tch_p_KnownSymbolType, knownSymbolsKeys))
 	}
-	return new_PropertyMap_AllKeys(this.cachedKeySet, this.cachedKnownSymbolsKeySet)
+	return new_PropertyMap_AllKeys(this.cachedKeySet_x_(), this.cachedKnownSymbolsKeySet_x_())
 }
 
 func (this *PropertyMap) collectAllAncestors(ancestors *TSet[*PropertyMap]) {
@@ -224,7 +289,7 @@ func (this *PropertyMap) putPropertyString(name string, newProp *Property) {
 	var oldProp *Property = this.properties.Get(id)
 	if oldProp == nil {
 		this.incrementCachedKeySetCounter()
-		this.names_ = nil
+		this.set_names__x_(nil)
 	} else {
 		newProp.setJSDocInfo(oldProp.getJSDocInfo())
 	}
@@ -233,18 +298,18 @@ func (this *PropertyMap) putPropertyString(name string, newProp *Property) {
 
 func (this *PropertyMap) putPropertyKnownSymbolType(symbol *KnownSymbolType, newProp *Property) {
 	var oldProp *Property
-	if this.knownSymbols != nil {
-		oldProp = this.knownSymbols.Get(symbol)
+	if this.knownSymbols_x_() != nil {
+		oldProp = this.knownSymbols_x_().Get(symbol)
 	} else {
 		oldProp = nil
 	}
 	if oldProp == nil {
 		this.incrementCachedKeySetCounter()
 	}
-	if this.knownSymbols == nil {
-		this.knownSymbols = newTMap_(tch_p_KnownSymbolType, tc_p_Property)
+	if this.knownSymbols_x_() == nil {
+		this.set_knownSymbols_x_(newTMap_(tch_p_KnownSymbolType, tc_p_Property))
 	}
-	this.knownSymbols.Put(symbol, newProp)
+	this.knownSymbols_x_().Put(symbol, newProp)
 }
 
 func (this *PropertyMap) putProperty(name Property_Key, newProp *Property) {
@@ -261,8 +326,8 @@ func (this *PropertyMap) values() IterableT[*Property] {
 		return tlistEmptyImm_(tc_p_Property).asIterable()
 	}
 	var props *TList[*Property] = newTListN_(tc_p_Property, this.properties.Len())
-	if this.names_ != nil {
-		for name := range this.names_.All() {
+	if this.names__x_() != nil {
+		for name := range this.names__x_().All() {
 			props.add(this.getOwnPropertyString(name))
 		}
 		return props.asIterable()
@@ -281,15 +346,15 @@ func (this *PropertyMap) values() IterableT[*Property] {
 }
 
 func (this *PropertyMap) hashCode() int32 {
-	if this.knownSymbols == nil {
+	if this.knownSymbols_x_() == nil {
 		return this.namesHash_()
 	}
-	return hashOf_(this.namesHash_(), objhashDyn_(lgBox_(this.knownSymbols.keySetT())))
+	return hashOf_(this.namesHash_(), objhashDyn_(lgBox_(this.knownSymbols_x_().keySetT())))
 }
 
 func (this *PropertyMap) incrementCachedKeySetCounter() {
 	this.cachedKeySetCounter++
-	this.cachedKeySet = nil
+	this.set_cachedKeySet_x_(nil)
 	if this.cachedKeySetCounter < 0 {
 		panic(new_IllegalStateException_0())
 	}
@@ -306,7 +371,7 @@ func PropertyMap_clinit() {
 	PropertyMap_clinit_done = true
 	PropertyMap_EMPTY_MAP = new_PropertyMap_0()
 	PropertyMap_EMPTY_MAP.properties.imm = true
-	PropertyMap_EMPTY_MAP.knownSymbols = tmapEmptyImm_(tch_p_KnownSymbolType, tc_p_Property)
+	PropertyMap_EMPTY_MAP.set_knownSymbols_x_(tmapEmptyImm_(tch_p_KnownSymbolType, tc_p_Property))
 
 }
 

@@ -22,3 +22,6 @@ func (s *slab_[T]) more() {
 	s.block = make([]T, min(max(2*len(s.block), 4), 32))
 	s.n = 0
 }
+
+// gslab_ is slab_ for the block that a class keeps in a variable (rt_slab.go drops it after a pass).
+type gslab_[T any] struct{ slab_[T] }

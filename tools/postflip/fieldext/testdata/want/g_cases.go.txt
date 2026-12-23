@@ -1,0 +1,170 @@
+package closure
+
+const nullstr_ = "\x00null"
+
+type T struct{ x int32 }
+
+type List struct{ items []int32 }
+
+var empty_ = &List{}
+
+func emptyList_() *List { return empty_ }
+
+type C struct {
+	a    int32
+	ext_ *C_ext_ // of what few objects have; nil until one is set (post-flip)
+	b    bool    // kept
+}
+
+// C_ext_ holds the fields of a C that few objects ever set (post-flip).
+type C_ext_ struct {
+	rare *T
+	n    int32 // counts
+	// name is documented.
+	name string
+}
+
+// extOf_C_ is the record to write to.
+func (this *C) extOf_C_() *C_ext_ {
+	if this.ext_ == nil {
+		this.ext_ = &C_ext_{name: nullstr_}
+	}
+	return this.ext_
+}
+
+func (this *C) rare_x_() *T {
+	if this.ext_ == nil {
+		return nil
+	}
+	return this.ext_.rare
+}
+
+func (this *C) set_rare_x_(v *T) {
+	if this.ext_ != nil || v != nil {
+		this.extOf_C_().rare = v
+	}
+}
+
+func (this *C) n_x_() int32 {
+	if this.ext_ == nil {
+		return 0
+	}
+	return this.ext_.n
+}
+
+func (this *C) set_n_x_(v int32) {
+	if this.ext_ != nil || v != 0 {
+		this.extOf_C_().n = v
+	}
+}
+
+func (this *C) name_x_() string {
+	if this.ext_ == nil {
+		return nullstr_
+	}
+	return this.ext_.name
+}
+
+func (this *C) set_name_x_(v string) {
+	if this.ext_ != nil || v != nullstr_ {
+		this.extOf_C_().name = v
+	}
+}
+
+func (this *C) finit_C() {
+	this.set_rare_x_(nil)
+	this.set_n_x_(0)
+	this.set_name_x_(nullstr_)
+}
+
+func new_C(name string) *C {
+	this := &C{}
+	this.finit_C()
+	if name != "" {
+		this.set_name_x_(name)
+	}
+	return this
+}
+
+func (this *C) getRare() *T {
+	if this.rare_x_() == nil {
+		this.set_rare_x_(&T{x: this.n_x_()})
+	}
+	return this.rare_x_()
+}
+
+func (this *C) count() int32 {
+	this.extOf_C_().n++
+	this.extOf_C_().n += 2
+	p := &this.extOf_C_().n
+	*p = *p + 1
+	return this.n_x_()
+}
+
+// D contains a C.
+type D struct {
+	C
+	c int32
+}
+
+func (this *D) m(o *D) int32 { return this.n_x_() + o.C.rare_x_().x + this.getRare().x }
+
+type E struct {
+	ext_ *E_ext_ // of what few objects have; nil until one is set (post-flip)
+	k    int32
+}
+
+// E_ext_ holds the fields of a E that few objects ever set (post-flip).
+type E_ext_ struct {
+	list *List
+	id   string
+}
+
+// extOf_E_ is the record to write to.
+func (this *E) extOf_E_() *E_ext_ {
+	if this.ext_ == nil {
+		this.ext_ = &E_ext_{list: emptyList_()}
+	}
+	return this.ext_
+}
+
+func (this *E) list_x_() *List {
+	if this.ext_ == nil {
+		return emptyList_()
+	}
+	return this.ext_.list
+}
+
+func (this *E) set_list_x_(v *List) {
+	if this.ext_ != nil || v != emptyList_() {
+		this.extOf_E_().list = v
+	}
+}
+
+func (this *E) id_x_() string {
+	if this.ext_ == nil {
+		return ""
+	}
+	return this.ext_.id
+}
+
+func (this *E) set_id_x_(v string) {
+	if this.ext_ != nil || v != "" {
+		this.extOf_E_().id = v
+	}
+}
+
+func (this *E) zero_E() {
+}
+
+func new_E() *E {
+	this := &E{}
+	this.zero_E()
+	this.set_id_x_("")
+	this.set_list_x_(emptyList_())
+	return this
+}
+
+func (this *E) set(l *List) { this.set_list_x_(l) }
+
+func (this *E) size() int { return len(this.list_x_().items) }

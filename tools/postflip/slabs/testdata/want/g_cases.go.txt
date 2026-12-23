@@ -5,7 +5,7 @@ type Item struct {
 	n     int
 }
 
-var Item_slab_ slab_[Item]
+var Item_slab_ gslab_[Item]
 
 func new_Item(n int) *Item {
 	this := Item_slab_.next()

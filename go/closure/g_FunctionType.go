@@ -9,10 +9,7 @@ type FunctionType struct {
 	call                       *ArrowType
 	prototypeSlot              *Property
 	typeOfThis                 *JSType
-	googModuleId               string
-	implementedInterfaces      *TList[*ObjectType]
-	extendedInterfaces         *TList[*ObjectType]
-	canonicalRepresentation    *FunctionType
+	ext_                       *FunctionType_ext_ // of what few objects have; nil until one is set (post-flip)
 	source                     Node
 	constructorAmbiguity       FunctionType_ConstructorAmbiguity
 	kind_                      FunctionType_Kind
@@ -20,6 +17,74 @@ type FunctionType struct {
 	closurePrimitive           ClosurePrimitive
 	isStructuralInterfaceField bool
 	isAbstractField            bool
+}
+
+// FunctionType_ext_ holds the fields of a FunctionType that few objects ever set (post-flip).
+type FunctionType_ext_ struct {
+	googModuleId            string
+	implementedInterfaces   *TList[*ObjectType]
+	extendedInterfaces      *TList[*ObjectType]
+	canonicalRepresentation *FunctionType
+}
+
+// extOf_FunctionType_ is the record to write to.
+func (this *FunctionType) extOf_FunctionType_() *FunctionType_ext_ {
+	if this.ext_ == nil {
+		this.ext_ = &FunctionType_ext_{implementedInterfaces: tlistEmptyImm_(tc_p_ObjectType), extendedInterfaces: tlistEmptyImm_(tc_p_ObjectType)}
+	}
+	return this.ext_
+}
+
+func (this *FunctionType) googModuleId_x_() string {
+	if this.ext_ == nil {
+		return ""
+	}
+	return this.ext_.googModuleId
+}
+
+func (this *FunctionType) set_googModuleId_x_(v string) {
+	if this.ext_ != nil || v != "" {
+		this.extOf_FunctionType_().googModuleId = v
+	}
+}
+
+func (this *FunctionType) implementedInterfaces_x_() *TList[*ObjectType] {
+	if this.ext_ == nil {
+		return tlistEmptyImm_(tc_p_ObjectType)
+	}
+	return this.ext_.implementedInterfaces
+}
+
+func (this *FunctionType) set_implementedInterfaces_x_(v *TList[*ObjectType]) {
+	if this.ext_ != nil || v != tlistEmptyImm_(tc_p_ObjectType) {
+		this.extOf_FunctionType_().implementedInterfaces = v
+	}
+}
+
+func (this *FunctionType) extendedInterfaces_x_() *TList[*ObjectType] {
+	if this.ext_ == nil {
+		return tlistEmptyImm_(tc_p_ObjectType)
+	}
+	return this.ext_.extendedInterfaces
+}
+
+func (this *FunctionType) set_extendedInterfaces_x_(v *TList[*ObjectType]) {
+	if this.ext_ != nil || v != tlistEmptyImm_(tc_p_ObjectType) {
+		this.extOf_FunctionType_().extendedInterfaces = v
+	}
+}
+
+func (this *FunctionType) canonicalRepresentation_x_() *FunctionType {
+	if this.ext_ == nil {
+		return nil
+	}
+	return this.ext_.canonicalRepresentation
+}
+
+func (this *FunctionType) set_canonicalRepresentation_x_(v *FunctionType) {
+	if this.ext_ != nil || v != nil {
+		this.extOf_FunctionType_().canonicalRepresentation = v
+	}
 }
 
 var FunctionType_slab_ gslab_[FunctionType]
@@ -80,12 +145,11 @@ func (this *FunctionType) up_JSType() *JSType {
 }
 
 func (this *FunctionType) zero_FunctionType() {
-	this.googModuleId = nullstr_
 }
 
 func (this *FunctionType) finit_FunctionType() {
-	this.implementedInterfaces = tlistEmptyImm_(tc_p_ObjectType)
-	this.extendedInterfaces = tlistEmptyImm_(tc_p_ObjectType)
+	this.set_implementedInterfaces_x_(tlistEmptyImm_(tc_p_ObjectType))
+	this.set_extendedInterfaces_x_(tlistEmptyImm_(tc_p_ObjectType))
 }
 
 func (this *FunctionType) init_FunctionType(builder *FunctionType_Builder) {
@@ -97,7 +161,7 @@ func (this *FunctionType) init_FunctionType(builder *FunctionType_Builder) {
 		panic(new_IllegalArgumentException_0())
 	}
 	this.source = source
-	this.googModuleId = builder.googModuleId
+	this.set_googModuleId_x_(builder.googModuleId)
 	this.kind_ = builder.kind_
 	if builder.isKnownAmbiguous {
 		this.constructorAmbiguity = FunctionType_ConstructorAmbiguity_IS_AMBIGUOUS_CONSTRUCTOR
@@ -137,7 +201,7 @@ func (this *FunctionType) init_FunctionType(builder *FunctionType_Builder) {
 	if canonicalRepresentation != nil && this.kind_ != FunctionType_Kind_CONSTRUCTOR {
 		panic(new_IllegalArgumentException_String(objstr_("Only constructors should have canonical representations")))
 	}
-	this.canonicalRepresentation = canonicalRepresentation
+	this.set_canonicalRepresentation_x_(canonicalRepresentation)
 	if builder.setPrototypeBasedOn_ != nil {
 		this.setPrototypeBasedOn(builder.setPrototypeBasedOn_)
 	}
@@ -250,7 +314,7 @@ func (this *FunctionType) canBeCalled_impl() bool {
 }
 
 func (this *FunctionType) hasImplementedInterfaces() bool {
-	if !this.implementedInterfaces.isEmpty() {
+	if !this.implementedInterfaces_x_().isEmpty() {
 		return true
 	}
 	var superCtor *FunctionType
@@ -444,44 +508,44 @@ func (this *FunctionType) getImplementedInterfaces() *TList[*ObjectType] {
 		superCtor = nil
 	}
 	if superCtor == nil {
-		return this.implementedInterfaces
+		return this.implementedInterfaces_x_()
 	}
 	var builder *ImmutableList_Builder[*ObjectType] = immutableListBuilder_(tc_p_ObjectType)
-	builder.addAll(this.implementedInterfaces.asIterable())
+	builder.addAll(this.implementedInterfaces_x_().asIterable())
 	for superCtor != nil {
-		builder.addAll(superCtor.implementedInterfaces.asIterable())
+		builder.addAll(superCtor.implementedInterfaces_x_().asIterable())
 		superCtor = superCtor.getSuperClassConstructor()
 	}
 	return builder.build()
 }
 
 func (this *FunctionType) getOwnImplementedInterfaces() *TList[*ObjectType] {
-	return this.implementedInterfaces
+	return this.implementedInterfaces_x_()
 }
 
 func (this *FunctionType) setImplementedInterfaces(implementedInterfaces *TList[*ObjectType]) {
 	if !this.isConstructor() {
 		panic(new_IllegalStateException_0())
 	}
-	this.implementedInterfaces = immutableListCopyOfT_(tc_p_ObjectType, implementedInterfaces)
+	this.set_implementedInterfaces_x_(immutableListCopyOfT_(tc_p_ObjectType, implementedInterfaces))
 	for type_ := range implementedInterfaces.All() {
 		this.typeOfThis.mergeSupertypeTemplateTypes(type_)
 	}
 }
 
 func (this *FunctionType) getExtendedInterfaces() *TList[*ObjectType] {
-	return this.extendedInterfaces
+	return this.extendedInterfaces_x_()
 }
 
 func (this *FunctionType) getExtendedInterfacesCount() int32 {
-	return this.extendedInterfaces.size()
+	return this.extendedInterfaces_x_().size()
 }
 
 func (this *FunctionType) setExtendedInterfaces(extendedInterfaces *TList[*ObjectType]) {
 	if !this.isInterface() {
 		panic(new_IllegalStateException_0())
 	}
-	this.extendedInterfaces = immutableListCopyOfT_(tc_p_ObjectType, extendedInterfaces)
+	this.set_extendedInterfaces_x_(immutableListCopyOfT_(tc_p_ObjectType, extendedInterfaces))
 	for extendedInterface := range extendedInterfaces.All() {
 		this.typeOfThis.mergeSupertypeTemplateTypes(extendedInterface)
 	}
@@ -761,7 +825,7 @@ func (this *FunctionType) getSource() Node {
 }
 
 func (this *FunctionType) getGoogModuleId() string {
-	return this.googModuleId
+	return this.googModuleId_x_()
 }
 
 func (this *FunctionType) setSource(source Node) {
@@ -805,13 +869,13 @@ func (this *FunctionType) resolveInternal_impl(reporter ErrorReporter_rhino) *JS
 			}
 		}
 	}
-	var resolvedImplemented *TList[*ObjectType] = this.resolveTypeListHelper(this.implementedInterfaces, reporter)
+	var resolvedImplemented *TList[*ObjectType] = this.resolveTypeListHelper(this.implementedInterfaces_x_(), reporter)
 	if resolvedImplemented != nil {
-		this.implementedInterfaces = resolvedImplemented
+		this.set_implementedInterfaces_x_(resolvedImplemented)
 	}
-	var resolvedExtended *TList[*ObjectType] = this.resolveTypeListHelper(this.extendedInterfaces, reporter)
+	var resolvedExtended *TList[*ObjectType] = this.resolveTypeListHelper(this.extendedInterfaces_x_(), reporter)
 	if resolvedExtended != nil {
-		this.extendedInterfaces = resolvedExtended
+		this.set_extendedInterfaces_x_(resolvedExtended)
 	}
 	return this.PrototypeObjectType.resolveInternal_impl(reporter)
 }
@@ -1014,7 +1078,7 @@ func (this *FunctionType) toBuilder() *FunctionType_Builder {
 }
 
 func (this *FunctionType) getCanonicalRepresentation() *FunctionType {
-	return this.canonicalRepresentation
+	return this.canonicalRepresentation_x_()
 }
 
 var FunctionType_TYPE_CLASS_FIELD JSTypeClass

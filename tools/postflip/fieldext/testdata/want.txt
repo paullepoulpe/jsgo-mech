@@ -1,0 +1,3 @@
+fieldext: C: 48 to 24 bytes; 6 reads, 8 writes
+fieldext: E: 32 to 16 bytes; 1 reads, 3 writes
+fieldext: files changed: 1

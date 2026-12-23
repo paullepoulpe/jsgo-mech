@@ -118,7 +118,7 @@ func main() {
 			fail("%s: a generic class needs an owner", x)
 		}
 		if o == "" {
-			after(declOf[ts], fmt.Sprintf("\n\nvar %s_slab_ slab_[%s]", x, x))
+			after(declOf[ts], fmt.Sprintf("\n\nvar %s_slab_ gslab_[%s]", x, x))
 			for _, fd := range news[x] {
 				nnew++
 				lit := fd.Body.List[0].(*ast.AssignStmt).Rhs[0]
