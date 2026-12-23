@@ -1,5 +1,6 @@
 //! AstAnalyzer: whether it matters that an expression runs. As it is before
 //! PureFunctionIdentifier, which marks calls of functions that do nothing.
+use crate::colors::Color;
 use crate::node::{Ast, Node, flag};
 use crate::token::Token::{self, *};
 use crate::util::is_assignment;
@@ -18,6 +19,8 @@ pub fn is_simple_operator(t: Token) -> bool {
 pub struct Effects<'a> {
     pub ast: &'a Ast,
     pub regexps: bool,
+    /// By node; empty before there are colors.
+    pub colors: &'a [Color],
 }
 
 impl Effects<'_> {
@@ -119,7 +122,8 @@ impl Effects<'_> {
                     if a.token(owner) == REGEXP && matches!(method, b"test" | b"exec") {
                         return false;
                     }
-                    if a.token(owner) == STRINGLIT && of_string && !one {
+                    let is_string = a.token(owner) == STRINGLIT || self.colors.get(owner.0 as usize) == Some(&Color::STRING);
+                    if is_string && of_string && !one {
                         return match a.token(param) {
                             STRINGLIT => false,
                             REGEXP if method == b"replace" => a.token(a.next(param)) != STRINGLIT,

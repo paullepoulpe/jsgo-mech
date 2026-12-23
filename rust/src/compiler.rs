@@ -5,6 +5,7 @@ use crate::consts::infer_consts;
 use crate::convert::convert;
 use crate::globals::Globals;
 use crate::order::sort;
+use crate::es5;
 use crate::defines::{replace_css_names, replace_defines};
 use crate::normalize::normalize;
 use crate::node::{Ast, File, Node, flag};
@@ -245,6 +246,7 @@ pub fn compile(flags: &Flags, builtin: &[String]) -> Compiled {
         ("closureReplaceGetCssName", replace_css_names),
         ("processDefines_OPTIMIZE", replace_defines),
         ("normalize", normalize),
+        ("rewriteGenerators", es5::convert),
     ];
     let stop = flags.stop_after.as_deref();
     for (name, run) in PASSES {

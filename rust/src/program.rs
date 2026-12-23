@@ -2,6 +2,7 @@
 use crate::checks::Warning;
 use crate::chunks::{Chunk, Chunks};
 use crate::colors::{Color, Colors};
+use crate::effects::Effects;
 use crate::jsdoc::prop;
 use crate::libraries::{Libraries, TREES};
 use crate::names::Str;
@@ -20,7 +21,7 @@ pub struct Program {
     pub externs_end: u32,
     pub colors: Colors,
     /// By node.
-    node_colors: Vec<Color>,
+    pub node_colors: Vec<Color>,
     pub libraries: Libraries,
     pub chunks: Chunks,
     pub define_names: FxHashSet<Str>,
@@ -35,6 +36,10 @@ pub struct Program {
     pub warnings: Vec<Warning>,
     /// UniqueIdSupplier: by the hash of a path.
     pub unique: FxHashMap<i32, u32>,
+    /// getUniqueNameIdSupplier.
+    pub next_name: u32,
+    /// Of names in the externs and libraries, the last word first.
+    pub declarations: FxHashMap<Vec<Str>, Node>,
 }
 
 impl Program {
@@ -75,6 +80,8 @@ impl Program {
             defines: FxHashMap::default(),
             warnings: vec![],
             unique: FxHashMap::default(),
+            next_name: 0,
+            declarations: FxHashMap::default(),
             ast,
         }
     }
@@ -100,6 +107,9 @@ impl Program {
             n = self.ast.parent(n);
         }
         !n.is_null() && self.ast.parent(n) == self.js
+    }
+    pub fn effects(&self) -> Effects<'_> {
+        Effects { ast: &self.ast, regexps: false, colors: &self.node_colors }
     }
     pub fn color(&self, n: Node) -> Color {
         self.node_colors.get(n.0 as usize).copied().unwrap_or(Color::NULL)

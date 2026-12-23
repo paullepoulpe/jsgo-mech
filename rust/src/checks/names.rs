@@ -612,7 +612,7 @@ impl Checks<'_> {
             return;
         }
         let simple = is_simple_operator(t) || matches!(t, GETPROP | GETELEM);
-        if simple || !(Effects { ast: a, regexps: false }).may_have(n) {
+        if simple || !(Effects { ast: a, regexps: false, colors: &[] }).may_have(n) {
             if self.options.suspicious {
                 let text = match t {
                     STRINGLIT | TEMPLATELIT => "Is there a missing '+' on the previous line?".into(),

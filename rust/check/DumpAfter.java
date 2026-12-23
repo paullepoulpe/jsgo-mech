@@ -85,7 +85,10 @@ public final class DumpAfter extends CommandLineRunner {
           list(w, "instances", x.getInstanceColors(), seen, queue);
           list(w, "prototypes", x.getPrototypes(), seen, queue);
         }
-        list(w, "members", x.getUnionElements(), seen, queue);
+        // Java has them in the order it met them; nothing depends on that.
+        var members = new java.util.ArrayList<Color>(x.getUnionElements());
+        members.sort(java.util.Comparator.comparing(m -> m.getId().toString()));
+        list(w, "members", members, seen, queue);
         if (!x.isUnion()) {
           var up = c.getColorRegistry().getDisambiguationSupertypes(x);
           list(w, "supertypes", up, seen, queue);

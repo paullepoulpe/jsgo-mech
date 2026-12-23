@@ -298,6 +298,33 @@ impl Docs {
         self.infos.push(i);
         Doc(self.infos.len() as u32 - 1)
     }
+    pub fn of_bits(&mut self, bits: u64) -> Doc {
+        self.push(bits, &[])
+    }
+    /// The same comment, or an empty one, with more bits.
+    pub fn with_bits(&mut self, d: Option<Doc>, bits: u64) -> Doc {
+        let mut i = d.map_or(Info { bits: bit::INCLUDE_DOCUMENTATION, keys: 0, values: 0 }, |d| self.infos[d.0 as usize]);
+        i.bits |= bits;
+        self.infos.push(i);
+        Doc(self.infos.len() as u32 - 1)
+    }
+    /// The same comment with @constructor, unless it is there for an interface.
+    pub fn with_constructor(&mut self, d: Option<Doc>) -> Doc {
+        let known = d.is_some_and(|d| self.has(d, bit::CONSTRUCTOR | bit::INTERFACE));
+        self.with_bits(d, if known { 0 } else { bit::CONSTRUCTOR })
+    }
+    /// The same comment with @this, of which only that it is there matters by now.
+    pub fn with_this(&mut self, d: Option<Doc>) -> Doc {
+        let mut values = vec![(prop::THIS_TYPE, 0)];
+        if let Some(d) = d {
+            if self.get(d, prop::THIS_TYPE).is_some() {
+                return d;
+            }
+            values.extend((0..prop::COUNT).filter_map(|p| Some((p, self.get(d, p)?))));
+            values.sort_unstable();
+        }
+        self.push(d.map_or(bit::INCLUDE_DOCUMENTATION, |d| self.bits(d)), &values)
+    }
     /// Only the kind of class or enum that the comment declares.
     pub fn only_kind(&mut self, d: Doc) -> Doc {
         let e = self.get(d, prop::ENUM_PARAMETER_TYPE).map(|t| (prop::ENUM_PARAMETER_TYPE, t));

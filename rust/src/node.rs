@@ -241,6 +241,11 @@ impl Ast {
     pub fn number(&self, n: Node) -> f64 {
         self.numbers[self.payload[n.i()] as usize]
     }
+    /// A copy of the node keeps the old number.
+    pub fn set_number(&mut self, n: Node, v: f64) {
+        self.payload[n.i()] = self.numbers.len() as u32;
+        self.numbers.push(v);
+    }
     pub fn template(&self, n: Node) -> (Str, Option<Str>) {
         self.templates[self.payload[n.i()] as usize]
     }

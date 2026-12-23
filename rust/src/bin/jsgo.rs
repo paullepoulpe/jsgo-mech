@@ -29,7 +29,11 @@ fn dump(p: &Program) -> String {
         for (name, list) in [
             ("instances", colors.instances(c).collect::<Vec<_>>()),
             ("prototypes", colors.prototypes(c).collect()),
-            ("members", colors.members(c).collect()),
+            ("members", {
+                let mut all: Vec<_> = colors.members(c).collect();
+                all.sort_by_cached_key(|&c| format!("{:x}", colors.id(c)));
+                all
+            }),
             ("supertypes", colors.supertypes(c).collect()),
         ] {
             if colors.is_union(c) && name != "members" {
