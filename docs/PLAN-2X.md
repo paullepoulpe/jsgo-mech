@@ -10,6 +10,13 @@ pre-flip Java. The goal, 2x in every stage, is not reached.** CHECKS decides: 1.
 `go/` is the eighth flip's output (Java with preps 1 to 20) with the steps of `tools/postflip/reflip/steps.txt`
 applied, 1 to 630. Preps 21 to 42 are in `go/` as ports made by hand, recorded as patches.
 
+**It can be replayed.** On 2026-12-23 the whole list, 342 commits from the frozen output of the eighth flip, was replayed
+by `tools/perf/replay-all.sh`, with a type check after each commit: no patch had to be changed, and `go/` is identical
+to the committed tree. It was not one run. The first stopped after 31 commits, out of memory in a compiler
+started by a step while other work ran (that compile is a type check now). The second went on to the end and
+found one test file that no step made; with it recorded as 571b, the list was run again from step 571. A replay takes
+about an hour.
+
 **How to make a step** (find, decide, check, record, gate, time): `tools/perf/README.md`, with a script for each.
 
 **What is missing, in order:**
