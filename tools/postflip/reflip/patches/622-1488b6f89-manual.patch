@@ -1,0 +1,428 @@
+diff --git a/go/closure/g_Color.go b/go/closure/g_Color.go
+index 8a7a582e2..52e1d9996 100644
+--- a/go/closure/g_Color.go
++++ b/go/closure/g_Color.go
+@@ -203,13 +203,13 @@ func Color_createUnion(elements *TSet[*Color]) *Color {
+ 			newElements.add(element)
+ 			ids.add(element.getId())
+ 		}
+-		instanceColors.addAll(element.getInstanceColors().asIterable())
++		instanceColors.addSet_(element.getInstanceColors())
+ 		isClosureAssert = band_(isClosureAssert, element.isClosureAssert())
+ 		isConstructor = band_(isConstructor, element.isConstructor())
+ 		isInvalidating = bor_(isInvalidating, element.isInvalidating())
+-		ownProperties.addAll(element.getOwnProperties().asIterable())
++		ownProperties.addSet_(element.getOwnProperties())
+ 		propertiesKeepOriginalName = bor_(propertiesKeepOriginalName, element.getPropertiesKeepOriginalName())
+-		prototypes.addAll(element.getPrototypes().asIterable())
++		prototypes.addSet_(element.getPrototypes())
+ 	}
+ 	return new_Color_Builder().setClosureAssert(isClosureAssert).setConstructor(isConstructor).setId(ColorId_union(ids.build())).setInstanceColors(instanceColors.build()).setInvalidating(isInvalidating).setOwnProperties(ownProperties.build()).setPropertiesKeepOriginalName(propertiesKeepOriginalName).setPrototypes(prototypes.build()).setUnionElements(newElements.build()).buildUnion()
+ }
+diff --git a/go/closure/g_CrossChunkReferenceCollector.go b/go/closure/g_CrossChunkReferenceCollector.go
+index e8789cb81..b306cc022 100644
+--- a/go/closure/g_CrossChunkReferenceCollector.go
++++ b/go/closure/g_CrossChunkReferenceCollector.go
+@@ -3,6 +3,8 @@
+ package closure
+ 
+ type CrossChunkReferenceCollector struct {
++	draftRefs_             []*Reference // the nonDeclarationReferences of topLevelStatementDraft (post-flip)
++	keptRefs_              []*Reference // block that keepRefs_ cuts from (post-flip)
+ 	topLevelStatements     []*CrossChunkReferenceCollector_TopLevelStatement
+ 	compiler_              *AbstractCompiler
+ 	referenceCollector     *ReferenceCollector
+@@ -303,7 +305,7 @@ func (this *CrossChunkReferenceCollector_TopLevelStatementCollectingBehavior) af
+ 		if addedReference.getNode() == this.outer_.topLevelStatementDraft.declaredNameNode {
+ 			this.outer_.topLevelStatementDraft.declaredNameReference = addedReference
+ 		} else {
+-			*this.outer_.topLevelStatementDraft.nonDeclarationReferences = append(*this.outer_.topLevelStatementDraft.nonDeclarationReferences, addedReference)
++			this.outer_.draftRefs_ = append(this.outer_.draftRefs_, addedReference)
+ 		}
+ 	}
+ }
+@@ -313,9 +315,9 @@ func (this *CrossChunkReferenceCollector_TopLevelStatementCollectingBehavior) af
+ }
+ 
+ type CrossChunkReferenceCollector_TopLevelStatement struct {
++	nonDeclarationReferences []*Reference
+ 	outer_                   *CrossChunkReferenceCollector
+ 	chunk_                   *JSChunk
+-	nonDeclarationReferences *[]*Reference
+ 	declaredNameReference    *Reference
+ 	originalOrder            int32
+ 	statementNode            Node
+@@ -326,7 +328,7 @@ func (this *CrossChunkReferenceCollector_TopLevelStatement) init_CrossChunkRefer
+ 	this.originalOrder = draft.originalOrder
+ 	this.chunk_ = draft.chunk_
+ 	this.statementNode = draft.statementNode
+-	this.nonDeclarationReferences = draft.nonDeclarationReferences
++	this.nonDeclarationReferences = this.outer_.keepRefs_()
+ 	this.declaredNameReference = draft.declaredNameReference
+ 	this.declaredValueNode = draft.declaredValueNode
+ }
+@@ -351,7 +353,7 @@ func (this *CrossChunkReferenceCollector_TopLevelStatement) getStatementNode() N
+ }
+ 
+ func (this *CrossChunkReferenceCollector_TopLevelStatement) getNonDeclarationReferences() *[]*Reference {
+-	return this.nonDeclarationReferences
++	return &this.nonDeclarationReferences
+ }
+ 
+ func (this *CrossChunkReferenceCollector_TopLevelStatement) isDeclarationStatement() bool {
+@@ -374,19 +376,17 @@ func (this *CrossChunkReferenceCollector_TopLevelStatement) isMovableDeclaration
+ }
+ 
+ type CrossChunkReferenceCollector_TopLevelStatementDraft struct {
+-	chunk_                   *JSChunk
+-	nonDeclarationReferences *[]*Reference
+-	declaredNameReference    *Reference
+-	originalOrder            int32
+-	statementNode            Node
+-	declaredValueNode        Node
+-	declaredNameNode         Node
++	chunk_                *JSChunk
++	declaredNameReference *Reference
++	originalOrder         int32
++	statementNode         Node
++	declaredValueNode     Node
++	declaredNameNode      Node
+ }
+ 
+ var CrossChunkReferenceCollector_TopLevelStatementDraft_slab_ gslab_[CrossChunkReferenceCollector_TopLevelStatementDraft]
+ 
+ func (this *CrossChunkReferenceCollector_TopLevelStatementDraft) finit_CrossChunkReferenceCollector_TopLevelStatementDraft() {
+-	this.nonDeclarationReferences = &[]*Reference{}
+ 	this.declaredValueNode = 0
+ 	this.declaredNameNode = 0
+ 	this.declaredNameReference = nil
+@@ -404,3 +404,16 @@ func new_CrossChunkReferenceCollector_TopLevelStatementDraft(originalOrder int32
+ 	this.init_CrossChunkReferenceCollector_TopLevelStatementDraft(originalOrder, chunk, statementNode)
+ 	return this
+ }
++
++// keepRefs_ moves the draft's references to a list of their number, cut from a block that lives
++// as long as the references do: as long as the collector (post-flip).
++func (this *CrossChunkReferenceCollector) keepRefs_() []*Reference {
++	refs := this.draftRefs_
++	if cap(this.keptRefs_)-len(this.keptRefs_) < len(refs) {
++		this.keptRefs_ = make([]*Reference, 0, max(1024, len(refs)))
++	}
++	n := len(this.keptRefs_)
++	this.keptRefs_ = append(this.keptRefs_, refs...)
++	this.draftRefs_ = refs[:0]
++	return this.keptRefs_[n:len(this.keptRefs_):len(this.keptRefs_)]
++}
+diff --git a/go/closure/g_ExpressionDecomposer.go b/go/closure/g_ExpressionDecomposer.go
+index 134588427..76d302012 100644
+--- a/go/closure/g_ExpressionDecomposer.go
++++ b/go/closure/g_ExpressionDecomposer.go
+@@ -615,7 +615,7 @@ func (this *ExpressionDecomposer) isExpressionTreeUnsafe(tree Node, followingSid
+ 				return false
+ 			}
+ 		}
+-		if Set_containsE_[ExpressionDecomposer_Workaround](this.enabledWorkarounds.asSetT(), ExpressionDecomposer_Workaround_BROKEN_IE11_LOCATION_ASSIGN) && ExpressionDecomposer_WINDOW_LOCATION_ASSIGN.matches(tree) {
++		if this.enabledWorkarounds.Has(ExpressionDecomposer_Workaround_BROKEN_IE11_LOCATION_ASSIGN) && ExpressionDecomposer_WINDOW_LOCATION_ASSIGN.matches(tree) {
+ 			return false
+ 		}
+ 		return NodeUtil_canBeSideEffected_Node_Set_Scope(tree, this.knownConstantFunctions, this.scope_)
+diff --git a/go/closure/g_FunctionInjector.go b/go/closure/g_FunctionInjector.go
+index f8de35653..f2f10e897 100644
+--- a/go/closure/g_FunctionInjector.go
++++ b/go/closure/g_FunctionInjector.go
+@@ -5,6 +5,7 @@ package closure
+ import "strconv"
+ 
+ type FunctionInjector struct {
++	decomposer_               *ExpressionDecomposer // of getDecomposer (post-flip)
+ 	compiler_                 *AbstractCompiler
+ 	knownConstantFunctions    *TSet[string]
+ 	safeNameIdSupplier_       Supplier[string]
+@@ -217,7 +218,12 @@ func (this *FunctionInjector) classifyCallSite(ref *FunctionInjector_Reference)
+ }
+ 
+ func (this *FunctionInjector) getDecomposer(scope *Scope) *ExpressionDecomposer {
+-	return this.compiler_.createExpressionDecomposer(this.safeNameIdSupplier_, this.knownConstantFunctions, scope)
++	// one serves all the calls of a pass: only the scope is another (post-flip)
++	if this.decomposer_ == nil {
++		this.decomposer_ = this.compiler_.createExpressionDecomposer(this.safeNameIdSupplier_, this.knownConstantFunctions, scope)
++	}
++	this.decomposer_.scope_ = scope
++	return this.decomposer_
+ }
+ 
+ func (this *FunctionInjector) maybePrepareCall(ref *FunctionInjector_Reference) {
+@@ -451,12 +457,12 @@ func (this *FunctionInjector) canInlineReferenceDirectly(ref *FunctionInjector_R
+ 			}
+ 		}
+ 	}
++	if !namesToAlias.IsEmpty() {
++		return FunctionInjector_CanInlineResult_NO // the map below always has `this`
++	}
+ 	var args *TMap[string, *FunctionArgumentInjector_ParamArgPair] = this.functionArgumentInjector_.getFunctionCallParameterMap(fnNode, callNode, this.throwawayNameSupplier)
+ 	var hasArgs bool = !args.IsEmpty()
+ 	if hasArgs {
+-		if !namesToAlias.IsEmpty() {
+-			return FunctionInjector_CanInlineResult_NO
+-		}
+ 		var allTemps *TSet[string] = this.functionArgumentInjector_.gatherCallArgumentsNeedingTemps(this.compiler_, fnNode, args, namesToAlias, this.compiler_.getCodingConvention())
+ 		if !allTemps.IsEmpty() {
+ 			return FunctionInjector_CanInlineResult_NO
+diff --git a/go/closure/g_FunctionToBlockMutator.go b/go/closure/g_FunctionToBlockMutator.go
+index fc176b9c9..2acadeb5b 100644
+--- a/go/closure/g_FunctionToBlockMutator.go
++++ b/go/closure/g_FunctionToBlockMutator.go
+@@ -44,7 +44,7 @@ func (this *FunctionToBlockMutator) mutateInternal(fnName string, fnNode Node, c
+ 	var allNamesToAlias *TSet[string] = tsetEmptyImm_(tc_string)
+ 	if hasArgs {
+ 		var temps *TSet[string] = this.functionArgumentInjector_.gatherCallArgumentsNeedingTemps(this.compiler_, newFnNode, args, modifiedParameters, this.compiler_.getCodingConvention())
+-		allNamesToAlias = immutableSetBuilder_(tc_string).addAll(modifiedParameters.asIterable()).addAll(temps.asIterable()).build()
++		allNamesToAlias = immutableSetBuilder_(tc_string).addSet_(modifiedParameters).addSet_(temps).build()
+ 	}
+ 	var newBlock Node = NodeUtil_getFunctionBody(newFnNode)
+ 	newBlock.detach()
+diff --git a/go/closure/g_MinimizedCondition.go b/go/closure/g_MinimizedCondition.go
+index d2bf7c8b0..6942e9700 100644
+--- a/go/closure/g_MinimizedCondition.go
++++ b/go/closure/g_MinimizedCondition.go
+@@ -2,7 +2,7 @@
+ 
+ package closure
+ 
+-var measuredNodes_ slab_[MinimizedCondition_MeasuredNode] // (post-flip)
++var measuredNodes_ gslab_[MinimizedCondition_MeasuredNode] // (post-flip)
+ 
+ type MinimizedCondition struct {
+ 	positive *MinimizedCondition_MeasuredNode
+@@ -67,7 +67,7 @@ func MinimizedCondition_computeMinimizedCondition(n Node) MinimizedCondition {
+ 	switch n.ns_().token {
+ 	case tokOrd1_NOT:
+ 		var subtree MinimizedCondition = MinimizedCondition_computeMinimizedCondition(n.getFirstChild())
+-		var positive *MinimizedCondition_MeasuredNode = MinimizedCondition_pickBest(MinimizedCondition_MeasuredNode_addNode(n, []*MinimizedCondition_MeasuredNode{subtree.positive}), subtree.negative)
++		var positive *MinimizedCondition_MeasuredNode = MinimizedCondition_pickBest(MinimizedCondition_MeasuredNode_addNode(n, measured_(subtree.positive)), subtree.negative)
+ 		var negative *MinimizedCondition_MeasuredNode = MinimizedCondition_pickBest(subtree.negative.negate(), subtree.positive)
+ 		return new_MinimizedCondition(positive, negative)
+ 	case tokOrd1_AND, tokOrd1_OR:
+@@ -79,8 +79,10 @@ func MinimizedCondition_computeMinimizedCondition(n Node) MinimizedCondition {
+ 		}()).srcref(n)
+ 		var leftSubtree MinimizedCondition = MinimizedCondition_computeMinimizedCondition(n.getFirstChild())
+ 		var rightSubtree MinimizedCondition = MinimizedCondition_computeMinimizedCondition(n.getLastChild())
+-		var positive *MinimizedCondition_MeasuredNode = MinimizedCondition_pickBest(MinimizedCondition_MeasuredNode_addNode(n, []*MinimizedCondition_MeasuredNode{leftSubtree.positive, rightSubtree.positive}), MinimizedCondition_MeasuredNode_addNode(complementNode, []*MinimizedCondition_MeasuredNode{leftSubtree.negative, rightSubtree.negative}).negate())
+-		var negative *MinimizedCondition_MeasuredNode = MinimizedCondition_pickBest(MinimizedCondition_MeasuredNode_addNode(n, []*MinimizedCondition_MeasuredNode{leftSubtree.positive, rightSubtree.positive}).negate(), MinimizedCondition_MeasuredNode_addNode(complementNode, []*MinimizedCondition_MeasuredNode{leftSubtree.negative, rightSubtree.negative}).change())
++		// each is needed twice, and a MeasuredNode never changes (post-flip)
++		both, complement := MinimizedCondition_MeasuredNode_addNode(n, measured_(leftSubtree.positive, rightSubtree.positive)), MinimizedCondition_MeasuredNode_addNode(complementNode, measured_(leftSubtree.negative, rightSubtree.negative))
++		var positive *MinimizedCondition_MeasuredNode = MinimizedCondition_pickBest(both, complement.negate())
++		var negative *MinimizedCondition_MeasuredNode = MinimizedCondition_pickBest(both.negate(), complement.change())
+ 		return new_MinimizedCondition(positive, negative)
+ 	case tokOrd1_HOOK:
+ 		var cond Node = n.getFirstChild()
+@@ -88,14 +90,14 @@ func MinimizedCondition_computeMinimizedCondition(n Node) MinimizedCondition {
+ 		var elseNode Node = thenNode.getNext()
+ 		var thenSubtree MinimizedCondition = MinimizedCondition_computeMinimizedCondition(thenNode)
+ 		var elseSubtree MinimizedCondition = MinimizedCondition_computeMinimizedCondition(elseNode)
+-		var positive *MinimizedCondition_MeasuredNode = MinimizedCondition_MeasuredNode_addNode(n, []*MinimizedCondition_MeasuredNode{MinimizedCondition_MeasuredNode_forNode(cond), thenSubtree.positive, elseSubtree.positive})
+-		var negative *MinimizedCondition_MeasuredNode = MinimizedCondition_MeasuredNode_addNode(n, []*MinimizedCondition_MeasuredNode{MinimizedCondition_MeasuredNode_forNode(cond), thenSubtree.negative, elseSubtree.negative})
++		var positive *MinimizedCondition_MeasuredNode = MinimizedCondition_MeasuredNode_addNode(n, measured_(MinimizedCondition_MeasuredNode_forNode(cond), thenSubtree.positive, elseSubtree.positive))
++		var negative *MinimizedCondition_MeasuredNode = MinimizedCondition_MeasuredNode_addNode(n, measured_(MinimizedCondition_MeasuredNode_forNode(cond), thenSubtree.negative, elseSubtree.negative))
+ 		return new_MinimizedCondition(positive, negative)
+ 	case tokOrd1_COMMA:
+ 		var lhs Node = n.getFirstChild()
+ 		var rhsSubtree MinimizedCondition = MinimizedCondition_computeMinimizedCondition(lhs.getNext())
+-		var positive *MinimizedCondition_MeasuredNode = MinimizedCondition_MeasuredNode_addNode(n, []*MinimizedCondition_MeasuredNode{MinimizedCondition_MeasuredNode_forNode(lhs), rhsSubtree.positive})
+-		var negative *MinimizedCondition_MeasuredNode = MinimizedCondition_MeasuredNode_addNode(n, []*MinimizedCondition_MeasuredNode{MinimizedCondition_MeasuredNode_forNode(lhs), rhsSubtree.negative})
++		var positive *MinimizedCondition_MeasuredNode = MinimizedCondition_MeasuredNode_addNode(n, measured_(MinimizedCondition_MeasuredNode_forNode(lhs), rhsSubtree.positive))
++		var negative *MinimizedCondition_MeasuredNode = MinimizedCondition_MeasuredNode_addNode(n, measured_(MinimizedCondition_MeasuredNode_forNode(lhs), rhsSubtree.negative))
+ 		return new_MinimizedCondition(positive, negative)
+ 	default:
+ 		var pos *MinimizedCondition_MeasuredNode = MinimizedCondition_MeasuredNode_forNode(n)
+@@ -245,7 +247,7 @@ func (this *MinimizedCondition_MeasuredNode) updateToken(token Token_rhino) *Min
+ }
+ 
+ func (this *MinimizedCondition_MeasuredNode) addNot() *MinimizedCondition_MeasuredNode {
+-	return MinimizedCondition_MeasuredNode_addNode(new_Node_Token(Token_rhino_NOT).srcref(this.node_), []*MinimizedCondition_MeasuredNode{this}).change()
++	return MinimizedCondition_MeasuredNode_addNode(new_Node_Token(Token_rhino_NOT).srcref(this.node_), measured_(this)).change()
+ }
+ 
+ func (this *MinimizedCondition_MeasuredNode) change() *MinimizedCondition_MeasuredNode {
+@@ -327,3 +329,12 @@ func (this *MinimizedCondition_MeasuredNode) buildReplacement() Node {
+ 	}
+ 	return this.node_
+ }
++
++var measuredLists_ gslab_[*MinimizedCondition_MeasuredNode]
++
++// measured_ is the list of the given nodes: they are of measuredNodes_ and live as long (post-flip).
++func measured_(nodes ...*MinimizedCondition_MeasuredNode) []*MinimizedCondition_MeasuredNode {
++	l := measuredLists_.cut(len(nodes))
++	copy(l, nodes)
++	return l
++}
+diff --git a/go/closure/g_OptimizeParameters.go b/go/closure/g_OptimizeParameters.go
+index 979761331..870b31454 100644
+--- a/go/closure/g_OptimizeParameters.go
++++ b/go/closure/g_OptimizeParameters.go
+@@ -3,6 +3,7 @@
+ package closure
+ 
+ type OptimizeParameters struct {
++	definitions_ []Node // of analyzeCandidate (post-flip)
+ 	compiler_    *AbstractCompiler
+ 	astAnalyzer  *AstAnalyzer
+ 	globalScope  *Scope
+@@ -95,7 +96,8 @@ func (this *OptimizeParameters) analyzeCandidate(refKind string, key string, ref
+ 		this.decisionsLog.log_2("%s\t%s\tnot an optimizable name", strobj_(refKind), strobj_(key))
+ 		return analysisBuilder.setIsSafeToOptimize(false).build()
+ 	}
+-	var definitions *[]Node = &[]Node{}
++	var definitions *[]Node = &this.definitions_
++	*definitions = (*definitions)[:0]
+ 	var seenCandidateUse bool = false
+ 	it_1 := jeachOf_(refs)
+ 	for it_1.next() {
+@@ -117,7 +119,7 @@ func (this *OptimizeParameters) analyzeCandidate(refKind string, key string, ref
+ 		this.decisionsLog.log_2("%s\t%s\tno definition found", strobj_(refKind), strobj_(key))
+ 		return analysisBuilder.setIsSafeToOptimize(false).build()
+ 	}
+-	if len(*analysisBuilder.taggedTemplateLiterals) != 0 {
++	if len(analysisBuilder.taggedTemplateLiterals) != 0 {
+ 		var functionNodes CollectionT[Node] = OptimizeCalls_ReferenceMap_getFunctionNodes(slicePtrViewT_(tc_Node, definitions)).values()
+ 		it_3 := jeachOf_(functionNodes)
+ 		for it_3.next() {
+@@ -238,6 +240,9 @@ func OptimizeParameters_mayReferenceParamBeforeBody(function Node) bool {
+ 	if !paramList.hasChildren() {
+ 		return false
+ 	}
++	if allPlain, repeated := plainParams_(paramList); allPlain {
++		return repeated
++	}
+ 	var namesByNames *SimpleListMultimap[string, Node] = SimpleListMultimap_create[string, Node]()
+ 	NodeUtil_visitPostOrder_Node_Visitor(paramList, func(n Node) {
+ 		if n.isName() {
+@@ -887,7 +892,7 @@ func (this *OptimizeParameters_UnusedParameterOptimizer) applyChanges() {
+ 
+ type OptimizeParameters_CandidateAnalysis struct {
+ 	outer_                 *OptimizeParameters
+-	taggedTemplateLiterals *[]Node
++	taggedTemplateLiterals []Node
+ 	isSafeToOptimizeField  bool
+ }
+ 
+@@ -906,30 +911,30 @@ func new_OptimizeParameters_CandidateAnalysis(outer_ *OptimizeParameters, builde
+ }
+ 
+ func (this *OptimizeParameters_CandidateAnalysis) shouldConvertTaggedTemplateLiterals() bool {
+-	return (len(*this.taggedTemplateLiterals) != 0 && this.isSafeToOptimizeField)
++	return (len(this.taggedTemplateLiterals) != 0 && this.isSafeToOptimizeField)
+ }
+ 
+ func (this *OptimizeParameters_CandidateAnalysis) convertTaggedTemplateLiterals() {
+-	for taggedTemplateLiteral := range sliceAll_(this.taggedTemplateLiterals) {
++	for taggedTemplateLiteral := range sliceAll_(&this.taggedTemplateLiterals) {
+ 		this.outer_.convertTaggedTemplateLiteralToNormalCall(taggedTemplateLiteral)
+ 	}
+-	sliceClear_(this.taggedTemplateLiterals)
++	sliceClear_(&this.taggedTemplateLiterals)
+ }
+ 
+ func (this *OptimizeParameters_CandidateAnalysis) isSafeToOptimize() bool {
+-	return (this.isSafeToOptimizeField && len(*this.taggedTemplateLiterals) == 0)
++	return (this.isSafeToOptimizeField && len(this.taggedTemplateLiterals) == 0)
+ }
+ 
+ type OptimizeParameters_CandidateAnalysisBuilder struct {
+ 	outer_                 *OptimizeParameters
+-	taggedTemplateLiterals *[]Node
++	taggedTemplateLiterals []Node
+ 	isSafeToOptimize_      bool
+ }
+ 
+ var OptimizeParameters_CandidateAnalysisBuilder_slab_ gslab_[OptimizeParameters_CandidateAnalysisBuilder]
+ 
+ func (this *OptimizeParameters_CandidateAnalysisBuilder) finit_OptimizeParameters_CandidateAnalysisBuilder() {
+-	this.taggedTemplateLiterals = &[]Node{}
++	this.taggedTemplateLiterals = nil
+ 	this.isSafeToOptimize_ = false
+ }
+ 
+@@ -950,7 +955,7 @@ func (this *OptimizeParameters_CandidateAnalysisBuilder) setIsSafeToOptimize(isS
+ }
+ 
+ func (this *OptimizeParameters_CandidateAnalysisBuilder) addTaggedTemplateLiteral(ttlNode Node) *OptimizeParameters_CandidateAnalysisBuilder {
+-	*this.taggedTemplateLiterals = append(*this.taggedTemplateLiterals, ttlNode)
++	this.taggedTemplateLiterals = append(this.taggedTemplateLiterals, ttlNode)
+ 	return this
+ }
+ 
+@@ -1008,3 +1013,18 @@ func (this *OptimizeParameters_Parameter) canBeSideEffected() bool {
+ func (this *OptimizeParameters_Parameter) setMayBeUndefined(mayBeUndefined bool) {
+ 	this.mayBeUndefined = mayBeUndefined
+ }
++
++// plainParams_ says whether the parameters are names alone and, if so, whether one comes twice.
++func plainParams_(paramList Node) (allPlain, repeated bool) {
++	for p := paramList.getFirstChild(); p != 0; p = p.getNext() {
++		if !p.isName() || p.hasChildren() {
++			return false, false
++		}
++		for q := paramList.getFirstChild(); q != p; q = q.getNext() {
++			if q.getStringId_() == p.getStringId_() {
++				repeated = true
++			}
++		}
++	}
++	return true, repeated
++}
+diff --git a/go/closure/g_PureFunctionIdentifier.go b/go/closure/g_PureFunctionIdentifier.go
+index e8b16e3e5..fd1de011e 100644
+--- a/go/closure/g_PureFunctionIdentifier.go
++++ b/go/closure/g_PureFunctionIdentifier.go
+@@ -573,7 +573,7 @@ func (this *PureFunctionIdentifier_FunctionBodyAnalyzer) updateSideEffectsForNod
+ 			if (value != 0) && !NodeUtil_evaluatesToLocalValue(value) {
+ 				var scope *Scope = traversal.getScope()
+ 				var var_ *Var = scope.getVarId_(strId_(node.getStringId_()))
+-				sliceTop_(tc_p_PureFunctionIdentifier_FunctionBodyAnalyzer_FunctionStackEntry, *this.functionScopeStack).skiplistedVars[vkey_(var_)] = struct{}{}
++				addVar_(&sliceTop_(tc_p_PureFunctionIdentifier_FunctionBodyAnalyzer_FunctionStackEntry, *this.functionScopeStack).skiplistedVars, vkey_(var_))
+ 			}
+ 		}
+ 	case tokOrd1_THROW:
+@@ -701,7 +701,7 @@ func (this *PureFunctionIdentifier_FunctionBodyAnalyzer) visitLhsNode(encloserSu
+ 			if objectNode.isName() {
+ 				var var_ *Var = scope.getVarId_(strId_(objectNode.getStringId_()))
+ 				if PureFunctionIdentifier_FunctionBodyAnalyzer_isVarDeclaredInSameContainerScope(var_, scope) {
+-					sliceTop_(tc_p_PureFunctionIdentifier_FunctionBodyAnalyzer_FunctionStackEntry, *this.functionScopeStack).taintedVars[vkey_(var_)] = struct{}{}
++					addVar_(&sliceTop_(tc_p_PureFunctionIdentifier_FunctionBodyAnalyzer_FunctionStackEntry, *this.functionScopeStack).taintedVars, vkey_(var_))
+ 				} else {
+ 					encloserSummary.setMutatesGlobalStateAndAllOtherFlags(lhs)
+ 				}
+@@ -716,7 +716,7 @@ func (this *PureFunctionIdentifier_FunctionBodyAnalyzer) visitLhsNode(encloserSu
+ 		var var_ *Var = scope.getVarId_(strId_(lhs.getStringId_()))
+ 		if PureFunctionIdentifier_FunctionBodyAnalyzer_isVarDeclaredInSameContainerScope(var_, scope) {
+ 			if !hasLocalRhs.test(lhs) {
+-				sliceTop_(tc_p_PureFunctionIdentifier_FunctionBodyAnalyzer_FunctionStackEntry, *this.functionScopeStack).skiplistedVars[vkey_(var_)] = struct{}{}
++				addVar_(&sliceTop_(tc_p_PureFunctionIdentifier_FunctionBodyAnalyzer_FunctionStackEntry, *this.functionScopeStack).skiplistedVars, vkey_(var_))
+ 			}
+ 		} else {
+ 			encloserSummary.setMutatesGlobalStateAndAllOtherFlags(lhs)
+@@ -771,8 +771,8 @@ type PureFunctionIdentifier_FunctionBodyAnalyzer_FunctionStackEntry struct {
+ var PureFunctionIdentifier_FunctionBodyAnalyzer_FunctionStackEntry_slab_ gslab_[PureFunctionIdentifier_FunctionBodyAnalyzer_FunctionStackEntry]
+ 
+ func (this *PureFunctionIdentifier_FunctionBodyAnalyzer_FunctionStackEntry) finit_PureFunctionIdentifier_FunctionBodyAnalyzer_FunctionStackEntry() {
+-	this.skiplistedVars = map[varKey_]struct{}{}
+-	this.taintedVars = map[varKey_]struct{}{}
++	this.skiplistedVars = nil // made by addVar_ (post-flip)
++	this.taintedVars = nil    // made by addVar_ (post-flip)
+ 	this.catchDepth = 0
+ }
+ 
+@@ -1101,3 +1101,11 @@ func (this *PureFunctionIdentifier_AmbiguatedFunctionSummary) alone_() *TList[*P
+ 	}
+ 	return this.alone
+ }
++
++// addVar_ makes the set with its first variable: most functions have none (post-flip).
++func addVar_(vars *map[varKey_]struct{}, v varKey_) {
++	if *vars == nil {
++		*vars = map[varKey_]struct{}{}
++	}
++	(*vars)[v] = struct{}{}
++}

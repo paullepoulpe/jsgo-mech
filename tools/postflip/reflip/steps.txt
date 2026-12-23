@@ -1202,3 +1202,5 @@ f1bacec7b run t fieldext 'PropertyMap:names_,knownSymbols,cachedKeySet,cachedKno
 1e2fc01ec run t slabs && f
 # 621. postflip (runtime and manual): types packed (JSType 40 bytes, PropertyMap 32, PrototypeObjectType 128), scopes looked up by name without a QualifiedName, template maps, suppressions and empty multisets shared, serializer edges by number; port of preps 37 and 38
 6ede52d08 patch 621-6ede52d08-manual.patch
+# 622. postflip (runtime and manual): optimizations: one decomposer for a pass, references of statements in one block, measured conditions shared, no map for plain parameters; port of prep 38
+1488b6f89 patch 622-1488b6f89-manual.patch
