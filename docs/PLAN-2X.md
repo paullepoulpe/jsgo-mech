@@ -534,7 +534,7 @@ hardware counters.
 passed: the scripts now say `UNIT TESTS PASS` or that there is no result. Two builds at the same time do not fit
 in 16 GB: run one after the other.
 
-**Step 634, the layout of the nodes.** One node has 46 bytes in columns. Two layouts were tried against step 630, ten
+**Step 634, the layout of the nodes.** One node has 46 bytes in columns. Two layouts were tried against the binary before it, ten
 rounds each. In the one that was kept, wall time is 0.99 and CPU time 2% less, faster in 7 of 10 rounds. The other
 one took 1.01 and was dropped. The gate was not run (section 0).
 
