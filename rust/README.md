@@ -10,14 +10,15 @@ The output has to stay the same, byte for byte, as with the Go version.
 | oxc's tree to nodes (`convert.rs`) | port of `IRFactory`, same nodes, properties and positions |
 | JSDoc (`jsdoc.rs`) | port of `JsDocInfoParser`, `JSDocInfo`, `TypeTransformationParser`; oxc only finds the comments |
 | printer (`print.rs`) | port of `CodeGenerator` and the compact `CodePrinter`; oxc's prints other text |
-| scopes, checks, types, optimizations | to be ported; oxc's own make other choices |
+| scopes (`walk.rs`) | port of `NodeTraversal`, `SyntacticScopeCreator`, `Scope`, `Var`, with one table for all names |
+| checks, types, optimizations | to be ported; oxc's own make other choices |
 
 ## State
 
 `check/check.sh JAR FLAGFILE WORK` compares the trees with those of the Java compiler (v20261104), node by
 node: kind, position, length, 26 boolean properties, value, and the JSDoc: its bits, its properties, the trees
 of its types; then the warnings about JSDoc. All 4,319 files of the benchmark (113,895 JSDoc comments on nodes
-or files) are the same, and so are the 14 files in `check/js`, which have the rarer syntax.
+or files) are the same, and so are the 18 files in `check/js`, which have the rarer syntax.
 
 `check/fuzz.py` makes copies of real files with damaged comments, for the errors. Of 9,500 such files 8 are not
 the same, in the place of a type that is itself an error: Java can give a column after the end of the line,
@@ -27,6 +28,11 @@ character in it, or that goes on in the next line with two dots.
 `check/print.sh JAR FLAGFILE WORK` compares what the two printers write, with the options of the command line
 and with all of them changed (lines of 80, line breaks, single quotes, strings not trusted). It is the same
 for all files of the benchmark (21.5 MB) and for `check/js`.
+
+`check/scopes.sh JAR FLAGFILE WORK` compares the scopes: all files are one program, and each scope, its
+variables in their order, the variable of every name and every second declaration have to be Java's, in the
+order of the walk. They are the same for the benchmark (192,674 scopes, 595,683 names, 9,747 second
+declarations) and for `check/js`.
 
 `parsebench FLAGFILE ROUNDS`, one thread, 4,319 files, 43.3 MB, and the same work in Java v20261104 (serial
 collector, 8 GB heap), one after the other on the same machine, 23 December:
@@ -48,10 +54,21 @@ A node has 33 bytes (Go: 46), without what the columns have in reserve while the
 24 bytes and a number for each property; its types are nodes in the same columns. A node with JSDoc has a bit
 for it, so the table of nodes with JSDoc is only read for those. Names, numbers and JSDoc of all files have 9 MB.
 
+A walk through the whole program that looks up the variable of every name (`scopes FLAGFILE ROUNDS`; Java:
+`DumpScopes FLAGFILE ROUNDS`), 23 December:
+
+| | Rust, every round | Java, first round | Java, after 2 rounds |
+|---|---|---|---|
+| walk with scopes | **36 to 38 ms** | 248 ms | 106 to 122 ms |
+
+A scope has no map. An array says for each name which variable it means at the moment, and a variable has the one
+it hides. So a look-up does not depend on the depth, and scopes and variables are in two arrays, 16 bytes and 20
+bytes each, instead of objects and maps.
+
 ## Next
 
 1. Features, errors and the other warnings of `Parser` and `IRFactory`. oxc's messages are not Closure's: a file that
    oxc rejects needs Closure's message. A few things oxc accepts and Closure does not (`export {a as "b"}`).
-2. Scopes, then the passes in the order of the compiler, each compared with Java after it runs.
+2. The types (`rhino.jstype`), then the passes in the order of the compiler, each compared with Java after it runs.
 3. The rest of the printer: pretty printing, licenses, source maps.
 4. `@closureUnaware`, and the errors in the text of a `@template T := ... =:`.

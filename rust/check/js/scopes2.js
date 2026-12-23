@@ -1,0 +1,1 @@
+goog.module('mod.two'); goog.module.declareLegacyNamespace(); const A = goog.require('a'); exports = A; var exports1 = exports; let A; function fx() { let exports = 1; return exports; } exports.b = mod; var a = later;

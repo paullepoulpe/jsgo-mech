@@ -1,0 +1,1 @@
+import def, {i1, i2 as i3} from './x.js'; import * as star from 'y'; import {default as dd} from 'z'; export {i1 as out, def}; export const ex = star; export function ef() { return ex; } export class Ec {} export default class Ed extends Ec {} export * from 'q'; exports; { let star = i3; star; }
