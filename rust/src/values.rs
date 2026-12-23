@@ -73,14 +73,15 @@ pub fn join(x: &[u8], y: &[u8]) -> Vec<u8> {
     [x, y].concat()
 }
 
-fn is_space(c: u32) -> bool {
+pub fn is_space(c: u32) -> bool {
     matches!(c, 0x20 | 0x0A | 0x0D | 0x09 | 0x0C | 0xA0 | 0x2028 | 0x2029 | 0xFEFF | 0x1680 | 0x2000..=0x200A | 0x202F | 0x205F | 0x3000)
 }
 /// trimJsWhiteSpace. None if it has a vertical tab, which is not a space everywhere.
 fn trim(b: &[u8]) -> Option<&[u8]> {
-    if b.contains(&0x0B) {
-        return None;
-    }
+    (!b.contains(&0x0B)).then(|| trim_space(b))
+}
+/// The same, where a vertical tab stays.
+pub fn trim_space(b: &[u8]) -> &[u8] {
     let (mut start, mut end, mut i) = (b.len(), 0, 0);
     while i < b.len() {
         let (c, n) = decode(&b[i..]);
@@ -90,7 +91,7 @@ fn trim(b: &[u8]) -> Option<&[u8]> {
         }
         i += n;
     }
-    Some(if start < end { &b[start..end] } else { &[] })
+    if start < end { &b[start..end] } else { &[] }
 }
 fn radix(s: &[u8]) -> Option<u32> {
     if s.len() < 2 || s[0] != b'0' {

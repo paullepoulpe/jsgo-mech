@@ -38,21 +38,29 @@ public final class DumpAfter extends CommandLineRunner {
               if (last.equals("list")) {
                 System.out.println(f.getName() + (f.isRunInFixedPointLoop() ? " *" : ""));
               }
-              list.maybeAdd(f);
-              if (f.getName().equals(last)) {
-                list.maybeAdd(
-                    PassFactory.builder()
-                        .setName("dump")
-                        .setRunInFixedPointLoop(f.isRunInFixedPointLoop())
-                        .setInternalFactory(
-                            c ->
-                                (externs, js) -> {
-                                  if (--times == 0) {
-                                    dump(c, externs, js);
-                                  }
-                                })
-                        .build());
+              if (!last.equals("trace") && !f.getName().equals(last)) {
+                list.maybeAdd(f);
+                continue;
               }
+              list.maybeAdd(
+                  PassFactory.builder()
+                      .setName(f.getName())
+                      .setRunInFixedPointLoop(f.isRunInFixedPointLoop())
+                      .setInternalFactory(
+                          c ->
+                              (externs, js) -> {
+                                int before = c.getChangeTracker().getChangeStamp();
+                                f.create(c).process(externs, js);
+                                if (last.equals("trace")) {
+                                  boolean changed = c.getChangeTracker().getChangeStamp() != before;
+                                  System.out.println(f.getName() + (changed ? " changed" : ""));
+                                  return;
+                                }
+                                if (--times == 0) {
+                                  dump(c, externs, js);
+                                }
+                              })
+                      .build());
             }
             return list;
           }

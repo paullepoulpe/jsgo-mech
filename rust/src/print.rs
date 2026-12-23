@@ -13,11 +13,13 @@ pub struct Options {
     pub line_break: bool,
     pub prefer_single_quotes: bool,
     pub trusted_strings: bool,
+    /// Only the length counts, see `cost`.
+    pub estimate: bool,
 }
 
 impl Default for Options {
     fn default() -> Self {
-        Options { line_length: 500, line_break: false, prefer_single_quotes: false, trusted_strings: true }
+        Options { line_length: 500, line_break: false, prefer_single_quotes: false, trusted_strings: true, estimate: false }
     }
 }
 
@@ -38,6 +40,15 @@ pub fn print_to(ast: &Ast, n: Node, options: &Options, out: &mut Vec<u8>) {
     };
     p.node(n, Context::Other);
     *out = p.out.code;
+}
+
+/// InlineCostEstimator.getCost: how long a tree is about, where a name has two characters and a
+/// constant one.
+pub fn cost(ast: &Ast, n: Node) -> usize {
+    let o = Options { line_length: usize::MAX, estimate: true, ..Options::default() };
+    let mut p = Printer { a: ast, o, out: Out::default() };
+    p.node(n, Context::Other);
+    p.units()
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -188,6 +199,21 @@ fn java_double(x: f64) -> String {
     s
 }
 
+/// String.valueOf of a double.
+pub fn java_string(x: f64) -> String {
+    if x.is_nan() {
+        return "NaN".into();
+    }
+    if x.is_sign_negative() {
+        return format!("-{}", java_string(-x));
+    }
+    if x == 0.0 || (1e-3..1e7).contains(&x) {
+        return format!("{x:?}");
+    }
+    let s = java_double(x);
+    if x.is_infinite() || s.contains('.') { s } else { s.replace('E', ".0E") }
+}
+
 /// A decimal integer in base 16, if that is shorter in a program.
 fn shorter_hex(decimal: &[u8]) -> Option<String> {
     let mut limbs: Vec<u32> = Vec::new();
@@ -210,7 +236,7 @@ fn shorter_hex(decimal: &[u8]) -> Option<String> {
 }
 
 /// NodeUtil.precedence
-fn precedence(t: Token) -> i32 {
+pub fn precedence(t: Token) -> i32 {
     match t {
         COMMA => 0,
         YIELD => 2,
@@ -357,6 +383,9 @@ impl Printer<'_> {
         self.out.templates == self.out.template_subs + 1
     }
     fn start_line(&mut self) {
+        if self.o.estimate {
+            return;
+        }
         if self.units() > self.out.line_start || self.in_template() {
             self.out.code.push(b'\n');
             self.out.line_start = self.units();
@@ -424,8 +453,15 @@ impl Printer<'_> {
         self.a.names.get(s)
     }
 
+    /// addConstant.
+    fn constant(&mut self, s: &[u8]) {
+        self.add(if self.o.estimate { b"0" } else { s })
+    }
     /// addIdentifier: what is not ASCII is escaped.
     fn identifier(&mut self, s: Str) {
+        if self.o.estimate {
+            return self.add(b"ab");
+        }
         let a = self.a;
         let s = a.names.get(s);
         if s.is_ascii() {
@@ -760,7 +796,7 @@ impl Printer<'_> {
         } else if !a.has(n, flag::QUOTED) && is_ascii_identifier(s) {
             self.add(s);
         } else if let Some(d) = simple_number(s) {
-            self.add(format_number(d).as_bytes());
+            self.constant(format_number(d).as_bytes());
         } else {
             self.js_string(a.string(n));
         }
@@ -1023,7 +1059,8 @@ impl Printer<'_> {
                 self.expr(second, 1, other);
             }
             COMMA => self.unroll(n, COMMA, b",", context, 0, 0),
-            NUMBER => self.add(format_number(a.number(n)).as_bytes()),
+            NUMBER => self.constant(format_number(a.number(n)).as_bytes()),
+            BIGINT if self.o.estimate => self.constant(b""),
             BIGINT => {
                 let s = a.names.get(a.string(n));
                 match shorter_hex(s) {
@@ -1315,12 +1352,12 @@ impl Printer<'_> {
                     self.end_block();
                 }
             }
-            NULL => self.add(b"null"),
+            NULL => self.constant(b"null"),
             THIS => self.add(b"this"),
             SUPER => self.add(b"super"),
             NEW_TARGET => self.add(b"new.target"),
-            FALSE => self.add(b"false"),
-            TRUE => self.add(b"true"),
+            FALSE => self.constant(b"false"),
+            TRUE => self.constant(b"true"),
             YIELD => {
                 self.add(b"yield");
                 if a.has(n, flag::YIELD_ALL) {

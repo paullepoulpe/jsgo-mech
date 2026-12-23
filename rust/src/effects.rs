@@ -78,6 +78,12 @@ impl Effects<'_> {
             _ => true,
         }
     }
+    /// mayEffectMutableState: making an object counts as well.
+    pub fn may_change_state(self, n: Node) -> bool {
+        let a = self.ast;
+        let makes = |n| matches!(a.token(n), OBJECTLIT | ARRAYLIT | REGEXP | FUNCTION | CLASS | NEW);
+        self.may_have(n) || a.any(n, &makes, &|_| true)
+    }
     fn children(self, n: Node) -> bool {
         self.ast.children(n).any(|c| self.may_have(c))
     }

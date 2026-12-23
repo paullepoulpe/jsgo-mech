@@ -17,6 +17,7 @@ fn run() {
         line_break: args[4] == "true",
         prefer_single_quotes: args[5] == "true",
         trusted_strings: args[6] == "true",
+        ..Options::default()
     };
     for path in flags.lines().filter_map(|l| l.strip_prefix("--js=")) {
         let source = std::fs::read_to_string(path).expect(path);

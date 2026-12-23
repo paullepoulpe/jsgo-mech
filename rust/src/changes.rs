@@ -40,6 +40,17 @@ impl Program {
             c.all.push(s);
         }
     }
+    /// markNewScopesChanged.
+    pub fn new_functions(&mut self, n: Node) {
+        if self.ast.token(n) == FUNCTION {
+            self.changed_scope(n);
+        }
+        let mut c = self.ast.first(n);
+        while !c.is_null() {
+            self.new_functions(c);
+            c = self.ast.next(c);
+        }
+    }
     /// getChangedScopeNodesForPass: None if the pass runs for the first time.
     pub fn changes_since(&mut self, pass: &'static str) -> Option<Vec<Node>> {
         let c = &mut self.changes;

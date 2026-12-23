@@ -108,7 +108,7 @@ fn is_safe(a: &Ast, n: Node) -> bool {
 }
 
 /// The value that the name n gets, or the function that it names (getAssignedValue).
-fn value_of(a: &Ast, n: Node) -> Node {
+pub fn value_of(a: &Ast, n: Node) -> Node {
     let p = a.parent(n);
     match a.token(p) {
         VAR | LET | CONST => a.last(n),
@@ -322,6 +322,7 @@ impl Inline<'_> {
                 self.replace(parent, value);
             } else {
                 let new = self.p.copy_tree(value);
+                self.p.new_functions(new);
                 self.replace(n, new);
             }
         }
@@ -334,6 +335,8 @@ impl Inline<'_> {
         if is_function {
             let name = self.p.ast.first(value);
             self.p.ast.set_string(name, Str(0));
+            self.p.changed_scope(value);
+            self.p.changed(self.p.ast.parent(value));
         }
         self.p.ast.detach(value);
         self.replace(read, value);
@@ -350,6 +353,7 @@ impl Inline<'_> {
     fn remove_declaration(&mut self, n: Node) {
         let var = self.p.ast.parent(n);
         assert!(self.p.ast.is_name_declaration(var), "a declaration of a variable");
+        self.p.changed(var);
         self.p.ast.detach(n);
         if self.p.ast.first(var).is_null() {
             self.p.remove_child(var);
@@ -358,6 +362,7 @@ impl Inline<'_> {
 
     /// inlineValue.
     fn replace(&mut self, old: Node, new: Node) {
+        self.p.changed(self.p.ast.parent(old));
         if self.p.ast.has(old, flag::COLOR_FROM_CAST) && self.p.color(old) != crate::colors::Color::NULL {
             self.p.set_color(new, self.p.color(old));
             self.p.ast.set(new, flag::COLOR_FROM_CAST, true);

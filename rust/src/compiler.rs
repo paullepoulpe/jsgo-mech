@@ -10,6 +10,7 @@ use crate::order::sort;
 use crate::es5;
 use crate::defines::{replace_css_names, replace_defines};
 use crate::normalize::normalize;
+use crate::objects::split_objects;
 use crate::node::{Ast, File, Node, flag};
 use crate::peephole::Peepholes;
 use crate::polyfills::{inject_for_transpilation, inject_polyfills};
@@ -39,6 +40,7 @@ pub struct Flags {
     pub static_inheritance: bool,
     /// For the comparisons: the pass to stop after.
     pub stop_after: Option<String>,
+    pub trace: bool,
     /// Prints how long each step took.
     pub times: bool,
 }
@@ -83,6 +85,7 @@ impl Flags {
                     f.local_exports = is_on;
                 }
                 "--assume_static_inheritance_is_not_used" => f.static_inheritance = !is_on,
+                "--trace" => f.trace = true,
                 "--stop_after" => f.stop_after = Some(text()?),
                 "--times" => f.times = true,
                 "--compilation_level" if value.as_deref() == Some("ADVANCED") => {}
@@ -108,6 +111,100 @@ impl Clock {
             eprintln!("{:9.1} ms {what}", self.last.elapsed().as_secs_f64() * 1e3);
             self.last = Instant::now();
         }
+    }
+}
+
+/// A pass by the name that Java has for it.
+type Pass = (&'static str, fn(&mut Program));
+
+/// The pass to stop after, as `name` or `name#2` for the second time that it runs.
+struct Stop<'a> {
+    name: &'a str,
+    times: u32,
+}
+impl<'a> Stop<'a> {
+    fn new(s: &'a str) -> Stop<'a> {
+        let (name, times) = s.split_once('#').unwrap_or((s, "1"));
+        Stop { name, times: times.parse().expect("a number after #") }
+    }
+}
+
+struct Run<'a> {
+    p: Program,
+    clock: Clock,
+    stop: Option<Stop<'a>>,
+    /// Prints the passes that run, to compare with Java.
+    trace: bool,
+}
+impl Run<'_> {
+    /// None if the compiler stops here.
+    fn pass(&mut self, &(name, run): &Pass) -> Option<()> {
+        let before = self.p.changes.count;
+        run(&mut self.p);
+        self.clock.lap(name);
+        if self.trace {
+            println!("{name}{}", if self.p.changes.count == before { "" } else { " changed" });
+        }
+        if let Some(s) = self.stop.as_mut().filter(|s| s.name == name) {
+            s.times -= 1;
+            return (s.times > 0).then_some(());
+        }
+        Some(())
+    }
+    fn once(&mut self, passes: &[Pass]) -> Option<()> {
+        passes.iter().try_for_each(|x| self.pass(x))
+    }
+
+    /// PhaseOptimizer.Loop: the passes run until none changes anything, those that did nothing the
+    /// last time wait for the others.
+    fn repeat(&mut self, passes: &[Pass]) -> Option<()> {
+        #[derive(Clone, Copy, Default)]
+        struct State {
+            made_changes: bool,
+            ran: bool,
+            made_none: bool,
+        }
+        let mut all = vec![State::default(); passes.len()];
+        // Whether the passes run that made changes, or those that did not run.
+        let mut of_changes = false;
+        let mut size = self.p.ast.tree_size(self.p.js);
+        let removes_code = passes.iter().any(|x| x.0 == "peepholeOptimizations");
+        let mut small_changes = 0;
+        for _ in 0..100 {
+            let mut is_changed = false;
+            for (i, x) in passes.iter().enumerate() {
+                let s = all[i];
+                if !(if of_changes { s.made_changes } else { !s.ran && !s.made_none }) {
+                    all[i].ran = false;
+                    continue;
+                }
+                let before = self.p.changes.count;
+                self.pass(x)?;
+                all[i].ran = true;
+                all[i].made_changes = self.p.changes.count != before;
+                if all[i].made_changes {
+                    all.iter_mut().for_each(|s| s.made_none = false);
+                    is_changed = true;
+                } else {
+                    all[i].made_none = true;
+                }
+            }
+            let old = std::mem::replace(&mut size, self.p.ast.tree_size(self.p.js));
+            let mut goes_on = |s: usize| {
+                let percent = 100.0 * (s.abs_diff(old) as f32 / old as f32);
+                small_changes = if percent < 0.05 { small_changes + 1 } else { 0 };
+                !removes_code || small_changes < 2
+            };
+            if !of_changes {
+                if !is_changed || !goes_on(size) {
+                    return Some(());
+                }
+                of_changes = true;
+            } else if !is_changed || !goes_on(size) {
+                of_changes = false;
+            }
+        }
+        panic!("Fixed point loop exceeded the maximum number of iterations.")
     }
 }
 
@@ -247,8 +344,6 @@ pub fn compile(flags: &Flags, builtin: &[String]) -> Compiled {
         p.defines.insert(name, n);
     }
     clock.lap("typesToColors");
-    // The passes by the names that Java has for them.
-    type Pass = (&'static str, fn(&mut Program));
     const PASSES: &[Pass] = &[
         ("removeUnnecessarySyntheticExterns", Program::remove_unnecessary_externs),
         ("es6InjectRuntimeLibraries", inject_for_transpilation),
@@ -271,23 +366,28 @@ pub fn compile(flags: &Flags, builtin: &[String]) -> Compiled {
             inline(p);
         }),
         ("earlyPeepholeOptimizations", |p| {
-            Peepholes { dead_code: true }.run(p, "earlyPeepholeOptimizations")
+            Peepholes::Early.run(p, "earlyPeepholeOptimizations")
         }),
         ("removeUnusedCode", remove_unused),
         ("disambiguateProperties", disambiguate),
         ("markPureFunctions", mark_pure_functions),
     ];
-    let stop = flags.stop_after.as_deref();
-    for (name, run) in PASSES {
-        if stop == Some("typesToColors") {
-            break;
-        }
-        run(&mut p);
-        clock.lap(name);
-        if stop == Some(name) {
-            break;
-        }
+    const EARLY_LOOP: &[Pass] = &[
+        ("inlineVariables", |p| {
+            inline(p);
+        }),
+        ("collapseObjectLiterals", split_objects),
+        ("removeUnusedCode", remove_unused),
+        ("peepholeOptimizations", |p| Peepholes::All.run(p, "peepholeOptimizations")),
+    ];
+    let mut run = Run { p, clock, trace: flags.trace, stop: flags.stop_after.as_deref().map(Stop::new) };
+    if flags.stop_after.as_deref() != Some("typesToColors") {
+        let _ = run
+            .once(PASSES)
+            .and_then(|()| run.repeat(EARLY_LOOP))
+            .and_then(|()| run.once(&[("afterEarlyOptimizationLoop", |_| {})]));
     }
+    let mut p = run.p;
     warnings.append(&mut p.warnings);
     Compiled { program: p, warnings }
 }

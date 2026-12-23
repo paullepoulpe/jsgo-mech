@@ -108,6 +108,60 @@ impl Ast {
             }
         }
     }
+    /// computeFollowNode: what runs after n, or null at the end of a function or file.
+    pub fn follow(&self, mut n: Node) -> Node {
+        loop {
+            let p = self.parent(n);
+            if p.is_null() || self.token(p) == FUNCTION {
+                return Node::NULL;
+            }
+            match self.token(p) {
+                IF => {}
+                CASE | DEFAULT_CASE => {
+                    let next = self.next(p);
+                    if !next.is_null() {
+                        return if self.token(next) == CASE { self.second(next) } else { self.first(next) };
+                    }
+                }
+                FOR => return self.next(self.second(p)),
+                FOR_IN | FOR_OF | FOR_AWAIT_OF | WHILE | DO => return p,
+                TRY if self.is_finally(n) => {}
+                TRY => {
+                    if self.has_finally(p) {
+                        return self.fall_through(self.last(p));
+                    }
+                }
+                _ => {
+                    let next = std::iter::successors(Some(self.next(n)), |&c| Some(self.next(c)))
+                        .find(|&c| c.is_null() || self.token(c) != FUNCTION)
+                        .unwrap();
+                    if !next.is_null() {
+                        return self.fall_through(next);
+                    }
+                }
+            }
+            n = p;
+        }
+    }
+    /// isTryFinallyNode.
+    pub fn is_finally(&self, n: Node) -> bool {
+        let p = self.parent(n);
+        self.token(p) == TRY && self.next(self.second(p)) == n
+    }
+    /// getExceptionHandler: the CATCH that gets what n throws, or null.
+    pub fn handler(&self, mut n: Node) -> Node {
+        while !matches!(self.token(n), SCRIPT | FUNCTION) {
+            let p = self.parent(n);
+            if self.token(n) == BLOCK && self.token(p) == TRY && self.first(p) == n {
+                let catch = self.first(self.next(n));
+                if !catch.is_null() {
+                    return catch;
+                }
+            }
+            n = p;
+        }
+        Node::NULL
+    }
     fn fall_through(&self, mut n: Node) -> Node {
         loop {
             n = match self.token(n) {
@@ -128,10 +182,10 @@ impl Ast {
         }
         false
     }
-    fn is_loop(&self, n: Node) -> bool {
+    pub fn is_loop(&self, n: Node) -> bool {
         matches!(self.token(n), FOR | FOR_IN | FOR_OF | FOR_AWAIT_OF | DO | WHILE)
     }
-    fn is_break_target(&self, n: Node, label: Option<Str>) -> bool {
+    pub fn is_break_target(&self, n: Node, label: Option<Str>) -> bool {
         let is = match self.token(n) {
             SWITCH => true,
             BLOCK | IF | TRY | BREAK => label.is_some(),

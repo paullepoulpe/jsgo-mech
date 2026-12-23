@@ -44,8 +44,13 @@ pub struct Uses {
 impl Uses {
     /// `root` is the program, with or without the externs.
     pub fn new(a: &Ast, root: Node) -> Uses {
+        Uses::of_names(a, root, &[])
+    }
+    /// Only the uses of some names, by name; of all if there are none.
+    pub fn of_names(a: &Ast, root: Node, wanted: &[bool]) -> Uses {
         let mut c = Collect {
             a,
+            wanted,
             blocks: vec![Block { parent: 0, root }],
             found: vec![],
             functions: vec![Node::NULL; a.names.len()],
@@ -215,6 +220,7 @@ pub fn is_hoisted_function(a: &Ast, n: Node) -> bool {
 
 struct Collect<'a> {
     a: &'a Ast,
+    wanted: &'a [bool],
     blocks: Vec<Block>,
     found: Vec<(Str, Use)>,
     /// By name, the functions that are hoisted. The walk goes into one at its first use.
@@ -290,7 +296,9 @@ impl Collect<'_> {
         }
         if t == NAME && a.string(n).0 != 0 {
             let name = a.string(n);
-            self.found.push((name, Use { node: n, block }));
+            if self.wanted.is_empty() || self.wanted[name.0 as usize] {
+                self.found.push((name, Use { node: n, block }));
+            }
             if Some(name) == self.name_of_arguments {
                 self.open_arguments.push(n);
             }
@@ -320,7 +328,9 @@ impl Collect<'_> {
             }
         }
         let name = a.first(f);
-        self.found.push((a.string(name), Use { node: name, block }));
+        if self.wanted.is_empty() || self.wanted[a.string(name).0 as usize] {
+            self.found.push((a.string(name), Use { node: name, block }));
+        }
         block = self.push(block, f);
         self.function(f, block);
     }

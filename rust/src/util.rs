@@ -52,6 +52,10 @@ impl Ast {
     pub fn has_one_child(&self, n: Node) -> bool {
         !self.first(n).is_null() && self.first(n) == self.last(n)
     }
+    /// countAstSize.
+    pub fn tree_size(&self, n: Node) -> usize {
+        1 + self.children(n).map(|c| self.tree_size(c)).sum::<usize>()
+    }
     pub fn child_count(&self, n: Node) -> usize {
         self.children(n).count()
     }

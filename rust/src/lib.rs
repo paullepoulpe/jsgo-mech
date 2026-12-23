@@ -23,6 +23,7 @@ pub mod libraries;
 pub mod names;
 pub mod node;
 pub mod normalize;
+pub mod objects;
 pub mod order;
 pub mod print;
 pub mod peephole;
