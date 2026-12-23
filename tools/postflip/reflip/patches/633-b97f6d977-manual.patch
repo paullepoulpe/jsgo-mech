@@ -1,0 +1,305 @@
+diff --git a/go/closure/g_Node.go b/go/closure/g_Node.go
+index a47c50187..19669a039 100644
+--- a/go/closure/g_Node.go
++++ b/go/closure/g_Node.go
+@@ -26,14 +26,10 @@ func (this Node) ns_() *Node_ns_ {
+ }
+ 
+ type Node_cs_ struct {
+-	propListHead  Node_propsId_ // (rt_node_props.go)
+-	self_         uint32
+-	previous      Node
+-	linenoCharno  int32
+-	length_       int32
+-	jstypeOrColor uint32
+-	originalName  uint32
+-	payload       uint32
++	previous     Node
++	linenoCharno int32
++	length_      int32
++	originalName uint32
+ }
+ 
+ var Node_cs_chunks_ [handleChunks_]*[handleChunkSize_]Node_cs_
+@@ -42,10 +38,28 @@ func (this Node) cs_() *Node_cs_ {
+ 	return &Node_cs_chunks_[this>>handleShift_][uint16(this)]
+ }
+ 
++// What passes read of a node apart from its token and place in the tree is dense: the properties and the type
++// here, the name or number in the next column; what is read seldom is in Node_cs_ (post-flip).
++type Node_hs_ struct {
++	propListHead  Node_propsId_ // (rt_node_props.go)
++	jstypeOrColor uint32
++}
++
++var Node_hs_chunks_ [handleChunks_]*[handleChunkSize_]Node_hs_
++
++func (this Node) hs_() *Node_hs_ {
++	return &Node_hs_chunks_[this>>handleShift_][uint16(this)]
++}
++
++var Node_payload_c_chunks_ [handleChunks_]*[handleChunkSize_]uint32
++
+ func (this Node) payload_c_() *uint32 {
+-	return &this.cs_().payload
++	return &Node_payload_c_chunks_[this>>handleShift_][uint16(this)]
+ }
+ 
++// Node_self_chunks_ holds each node's own number, for handleBox_.
++var Node_self_chunks_ [handleChunks_]*[handleChunkSize_]uint32
++
+ func (this Node) payload_get_() any {
+ 	return valcode_get_((*this.payload_c_()))
+ }
+@@ -91,15 +105,15 @@ func (this Node) payload_copy_(o Node) {
+ }
+ 
+ func (this Node) propListHead_p_() *Node_props_ {
+-	return this.cs_().propListHead.at() // only to read
++	return this.hs_().propListHead.at() // only to read
+ }
+ 
+ func (this Node) jstypeOrColor_get_() any {
+-	return htab_get_(this.cs_().jstypeOrColor)
++	return htab_get_(this.hs_().jstypeOrColor)
+ }
+ 
+ func (this Node) jstypeOrColor_set_(v any) {
+-	htab_set_(&this.cs_().jstypeOrColor, v, is_JSType(v))
++	htab_set_(&this.hs_().jstypeOrColor, v, is_JSType(v))
+ }
+ 
+ var Node_count_ uint32 = handleChunkSize_
+@@ -110,9 +124,12 @@ func Node_alloc_() Node {
+ 		handleGrow_(h)
+ 		Node_ns_chunks_[h>>handleShift_] = new([handleChunkSize_]Node_ns_)
+ 		Node_cs_chunks_[h>>handleShift_] = new([handleChunkSize_]Node_cs_)
++		Node_hs_chunks_[h>>handleShift_] = new([handleChunkSize_]Node_hs_)
++		Node_payload_c_chunks_[h>>handleShift_] = new([handleChunkSize_]uint32)
++		Node_self_chunks_[h>>handleShift_] = new([handleChunkSize_]uint32)
+ 	}
+ 	Node_count_ = h + 1
+-	Node(h).cs_().self_ = h
++	Node_self_chunks_[h>>handleShift_][uint16(h)] = h
+ 	return Node(h)
+ }
+ 
+@@ -126,7 +143,7 @@ func (this Node) box_() any {
+ 	if this == 0 {
+ 		return nil
+ 	}
+-	return handleBox_(Node_proto_, &this.cs_().self_)
++	return handleBox_(Node_proto_, &Node_self_chunks_[this>>handleShift_][uint16(this)])
+ }
+ 
+ func Node_of_(v any) Node {
+@@ -137,7 +154,7 @@ func Node_of_(v any) Node {
+ }
+ 
+ func init() {
+-	handleColumns_ = append(handleColumns_, handleColumn_{"Node", "Node_ns_", Node_ns_{}}, handleColumn_{"Node", "Node_cs_", Node_cs_{}})
++	handleColumns_ = append(handleColumns_, handleColumn_{"Node", "Node_ns_", Node_ns_{}}, handleColumn_{"Node", "Node_cs_", Node_cs_{}}, handleColumn_{"Node", "Node_hs_", Node_hs_{}}, handleColumn_{"Node", "payload column", *new(uint32)}, handleColumn_{"Node", "self column", *new(uint32)})
+ }
+ 
+ func init() {
+@@ -156,7 +173,7 @@ func init() {
+ 			if !(h.ns_().token == 0) {
+ 				c[3]++
+ 			}
+-			if !(h.cs_().propListHead == 0) {
++			if !(h.hs_().propListHead == 0) {
+ 				c[4]++
+ 			}
+ 			if !(h.cs_().previous == 0) {
+@@ -168,7 +185,7 @@ func init() {
+ 			if !(h.cs_().length_ == 0) {
+ 				c[7]++
+ 			}
+-			if !(h.cs_().jstypeOrColor == 0) {
++			if !(h.hs_().jstypeOrColor == 0) {
+ 				c[8]++
+ 			}
+ 			if !(h.cs_().originalName <= 1) {
+@@ -1178,7 +1195,7 @@ func (this Node) toString_4(sb *strBuilder_, printSource bool, printAnnotations
+ 			sb.append_char(']')
+ 		}
+ 	}
+-	if printType && (this.cs_().jstypeOrColor != 0) {
++	if printType && (this.hs_().jstypeOrColor != 0) {
+ 		sb.append(" : ")
+ 		sb.append(Object_toString(this.jstypeOrColor_get_()))
+ 	}
+@@ -1240,7 +1257,7 @@ func (this Node) toJson(sb Appendable) {
+ 		}
+ 		Appendable_append_s(sb, "}")
+ 	}
+-	if this.cs_().jstypeOrColor != 0 {
++	if this.hs_().jstypeOrColor != 0 {
+ 		sb.append_char(',')
+ 		Appendable_append_s(sb, Node_createJsonPair("typeString", JString_replace_s(Object_toString(this.jstypeOrColor_get_()), "\"", "\\\"")))
+ 	}
+@@ -1956,7 +1973,7 @@ func (this Node) cloneNode_1(cloneTypeExprs bool) Node {
+ func Node_copyBaseNodeFields(source Node, dest Node, cloneTypeExprs bool) {
+ 	dest.cs_().linenoCharno = source.cs_().linenoCharno
+ 	dest.cs_().length_ = source.cs_().length_
+-	htab_copy_(&dest.cs_().jstypeOrColor, source.cs_().jstypeOrColor)
++	htab_copy_(&dest.hs_().jstypeOrColor, source.hs_().jstypeOrColor)
+ 	dest.cs_().originalName = source.cs_().originalName
+ 	dest.propListHead_copy_(source)
+ 	if cloneTypeExprs {
+@@ -2045,7 +2062,7 @@ func (this Node) srcrefTreeIfMissing(other Node) Node {
+ }
+ 
+ func (this Node) getJSType() *JSType {
+-	if c := this.cs_().jstypeOrColor; c&1 != 0 {
++	if c := this.hs_().jstypeOrColor; c&1 != 0 {
+ 		return htabAs_[JSType](c)
+ 	}
+ 	return nil
+@@ -2060,7 +2077,7 @@ func (this Node) getJSTypeRequired() *JSType {
+ }
+ 
+ func (this Node) setJSType(x *JSType) Node {
+-	loc := &this.cs_().jstypeOrColor
++	loc := &this.hs_().jstypeOrColor
+ 	if *loc != 0 && *loc&1 == 0 {
+ 		panic(new_IllegalStateException_String(tostr_(this)))
+ 	}
+@@ -2079,7 +2096,7 @@ func (this Node) getColor() *Color {
+ }
+ 
+ func (this Node) setColor(x *Color) Node {
+-	if this.cs_().jstypeOrColor != 0 && !is_[*Color](this.jstypeOrColor_get_()) {
++	if this.hs_().jstypeOrColor != 0 && !is_[*Color](this.jstypeOrColor_get_()) {
+ 		panic(new_IllegalStateException_String(tostr_(this)))
+ 	}
+ 	this.jstypeOrColor_set_(obj_(x))
+@@ -2087,7 +2104,7 @@ func (this Node) setColor(x *Color) Node {
+ }
+ 
+ func (this Node) copyTypeFrom(other Node) Node {
+-	htab_copy_(&this.cs_().jstypeOrColor, other.cs_().jstypeOrColor)
++	htab_copy_(&this.hs_().jstypeOrColor, other.hs_().jstypeOrColor)
+ 	return this
+ }
+ 
+diff --git a/go/closure/g_SerializeTypesToPointers.go b/go/closure/g_SerializeTypesToPointers.go
+index 150bdb5d4..b222cf0bd 100644
+--- a/go/closure/g_SerializeTypesToPointers.go
++++ b/go/closure/g_SerializeTypesToPointers.go
+@@ -138,7 +138,7 @@ func (this *SerializeTypesToPointers_SearchCallback) visit(t *NodeTraversal, n N
+ 	if n.isRoot() {
+ 		return
+ 	}
+-	if c := n.cs_().jstypeOrColor; c&1 != 0 && this.outer_.pointerOfCode_(c) == 0 {
++	if c := n.hs_().jstypeOrColor; c&1 != 0 && this.outer_.pointerOfCode_(c) == 0 {
+ 		pointer := this.outer_.jstypeReconserializer.serializeType(n.getJSType()) // it knows the types it has seen
+ 		if this.outer_.keepsByJstype_ {
+ 			this.outer_.typePointersByJstype.put(n.getJSType(), any(int32(pointer)))
+diff --git a/go/closure/g_TypedAstSerializer.go b/go/closure/g_TypedAstSerializer.go
+index 456a701c0..1ac1eeeb6 100644
+--- a/go/closure/g_TypedAstSerializer.go
++++ b/go/closure/g_TypedAstSerializer.go
+@@ -579,7 +579,7 @@ func new_TypedAstSerializer_JSTypeSerializer(typesToPointers *SerializeTypesToPo
+ }
+ 
+ func (this *TypedAstSerializer_JSTypeSerializer) getTypeForNode(node Node) int32 {
+-	c := node.cs_().jstypeOrColor
++	c := node.hs_().jstypeOrColor
+ 	if c&1 == 0 {
+ 		return TypedAstSerializer_NO_POINTER
+ 	}
+diff --git a/go/closure/rt_node_props.go b/go/closure/rt_node_props.go
+index eb5e65501..1bbe4040c 100644
+--- a/go/closure/rt_node_props.go
++++ b/go/closure/rt_node_props.go
+@@ -164,14 +164,14 @@ func (p Node_props_) id() Node_propsId_ {
+ }
+ 
+ // props_ is a copy of the node's properties, to change and give back with setProps_.
+-func (this Node) props_() Node_props_ { return *this.cs_().propListHead.at() }
++func (this Node) props_() Node_props_ { return *this.hs_().propListHead.at() }
+ 
+ // setProps_ makes p the node's properties. JSDoc and the input id are only ever in a side entry, and nearly
+ // every visit of a node asks for its JSDoc: a node that has got a side entry is marked in the record that
+ // holds its token, so one without the mark answers from the record the visit has read already. The mark is
+ // never taken back: a marked node looks at its list.
+ func (this Node) setProps_(p Node_props_) {
+-	this.cs_().propListHead = p.id()
++	this.hs_().propListHead = p.id()
+ 	if p.aux&1 != 0 {
+ 		this.ns_().ext_ = 1
+ 	}
+@@ -542,7 +542,7 @@ func (this Node) removeProp(prop *Node_Prop) {
+ // ---------------------------------------------------------------- the field as Java sees it
+ 
+ func (this Node) propListHead_isnull_() bool {
+-	return this.cs_().propListHead == 0
++	return this.hs_().propListHead == 0
+ }
+ 
+ // propListHead_copy_ gives this node the list of o (Java shares the immutable list).
+@@ -550,9 +550,9 @@ func (this Node) propListHead_copy_(o Node) {
+ 	if this == o {
+ 		return
+ 	}
+-	id := o.cs_().propListHead
+-	if (this.cs_().propListHead|id)&nodePropOwn_ == 0 {
+-		this.cs_().propListHead = id
++	id := o.hs_().propListHead
++	if (this.hs_().propListHead|id)&nodePropOwn_ == 0 {
++		this.hs_().propListHead = id
+ 		return
+ 	}
+ 	r := this.props_()
+diff --git a/go/closure/rt_node_shapes_test.go b/go/closure/rt_node_shapes_test.go
+index 86d6a76cb..c06c4432c 100644
+--- a/go/closure/rt_node_shapes_test.go
++++ b/go/closure/rt_node_shapes_test.go
+@@ -5,11 +5,11 @@ import (
+ 	"unsafe"
+ )
+ 
+-// A node's records are 16 and 32 bytes, so none lies across two cache lines, and nodes with the same
+-// properties share them.
++// A node has 48 bytes: 16 for its token and place, 8 for properties and type, 4 for its name, 16 that are read
++// seldom, and 4 for its own number. Nodes with the same properties share them.
+ func TestNodeRecords(t *testing.T) {
+-	if n, c := unsafe.Sizeof(Node_ns_{}), unsafe.Sizeof(Node_cs_{}); n != 16 || c != 32 {
+-		t.Fatalf("the records of a node have %d and %d bytes", n, c)
++	if n, h, c := unsafe.Sizeof(Node_ns_{}), unsafe.Sizeof(Node_hs_{}), unsafe.Sizeof(Node_cs_{}); n != 16 || h != 8 || c != 16 {
++		t.Fatalf("the records of a node have %d, %d and %d bytes", n, h, c)
+ 	}
+ 	file := StaticSourceFile(new_SimpleSourceFile("a.js", StaticSourceFile_SourceKind_STRONG))
+ 	a, b := IR_name("a"), IR_name("b")
+@@ -17,7 +17,7 @@ func TestNodeRecords(t *testing.T) {
+ 		n.setStaticSourceFile(file)
+ 		n.putBooleanProp(Node_Prop_SYNTHETIC, true)
+ 	}
+-	if a.cs_().propListHead != b.cs_().propListHead || a.cs_().propListHead == 0 {
++	if a.hs_().propListHead != b.hs_().propListHead || a.hs_().propListHead == 0 {
+ 		t.Fatal("nodes with the same properties do not share them")
+ 	}
+ 	b.putBooleanProp(Node_Prop_FREE_CALL, true)
+@@ -25,7 +25,7 @@ func TestNodeRecords(t *testing.T) {
+ 		t.Fatal("a change of one node was seen in another, or lost")
+ 	}
+ 	b.putBooleanProp(Node_Prop_FREE_CALL, false)
+-	if a.cs_().propListHead != b.cs_().propListHead {
++	if a.hs_().propListHead != b.hs_().propListHead {
+ 		t.Fatal("the same properties again have another number")
+ 	}
+ 	// With a side entry a node's properties are its own.
+diff --git a/go/closure/rt_strid.go b/go/closure/rt_strid.go
+index 525a87730..90c822315 100644
+--- a/go/closure/rt_strid.go
++++ b/go/closure/rt_strid.go
+@@ -13,7 +13,7 @@ package closure
+ 
+ // getStringId_ is the string id of getString().
+ func (this Node) getStringId_() uint32 {
+-	c := this.cs_().payload
++	c := Node_payload_c_chunks_[this>>handleShift_][uint16(this)]
+ 	if c&1 == 0 {
+ 		noString_(this)
+ 	}

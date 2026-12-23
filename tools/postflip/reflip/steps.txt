@@ -1228,3 +1228,5 @@ ea521b4b0 patch 624-ea521b4b0-manual.patch
 7b7c3c87e patch 631-7b7c3c87e-manual.patch
 # 632. postflip (runtime and manual): nodes with the same properties share them: a node is 48 bytes instead of 60, its second record 32 bytes, within one cache line
 983ecd8f9 patch 632-983ecd8f9-manual.patch
+# 633. postflip (runtime and manual): what passes read of a node is dense: properties and type in a record of 8 bytes, the name in its own column again, what is read seldom in one of 16
+b97f6d977 patch 633-b97f6d977-manual.patch
