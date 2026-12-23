@@ -1,8 +1,9 @@
 //! checks FLAGFILE OUT EXTERNS: the warnings of the checks before the types, and what they leave
 //! for the passes after them, as check/DumpChecks.java writes it. With a number for OUT: only the
 //! time, so often.
-use jsgo_rs::checks::{Options, PASSES, check_jsdoc, check_names, check_references, metadata, protect};
+use jsgo_rs::checks::{Options, PASSES, check_jsdoc, check_names, check_references, declare_on_window, metadata, protect};
 use jsgo_rs::convert::convert;
+use jsgo_rs::dump::write_tree;
 use jsgo_rs::node::{Ast, File, Node};
 use jsgo_rs::token::Token::*;
 use oxc_allocator::Allocator;
@@ -17,6 +18,12 @@ fn place(a: &Ast, n: Node) -> String {
     let i = a.files.partition_point(|f| f.base <= at) - 1;
     let (line, column) = a.files[i].line_column(at - a.files[i].base);
     format!("{i}:{line}:{column}")
+}
+
+fn crc32(b: &[u8]) -> u32 {
+    let table: [u32; 256] =
+        std::array::from_fn(|i| (0..8).fold(i as u32, |c, _| if c & 1 != 0 { c >> 1 ^ 0xEDB88320 } else { c >> 1 }));
+    !b.iter().fold(!0, |c, &x| table[(c as u8 ^ x) as usize] ^ c >> 8)
 }
 
 fn preserved(a: &Ast, n: Node, out: &mut String) {
@@ -68,6 +75,9 @@ fn run() {
         let (mut ast, root, end) = parse(&names, externs);
         let mut warnings = vec![];
         let t = Instant::now();
+        let externs_root = ast.first(root);
+        declare_on_window(&mut ast, externs_root);
+        let window = t.elapsed().as_secs_f64() * 1e3;
         check_references(&mut ast, root, end, true, &mut warnings);
         let references = t.elapsed().as_secs_f64() * 1e3;
         let meta = metadata::gather(&mut ast, root, &mut warnings);
@@ -78,15 +88,16 @@ fn run() {
         let sum = t.elapsed().as_secs_f64() * 1e3;
         if rounds.is_some() {
             println!(
-                "{references:.1} ms checkVariableReferences, {:.1} ms gatherModuleMetadata, {:.1} ms CheckJSDoc, \
+                "{window:.1} ms declaredGlobalExternsOnWindow, {:.1} ms checkVariableReferences, {:.1} ms gatherModuleMetadata, {:.1} ms CheckJSDoc, \
                  {:.1} ms the others, {sum:.1} ms together",
+                references - window,
                 gathered - references,
                 comments - gathered,
                 sum - comments
             );
             continue;
         }
-        let mut b = String::from("gather\n");
+        let mut b = String::from("gather\ndeclaredGlobalExternsOnWindow\n");
         for (i, pass) in PASSES.iter().enumerate() {
             writeln!(b, "{pass}").unwrap();
             let lines: BTreeSet<String> = warnings
@@ -142,6 +153,20 @@ fn run() {
         preserved(&ast, ast.last(root), &mut b);
         accessors.iter().for_each(|l| writeln!(b, "{l}").unwrap());
         writeln!(b, "regexp {}", x.regexp_globals).unwrap();
+        let forward: BTreeSet<String> = x.forward_declared.iter().map(|&s| ast.names.text(s)).collect();
+        forward.iter().for_each(|s| writeln!(b, "forward {s}").unwrap());
+        let mut i = 0;
+        for r in ast.children(root) {
+            for s in ast.children(r) {
+                let mut tree = String::new();
+                write_tree(&mut tree, &ast, s);
+                writeln!(b, "tree {i} {:x}", crc32(tree.as_bytes())).unwrap();
+                if std::env::var("TREE").is_ok_and(|t| t == i.to_string()) {
+                    std::fs::write(format!("{}.tree", args[2]), &tree).unwrap();
+                }
+                i += 1;
+            }
+        }
         std::fs::write(&args[2], b).unwrap();
     }
 }

@@ -559,6 +559,9 @@ impl<'x> Convert<'x> {
             Statement::LabeledStatement(l) => {
                 let name = self.label(&l.label);
                 let body = self.statement(&l.body);
+                if self.ast.token(body) == FUNCTION {
+                    return body; // An error in Closure, which goes on without the label.
+                }
                 // Closure takes the place before it parses the statement.
                 let colon = self.skip(l.label.span.end) + 1;
                 self.with(LABEL, sp(l.span.start, colon), &[name, body])

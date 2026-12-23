@@ -257,6 +257,33 @@ impl Ast {
         }
     }
 
+    /// Gives the tree one place (srcrefTree).
+    pub fn set_place_of_tree(&mut self, n: Node, place: [u32; 2]) {
+        self.set_place(n, place);
+        let mut c = self.first(n);
+        while !c.is_null() {
+            self.set_place_of_tree(c, place);
+            c = self.next(c);
+        }
+    }
+    /// A copy without a parent. It has the same comments.
+    pub fn clone_tree(&mut self, n: Node) -> Node {
+        let new = self.make(self.token(n));
+        self.payload[new.i()] = self.payload[n.i()];
+        self.place[new.i()] = self.place[n.i()];
+        self.flags[new.i()] = self.flags[n.i()] & !flag::HAS_DOC;
+        if let Some(d) = self.doc(n) {
+            self.set_doc(new, d);
+        }
+        let mut c = self.first(n);
+        while !c.is_null() {
+            let copy = self.clone_tree(c);
+            self.add_back(new, copy);
+            c = self.next(c);
+        }
+        new
+    }
+
     pub fn detach(&mut self, n: Node) {
         let (parent, next, prev) = (self.parent(n), self.next(n), self.prev[n.i()]);
         let first = self.first(parent);

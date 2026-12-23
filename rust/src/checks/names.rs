@@ -8,6 +8,7 @@
 use super::references::declared_again;
 use super::closure::Closure;
 use super::metadata::Metadata;
+use super::primitives::Primitives;
 use super::{Known, Warning, pass};
 use crate::effects::{Effects, is_simple_operator};
 use crate::jsdoc::bit;
@@ -39,6 +40,8 @@ pub struct Outcome {
     pub useless: Vec<Node>,
     /// The externs declare the function `protect` calls.
     pub has_preserve: bool,
+    /// The types of goog.forwardDeclare.
+    pub forward_declared: Vec<Str>,
     /// The program uses properties like RegExp.$1.
     pub regexp_globals: bool,
 }
@@ -117,10 +120,11 @@ pub fn check_names(ast: &mut Ast, root: Node, externs_end: u32, meta: &Metadata,
         found: Outcome::default(),
     };
     let mut w = Walk::new(ast);
-    let mut both = Both(c, Closure::new(k, meta, ast_js));
+    let mut both = Both(c, Both(Closure::new(k, meta, ast_js), Primitives::new(k, meta, externs_end)));
     w.run(root, &mut both);
-    let Both(mut c, closure) = both;
+    let Both(mut c, Both(closure, mut primitives)) = both;
     c.out.extend(closure.out);
+    c.out.append(&mut primitives.out);
     let globals: FxHashSet<Str> = w.vars_of(0).map(|v| v.name).collect();
     c.needed.extend(required.iter().filter(|s| !globals.contains(s) && !c.undeclared.contains(s)));
     let mut seen = FxHashSet::default();
@@ -128,7 +132,10 @@ pub fn check_names(ast: &mut Ast, root: Node, externs_end: u32, meta: &Metadata,
     // Java has the needs of the externs before it meets the first name.
     c.found.synthesized.extend(c.used.iter().filter(|s| !needed.contains(s)).map(|&s| (s, true)));
     c.found.synthesized.extend(c.needed.iter().filter(|&&s| seen.insert(s)).map(|&s| (s, false)));
-    c.found
+    c.found.forward_declared = std::mem::take(&mut primitives.forward_declared);
+    let found = c.found;
+    primitives.apply(ast);
+    found
 }
 
 /// Two visitors on one walk.

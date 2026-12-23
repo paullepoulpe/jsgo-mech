@@ -137,6 +137,46 @@ impl Docs {
     pub fn ty(&self, d: Doc, p: usize) -> crate::node::Node {
         crate::node::Node(self.get(d, p).unwrap_or(0))
     }
+    fn push(&mut self, bits: u64, values: &[(usize, u32)]) -> Doc {
+        let at = self.data.len() as u32;
+        self.data.extend(values.iter().map(|v| v.1));
+        let keys = values.iter().fold(0, |k, v| k | 1 << v.0);
+        self.infos.push(Info { bits, keys, values: at });
+        Doc(self.infos.len() as u32 - 1)
+    }
+    /// The same comment with one more @suppress. The lists of the two are the same ones.
+    pub fn with_suppression(&mut self, d: Doc, names: &[u32]) -> Doc {
+        let old = self.list(d, prop::SUPPRESSIONS);
+        let mut rest = old;
+        let mut is_new = true;
+        while let Some((&n, tail)) = rest.split_first() {
+            let (set, tail) = tail.split_at(n as usize);
+            is_new &= !same_set(set, names);
+            rest = tail;
+        }
+        let mut at = self.get(d, prop::SUPPRESSIONS).unwrap_or(0);
+        if is_new {
+            let mut list = vec![(old.len() + names.len() + 1) as u32];
+            list.extend(old);
+            list.push(names.len() as u32);
+            list.extend(names);
+            at = self.data.len() as u32;
+            self.data.extend(list);
+        }
+        let keys = self.keys(d) | 1 << prop::SUPPRESSIONS;
+        let values: Vec<_> = (0..prop::COUNT)
+            .filter(|&p| keys >> p & 1 != 0)
+            .map(|p| (p, if p == prop::SUPPRESSIONS { at } else { self.get(d, p).expect("a value") }))
+            .collect();
+        // Java's builder forgets that the type was in the code.
+        self.push(self.bits(d) & !bit::INLINE_TYPE, &values)
+    }
+    /// Only the kind of class or enum that the comment declares.
+    pub fn only_kind(&mut self, d: Doc) -> Doc {
+        let e = self.get(d, prop::ENUM_PARAMETER_TYPE).map(|t| (prop::ENUM_PARAMETER_TYPE, t));
+        // Java's builder takes no @record after an @interface, and a record is both.
+        self.push(self.bits(d) & (bit::CONSTRUCTOR | bit::INTERFACE), e.as_slice())
+    }
     /// The roots of all types in the comment (getTypeNodes).
     pub fn type_roots(&self, d: Doc) -> impl Iterator<Item = crate::node::Node> {
         const ONE: u64 = 1 << prop::TYPE

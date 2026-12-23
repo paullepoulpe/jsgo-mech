@@ -4,7 +4,7 @@
 set -e
 here=$(cd "$(dirname "$0")" && pwd); mkdir -p "$3/classes"
 unset JAVA_TOOL_OPTIONS _JAVA_OPTIONS
-javac -nowarn -d "$3/classes" -cp "$1" "$here/DumpChecks.java"
+javac -nowarn -d "$3/classes" -cp "$1" "$here/DumpNodes.java" "$here/DumpChecks.java"
 (cd "$here/.." && cargo build --release --quiet)
 java -Xss1g -cp "$3/classes:$1" com.google.javascript.jscomp.DumpChecks "$2" "$3/java-checks.txt" "$3/externs"
 "$here/../target/release/checks" "$2" "$3/rust-checks.txt" "$3/externs"

@@ -5,7 +5,9 @@ mod closure;
 mod jsdoc;
 pub mod metadata;
 mod names;
+mod primitives;
 mod references;
+mod window;
 
 use crate::jsdoc::prop;
 use crate::names::Str;
@@ -14,6 +16,7 @@ use crate::token::Token::*;
 pub use jsdoc::check_jsdoc;
 pub use names::{Options, Outcome, check_names, protect};
 pub use references::check_references;
+pub use window::declare_on_window;
 
 /// A warning of the pass with this number (`PASSES`).
 pub struct Warning {
@@ -23,7 +26,7 @@ pub struct Warning {
     pub text: String,
 }
 
-pub const PASSES: [&str; 11] = [
+pub const PASSES: [&str; 12] = [
     "checkTypeImportCodeReferences",
     "checkVariableReferences",
     "checkVars",
@@ -35,6 +38,7 @@ pub const PASSES: [&str; 11] = [
     "checkJsDocAndEs6Modules",
     "checkGoogRequires",
     "closureCheckModule",
+    "closurePrimitives",
 ];
 mod pass {
     pub const TYPE_IMPORT: u8 = 0;
@@ -48,6 +52,7 @@ mod pass {
     pub const JSDOC: u8 = 8;
     pub const IMPORTS: u8 = 9;
     pub const MODULE: u8 = 10;
+    pub const PRIMITIVES: u8 = 11;
 }
 
 macro_rules! known {
@@ -74,6 +79,10 @@ known! {
     exports = "exports", declare_namespace = "declareNamespace", declare_module_id = "declareModuleId",
     require_dynamic = "requireDynamic", maybe_require = "maybeRequireFrameworkInternalOnlyDoNotCallOrElse",
     set_test_only = "setTestOnly", prototype = "prototype", missing_require = "missingRequire",
+    window = "window", location = "location", const_ = "const", inherits = "inherits", base = "base",
+    add_dependency = "addDependency", set_css_name_mapping = "setCssNameMapping", weak_usage = "weakUsage",
+    rename_property = "JSCompiler_renameProperty", object_property = "objectProperty", reflect = "reflect",
+    object_property_mangled = "goog$reflect$objectProperty",
 }
 
 impl Ast {

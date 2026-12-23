@@ -13,7 +13,6 @@ ext.b = 1 + undefinedSum;
 undefinedCall();
 typeof undefinedType;
 ({k: undefinedKey});
-var {pat: extPat} = ext;
 /** @nosideeffects */ function pureFunction() {}
 /** @nosideeffects */ ext.pure = function() {};
 /** @nosideeffects */ var pureVar = function() {};

@@ -15,7 +15,7 @@ The output has to stay the same, byte for byte, as with the Go version.
 | typed scopes (`consts.rs`, `typed/`) | port of `InferConsts`, `TypedScopeCreator`, `FunctionTypeBuilder`, `ModuleMapCreator` |
 | type inference (`cfg.rs`, `typed/infer.rs`, `flow.rs`, `reverse.rs`, `calls.rs`) | port of `ControlFlowAnalysis`, `DataFlowAnalysis`, `TypeInference`, the reverse interpreters, `TypeTransformation`; a flow state is two numbers |
 | type check (`typed/check.rs`, `validate.rs`) | port of `TypeCheck`, `TypeValidator`, `TypeMismatch`, `InferJSDocInfo`, in one walk |
-| checks before the types (`checks/`, `effects.rs`) | port of `VariableReferenceCheck`, `VarCheck`, `StrictModeCheck`, `CheckSuper`, `CheckSideEffects`, `CheckRegExp`, `CheckTypeImportCodeReferences`, `GatherGetterAndSetterProperties`, `GatherModuleMetadata`, `CheckJSDoc`, `Es6CheckModule`, `CheckClosureImports`, `ClosureCheckModule`: 13 passes with a walk or two each in Java; here two walks and two looks at the array of nodes |
+| checks before the types (`checks/`, `effects.rs`) | port of `VariableReferenceCheck`, `VarCheck`, `StrictModeCheck`, `CheckSuper`, `CheckSideEffects`, `CheckRegExp`, `CheckTypeImportCodeReferences`, `GatherGetterAndSetterProperties`, `GatherModuleMetadata`, `CheckJSDoc`, `Es6CheckModule`, `CheckClosureImports`, `ClosureCheckModule`, `DeclaredGlobalExternsOnWindow`, `ProcessClosurePrimitives`: 15 passes with a walk or two each in Java; here two walks and two looks at the array of nodes |
 | other checks, optimizations | to be ported; oxc's own make other choices |
 
 ## State
@@ -59,11 +59,13 @@ in Rust yet: it needs the option to report unknown types.
 
 `check/checks.sh JAR FLAGFILE WORK` compares the checks before the types: every warning, also those that are off by
 default, and what they leave for later passes: names added to the externs, double namespaces taken out of them,
-protected expressions, getters and setters, the use of `RegExp`, the kind of each file and namespace. The same for the
-benchmark (10,728 warnings), for a real program (825) and for `check/checks`, wrong programs with 841 warnings. Not in Rust yet: `JSC_MALFORMED_REGEXP`,
+protected expressions, getters and setters, the use of `RegExp`, the kind of each file and namespace, and at the end
+a checksum of the whole tree of each file (`TREE=5` writes the one of file 5). The same for the benchmark (10,728
+warnings), for a real program (825) and for `check/checks`, wrong programs with 915 warnings. Not in Rust yet: `JSC_MALFORMED_REGEXP`,
 which needs Closure's parser of regular expressions; several chunks; weak sources; files with `@externs` among the
-sources, which Java moves to the externs. CommonJS modules
-are not in it, and a module of toggles is followed by name, not by variable. oxc rejects `if (a) let b` and a `super` alone, for which Closure has warnings.
+sources, which Java moves to the externs. `goog.scope`
+(the benchmark has none) and CommonJS modules are not in it, the names that VarCheck adds to the externs are only
+listed, two messages leave out a node or a file that Java prints in them, and a module of toggles is followed by name, not by variable. oxc rejects `if (a) let b` and a `super` alone, for which Closure has warnings.
 
 `parsebench FLAGFILE ROUNDS`, one thread, 4,319 files, 43.3 MB, and the same work in Java v20261104 (serial
 collector, 8 GB heap), one after the other on the same machine, 23 December:
@@ -100,8 +102,12 @@ collector, 10 GB), 23 December:
 | variable references | **0.10 to 0.11 s** | not taken apart | 0.32 to 0.41 s |
 | kinds of files and namespaces | **0.02 s** | 0.22 s | 0.16 to 0.19 s |
 | JSDoc (and, in Java, imports) | **0.03 to 0.04 s** | 0.43 s | 0.32 to 0.41 s |
-| the other nine and imports | **0.10 to 0.17 s** | not taken apart | 1.4 to 1.8 s |
-| together | **0.24 to 0.34 s** | 3.4 s | 2.2 to 2.8 s |
+| externs on `window` | **0.002 to 0.003 s** | 0.012 s | 0.006 to 0.009 s |
+| the other ten and imports | **0.10 to 0.17 s** (once 0.23 s) | not taken apart | 1.6 to 2.1 s |
+| together | **0.27 to 0.47 s** | 3.4 s | 2.5 to 3.7 s |
+
+The machine was unsteady: the same binary took 0.27 s and 0.45 s within a minute. Large memory pages
+(`GLIBC_TUNABLES=glibc.malloc.hugetlb=1`) made no difference beyond that.
 
 Java's column has every pass with its own walk, as the compiler runs them. Java keeps a list of the references of each
 variable; here a variable has 16 bytes that say what matters of them.
@@ -153,8 +159,8 @@ object say which names it can not have.
 
 1. Features, errors and the other warnings of `Parser` and `IRFactory`. oxc's messages are not Closure's: a file that
    oxc rejects needs Closure's message. A few things oxc accepts and Closure does not (`export {a as "b"}`).
-2. The other passes in the order of the compiler, each compared with Java after it runs: next what changes the tree before the
-   types (`goog.scope`, `goog.provide`, externs on `window`), then the checks after the types. A warning
+2. The other passes in the order of the compiler, each compared with Java after it runs: next the checks after
+   the types, then what is rewritten after them (`goog.module`, `goog.provide`, exports). `goog.scope` when a program needs it. A warning
    that no option asks for should not get a text; `Checked::all_warnings` is the switch for it.
 3. The rest of the printer: pretty printing, licenses, source maps.
 4. `@closureUnaware`, and the errors in the text of a `@template T := ... =:`.

@@ -3,6 +3,7 @@ pub mod cfg;
 pub mod checks;
 pub mod consts;
 pub mod convert;
+pub mod dump;
 pub mod effects;
 pub mod jsdoc;
 pub mod names;

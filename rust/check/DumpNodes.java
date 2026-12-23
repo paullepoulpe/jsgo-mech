@@ -71,6 +71,12 @@ public final class DumpNodes {
     }
   }
 
+  public static String text(Node root) {
+    var b = new StringBuilder();
+    tree(b, root, 0);
+    return b.toString();
+  }
+
   static void tree(StringBuilder b, Node root, int depth) {
     Node n = root;
     while (true) {

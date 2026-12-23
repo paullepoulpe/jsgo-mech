@@ -92,6 +92,20 @@ impl Ast {
             _ => Str(0),
         }
     }
+    /// newQName: the nodes of a.b.c.
+    pub fn make_qualified_name(&mut self, name: Str) -> Node {
+        match self.names.parts(name) {
+            None if name == Names::THIS => self.make(THIS),
+            None if name == Names::SUPER => self.make(SUPER),
+            None => self.make_string(NAME, name),
+            Some(p) => {
+                let owner = self.make_qualified_name(p.owner);
+                let n = self.make_string(GETPROP, p.last);
+                self.add_back(n, owner);
+                n
+            }
+        }
+    }
     pub fn is_function_expression(&self, n: Node) -> bool {
         self.token(n) == FUNCTION && !self.is_declaration(n) && !self.is_method(n)
     }

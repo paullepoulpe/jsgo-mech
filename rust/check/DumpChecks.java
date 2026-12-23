@@ -30,6 +30,15 @@ public final class DumpChecks {
     return files.get(n.getSourceFileName()) + ":" + n.getLineno() + ":" + n.getCharno();
   }
 
+  /** Without the nodes and files that Java prints in it. */
+  static String text(JSError e) {
+    String s = e.getDescription().replaceFirst("(?s)\\.? \\(metadata .*", ".");
+    if (e.getType() == ProcessClosurePrimitives.CLASS_NAMESPACE_ERROR) {
+      s = s.substring(0, s.length() - 1);
+    }
+    return s.replaceFirst("(?s)(argument should be a name or qualified name), not .*", "$1");
+  }
+
   static void preserved(Node n, StringBuilder b) {
     if (n.isCall() && n.getFirstChild().matchesName("JSCOMPILER_PRESERVE")) {
       b.append("preserved ").append(place(n)).append('\n');
@@ -61,6 +70,8 @@ public final class DumpChecks {
     var passes = new ArrayList<Map.Entry<String, Function<Compiler, CompilerPass>>>();
     passes.add(Map.entry("gather", GatherGetterAndSetterProperties::new));
     passes.add(Map.entry("checkTypeImportCodeReferences", CheckTypeImportCodeReferences::new));
+    passes.add(
+        Map.entry("declaredGlobalExternsOnWindow", DeclaredGlobalExternsOnWindow::new));
     passes.add(Map.entry("checkVariableReferences", VariableReferenceCheck::new));
     passes.add(Map.entry("checkVars", VarCheck::new));
     passes.add(Map.entry("checkStrictMode", c -> new StrictModeCheck(c, CheckLevel.ERROR)));
@@ -86,6 +97,7 @@ public final class DumpChecks {
     passes.add(
         Map.entry(
             "closureCheckModule", c -> new ClosureCheckModule(c, c.getModuleMetadataMap())));
+    passes.add(Map.entry("closurePrimitives", ProcessClosurePrimitives::new));
     int rounds = args[1].matches("\\d+") ? Integer.parseInt(args[1]) : 0;
     do {
       var in = List.of(new ArrayList<SourceFile>(), new ArrayList<SourceFile>());
@@ -122,7 +134,7 @@ public final class DumpChecks {
         for (JSError e : errors) {
           if (e.getType() != CheckRegExp.MALFORMED_REGEXP) {
             String at = files.get(e.getSourceName()) + ":" + e.getLineno() + ":" + e.getCharno();
-            lines.add("! " + e.getType().key + " " + at + " " + e.getDescription());
+            lines.add("! " + e.getType().key + " " + at + " " + text(e));
           }
         }
         b.append(pass.getKey()).append('\n');
@@ -164,6 +176,24 @@ public final class DumpChecks {
       }
       accessors.forEach(l -> b.append(l).append('\n'));
       b.append("regexp ").append(regexp[0].isGlobalRegExpPropertiesUsed()).append('\n');
+      var field = Compiler.class.getDeclaredField("forwardDeclaredTypes");
+      field.setAccessible(true);
+      ((java.util.Set<?>) field.get(c)).forEach(s -> b.append("forward " + s + "\n"));
+      int i = 0;
+      for (Node root : List.of(externRoot, js)) {
+        for (Node s = root.getFirstChild(); s != null; s = s.getNext()) {
+          if (s != script) {
+            String tree = com.google.javascript.rhino.DumpNodes.text(s);
+            var crc = new java.util.zip.CRC32();
+            crc.update(tree.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            b.append("tree " + i + " " + Long.toHexString(crc.getValue()) + "\n");
+            if (("" + i).equals(System.getenv("TREE"))) {
+              Files.writeString(Path.of(args[1] + ".tree"), tree);
+            }
+            i++;
+          }
+        }
+      }
       Files.writeString(Path.of(args[1]), b);
     } while (--rounds > 0);
   }
