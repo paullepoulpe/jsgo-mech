@@ -8,7 +8,7 @@ pre-flip Java. The goal, 2x in every stage, is not reached.** CHECKS decides: 1.
 
 **The state.** Branch `lean`. `java/` is the pre-flip tree with preps 1 to 42, each a commit that passed gate 0.
 `go/` is the eighth flip's output (Java with preps 1 to 20) with the steps of `tools/postflip/reflip/steps.txt`
-applied, 1 to 631. Preps 21 to 42 are in `go/` as ports made by hand, recorded as patches.
+applied, 1 to 633. Preps 21 to 42 are in `go/` as ports made by hand, recorded as patches.
 
 **It can be replayed.** On 2026-12-23 the whole list, 342 commits from the frozen output of the eighth flip, was replayed
 by `tools/perf/replay-all.sh`, with a type check after each commit: no patch had to be changed, and `go/` is identical
@@ -506,6 +506,20 @@ its arrays, and the two tables of the whole program's flow graph start at their 
 this host cannot show that (rounds differ by 10%, and it has no hardware counters). The first version stopped the
 `advanced` project: an iterator foresees when a removal moves the entries, and did not know the new case. The smoke run
 found it.
+
+**Steps 632 and 633: a node has 48 bytes instead of 60.** The 16 bytes for a node's properties became a 4-byte number:
+the 5 million nodes of a run have some 25,000 different combinations, kept once each (`rt_node_props.go`). Bytes
+4.84 -> 4.73 GB; peak memory, medians against step 630: CHECKS 1016 -> 964 MB, OPTIMIZATIONS 901 -> 810.
+
+The two steps have the same size and differ only in layout, and that decided the time (each against step 630):
+
+    632   second record of 32 bytes, name included: never across two cache lines    0.98   OPT 0.96   9 rounds
+    633   name in its own column; properties and type 8 bytes; the rest 16           1.02   OPT 1.03   12 rounds, 0.91 to 1.06
+
+632 and 633 were not timed against each other. The profile of 632 shows the cause: reading names cost 0.32 s more per run
+in OPTIMIZATIONS, because a cache line had 2 names instead of 16. **The rule: put together what one loop reads of many
+objects, and keep it dense; "all of one object on one line" is worth less.** It is the first direct evidence here that
+locality alone moves the time. Next by this rule: `parent`, which a walk rarely reads, beside `next` and `first`.
 
 **What is left in CHECKS.** 2x needs 11% less time there against stock, 23% against pre-flip Java. The CPU profile names
 no single function or call site that large: type inference is 18% of it, parsing 15%, scopes and their types 9%,
