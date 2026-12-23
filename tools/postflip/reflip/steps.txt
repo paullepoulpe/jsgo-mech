@@ -1224,3 +1224,5 @@ ea521b4b0 patch 624-ea521b4b0-manual.patch
 783b4d2c2 patch 629-783b4d2c2-manual.patch
 # 630. postflip (runtime and manual): a reference holds its node and a place shared with the references next to it (16 bytes, not 32); the largest tables of repeated passes are made at the size of the last run; no map of type pointers by type when they are found by code; a set nothing else holds is frozen, not copied; variable experts are used again from scope to scope; combinations of suppressions are shared; pointers of union types without boxing
 865fae05e patch 630-865fae05e-manual.patch
+# 631. postflip (runtime and manual): a node says beside its token whether it may have JSDoc; an emptied map starts again at the front; the flow graph of the whole program starts at its last size
+7b7c3c87e patch 631-7b7c3c87e-manual.patch

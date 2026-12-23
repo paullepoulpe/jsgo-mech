@@ -1,0 +1,332 @@
+diff --git a/go/closure/g_ControlFlowAnalysis.go b/go/closure/g_ControlFlowAnalysis.go
+index 08b592409..9df97af25 100644
+--- a/go/closure/g_ControlFlowAnalysis.go
++++ b/go/closure/g_ControlFlowAnalysis.go
+@@ -78,6 +78,10 @@ func (this *ControlFlowAnalysis) computeCfg(root Node) {
+ 	this.astPosition = &this.astPosition_
+ 	this.astPositionCounter = 0
+ 	this.cfg = new_ControlFlowAnalysis_AstControlFlowGraph(ControlFlowAnalysis_computeFallThrough(root), this.edgeAnnotations).up_ControlFlowGraph()
++	if root.isRoot() { // the graph of the whole program: its tables start at their last size (post-flip)
++		this.astPosition_.innerMap.presize_(sizeHint_("ControlFlowAnalysis.astPosition"))
++		this.cfg.nodes_.presize_(sizeHint_("ControlFlowAnalysis.nodes"))
++	}
+ 	this.traversal_ = NodeTraversal{} // as NodeTraversal_traverse, but for where the traversal is (post-flip)
+ 	this.traversal_.init_NodeTraversal(NodeTraversal_builder().setCompiler(this.compiler_).setCallback(NodeTraversal_Callback(this)))
+ 	this.traversal_.traverse(root)
+@@ -96,6 +100,10 @@ func (this *ControlFlowAnalysis) computeCfg(root Node) {
+ 		}
+ 	}
+ 	this.astPosition = nil
++	if root.isRoot() {
++		keepSizeHint_("ControlFlowAnalysis.astPosition", this.astPosition_.innerMap.Len())
++		keepSizeHint_("ControlFlowAnalysis.nodes", this.cfg.nodes_.Len())
++	}
+ 	this.astPosition_.reset_()
+ 	for el_3 := range elemsT_(this.cfg.getNodes_rCollectionOf_DiGraphNode_rCollectionOf_LinkedDiGraphNode()) {
+ 		var candidate *LinkedDirectedGraph_LinkedDiGraphNode[Node, ControlFlowGraph_Branch] = el_3
+diff --git a/go/closure/g_Node.go b/go/closure/g_Node.go
+index e9a133428..8afc518ba 100644
+--- a/go/closure/g_Node.go
++++ b/go/closure/g_Node.go
+@@ -16,6 +16,7 @@ type Node_ns_ struct {
+ 	first  Node
+ 	parent Node
+ 	token  uint8
++	ext_   uint8 // may have a side entry of properties (rt_node_props.go)
+ }
+ 
+ var Node_ns_chunks_ [handleChunks_]*[handleChunkSize_]Node_ns_
+@@ -1345,7 +1346,7 @@ func (this Node) setInputId(inputId *InputId) {
+ }
+ 
+ func (this Node) getInputId() *InputId {
+-	if this.propListHead_p_().aux&1 == 0 {
++	if this.ns_().ext_ == 0 {
+ 		return nil
+ 	}
+ 	return cast_[*InputId](this.getProp(Node_Prop_INPUT_ID))
+@@ -2093,7 +2094,7 @@ func (this Node) copyTypeFrom(other Node) Node {
+ }
+ 
+ func (this Node) getJSDocInfo() *JSDocInfo {
+-	if this.propListHead_p_().aux&1 == 0 { // a node without a list has none (post-flip)
++	if this.ns_().ext_ == 0 { // a node without a side entry has none (post-flip)
+ 		return nil
+ 	}
+ 	return cast_[*JSDocInfo](this.getProp(Node_Prop_JSDOC_INFO))
+diff --git a/go/closure/rt_node_ext_test.go b/go/closure/rt_node_ext_test.go
+new file mode 100644
+index 000000000..8ece911ef
+--- /dev/null
++++ b/go/closure/rt_node_ext_test.go
+@@ -0,0 +1,53 @@
++package closure
++
++import (
++	"math/rand"
++	"testing"
++)
++
++// A node with a side entry is marked, whatever way it got it (getJSDocInfo and getInputId trust the mark).
++func TestNodeExtMark(t *testing.T) {
++	rnd := rand.New(rand.NewSource(1))
++	props := Node_Prop_values()
++	var nodes []Node
++	for i := 0; i < 40; i++ {
++		nodes = append(nodes, IR_name("a"))
++	}
++	n0 := nodes[0]
++	n0.putProp(Node_Prop_JSDOC_INFO, "doc")
++	if n0.ns_().ext_ == 0 {
++		t.Fatal("not marked by putProp")
++	}
++	marked := 0
++	for i := 0; i < 200000; i++ {
++		n, o := nodes[rnd.Intn(len(nodes))], nodes[rnd.Intn(len(nodes))]
++		p := props[rnd.Intn(len(props))]
++		switch rnd.Intn(8) {
++		case 0:
++			n.putIntProp(p, int32(rnd.Intn(4)))
++		case 1:
++			if p != Node_Prop_SOURCE_FILE {
++				n.putProp(p, "x")
++			}
++		case 2, 3:
++			n.removeProp(p)
++		case 4:
++			n.propListHead_copy_(o)
++		case 5:
++			n.propListHead_set_(o.propListHead_get_())
++		case 6:
++			n.pushIntProp_(p, int32(1+rnd.Intn(3))) // (Java has no item for 0)
++		case 7:
++			n.propListHead_set_(nil)
++		}
++		if n.propListHead_p_().aux&1 != 0 {
++			marked++
++			if n.ns_().ext_ == 0 {
++				t.Fatalf("step %d: a side entry and no mark", i)
++			}
++		}
++	}
++	if marked < 1000 {
++		t.Fatal("the test made too few side entries:", marked)
++	}
++}
+diff --git a/go/closure/rt_node_props.go b/go/closure/rt_node_props.go
+index 26980ecbf..80a412a27 100644
+--- a/go/closure/rt_node_props.go
++++ b/go/closure/rt_node_props.go
+@@ -323,6 +323,15 @@ func (r *Node_props_) setRaw(l *Node_PropListItem) {
+ 
+ // ---------------------------------------------------------------- Node's methods
+ 
++// noteExt_ marks a node that has got a side entry in the record that holds its token: JSDoc and the input id
++// are only ever in a side entry, and nearly every visit of a node asks for its JSDoc, so a node without the mark
++// answers from the record the visit has read already. The mark is never taken back: a marked node looks at its list.
++func (this Node) noteExt_(r *Node_props_) {
++	if r.aux&1 != 0 {
++		this.ns_().ext_ = 1
++	}
++}
++
+ func (this Node) getIntProp(propType *Node_Prop) int32 {
+ 	r := this.propListHead_p_()
+ 	o := uint8(propType.ordinal_)
+@@ -402,6 +411,7 @@ func (this Node) putIntProp(prop *Node_Prop, value int32) {
+ 		return
+ 	}
+ 	r.putInt(o, value)
++	this.noteExt_(r)
+ }
+ 
+ // putInt puts int property o (absent) at the head of the list.
+@@ -437,6 +447,7 @@ func (this Node) putProp(prop *Node_Prop, value any) {
+ 		return
+ 	}
+ 	r.putObj(o, value)
++	this.noteExt_(r)
+ }
+ 
+ // putObj puts object property o (absent) at the head of the list.
+@@ -482,6 +493,7 @@ func (this Node) propListHead_copy_(o Node) {
+ 		e.order = append(e.order[:0], fe.order...)
+ 		e.vals = append(e.vals[:0], fe.vals...)
+ 		e.raw = fe.raw
++		this.noteExt_(r)
+ 	}
+ }
+ 
+@@ -557,6 +569,7 @@ func (this Node) propListHead_set_(l *Node_PropListItem) {
+ 	if dup {
+ 		r.toExt()
+ 		r.setRaw(l)
++		this.noteExt_(r)
+ 		return
+ 	}
+ 	for i := len(items) - 1; i >= 0; i-- {
+@@ -569,6 +582,7 @@ func (this Node) propListHead_set_(l *Node_PropListItem) {
+ 			r.putObj(o, it.objectValue)
+ 		}
+ 	}
++	this.noteExt_(r)
+ }
+ 
+ // pushIntProp_ is propListHead_set_(new IntPropListItem(prop, value, propListHead_get_())): it puts an
+@@ -578,6 +592,7 @@ func (this Node) pushIntProp_(prop *Node_Prop, value int32) {
+ 	if r.rawList() == nil && value != 0 {
+ 		if kind, _, _ := r.lookup(o); kind == 0 {
+ 			r.putInt(o, value)
++			this.noteExt_(r)
+ 			return
+ 		}
+ 	}
+diff --git a/go/closure/rt_sizehint.go b/go/closure/rt_sizehint.go
+index 3ba1e5a9b..0cb3e782a 100644
+--- a/go/closure/rt_sizehint.go
++++ b/go/closure/rt_sizehint.go
+@@ -15,7 +15,7 @@ func keepSizeHint_(key any, n int32) { sizeHints_[key] = n }
+ // presize_ makes room in an empty map for n entries, and a few more, index included. Below 64
+ // entries it does nothing: those tables come from blocks.
+ func (m *TMap[K, V]) presize_(n int32) {
+-	if n < 64 || len(m.keys) != 0 || m.imm || m.x != nil && m.x.sort != nil {
++	if n < 64 || len(m.keys) != 0 || cap(m.keys) >= int(n) || m.imm || m.x != nil && m.x.sort != nil {
+ 		return
+ 	}
+ 	n += n / 16
+diff --git a/go/closure/rt_tmap.go b/go/closure/rt_tmap.go
+index d6bf28982..696085019 100644
+--- a/go/closure/rt_tmap.go
++++ b/go/closure/rt_tmap.go
+@@ -524,6 +524,12 @@ func (m *TMap[K, V]) removeAt(i int32) V {
+ 	m.keys[i] = zk
+ 	m.vals[i] = zv
+ 	m.live--
++	if m.live == 0 && len(x.slots) <= 64 { // empty: it starts again at the front (a work queue would only move on; post-flip)
++		clear(x.slots)
++		m.keys, m.vals, x.hs = m.keys[:0], m.vals[:0], x.hs[:0]
++		x.dead, x.ndead, x.head = nil, 0, 0
++		return old
++	}
+ 	x.ndead++
+ 	if x.ndead > tsmall_ && x.ndead > m.live {
+ 		m.compact()
+@@ -1094,6 +1100,10 @@ func (it *tmapIter_[K, V]) remove() {
+ 		}
+ 	}
+ 	it.m.removeAt(it.last)
++	if len(it.m.keys) == 0 { // the only entry: the map starts again at the front (removeAt)
++		it.i = 0
++		return
++	}
+ 	if it.m.x == nil || it.m.x.dead == nil { // compacted: the live positions moved down
+ 		if live < 0 && len(it.m.keys) == int(it.last) { // the last entry, which left no gap
+ 			it.i = int(it.last)
+diff --git a/go/closure/rt_tmapempty_test.go b/go/closure/rt_tmapempty_test.go
+new file mode 100644
+index 000000000..d7391e64a
+--- /dev/null
++++ b/go/closure/rt_tmapempty_test.go
+@@ -0,0 +1,102 @@
++package closure
++
++import (
++	"math/rand"
++	"testing"
++)
++
++// A map that is emptied starts again at the front; a work queue keeps its order.
++func TestTMapEmptied(t *testing.T) {
++	tc_int32 := &tconv_[int32]{box: func(v int32) any { return v }, unbox: func(v any) int32 { return v.(int32) }}
++	rnd := rand.New(rand.NewSource(3))
++	for round := 0; round < 200; round++ {
++		m := newTMap_(tc_string, tc_string)
++		h := newTMap_(tc_int32, tc_string) // compared through its hash or ==
++		var order []string
++		limit := 1 + rnd.Intn(40)
++		for i := 0; i < 3000; i++ {
++			k := string(rune('0' + rnd.Intn(limit)))
++			if at := indexOfStr_(order, k); rnd.Intn(5) < 2 || len(order) >= limit/2+1 {
++				if len(order) == 0 {
++					continue
++				}
++				if rnd.Intn(2) == 0 {
++					k, at = order[0], 0
++				}
++				if at < 0 {
++					continue
++				}
++				if m.FirstKey() != order[0] || m.Delete(k) != k+"!" || h.Delete(int32(k[0])) != k+"!" {
++					t.Fatal("wrong first key or value")
++				}
++				order = append(order[:at:at], order[at+1:]...)
++			} else {
++				m.Put(k, k+"!")
++				h.Put(int32(k[0]), k+"!")
++				if at < 0 {
++					order = append(order, k)
++				}
++			}
++			if int(m.Len()) != len(order) || int(h.Len()) != len(order) {
++				t.Fatal("size")
++			}
++			j := 0
++			for k := range m.Keys() {
++				if k != order[j] {
++					t.Fatal("order")
++				}
++				j++
++			}
++			for c := 0; c < limit; c++ {
++				k := string(rune('0' + c))
++				if m.Has(k) != (indexOfStr_(order, k) >= 0) || h.Has(int32(k[0])) != m.Has(k) {
++					t.Fatal("membership of", k)
++				}
++			}
++		}
++	}
++	for n := 1; n < 40; n++ { // all entries taken out through an iterator, after some went from the front
++		s := newTSet_(tc_string)
++		for i := 0; i < n; i++ {
++			s.Add(string(rune('A' + i)))
++		}
++		for i := 0; i < n/3; i++ {
++			s.Delete(s.FirstKey())
++		}
++		it, seen := s.cursor(), n/3
++		for it.hasNext() {
++			if it.nextKey() != string(rune('A'+seen)) {
++				t.Fatal("iterator order")
++			}
++			it.remove()
++			seen++
++		}
++		if seen != n || s.Len() != 0 {
++			t.Fatal("iterator stopped at", seen, "of", n)
++		}
++		if s.Add("x"); s.FirstKey() != "x" || !s.Has("x") || s.Len() != 1 {
++			t.Fatal("an emptied set does not take entries")
++		}
++	}
++	q := newTMap_(tc_string, tc_string)
++	for i := 0; i < 100; i++ {
++		q.Put("a", "")
++		q.Delete("a")
++		q.Put("b", "")
++		q.Put("c", "")
++		q.Delete("b")
++		q.Delete("c")
++	}
++	if len(q.keys) != 0 || cap(q.keys) > 8 {
++		t.Fatal("an emptied queue grew to", cap(q.keys))
++	}
++}
++
++func indexOfStr_(l []string, k string) int {
++	for i, x := range l {
++		if x == k {
++			return i
++		}
++	}
++	return -1
++}
