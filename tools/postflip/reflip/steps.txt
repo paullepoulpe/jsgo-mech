@@ -1226,3 +1226,5 @@ ea521b4b0 patch 624-ea521b4b0-manual.patch
 865fae05e patch 630-865fae05e-manual.patch
 # 631. postflip (runtime and manual): a node says beside its token whether it may have JSDoc; an emptied map starts again at the front; the flow graph of the whole program starts at its last size
 7b7c3c87e patch 631-7b7c3c87e-manual.patch
+# 632. postflip (runtime and manual): nodes with the same properties share them: a node is 48 bytes instead of 60, its second record 32 bytes, within one cache line
+983ecd8f9 patch 632-983ecd8f9-manual.patch
