@@ -384,13 +384,15 @@ binary (step 599) gave 1.52 and 1.55 in two runs. 2x against pre-flip Java needs
  3. inferTypes: flow scopes and their persistent maps (3.4 M objects), one table for a scope's slots.
  4. A scope with one variable without a table: a scope and its first variable are 256 bytes.
 
-## 4c. Progress, steps 613 to 628: the long tail, and blocks that kept too much (2026-12-23)
+## 4c. Progress, steps 613 to 630: the long tail, and blocks that kept too much (2026-12-23)
 
 Objects of a run (1,800 files), CHECKS / OPTIMIZATIONS / FINALIZATIONS:
 
     after step                 objects, M              bytes, GB
     625                     4.6 / 5.5 / 4.1         2.05 / 2.61 / 0.77
     627                     3.2 / 3.6 / 3.3         2.01 / 2.50 / 0.73
+    628                     3.1 / 3.5 / 1.8         2.00 / 2.50 / 0.66
+    629                     2.7 / 3.0 / 1.8         1.99 / 2.50 / 0.66
 
 What the steps are: `steps.txt` has one line each. In kind:
 
@@ -426,6 +428,32 @@ smoke run has run `advanced`, `checks` and `bundle` since.
 **Does better locality pay by itself?** One neutral test: steps 613 and 614 changed no object count, only bytes.
 Time did not change measurably, peak memory in CHECKS fell by 5%. That is one test, not an answer for the
 other steps, which change both.
+
+**Bytes fall more slowly than objects.** From step 627 to 629 a quarter of the objects went, and 2% of the bytes:
+what is left is small objects in many places, and large tables. By bytes, after step 629 (MB of a run):
+
+    CHECKS                                    OPTIMIZATIONS
+    the nodes of the syntax tree        211   the nodes of the syntax tree        315
+    tokens and parse trees              200   references of variables             273
+    references of variables              83   Var                                 113
+    control flow graphs                  74   table of RemoveUnusedCode           108
+    scopes                               49   scopes                               97
+    the source text                      48   experts of InlineVariables           66
+
+Nearly all nodes are of the program itself (60 bytes each, never traversed by the collector). Step 630 is for the
+rest of the right column: a reference has 16 bytes instead of 32 and one pointer instead of three, the largest
+tables of passes that run again start at their last size, and experts are used again from scope to scope.
+
+**Next, by bytes:**
+
+ 1. a source range without a pointer to its file (tokens 20 bytes instead of 24, and a block of tokens the collector
+    need not read). It needs a table of the open files, and a rule for when a file leaves it;
+ 2. the control flow graph of the whole program in CHECKS, whose tables still grow by doubling;
+ 3. the references of GlobalNamespace names and of OptimizeCalls, one small map or list for each name.
+
+**Two lessons for the gates.** A test run killed at its time limit printed nothing, and looked like one that had
+passed: the scripts now say `UNIT TESTS PASS` or that there is no result. Two builds at the same time do not fit
+in 16 GB: run one after the other.
 
 ## 5. Gates
 
