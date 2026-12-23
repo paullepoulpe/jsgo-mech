@@ -1200,3 +1200,5 @@ f1bacec7b run t fieldext 'PropertyMap:names_,knownSymbols,cachedKeySet,cachedKno
 # 620. postflip step: slabs: the other parse trees, type builders and color ids come from blocks too, dropped after the pass
 1e2fc01ec tools 1e2fc01ec
 1e2fc01ec run t slabs && f
+# 621. postflip (runtime and manual): types packed (JSType 40 bytes, PropertyMap 32, PrototypeObjectType 128), scopes looked up by name without a QualifiedName, template maps, suppressions and empty multisets shared, serializer edges by number; port of preps 37 and 38
+6ede52d08 patch 621-6ede52d08-manual.patch

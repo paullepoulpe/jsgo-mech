@@ -1,0 +1,1306 @@
+diff --git a/go/closure/g_CheckDuplicateCase.go b/go/closure/g_CheckDuplicateCase.go
+index ae6a9eb94..24046d093 100644
+--- a/go/closure/g_CheckDuplicateCase.go
++++ b/go/closure/g_CheckDuplicateCase.go
+@@ -37,7 +37,16 @@ func (this *CheckDuplicateCase) visit_impl(t *NodeTraversal, n Node, parent Node
+ 		{
+ 			var curr Node = switchBody.getFirstChild()
+ 			for ; curr != 0; curr = curr.getNext() {
+-				var source string = this.compiler_.toSource_1(curr.getFirstChild())
++				if curr.isDefaultCase() {
++					continue // its child is the body
++				}
++				var expr Node = curr.getFirstChild()
++				var source string
++				if expr.isStringLit() {
++					source = "\x00" + expr.getString() // no source starts so
++				} else {
++					source = this.compiler_.toSource_1(expr)
++				}
+ 				if !setAdd_(cases, source) {
+ 					t.report(curr, CheckDuplicateCase_DUPLICATE_CASE, []string{})
+ 				}
+diff --git a/go/closure/g_ColorId.go b/go/closure/g_ColorId.go
+index 673b352f5..ca15cd81f 100644
+--- a/go/closure/g_ColorId.go
++++ b/go/closure/g_ColorId.go
+@@ -2,6 +2,11 @@
+ 
+ package closure
+ 
++import (
++	"encoding/binary"
++	"slices"
++)
++
+ type ColorId struct {
+ 	rightAligned int64
+ }
+@@ -60,18 +65,23 @@ func ColorId_union(ids *TSet[*ColorId]) *ColorId {
+ 	if ids.Len() <= 1 {
+ 		return Iterables_getOnlyElementT_[*ColorId](ids.asIterable())
+ 	}
+-	var index int32 = 0
+-	var sorted []int64 = make([]int64, ids.Len())
++	var room [16]int64
++	sorted := room[:0]
+ 	for id := range ids.All() {
+-		sorted[index] = id.rightAligned
+-		index++
++		sorted = append(sorted, id.rightAligned)
+ 	}
+-	Arrays_sort_longArr(sorted)
+-	var hasher Hasher = ColorId_FARM_64.newHasher()
+-	for i := int32(0); i < int32(len(sorted)); i++ {
+-		hasher.putLong(sorted[i])
++	return ColorId_unionOf_(sorted)
++}
++
++// ColorId_unionOf_ is ColorId_union of two or more different ids, which it sorts (post-flip).
++func ColorId_unionOf_(sorted []int64) *ColorId {
++	slices.Sort(sorted)
++	var room [16 * 8]byte
++	buf := room[:0]
++	for _, id := range sorted {
++		buf = binary.LittleEndian.AppendUint64(buf, uint64(id)) // Hasher.putLong
+ 	}
+-	return new_ColorId(hasher.hash().asLong())
++	return new_ColorId(int64(farmFingerprint64_(buf)))
+ }
+ 
+ func (this *ColorId) equals(x any) bool {
+diff --git a/go/closure/g_Compiler.go b/go/closure/g_Compiler.go
+index a1f40e42f..688837a9a 100644
+--- a/go/closure/g_Compiler.go
++++ b/go/closure/g_Compiler.go
+@@ -475,7 +475,9 @@ func (this *Compiler) initChunks(externs ListT[*SourceFile_jscomp], chunks ListT
+ 	func() {
+ 		var chunkGraphLog *LogFile = this.createOrReopenLog(Object_getClass(obj_(this)), "chunk_graph.dot", []string{})
+ 		defer closeResource_(chunkGraphLog.self())
+-		chunkGraphLog.logString(DotFormatter_toDot_GraphvizGraph(iup_GraphvizGraph(this.chunkGraph.toGraphvizGraph())))
++		chunkGraphLog.log(func() string {
++			return DotFormatter_toDot_GraphvizGraph(iup_GraphvizGraph(this.chunkGraph.toGraphvizGraph()))
++		})
+ 	}()
+ 	this.runtimeJsLibManager = RuntimeJsLibManager_create(options.getRuntimeLibraryMode(), func(p0 string, p1 string) Node { return this.loadResourceContents(p0, p1) }, &this.changeTracker, func() Supplier[Node] {
+ 		if options.getRuntimeLibraryMode() == RuntimeJsLibManager_RuntimeLibraryMode_EXTERN_FIELD_NAMES {
+diff --git a/go/closure/g_FunctionTypeBuilder.go b/go/closure/g_FunctionTypeBuilder.go
+index dac84ec6c..6a1b3da38 100644
+--- a/go/closure/g_FunctionTypeBuilder.go
++++ b/go/closure/g_FunctionTypeBuilder.go
+@@ -346,17 +346,9 @@ func (this *FunctionTypeBuilder) inferParameterTypes_2(paramsParent Node, info *
+ 			return this.inferParameterTypes(info)
+ 		}
+ 	}
+-	var oldParameters IteratorT[*FunctionType_Parameter]
+-	var oldParameterType *FunctionType_Parameter = nil
+-	if this.parameters != nil {
+-		oldParameters = this.parameters.iterator_t()
+-		if oldParameters.hasNext() {
+-			oldParameterType = oldParameters.next_t()
+-		} else {
+-			oldParameterType = nil
+-		}
+-	} else {
+-		oldParameters = iteratorAs_(tc_p_FunctionType_Parameter, Collections_emptyIterator())
++	var oldParameters *TList[*FunctionType_Parameter] = this.parameters
++	if oldParameters == nil {
++		oldParameters = tlistEmptyImm_(tc_p_FunctionType_Parameter)
+ 	}
+ 	var builder *FunctionParamBuilder = new_FunctionParamBuilder_JSTypeRegistry(this.typeRegistry)
+ 	var warnedAboutArgList bool = false
+@@ -367,6 +359,10 @@ func (this *FunctionTypeBuilder) inferParameterTypes_2(paramsParent Node, info *
+ 	{
+ 		var param Node = paramsParent.getFirstChild()
+ 		for ; param != 0; param = param.getNext() {
++			var oldParameterType *FunctionType_Parameter = nil
++			if paramIndex < oldParameters.size() {
++				oldParameterType = oldParameters.get(paramIndex)
++			}
+ 			var isOptionalParam bool = false
+ 			var paramLhs Node
+ 			if param.isRest() {
+@@ -416,22 +412,12 @@ func (this *FunctionTypeBuilder) inferParameterTypes_2(paramsParent Node, info *
+ 				parameterType = this.typeRegistry.getNativeType(JSTypeNative_UNKNOWN_TYPE)
+ 			}
+ 			warnedAboutArgList = bor_(warnedAboutArgList, this.addParameter(builder, parameterType, warnedAboutArgList, isOptionalParam, isVarArgs))
+-			if oldParameters.hasNext() {
+-				oldParameterType = oldParameters.next_t()
+-			} else {
+-				oldParameterType = nil
+-			}
+ 			paramIndex++
+ 		}
+ 	}
+ 	if !isVarArgs {
+-		for (oldParameterType != nil) && !isVarArgs {
+-			builder.newParameterFrom(oldParameterType)
+-			if oldParameters.hasNext() {
+-				oldParameterType = oldParameters.next_t()
+-			} else {
+-				oldParameterType = nil
+-			}
++		for ; paramIndex < oldParameters.size(); paramIndex++ {
++			builder.newParameterFrom(oldParameters.get(paramIndex))
+ 		}
+ 	}
+ 	if info != nil {
+diff --git a/go/closure/g_GlobalNamespace.go b/go/closure/g_GlobalNamespace.go
+index 098cecb46..728231f59 100644
+--- a/go/closure/g_GlobalNamespace.go
++++ b/go/closure/g_GlobalNamespace.go
+@@ -1153,7 +1153,12 @@ func new_GlobalNamespace_Name(outer_ *GlobalNamespace, name string, parent *Glob
+ 
+ func (this *GlobalNamespace_Name) addProperty(name string, sourceKind GlobalNamespace_SourceKind) *GlobalNamespace_Name {
+ 	if this.props == nil {
+-		this.props = &[]*GlobalNamespace_Name{}
++		r := &struct { // the list and the room of its first elements in one object (post-flip)
++			list []*GlobalNamespace_Name
++			room [2]*GlobalNamespace_Name
++		}{}
++		r.list = r.room[:0]
++		this.props = &r.list
+ 	}
+ 	var node *GlobalNamespace_Name = new_GlobalNamespace_Name(this.outer_, name, this, sourceKind)
+ 	*this.props = append(*this.props, node)
+diff --git a/go/closure/g_InvocationTemplateTypeMatcher.go b/go/closure/g_InvocationTemplateTypeMatcher.go
+index e7771645d..7f7e3d7d1 100644
+--- a/go/closure/g_InvocationTemplateTypeMatcher.go
++++ b/go/closure/g_InvocationTemplateTypeMatcher.go
+@@ -2,9 +2,12 @@
+ 
+ package closure
+ 
++import "slices"
++
+ type InvocationTemplateTypeMatcher struct {
+ 	matchedTypes  LinkedIdentityHashMap[*TemplateType, *JSType]
+-	seenTypes     LinkedIdentityHashSet[*JSType]
++	seenTypes     []*JSType // a stack: a type is taken out before those put in earlier (post-flip)
++	seenRoom_     [4]*JSType
+ 	registry      *JSTypeRegistry
+ 	calleeType    *FunctionType
+ 	localThisType *JSType
+@@ -14,7 +17,7 @@ type InvocationTemplateTypeMatcher struct {
+ 
+ func (this *InvocationTemplateTypeMatcher) finit_InvocationTemplateTypeMatcher() {
+ 	place_new_LinkedIdentityHashMap[*TemplateType, *JSType](&this.matchedTypes)
+-	place_new_LinkedIdentityHashSet[*JSType](&this.seenTypes)
++	this.seenTypes = this.seenRoom_[:0]
+ }
+ 
+ func (this *InvocationTemplateTypeMatcher) init_InvocationTemplateTypeMatcher(registry *JSTypeRegistry, calleeType *FunctionType, localThisType *JSType, invocation Node) {
+@@ -26,6 +29,22 @@ func (this *InvocationTemplateTypeMatcher) init_InvocationTemplateTypeMatcher(re
+ 	this.unknownType = registry.getNativeType(JSTypeNative_UNKNOWN_TYPE)
+ }
+ 
++// InvocationTemplateTypeMatcher_match_ is new_InvocationTemplateTypeMatcher(...).match() (post-flip): the
++// matcher is not kept, so the next call has it again.
++func InvocationTemplateTypeMatcher_match_(registry *JSTypeRegistry, calleeType *FunctionType, localThisType *JSType, invocation Node) *TMap[*TemplateType, *JSType] {
++	this := InvocationTemplateTypeMatcher_free_
++	if InvocationTemplateTypeMatcher_free_ = nil; this == nil {
++		this = &InvocationTemplateTypeMatcher{}
++	}
++	this.init_InvocationTemplateTypeMatcher(registry, calleeType, localThisType, invocation)
++	matched := this.match()
++	*this = InvocationTemplateTypeMatcher{}
++	InvocationTemplateTypeMatcher_free_ = this
++	return matched
++}
++
++var InvocationTemplateTypeMatcher_free_ *InvocationTemplateTypeMatcher
++
+ func new_InvocationTemplateTypeMatcher(registry *JSTypeRegistry, calleeType *FunctionType, localThisType *JSType, invocation Node) *InvocationTemplateTypeMatcher {
+ 	this := &InvocationTemplateTypeMatcher{}
+ 	this.init_InvocationTemplateTypeMatcher(registry, calleeType, localThisType, invocation)
+@@ -91,7 +110,8 @@ func (this *InvocationTemplateTypeMatcher) matchTemplateTypesRecursive(paramType
+ 			this.matchTemplateTypesFromParameters(paramFunctionType.getParameters().cursor(), argFunctionType.getParameters().cursor())
+ 		}
+ 	} else if paramType.isRecordType() && !paramType.isNominalType() {
+-		if this.seenTypes.add(paramType) {
++		if !slices.Contains(this.seenTypes, paramType) {
++			this.seenTypes = append(this.seenTypes, paramType)
+ 			var paramRecordType *ObjectType = paramType.toObjectType()
+ 			var argObjectType *ObjectType = argType.restrictByNotNullOrUndefined().toObjectType()
+ 			if ((argObjectType != nil) && !argObjectType.isUnknownType()) && !argObjectType.isEmptyType() {
+@@ -102,7 +122,7 @@ func (this *InvocationTemplateTypeMatcher) matchTemplateTypesRecursive(paramType
+ 					}
+ 				}
+ 			}
+-			this.seenTypes.remove(paramType)
++			this.seenTypes = this.seenTypes[:len(this.seenTypes)-1]
+ 		}
+ 	} else if paramType.isTemplatizedType() {
+ 		var templatizedParamType *TemplatizedType = paramType.toMaybeTemplatizedType()
+diff --git a/go/closure/g_JSDocInfo.go b/go/closure/g_JSDocInfo.go
+index 36784fb04..a2aaf42b4 100644
+--- a/go/closure/g_JSDocInfo.go
++++ b/go/closure/g_JSDocInfo.go
+@@ -2,6 +2,8 @@
+ 
+ package closure
+ 
++import "encoding/binary"
++
+ type JSDocInfo struct {
+ 	propertyBits       int64
+ 	propertyKeysBitset int64
+@@ -12,7 +14,8 @@ var JSDocInfo_slab_ gslab_[JSDocInfo]
+ 
+ func (this *JSDocInfo) init_JSDocInfo(bits int64, props *TMap[*JSDocInfo_Property, any]) {
+ 	var keys int64 = 0
+-	values := make([]any, 0, len(props.keys))
++	var room [16]any
++	values := room[:0]
+ 	for i, prop := range props.keys { // a sorted map has no removed entries among them
+ 		var value any = props.vals[i]
+ 		if !prop.isDefault(value) {
+@@ -777,9 +780,29 @@ func JSDocInfo_packPropertyValues(values []any) any {
+ 	if int32(len(values)) == 1 {
+ 		return sliceAt_(values, 0)
+ 	}
+-	return any(sliceView_(tc_any, values).toArray_0())
++	return any(append([]any(nil), values...))
+ }
+ 
++// JSDocInfo_suppressionsOf is the map of one set of suppressions without a description: one map for
++// all comments with the same names in the same order.
++func JSDocInfo_suppressionsOf(suppressions *TSet[string]) any {
++	var room [64]byte
++	key := room[:0]
++	for s := range suppressions.All() {
++		key = binary.LittleEndian.AppendUint32(key, strid_(s))
++	}
++	if m, ok := JSDocInfo_suppressionMaps[string(key)]; ok {
++		return m
++	}
++	var mapBuilder ImmutableMap_BuilderOf[SetT[string], string] = ImmutableMap_builder()
++	mapBuilder.put(JSDocInfo_internSet(suppressions).asSet(), strobj_(""))
++	m := obj_(ImmutableMapOf[SetT[string], string](mapBuilder.buildOrThrow()))
++	JSDocInfo_suppressionMaps[string(key)] = m
++	return m
++}
++
++var JSDocInfo_suppressionMaps = map[string]any{}
++
+ func JSDocInfo_internSet(strings *TSet[string]) *TSet[string] {
+ 	var interned *ImmutableSet_Builder[string] = immutableSetBuilderN_(tc_string, strings.Len())
+ 	for s := range strings.All() {
+@@ -2380,6 +2403,10 @@ func (this *JSDocInfo_Builder) recordSuppressions_2(suppressions *TSet[string],
+ 	this.populated = true
+ 	var mapBuilder ImmutableMap_BuilderOf[SetT[string], string] = ImmutableMap_builder()
+ 	var current ImmutableMapOf[SetT[string], string] = JSDocInfo_Builder_getPropT_(this, JSDocInfo_SUPPRESSIONS)
++	if current == nil && description == "" {
++		this.setProp(JSDocInfo_SUPPRESSIONS.JSDocInfo_Property, JSDocInfo_suppressionsOf(suppressions))
++		return
++	}
+ 	if current != nil {
+ 		if current.containsKey(suppressions.asSet()) {
+ 			return
+diff --git a/go/closure/g_JSDocSerializer.go b/go/closure/g_JSDocSerializer.go
+index 33b33e03d..ae5d73d70 100644
+--- a/go/closure/g_JSDocSerializer.go
++++ b/go/closure/g_JSDocSerializer.go
+@@ -24,7 +24,10 @@ func JSDocSerializer_serializeJsdoc(jsdoc *JSDocInfo, stringPool *StringPool_Bui
+ 	if jsdoc == nil {
+ 		return nil
+ 	}
+-	var builder *OptimizationJsdoc_Builder = OptimizationJsdoc_newBuilder()
++	var builder *OptimizationJsdoc_Builder = JSDocSerializer_unused // the last one, if nothing was set (post-flip)
++	if JSDocSerializer_unused = nil; builder == nil {
++		builder = OptimizationJsdoc_newBuilder()
++	}
+ 	if jsdoc.hasFileOverview() {
+ 		builder.addKind(JsdocTag_JSDOC_FILEOVERVIEW)
+ 	}
+@@ -130,14 +133,20 @@ func JSDocSerializer_serializeJsdoc(jsdoc *JSDocInfo, stringPool *StringPool_Bui
+ 	if jsdoc.getPerFileClosureUnawareMode() != 0 {
+ 		builder.setClosureUnawareModePointer(stringPool.put(jsdoc.getPerFileClosureUnawareMode().name()))
+ 	}
+-	var result *OptimizationJsdoc = builder.buildT_()
+-	if equalsBy_(OptimizationJsdoc_getDefaultInstance(), obj_(result), (*OptimizationJsdoc).equals) {
++	if builder.isDefault_() {
++		JSDocSerializer_unused = builder
+ 		return nil
+ 	}
+-	if result == nil {
+-		panic(new_NullPointerException_0())
+-	}
+-	return result
++	return builder.buildLastT_()
++}
++
++var JSDocSerializer_unused *OptimizationJsdoc_Builder
++
++// isDefault_: build() would equal the default instance (post-flip).
++func (this *OptimizationJsdoc_Builder) isDefault_() bool {
++	x := &this.x_
++	return len(x.kind_) == 0 && x.license_text_pointer_|x.description_pointer_|x.meaning_pointer_|
++		x.alternate_message_id_pointer_|x.closure_unaware_mode_pointer_ == 0
+ }
+ 
+ func JSDocSerializer_serializeIdGenerator(doc *JSDocInfo) JsdocTag {
+diff --git a/go/closure/g_JSType.go b/go/closure/g_JSType.go
+index 51065c2d1..02e2696c2 100644
+--- a/go/closure/g_JSType.go
++++ b/go/closure/g_JSType.go
+@@ -8,11 +8,10 @@ type JSType struct {
+ 	const_                                                 uint64 // the methods whose answer is the constant for this class (post-flip constbits)
+ 	resolveResult                                          *JSType
+ 	templateTypeMap                                        *TemplateTypeMap
+-	templateCheckResult                                    any
+ 	registry                                               *JSTypeRegistry
+ 	loosenTypecheckingDueToForwardReferencedSupertypeField bool
+ 	hashCodeInProgress                                     bool
+-	inTemplatedCheckVisit                                  bool
++	templateCheck_                                         uint8  // of hasAnyTemplateTypes: whether it runs, or its answer; 0 when not known (post-flip)
+ 	class_                                                 uint8  // the most derived class: see real_ (post-flip)
+ 	htabId_                                                uint32 // its handle in the table of distinct values while a field holds it, 0 when none (rt_ids.go: the runtime's alone; post-flip htabself)
+ }
+@@ -380,8 +379,7 @@ func (this *JSType) self() any {
+ func (this *JSType) finit_JSType() {
+ 	this.resolveResult = nil
+ 	this.hashCodeInProgress = false
+-	this.inTemplatedCheckVisit = false
+-	this.templateCheckResult = nil
++	this.templateCheck_ = 0
+ }
+ 
+ func (this *JSType) init_JSType_JSTypeRegistry(registry *JSTypeRegistry) {
+@@ -725,21 +723,30 @@ func (this *JSType) toMaybeTemplateType_impl() *TemplateType {
+ }
+ 
+ func (this *JSType) hasAnyTemplateTypes() bool {
+-	if this.templateCheckResult != nil {
+-		return unbox_[bool](this.templateCheckResult)
+-	}
+-	if this.inTemplatedCheckVisit {
++	switch this.templateCheck_ {
++	case templateCheckNo_, templateCheckRuns_:
+ 		return false
++	case templateCheckYes_:
++		return true
+ 	}
+-	this.inTemplatedCheckVisit = true
++	this.templateCheck_ = templateCheckRuns_
+ 	var result bool = this.hasAnyTemplateTypesInternal()
+-	this.inTemplatedCheckVisit = false
++	this.templateCheck_ = 0
+ 	if this.isResolved() {
+-		this.templateCheckResult = any(bool(result))
++		if this.templateCheck_ = templateCheckNo_; result {
++			this.templateCheck_ = templateCheckYes_
++		}
+ 	}
+ 	return result
+ }
+ 
++// templateCheck_ of a JSType (post-flip): Java has a Boolean and a boolean.
++const (
++	templateCheckRuns_ = iota + 1
++	templateCheckNo_
++	templateCheckYes_
++)
++
+ func (this *JSType) hasAnyTemplateTypesInternal_impl() bool {
+ 	return this.getTemplateTypeMap().hasAnyTemplateTypesInternal()
+ }
+diff --git a/go/closure/g_JSTypeReconserializer.go b/go/closure/g_JSTypeReconserializer.go
+index 2db69502f..d121cadae 100644
+--- a/go/closure/g_JSTypeReconserializer.go
++++ b/go/closure/g_JSTypeReconserializer.go
+@@ -3,24 +3,26 @@
+ package closure
+ 
+ type JSTypeReconserializer struct {
+-	registry                    *JSTypeRegistry
+-	serializationMode           SerializationOptions
+-	invalidatingTypes           InvalidatingTypes
+-	stringPoolBuilder           *StringPool_Builder
+-	hasher                      JSTypeColorIdHasher
+-	shouldPropagatePropertyName Predicate[string]
+-	unknownRecord               *JSTypeReconserializer_SeenTypeRecord
+-	topFunctionRecord           *JSTypeReconserializer_SeenTypeRecord
+-	typeToRecordCache           LinkedIdentityHashMap[*JSType, *JSTypeReconserializer_SeenTypeRecord]
+-	seenTypeRecords             TMap[*ColorId, *JSTypeReconserializer_SeenTypeRecord]
+-	disambiguateEdges           *SimpleSetMultimap[any, any]
+-	state                       JSTypeReconserializer_State
++	// of reconcileObjectTypes (post-flip)
++	instancePointers_, prototypePointers_, ownProperties_ i32set_
++	registry                                              *JSTypeRegistry
++	serializationMode                                     SerializationOptions
++	invalidatingTypes                                     InvalidatingTypes
++	stringPoolBuilder                                     *StringPool_Builder
++	hasher                                                JSTypeColorIdHasher
++	shouldPropagatePropertyName                           Predicate[string]
++	unknownRecord                                         *JSTypeReconserializer_SeenTypeRecord
++	topFunctionRecord                                     *JSTypeReconserializer_SeenTypeRecord
++	typeToRecordCache                                     LinkedIdentityHashMap[*JSType, *JSTypeReconserializer_SeenTypeRecord]
++	seenTypeRecords                                       TMap[*ColorId, *JSTypeReconserializer_SeenTypeRecord]
++	disambiguateEdges                                     *SimpleSetMultimap[int32, int32] // no boxed numbers (post-flip)
++	state                                                 JSTypeReconserializer_State
+ }
+ 
+ func (this *JSTypeReconserializer) finit_JSTypeReconserializer() {
+ 	place_new_LinkedIdentityHashMap[*JSType, *JSTypeReconserializer_SeenTypeRecord](&this.typeToRecordCache)
+ 	initTMap_(&this.seenTypeRecords, tch_p_ColorId, tc_p_JSTypeReconserializer_SeenTypeRecord)
+-	this.disambiguateEdges = SimpleSetMultimap_createInsertionOrdered[any, any]()
++	this.disambiguateEdges = SimpleSetMultimap_create[int32, int32]() // the order of the entries is not asked for
+ 	this.state = JSTypeReconserializer_State_COLLECTING_TYPES
+ }
+ 
+@@ -106,11 +108,12 @@ func (this *JSTypeReconserializer) recordUnionType(type_ *UnionType) *JSTypeReco
+ 	if altRecords.Len() == 1 {
+ 		return Iterables_getOnlyElementT_[*JSTypeReconserializer_SeenTypeRecord](altRecords.asIterable())
+ 	}
+-	var alternateIds *ImmutableSet_Builder[*ColorId] = immutableSetBuilder_(tch_p_ColorId)
++	var room [16]int64
++	alternateIds := room[:0] // different ones: a record has its own id
+ 	for altRecord := range altRecords.All() {
+-		alternateIds.add(altRecord.colorId)
++		alternateIds = append(alternateIds, altRecord.colorId.rightAligned)
+ 	}
+-	var unionId *ColorId = ColorId_union(alternateIds.build())
++	var unionId *ColorId = ColorId_unionOf_(alternateIds)
+ 	var record *JSTypeReconserializer_SeenTypeRecord = this.getOrCreateRecord(unionId, type_.up_JSType())
+ 	if record.unionMembers == nil {
+ 		record.unionMembers = immutableSetCopyOfT_(tc_p_JSTypeReconserializer_SeenTypeRecord, altRecords)
+@@ -136,7 +139,7 @@ func (this *JSTypeReconserializer) recordObjectType(type_ *ObjectType) *JSTypeRe
+ 	}
+ 	var id *ColorId = this.hasher.hashObjectType(type_)
+ 	var record *JSTypeReconserializer_SeenTypeRecord = this.getOrCreateRecord(id, type_.up_JSType())
+-	this.addSupertypeEdges(type_, int32(record.pointer))
++	this.addSupertypeEdges(type_, record.pointer)
+ 	if type_.isFunctionType() {
+ 		var fnType *FunctionType = type_.toMaybeFunctionType()
+ 		if fnType.hasInstanceType() && (fnType.getInstanceType() != nil) {
+@@ -147,11 +150,23 @@ func (this *JSTypeReconserializer) recordObjectType(type_ *ObjectType) *JSTypeRe
+ 	return record
+ }
+ 
+-func (this *JSTypeReconserializer) addSupertypeEdges(subtype *ObjectType, serializedSubtype any) {
+-	this.disambiguateEdges.putAll_2(serializedSubtype, this.ownAncestorInterfacesOf(subtype).asIterable())
++func (this *JSTypeReconserializer) addSupertypeEdges(subtype *ObjectType, serializedSubtype int32) {
++	// ownAncestorInterfacesOf, then the edges to them (post-flip)
++	if ctorType := subtype.getConstructor(); ctorType != nil {
++		var room [8]int32
++		ancestors := room[:0]
++		for ancestor := range ctorType.getExtendedInterfaces().All() {
++			ancestors = append(ancestors, this.serializeType(ancestor.up_JSType()))
++		}
++		for ancestor := range ctorType.getOwnImplementedInterfaces().All() {
++			ancestors = append(ancestors, this.serializeType(ancestor.up_JSType()))
++		}
++		for _, ancestor := range ancestors {
++			this.disambiguateEdges.put(serializedSubtype, ancestor)
++		}
++	}
+ 	if subtype.getImplicitPrototype() != nil {
+-		var supertype any = any(int32(this.serializeType(subtype.getImplicitPrototype().up_JSType())))
+-		this.disambiguateEdges.put(serializedSubtype, supertype)
++		this.disambiguateEdges.put(serializedSubtype, this.serializeType(subtype.getImplicitPrototype().up_JSType()))
+ 	}
+ }
+ 
+@@ -198,9 +213,9 @@ func (this *JSTypeReconserializer) serializeInvolvedTypes(types CollectionT[*JST
+ }
+ 
+ func (this *JSTypeReconserializer) reconcileObjectTypes(seen *JSTypeReconserializer_SeenTypeRecord) *TypeProto {
+-	var instancePointers *TSet[any] = newTSet_(tc_Integer)
+-	var prototypePointers *TSet[any] = newTSet_(tc_Integer)
+-	var ownProperties *TSet[any] = newTSet_(tc_Integer)
++	var instancePointers *i32set_ = &this.instancePointers_   // empty (post-flip)
++	var prototypePointers *i32set_ = &this.prototypePointers_ // empty (post-flip)
++	var ownProperties *i32set_ = &this.ownProperties_         // empty (post-flip)
+ 	var isClosureAssert bool = false
+ 	var isConstructor bool = false
+ 	var isInvalidating bool = false
+@@ -213,36 +228,24 @@ func (this *JSTypeReconserializer) reconcileObjectTypes(seen *JSTypeReconseriali
+ 		if objType.isFunctionType() {
+ 			var fnType *FunctionType = objType.toMaybeFunctionType()
+ 			if fnType.hasInstanceType() && (fnType.getInstanceType() != nil) {
+-				instancePointers.Add(int32(this.serializeType(fnType.getInstanceType().up_JSType())))
+-				prototypePointers.Add(int32(this.serializeType(fnType.getPrototype().up_JSType())))
++				instancePointers.add(this.serializeType(fnType.getInstanceType().up_JSType()))
++				prototypePointers.add(this.serializeType(fnType.getPrototype().up_JSType()))
+ 				isConstructor = bor_(isConstructor, fnType.isConstructor())
+ 			}
+ 			isClosureAssert = bor_(isClosureAssert, JSTypeReconserializer_isClosureAssert(fnType.getClosurePrimitive()))
+ 		}
+ 		for ownProperty := range elemsT_(objType.getOwnPropertyNames()) {
+ 			if this.shouldPropagatePropertyName.test(ownProperty) {
+-				ownProperties.Add(int32(this.stringPoolBuilder.put(ownProperty)))
++				ownProperties.add(this.stringPoolBuilder.put(ownProperty))
+ 			}
+ 		}
+ 		isInvalidating = bor_(isInvalidating, this.invalidatingTypes.isInvalidating(objType.up_JSType()))
+ 		propertiesKeepOriginalName = bor_(propertiesKeepOriginalName, objType.isEnumType())
+ 	}
+-	var objectProto *ObjectTypeProto = ObjectTypeProto_newBuilder().addAllInstanceType(Iterable(instancePointers.asSet())).addAllOwnProperty(Iterable(ownProperties.asSet())).addAllPrototype(Iterable(prototypePointers.asSet())).setClosureAssert(isClosureAssert).setIsInvalidating(isInvalidating).setMarkedConstructor(isConstructor).setPropertiesKeepOriginalName(propertiesKeepOriginalName).setUuid(seen.colorId.asByteString()).buildLastT_()
++	var objectProto *ObjectTypeProto = ObjectTypeProto_newBuilder().addInstanceTypes_(instancePointers.take()).addOwnPropertys_(ownProperties.take()).addPrototypes_(prototypePointers.take()).setClosureAssert(isClosureAssert).setIsInvalidating(isInvalidating).setMarkedConstructor(isConstructor).setPropertiesKeepOriginalName(propertiesKeepOriginalName).setUuid(seen.colorId.asByteString()).buildLastT_()
+ 	return TypeProto_newBuilder().setObject(objectProto).buildLastT_()
+ }
+ 
+-func (this *JSTypeReconserializer) ownAncestorInterfacesOf(type_ *ObjectType) *TList[any] {
+-	var ctorType *FunctionType = type_.getConstructor()
+-	if ctorType == nil {
+-		return tlistEmptyImm_(tc_Integer)
+-	}
+-	var ancestors *ImmutableList_Builder[any] = immutableListBuilder_(tc_Integer)
+-	for ancestor := range elemsBy_(Iterables_concat(Iterable(ctorType.getExtendedInterfaces().asList()), Iterable(ctorType.getOwnImplementedInterfaces().asList())), to_JSType) {
+-		ancestors.add(int32(this.serializeType(ancestor)))
+-	}
+-	return ancestors.build()
+-}
+-
+ func (this *JSTypeReconserializer) seedCachesWithAxiomaticTypes() {
+ 	if !this.seenTypeRecords.IsEmpty() {
+ 		panic(new_IllegalStateException_0())
+@@ -305,7 +308,7 @@ func (this *JSTypeReconserializer) generateTypePool() *TypePool {
+ 	}
+ 	for subtype := range elemsT_(this.disambiguateEdges.keySet()) {
+ 		for supertype := range elemsT_(this.disambiguateEdges.get(subtype)) {
+-			builder.addDisambiguationEdges(SubtypingEdge_newBuilder().setSubtype(unbox_[int32](subtype)).setSupertype(unbox_[int32](supertype)))
++			builder.addDisambiguationEdges_SubtypingEdge(SubtypingEdge_newBuilder().setSubtype(subtype).setSupertype(supertype).buildLastT_())
+ 		}
+ 	}
+ 	this.state = JSTypeReconserializer_State_FINISHED
+diff --git a/go/closure/g_Node.go b/go/closure/g_Node.go
+index 3ac999461..e9a133428 100644
+--- a/go/closure/g_Node.go
++++ b/go/closure/g_Node.go
+@@ -1678,7 +1678,7 @@ func (this Node) isEquivalentToBoolean(node Node, compareType bool, recurse bool
+ var nodePropSet_ *TSet[*Node_Prop]
+ 
+ func (this Node) isEquivalentTo_5(node Node, recursion Node_RecursionMode, typeConfig Node_TypeComparison, jsDocConfig Node_JsDocComparison, sideEffectConfig Node_SideEffectComparison) bool {
+-	if ((Token_rhino(this.ns_().token) != Token_rhino(node.ns_().token)) || (this.getChildCount() != node.getChildCount())) || (Node_payloadClass(this.payload_get_()) != Node_payloadClass(node.payload_get_())) {
++	if ((Token_rhino(this.ns_().token) != Token_rhino(node.ns_().token)) || (this.getChildCount() != node.getChildCount())) || !this.samePayloadClass_(node) {
+ 		return false
+ 	}
+ 	if (typeConfig == Node_TypeComparison_COMPARE) && !Objects_equals(this.jstypeOrColor_get_(), node.jstypeOrColor_get_()) {
+@@ -1799,6 +1799,14 @@ func (this Node) isEquivalentTo_5(node Node, recursion Node_RecursionMode, typeC
+ 	return true
+ }
+ 
++// samePayloadClass_ compares the payloadClass of two nodes without a box for numbers (post-flip).
++func (this Node) samePayloadClass_(node Node) bool {
++	if this.payload_iss_() && node.payload_iss_() || this.payload_isd_() && node.payload_isd_() {
++		return true
++	}
++	return Node_payloadClass(this.payload_get_()) == Node_payloadClass(node.payload_get_())
++}
++
+ func Node_payloadClass(payload any) ClassOf[any] {
+ 	if payload == nil {
+ 		return nil
+diff --git a/go/closure/g_PropertyMap.go b/go/closure/g_PropertyMap.go
+index 8d226dddf..3b5c4e05e 100644
+--- a/go/closure/g_PropertyMap.go
++++ b/go/closure/g_PropertyMap.go
+@@ -6,8 +6,8 @@ import "slices"
+ 
+ type PropertyMap struct {
+ 	parentSource        *ObjectType
+-	properties          TMap[strId_, *Property] // by the id of the name, as declared (post-flip)
+-	ext_                *PropertyMap_ext_       // of what few objects have; nil until one is set (post-flip)
++	properties          *TMap[strId_, *Property] // by the id of the name, as declared; noProperties_ until there is one (post-flip)
++	ext_                *PropertyMap_ext_        // of what few objects have; nil until one is set (post-flip)
+ 	cachedKeySetCounter int32
+ }
+ 
+@@ -88,9 +88,12 @@ func (this *PropertyMap) finit_PropertyMap() {
+ 
+ func (this *PropertyMap) init_PropertyMap_0() {
+ 	this.finit_PropertyMap()
+-	initTMap_(&this.properties, tc_strId, tc_p_Property)
++	this.properties = noProperties_()
+ }
+ 
++// noProperties_ is the empty map that all types without a property of their own share (post-flip).
++func noProperties_() *TMap[strId_, *Property] { return tmapEmptyImm_(tc_strId, tc_p_Property) }
++
+ func new_PropertyMap_0() *PropertyMap {
+ 	this := &PropertyMap{}
+ 	this.init_PropertyMap_0()
+@@ -293,6 +296,9 @@ func (this *PropertyMap) putPropertyString(name string, newProp *Property) {
+ 	} else {
+ 		newProp.setJSDocInfo(oldProp.getJSDocInfo())
+ 	}
++	if this.properties == noProperties_() && this != PropertyMap_EMPTY_MAP {
++		this.properties = newTMap_(tc_strId, tc_p_Property)
++	}
+ 	this.properties.Put(id, newProp)
+ }
+ 
+@@ -370,7 +376,6 @@ func PropertyMap_clinit() {
+ 	}
+ 	PropertyMap_clinit_done = true
+ 	PropertyMap_EMPTY_MAP = new_PropertyMap_0()
+-	PropertyMap_EMPTY_MAP.properties.imm = true
+ 	PropertyMap_EMPTY_MAP.set_knownSymbols_x_(tmapEmptyImm_(tch_p_KnownSymbolType, tc_p_Property))
+ 
+ }
+diff --git a/go/closure/g_PrototypeObjectType.go b/go/closure/g_PrototypeObjectType.go
+index 04ddf66da..1b58eb0db 100644
+--- a/go/closure/g_PrototypeObjectType.go
++++ b/go/closure/g_PrototypeObjectType.go
+@@ -4,8 +4,7 @@ package closure
+ 
+ type PrototypeObjectType struct {
+ 	ObjectType
+-	properties                *PropertyMap
+-	properties_               PropertyMap // what properties points to at first (post-flip)
++	properties                PropertyMap // not a pointer to one: it is never another map (post-flip)
+ 	implicitPrototypeFallback *ObjectType
+ 	ownerFunction             *FunctionType
+ 	className                 string
+@@ -54,8 +53,7 @@ func (this *PrototypeObjectType) up_JSType() *JSType {
+ }
+ 
+ func (this *PrototypeObjectType) finit_PrototypeObjectType() {
+-	this.properties_.init_PropertyMap_0()
+-	this.properties = &this.properties_
++	this.properties.init_PropertyMap_0()
+ 	this.ownerFunction = nil
+ 	this.prettyPrint = false
+ }
+@@ -104,7 +102,7 @@ func PrototypeObjectType_builder(registry *JSTypeRegistry) *PrototypeObjectType_
+ }
+ 
+ func (this *PrototypeObjectType) getPropertyMap_impl() *PropertyMap {
+-	return this.properties
++	return &this.properties
+ }
+ 
+ func (this *PrototypeObjectType) defineProperty_impl(name Property_Key, type_ *JSType, inferred bool, propertyNode Node) bool {
+@@ -347,7 +345,7 @@ func (this *PrototypeObjectType) matchRecordTypeConstraint(constraintObj *Object
+ 
+ func (this *PrototypeObjectType) recursionUnsafeHashCode_impl() int32 {
+ 	if this.isStructuralType() {
+-		return Objects_hash(optstrBox_(this.className), obj_(this.properties))
++		return Objects_hash(optstrBox_(this.className), obj_(&this.properties))
+ 	} else {
+ 		return System_identityHashCode(this.self())
+ 	}
+diff --git a/go/closure/g_SimpleMultiset.go b/go/closure/g_SimpleMultiset.go
+index 008fbb5cd..885d2b781 100644
+--- a/go/closure/g_SimpleMultiset.go
++++ b/go/closure/g_SimpleMultiset.go
+@@ -38,8 +38,14 @@ func SimpleMultiset_createSorted[E comparable]() *SimpleMultiset[E] {
+ 	return new_SimpleMultiset[E](newTSortedMap_(tchT_[E](), tc_Integer))
+ }
+ 
++var SimpleMultiset_of_ singles_
++
+ func SimpleMultiset_of[E comparable]() *SimpleMultiset[E] {
+-	return SimpleMultiset_create[E]().immutableCopy()
++	return single_(&SimpleMultiset_of_, func() *SimpleMultiset[E] { // one per element type
++		var empty *SimpleMultiset[E] = SimpleMultiset_create[E]()
++		empty.frozen = true
++		return empty
++	})
+ }
+ 
+ func SimpleMultiset_copyOf[E comparable](elements IterableT[E]) *SimpleMultiset[E] {
+@@ -50,6 +56,12 @@ func SimpleMultiset_copyOf[E comparable](elements IterableT[E]) *SimpleMultiset[
+ }
+ 
+ func (this *SimpleMultiset[E]) immutableCopy() *SimpleMultiset[E] {
++	if this.frozen {
++		return this
++	}
++	if this.counts.IsEmpty() {
++		return SimpleMultiset_of[E]()
++	}
+ 	var copy_ *SimpleMultiset[E] = SimpleMultiset_create[E]()
+ 	copy_.counts.asMapT().putAll(Map_un_(this.counts.asMapT()))
+ 	copy_.totalCount = this.totalCount
+diff --git a/go/closure/g_TemplateTypeMap.go b/go/closure/g_TemplateTypeMap.go
+index 7af9ea18a..f298a0213 100644
+--- a/go/closure/g_TemplateTypeMap.go
++++ b/go/closure/g_TemplateTypeMap.go
+@@ -98,11 +98,16 @@ func (this *TemplateTypeMap) copyFilledWithValues(values *TList[*JSType]) *Templ
+ 	if this.numUnfilledTemplateKeys() == 0 {
+ 		return this
+ 	}
+-	var extendedValues *TList[*JSType] = newTList_(tc_p_JSType)
+-	extendedValues.asListT().addAll(Collection(this.templateValues.asListT()))
+-	extendedValues.asListT().addAll(Collection(values.asListT()))
+-	this.padToSameLength(this.templateKeys, extendedValues)
+-	return new_TemplateTypeMap(this.registry, this.templateKeys, immutableListCopyOfT_(tc_p_JSType, extendedValues), this.subMapStarts)
++	if !this.templateValues.isEmpty() || requiredUnknownCount > 0 {
++		var extendedValues *ImmutableList_Builder[*JSType] = immutableListBuilderN_(tc_p_JSType, this.templateKeys.size())
++		extendedValues.addAllT(this.templateValues)
++		extendedValues.addAllT(values)
++		for i := this.templateValues.size() + values.size(); i < this.templateKeys.size(); i++ {
++			extendedValues.add(this.defaultValueType(this.templateKeys.get(i)))
++		}
++		values = extendedValues.build()
++	}
++	return new_TemplateTypeMap(this.registry, this.templateKeys, values, this.subMapStarts)
+ }
+ 
+ func (this *TemplateTypeMap) copyWithExtension(extension *TemplateTypeMap) *TemplateTypeMap {
+diff --git a/go/closure/g_TemplateTypeReplacer.go b/go/closure/g_TemplateTypeReplacer.go
+index 54c172cc5..ec2809ac1 100644
+--- a/go/closure/g_TemplateTypeReplacer.go
++++ b/go/closure/g_TemplateTypeReplacer.go
+@@ -41,10 +41,10 @@ func new_TemplateTypeReplacer(registry *JSTypeRegistry, bindings *TemplateTypeMa
+ }
+ 
+ func TemplateTypeReplacer_forInference(registry *JSTypeRegistry, bindings *TMap[*TemplateType, *JSType]) *TemplateTypeReplacer {
+-	var keys *TList[*TemplateType] = immutableListCopyOf_(tc_p_TemplateType, Collection(Set_un_(bindings.keySetT())))
+-	var values *ImmutableList_Builder[*JSType] = immutableListBuilder_(tc_p_JSType)
+-	for key := range keys.All() {
+-		var value *JSType = bindings.Get(key)
++	var keys *ImmutableList_Builder[*TemplateType] = immutableListBuilderN_(tc_p_TemplateType, bindings.Len())
++	var values *ImmutableList_Builder[*JSType] = immutableListBuilderN_(tc_p_JSType, bindings.Len())
++	for key, value := range bindings.All() {
++		keys.add(key)
+ 		values.add(func() *JSType {
+ 			if value != nil {
+ 				return value
+@@ -52,10 +52,22 @@ func TemplateTypeReplacer_forInference(registry *JSTypeRegistry, bindings *TMap[
+ 			return registry.getNativeType(JSTypeNative_UNKNOWN_TYPE)
+ 		}())
+ 	}
+-	var map_ *TemplateTypeMap = registry.getEmptyTemplateTypeMap().copyWithExtension_2(keys, values.build())
++	var map_ *TemplateTypeMap = registry.getEmptyTemplateTypeMap().copyWithExtension_2(keys.build(), values.build())
++	if replacer := registry.replacer_; replacer != nil { // see release_ (post-flip)
++		registry.replacer_ = nil
++		replacer.init_TemplateTypeReplacer(registry, map_, true, true, true)
++		return replacer
++	}
+ 	return new_TemplateTypeReplacer(registry, map_, true, true, true)
+ }
+ 
++// release_ gives a replacer that nothing keeps to the next that needs one (post-flip).
++func (this *TemplateTypeReplacer) release_() {
++	registry := this.registry
++	*this = TemplateTypeReplacer{}
++	registry.replacer_ = this
++}
++
+ func TemplateTypeReplacer_forTotalReplacement(registry *JSTypeRegistry, bindings *TemplateTypeMap) *TemplateTypeReplacer {
+ 	return new_TemplateTypeReplacer(registry, bindings, false, false, true)
+ }
+diff --git a/go/closure/g_TemplatizedType.go b/go/closure/g_TemplatizedType.go
+index 0ac6079f8..186eff209 100644
+--- a/go/closure/g_TemplatizedType.go
++++ b/go/closure/g_TemplatizedType.go
+@@ -34,21 +34,45 @@ func (this *TemplatizedType) up_JSType() *JSType {
+ 
+ func (this *TemplatizedType) init_TemplatizedType(registry *JSTypeRegistry, objectType *ObjectType, templateTypes *TList[*JSType]) {
+ 	this.ProxyObjectType.init_ProxyObjectType_JSTypeRegistry_JSType_TemplateTypeMap(registry, objectType.up_JSType(), objectType.getTemplateTypeMap().copyFilledWithValues(templateTypes))
+-	var builder *ImmutableList_Builder[*JSType] = immutableListBuilder_(tc_p_JSType)
++	// the given values, unless one resolves to another type
++	var builder *ImmutableList_Builder[*JSType]
++	var i int32 = 0
+ 	var maybeIsSpecializedOnlyWithUnknown bool = true
+ 	for newlyFilledTemplateKey := range objectType.getTypeParameters().All() {
+ 		var resolvedType *JSType = this.getTemplateTypeMap().getResolvedTemplateType(newlyFilledTemplateKey)
+-		builder.add(resolvedType)
++		if builder == nil && (i >= templateTypes.size() || resolvedType != templateTypes.get(i)) {
++			builder = immutableListBuilderN_(tc_p_JSType, objectType.getTypeParameters().size())
++			for j := int32(0); j < i; j++ {
++				builder.add(templateTypes.get(j))
++			}
++		}
++		if builder != nil {
++			builder.add(resolvedType)
++		}
++		i++
+ 		if maybeIsSpecializedOnlyWithUnknown {
+ 			maybeIsSpecializedOnlyWithUnknown = this.getNativeType(JSTypeNative_UNKNOWN_TYPE).equals_JSType(resolvedType)
+ 		}
+ 	}
+-	this.templateTypes = builder.build()
++	if builder != nil {
++		this.templateTypes = builder.build()
++	} else if i == templateTypes.size() {
++		this.templateTypes = templateTypes
++	} else {
++		this.templateTypes = immutableListCopyOfArr_(tc_p_JSType, templateTypes.items[:i])
++	}
+ 	this.isSpecializedOnlyWithUnknown = maybeIsSpecializedOnlyWithUnknown
+-	this.replacer = TemplateTypeReplacer_forPartialReplacement(registry, this.getTemplateTypeMap())
+ 	registry.getResolver().resolveIfClosed(this.up_JSType(), TemplatizedType_TYPE_CLASS_FIELD)
+ }
+ 
++// replacer_ is made for the first property looked up.
++func (this *TemplatizedType) replacer_() *TemplateTypeReplacer {
++	if this.replacer == nil {
++		this.replacer = TemplateTypeReplacer_forPartialReplacement(this.registry, this.getTemplateTypeMap())
++	}
++	return this.replacer
++}
++
+ func new_TemplatizedType(registry *JSTypeRegistry, objectType *ObjectType, templateTypes *TList[*JSType]) *TemplatizedType {
+ 	this := TemplatizedType_slab_.next()
+ 	this.class_ = JSType_class_TemplatizedType
+@@ -64,7 +88,7 @@ func (this *TemplatizedType) getTypeClass_impl() JSTypeClass {
+ func (this *TemplatizedType) getCtorImplementedInterfaces_impl() IterableT[*ObjectType] {
+ 	var resolvedImplementedInterfaces *TSet[*ObjectType] = newTSet_(tch_p_ObjectType)
+ 	for obj := range elemsT_(this.getReferencedObjTypeInternal().getCtorImplementedInterfaces()) {
+-		resolvedImplementedInterfaces.Add(Preconditions_checkNotNullT(JSType_visit(obj.up_JSType(), TemplateTypeReplacer_as_Visitor(this.replacer))).toObjectType())
++		resolvedImplementedInterfaces.Add(Preconditions_checkNotNullT(JSType_visit(obj.up_JSType(), TemplateTypeReplacer_as_Visitor(this.replacer_()))).toObjectType())
+ 	}
+ 	return resolvedImplementedInterfaces.asIterable()
+ }
+@@ -72,7 +96,7 @@ func (this *TemplatizedType) getCtorImplementedInterfaces_impl() IterableT[*Obje
+ func (this *TemplatizedType) getCtorExtendedInterfaces_impl() IterableT[*ObjectType] {
+ 	var resolvedExtendedInterfaces *TSet[*ObjectType] = newTSet_(tch_p_ObjectType)
+ 	for obj := range elemsT_(this.getReferencedObjTypeInternal().getCtorExtendedInterfaces()) {
+-		resolvedExtendedInterfaces.Add(Preconditions_checkNotNullT(JSType_visit(obj.up_JSType(), TemplateTypeReplacer_as_Visitor(this.replacer))).toObjectType())
++		resolvedExtendedInterfaces.Add(Preconditions_checkNotNullT(JSType_visit(obj.up_JSType(), TemplateTypeReplacer_as_Visitor(this.replacer_()))).toObjectType())
+ 	}
+ 	return resolvedExtendedInterfaces.asIterable()
+ }
+@@ -105,7 +129,7 @@ func (this *TemplatizedType) getPropertyTypeKey_impl(propertyName Property_Key)
+ 	if result == nil {
+ 		return nil
+ 	}
+-	return JSType_visit(result, TemplateTypeReplacer_as_Visitor(this.replacer))
++	return JSType_visit(result, TemplateTypeReplacer_as_Visitor(this.replacer_()))
+ }
+ 
+ func (this *TemplatizedType) wrapsSameRawType(that *JSType) bool {
+diff --git a/go/closure/g_TypeCheck.go b/go/closure/g_TypeCheck.go
+index 5e38cc258..0cbc6f18a 100644
+--- a/go/closure/g_TypeCheck.go
++++ b/go/closure/g_TypeCheck.go
+@@ -1426,9 +1426,9 @@ func (this *TypeCheck) checkCallConventions(t *NodeTraversal, n Node) {
+ 	var relationship *CodingConvention_SubclassRelationship = this.compiler_.getCodingConvention().getClassesDefinedByCall(n)
+ 	var scope *TypedScope = t.getTypedScope()
+ 	if relationship != nil {
+-		var superClass *JSType = scope.lookupQualifiedName(QualifiedName_of(optstrGet_(relationship.superclassName)))
++		var superClass *JSType = scope.lookupQualifiedString(optstrGet_(relationship.superclassName))
+ 		var superClassInstanceType *ObjectType = TypeValidator_getInstanceOfCtor(superClass)
+-		var subClass *JSType = scope.lookupQualifiedName(QualifiedName_of(optstrGet_(relationship.subclassName)))
++		var subClass *JSType = scope.lookupQualifiedString(optstrGet_(relationship.subclassName))
+ 		var subClassInstance *ObjectType = TypeValidator_getInstanceOfCtor(subClass)
+ 		if ((((relationship.type__ == CodingConvention_SubclassType_INHERITS) && (superClassInstanceType != nil)) && !superClassInstanceType.isEmptyType()) && (subClassInstance != nil)) && !subClassInstance.isEmptyType() {
+ 			if (((n.getFirstChild().isQualifiedName() && TypeCheck_GOOG_INHERITS.matches(n.getFirstChild())) && (subClass.toMaybeFunctionType() != nil)) && (subClass.toMaybeFunctionType().getSource() != 0)) && subClass.toMaybeFunctionType().getSource().isClass() {
+diff --git a/go/closure/g_TypeInference.go b/go/closure/g_TypeInference.go
+index 928818655..376d835c9 100644
+--- a/go/closure/g_TypeInference.go
++++ b/go/closure/g_TypeInference.go
+@@ -3,6 +3,7 @@
+ package closure
+ 
+ type TypeInference struct {
++	joiner_ *LinkedFlowScope_FlowScopeJoinOp // of createFlowJoiner (post-flip)
+ 	DataFlowAnalysis[Node, FlowScope]
+ 	compiler_               *AbstractCompiler
+ 	registry                *JSTypeRegistry
+@@ -86,7 +87,7 @@ func (this *TypeInference) release_() {
+ 	this.inferredUnboundVars.Clear()
+ 	clear(this.optChainArrayDeque)
+ 	vars, chains := this.inferredUnboundVars, this.optChainArrayDeque[:0]
+-	*this = TypeInference{}
++	*this = TypeInference{joiner_: this.joiner_}
+ 	this.inferredUnboundVars, this.optChainArrayDeque = vars, chains
+ }
+ 
+@@ -300,10 +301,12 @@ func (this *TypeInference) isBranched_impl() bool {
+ }
+ 
+ func (this *TypeInference) createFlowJoiner_impl() DataFlowAnalysis_FlowJoiner[FlowScope] {
+-	if v := new_LinkedFlowScope_FlowScopeJoinOp(this.compiler_); v != nil {
+-		return v
++	// a joiner is done with before the next is asked for: one serves them all (post-flip)
++	if this.joiner_ == nil {
++		this.joiner_ = new_LinkedFlowScope_FlowScopeJoinOp(this.compiler_)
+ 	}
+-	return nil
++	this.joiner_.result = nil
++	return this.joiner_
+ }
+ 
+ func (this *TypeInference) createFlowBrancher_impl(source Node, output FlowScope) DataFlowAnalysis_FlowBrancher[FlowScope] {
+@@ -1471,7 +1474,7 @@ func (this *TypeInference) inferTemplatedTypesForCall(n Node, fnType *FunctionTy
+ 	if keys.isEmpty() {
+ 		return false
+ 	}
+-	var bindings *TMap[*TemplateType, *JSType] = new_InvocationTemplateTypeMatcher(this.registry, fnType, scope.getTypeOfThis(), n).match()
++	var bindings *TMap[*TemplateType, *JSType] = InvocationTemplateTypeMatcher_match_(this.registry, fnType, scope.getTypeOfThis(), n)
+ 	var inferred *TMap[*TemplateType, *JSType] = newTMap_(tch_p_TemplateType, tc_p_JSType)
+ 	for key := range keys.All() {
+ 		inferred.Put(key, bindings.GetOr(key, this.unknownType.up_JSType()))
+@@ -1489,12 +1492,14 @@ func (this *TypeInference) inferTemplatedTypesForCall(n Node, fnType *FunctionTy
+ 	var replacer *TemplateTypeReplacer = TemplateTypeReplacer_forInference(this.registry, inferred)
+ 	var callTarget Node = n.getFirstChild()
+ 	var replacementFnType *FunctionType = JSType_visit(fnType.up_JSType(), TemplateTypeReplacer_as_Visitor(replacer)).toMaybeFunctionType()
++	madeReplacement := replacer.hasMadeReplacement()
++	replacer.release_()
+ 	if replacementFnType == nil {
+ 		panic(new_NullPointerException_0())
+ 	}
+ 	callTarget.setJSType(replacementFnType.up_JSType())
+ 	n.setJSType(replacementFnType.getReturnType())
+-	return replacer.hasMadeReplacement()
++	return madeReplacement
+ }
+ 
+ func (this *TypeInference) traverseNew(n Node, scope FlowScope) FlowScope {
+@@ -1535,7 +1540,7 @@ func (this *TypeInference) traverseInstantiation(n Node, ctorType *JSType, scope
+ 		if instantiatedType.isTemplatizedType() {
+ 			instantiatedType = instantiatedType.toMaybeTemplatizedType().getRawType()
+ 		}
+-		var inferredTypes *TMap[*TemplateType, *JSType] = new_InvocationTemplateTypeMatcher(this.registry, ctorFnType, scope.getTypeOfThis(), n).match()
++		var inferredTypes *TMap[*TemplateType, *JSType] = InvocationTemplateTypeMatcher_match_(this.registry, ctorFnType, scope.getTypeOfThis(), n)
+ 		instantiatedType = this.registry.createTemplatizedTypeMap(instantiatedType, inferredTypes).toMaybeObjectType()
+ 	}
+ 	n.setJSType(func() *JSType {
+diff --git a/go/closure/g_TypeInferencePass.go b/go/closure/g_TypeInferencePass.go
+index d5e5079ca..7b5d0de7c 100644
+--- a/go/closure/g_TypeInferencePass.go
++++ b/go/closure/g_TypeInferencePass.go
+@@ -52,7 +52,7 @@ func (this *TypeInferencePass) inferAllScopes(inferenceRoot Node) *TypedScope {
+ 	this.scopeCreator.finishAndFreeze()
+ 	NodeTraversal_builder().setCompiler(this.compiler_).setCallback(NodeTraversal_Callback(new_TypeInferencePass_SecondScopeBuildingCallback(this))).setScopeCreator(TypedScopeCreator_as_ScopeCreator(this.scopeCreator)).traverseWithScope(inferenceRoot, this.topScope.up_AbstractScope())
+ 	var unknownType *JSType = this.registry.getNativeType(JSTypeNative_UNKNOWN_TYPE)
+-	for var_ := range elemsT_(this.scopeCreator.getAllSymbols()) {
++	for var_ := range this.scopeCreator.allSymbols_() {
+ 		if var_.getType() == nil {
+ 			var_.setType(unknownType)
+ 		}
+diff --git a/go/closure/g_TypedScope.go b/go/closure/g_TypedScope.go
+index a2f5f1193..9047dae07 100644
+--- a/go/closure/g_TypedScope.go
++++ b/go/closure/g_TypedScope.go
+@@ -476,6 +476,24 @@ func (this *TypedScope) getScopeOfThis_rTypedScope() *TypedScope {
+ 	return scope
+ }
+ 
++// lookupQualifiedString is lookupQualifiedName(QualifiedName_of(qname)) without an object for the name.
++func (this *TypedScope) lookupQualifiedString(qname string) *JSType {
++	var slot StaticTypedSlot
++	if id := strLookup_(qname); id != 0 { // no scope has a name that is not in the table of strings
++		slot = this.getSlot_String_rStaticTypedSlot(strid_str_(id))
++	}
++	if (slot != nil) && !slot.isTypeInferred() {
++		return slot.getType()
++	}
++	if dot := strings.LastIndexByte(qname, '.'); dot >= 0 {
++		var type_ *JSType = this.lookupQualifiedString(qname[:dot])
++		if (type_ != nil) && !type_.isUnknownType() {
++			return type_.findPropertyType(qname[dot+1:])
++		}
++	}
++	return nil
++}
++
+ func (this *TypedScope) lookupQualifiedName(p0 *QualifiedName) *JSType {
+ 	return StaticTypedScope_lookupQualifiedName_default(StaticTypedScope(this), p0)
+ }
+diff --git a/go/closure/g_TypedScopeCreator.go b/go/closure/g_TypedScopeCreator.go
+index 673f85951..a48652870 100644
+--- a/go/closure/g_TypedScopeCreator.go
++++ b/go/closure/g_TypedScopeCreator.go
+@@ -2,7 +2,10 @@
+ 
+ package closure
+ 
+-import "strings"
++import (
++	"iter"
++	"strings"
++)
+ 
+ type TypedScopeCreator struct {
+ 	compiler_                    *AbstractCompiler
+@@ -80,6 +83,19 @@ func (this *TypedScopeCreator) getScope_StaticSlot_rTypedScope(var_ *TypedVar) *
+ 	return var_.getScope_rAbstractScope_rTypedScope()
+ }
+ 
++// allSymbols_ yields the elements of getAllSymbols (post-flip).
++func (this *TypedScopeCreator) allSymbols_() iter.Seq[*TypedVar] {
++	return func(yield func(*TypedVar) bool) {
++		for _, s := range this.memoized.All() {
++			for _, v := range s.vars.All() {
++				if !yield(v) {
++					return
++				}
++			}
++		}
++	}
++}
++
+ func (this *TypedScopeCreator) getAllSymbols() IterableT[*TypedVar] {
+ 	var vars *TList[*TypedVar] = newTList_(tc_p_TypedVar)
+ 	for s := range elemsT_(this.memoized.valuesT()) {
+@@ -1146,7 +1162,7 @@ func (this *TypedScopeCreator_AbstractScopeBuilder) defineModuleImport(localName
+ 		exportScope = nil
+ 	}
+ 	if exportScope != nil {
+-		var type_ *JSType = exportScope.lookupQualifiedName(QualifiedName_of(exportedName.getName()))
++		var type_ *JSType = exportScope.lookupQualifiedString(exportedName.getName())
+ 		if type_ != nil {
+ 			this.declareAliasTypeIfRvalueIsAliasable(localNameNode, QualifiedName_of(exportedName.getName()), type_, exportScope)
+ 			new_TypedScopeCreator_AbstractScopeBuilder_SlotDefiner(this).forDeclarationNode(localNameNode).forVariableName(optstrOf_(localNameNode.getString())).inScope(scopeToDeclareIn).withType(type_).allowLaterTypeInference((type_ == nil)).defineSlot()
+@@ -1227,7 +1243,7 @@ func (this *TypedScopeCreator_AbstractScopeBuilder) findSuperClassFromNodes(exte
+ 	if ctorType == nil {
+ 		if extendsNode.isQualifiedName() {
+ 			var superclass string = extendsNode.getQualifiedName()
+-			ctorType = this.currentScope.lookupQualifiedName(QualifiedName_of(superclass))
++			ctorType = this.currentScope.lookupQualifiedString(superclass)
+ 			if ctorType == nil {
+ 				var var_ *TypedVar = this.currentScope.getVar_String_rTypedVar(superclass)
+ 				if var_ != nil {
+@@ -1350,7 +1366,7 @@ func (this *TypedScopeCreator_AbstractScopeBuilder) createFunctionTypeFromNodes(
+ 	} else {
+ 		var ownerName string = NodeUtil_getBestLValueName(ownerNode)
+ 		if ownerName != nullstr_ {
+-			ownerType = ObjectType_cast(this.currentScope.lookupQualifiedName(QualifiedName_of(optstrGet_(ownerName))))
++			ownerType = ObjectType_cast(this.currentScope.lookupQualifiedString(optstrGet_(ownerName)))
+ 		}
+ 		if ownerName != nullstr_ && name != nullstr_ {
+ 			if ok_, a1_, a2_ := strings.HasPrefix(optstrGet_(name), optstrGet_(ownerName)), optstrGet_(name), optstrGet_(ownerName); !ok_ {
+@@ -1757,8 +1773,8 @@ func (this *TypedScopeCreator_AbstractScopeBuilder) getDeclaredRValueType(lValue
+ func (this *TypedScopeCreator_AbstractScopeBuilder) checkForClassDefiningCalls(n Node) {
+ 	var relationship *CodingConvention_SubclassRelationship = this.outer_.codingConvention.getClassesDefinedByCall(n)
+ 	if relationship != nil {
+-		var superClass *ObjectType = TypeValidator_getInstanceOfCtor(this.currentScope.lookupQualifiedName(QualifiedName_of(optstrGet_(relationship.superclassName))))
+-		var subClass *ObjectType = TypeValidator_getInstanceOfCtor(this.currentScope.lookupQualifiedName(QualifiedName_of(optstrGet_(relationship.subclassName))))
++		var superClass *ObjectType = TypeValidator_getInstanceOfCtor(this.currentScope.lookupQualifiedString(optstrGet_(relationship.superclassName)))
++		var subClass *ObjectType = TypeValidator_getInstanceOfCtor(this.currentScope.lookupQualifiedString(optstrGet_(relationship.subclassName)))
+ 		if (superClass != nil) && (subClass != nil) {
+ 			var superCtor *FunctionType = superClass.getConstructor()
+ 			var subCtor *FunctionType = subClass.getConstructor()
+diff --git a/go/closure/rt_base_hash.go b/go/closure/rt_base_hash.go
+index 7684699fd..70fb435e9 100644
+--- a/go/closure/rt_base_hash.go
++++ b/go/closure/rt_base_hash.go
+@@ -51,6 +51,7 @@ func (this *HashCode) toString() string {
+ type bufferHasher_ struct {
+ 	buf    []byte
+ 	finish func([]byte) *HashCode
++	room   [80]byte // buf until it needs more
+ }
+ 
+ func (this *bufferHasher_) putInt(i int32) PrimitiveSink {
+@@ -90,13 +91,21 @@ type hashFunction_ struct {
+ }
+ 
+ func (this *hashFunction_) newHasher() Hasher {
+-	return &bufferHasher_{finish: this.finish}
++	h := &bufferHasher_{finish: this.finish}
++	h.buf = h.room[:0]
++	return h
+ }
+ 
+ func (this *hashFunction_) toString() string { return this.name }
+ 
+ var farmHashFingerprint64_ = &hashFunction_{"Hashing.farmHashFingerprint64()", func(b []byte) *HashCode {
+-	return &HashCode{binary.LittleEndian.AppendUint64(nil, farmFingerprint64_(b))}
++	h := &struct {
++		HashCode
++		room [8]byte
++	}{}
++	binary.LittleEndian.PutUint64(h.room[:], farmFingerprint64_(b))
++	h.bytes = h.room[:]
++	return &h.HashCode
+ }}
+ 
+ var murmur3_128_ = &hashFunction_{"Hashing.murmur3_128(0)", func(b []byte) *HashCode {
+diff --git a/go/closure/rt_i32set.go b/go/closure/rt_i32set.go
+new file mode 100644
+index 000000000..f17bde24f
+--- /dev/null
++++ b/go/closure/rt_i32set.go
+@@ -0,0 +1,45 @@
++package closure
++
++import "slices"
++
++// i32set_ is a LinkedHashSet<Integer> that is filled, read once in order and reset: its numbers are
++// not boxed, and its room serves the next one.
++type i32set_ struct {
++	list []int32
++	seen map[int32]struct{} // of list, once it is longer than i32setScan_
++}
++
++const i32setScan_ = 16
++
++func (s *i32set_) add(v int32) {
++	if len(s.list) <= i32setScan_ {
++		if slices.Contains(s.list, v) {
++			return
++		}
++	} else {
++		if len(s.seen) == 0 {
++			if s.seen == nil {
++				s.seen = make(map[int32]struct{}, 4*i32setScan_)
++			}
++			for _, x := range s.list {
++				s.seen[x] = struct{}{}
++			}
++		}
++		if _, ok := s.seen[v]; ok {
++			return
++		}
++		s.seen[v] = struct{}{}
++	}
++	s.list = append(s.list, v)
++}
++
++// take gives the numbers and leaves the set empty.
++func (s *i32set_) take() []int32 {
++	if len(s.list) == 0 {
++		return nil
++	}
++	l := append([]int32(nil), s.list...)
++	s.list = s.list[:0]
++	clear(s.seen)
++	return l
++}
+diff --git a/go/closure/rt_i32set_test.go b/go/closure/rt_i32set_test.go
+new file mode 100644
+index 000000000..5fdd552f1
+--- /dev/null
++++ b/go/closure/rt_i32set_test.go
+@@ -0,0 +1,24 @@
++package closure
++
++import (
++	"math/rand"
++	"slices"
++	"testing"
++)
++
++func TestI32set(t *testing.T) {
++	var s i32set_
++	r := rand.New(rand.NewSource(1))
++	for round := 0; round < 200; round++ {
++		var want []int32
++		for i := r.Intn(80); i > 0; i-- {
++			v := int32(r.Intn(50))
++			if s.add(v); !slices.Contains(want, v) {
++				want = append(want, v)
++			}
++		}
++		if got := s.take(); !slices.Equal(got, want) {
++			t.Fatalf("round %d: %v, want %v", round, got, want)
++		}
++	}
++}
+diff --git a/go/closure/rt_proto_build.go b/go/closure/rt_proto_build.go
+index bee5fd48b..24e123656 100644
+--- a/go/closure/rt_proto_build.go
++++ b/go/closure/rt_proto_build.go
+@@ -267,3 +267,20 @@ func (this *TypeProto_Builder) buildLastT_() *TypeProto {
+ func (this *TypePoolList_Builder) buildLastT_() *TypePoolList {
+ 	return (*TypePoolList)(unsafe.Pointer(this.buildLast_()))
+ }
++
++// The whole of a repeated field at once, from a slice that the message keeps.
++
++func (this *ObjectTypeProto_Builder) addInstanceTypes_(v []int32) *ObjectTypeProto_Builder {
++	this.x_.instance_type_ = v
++	return this
++}
++
++func (this *ObjectTypeProto_Builder) addOwnPropertys_(v []int32) *ObjectTypeProto_Builder {
++	this.x_.own_property_ = v
++	return this
++}
++
++func (this *ObjectTypeProto_Builder) addPrototypes_(v []int32) *ObjectTypeProto_Builder {
++	this.x_.prototype_ = v
++	return this
++}
+diff --git a/go/closure/rt_slab.go b/go/closure/rt_slab.go
+index c39cc8eda..b40574099 100644
+--- a/go/closure/rt_slab.go
++++ b/go/closure/rt_slab.go
+@@ -42,6 +42,18 @@ func (s *gslab_[T]) next() *T {
+ 	return x
+ }
+ 
++// cut is a zeroed list of n elements with no room behind it.
++func (s *gslab_[T]) cut(n int) []T {
++	if len(s.block)-s.n < n {
++		if s.block, s.n = make([]T, max(n, 256)), 0; !s.open {
++			s.open = true
++			openSlabs_ = append(openSlabs_, s)
++		}
++	}
++	s.n += n
++	return s.block[s.n-n : s.n : s.n]
++}
++
+ func (s *gslab_[T]) drop_() { *s = gslab_[T]{} }
+ 
+ var openSlabs_ []interface{ drop_() }
+diff --git a/go/closure/rt_timm.go b/go/closure/rt_timm.go
+index 6ac612354..0181b01b8 100644
+--- a/go/closure/rt_timm.go
++++ b/go/closure/rt_timm.go
+@@ -380,6 +380,17 @@ func (b *ImmutableSet_Builder[K]) add(x K) *ImmutableSet_Builder[K] {
+ 	return b
+ }
+ 
++// addSet_ is addAll for a set that is not erased.
++func (b *ImmutableSet_Builder[K]) addSet_(from *TSet[K]) *ImmutableSet_Builder[K] {
++	if b.items == nil && from.Len() > 0 {
++		b.items = b.c.pools.of(int(from.Len()))
++	}
++	for x := range from.All() {
++		b.items = append(b.items, x)
++	}
++	return b
++}
++
+ // addAll adds each element of an erased Iterable as add does.
+ func (b *ImmutableSet_Builder[K]) addAll(from Iterable) *ImmutableSet_Builder[K] {
+ 	for _, x := range readSlice_(from) {
+diff --git a/go/closure/rt_typekinds_test.go b/go/closure/rt_typekinds_test.go
+index 6d2990f23..b6cb13064 100644
+--- a/go/closure/rt_typekinds_test.go
++++ b/go/closure/rt_typekinds_test.go
+@@ -1,6 +1,9 @@
+ package closure
+ 
+-import "testing"
++import (
++	"testing"
++	"unsafe"
++)
+ 
+ // TestTypeKinds: the kinds of every class are what a type assertion on an object of it says.
+ func TestTypeKinds(t *testing.T) {
+@@ -53,3 +56,33 @@ func TestSetJSType(t *testing.T) {
+ 		t.Fatal("not freed")
+ 	}
+ }
++
++// TestTypeSizes: the sizes of the type objects, of which a compilation keeps many (post-flip).
++func TestTypeSizes(t *testing.T) {
++	for _, c := range []struct {
++		name      string
++		size, max uintptr
++	}{
++		{"JSType", unsafe.Sizeof(JSType{}), 40},
++		{"PropertyMap", unsafe.Sizeof(PropertyMap{}), 32},
++		{"PrototypeObjectType", unsafe.Sizeof(PrototypeObjectType{}), 128},
++		{"FunctionType", unsafe.Sizeof(FunctionType{}), 176},
++	} {
++		if c.size > c.max {
++			t.Errorf("%s has %d bytes, more than %d", c.name, c.size, c.max)
++		}
++	}
++}
++
++// TestNoProperties: maps without a property share the empty one, and none writes to it.
++func TestNoProperties(t *testing.T) {
++	a, b := new_PropertyMap_0(), new_PropertyMap_0()
++	p := &Property{}
++	a.putPropertyString("x", p)
++	if a.getOwnPropertyString("x") != p || b.getOwnPropertyString("x") != nil || !noProperties_().IsEmpty() {
++		t.Error("a property was put in the map that others share")
++	}
++	if a.getPropertiesCount() != 1 || b.getPropertiesCount() != 0 {
++		t.Error("wrong counts")
++	}
++}
