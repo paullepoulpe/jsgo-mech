@@ -49,6 +49,8 @@ pub struct Program {
     /// All uses of variables, from one pass for the next one if nothing changes between them.
     pub uses: Option<Uses>,
     pub changes: Changes,
+    /// The properties with getters and setters: see accessors.rs.
+    pub accessors: FxHashMap<Str, u8>,
     /// Names are unique, one variable a declaration.
     pub normalized: bool,
 }
@@ -97,6 +99,7 @@ impl Program {
             declarations: FxHashMap::default(),
             uses: None,
             changes: Changes::default(),
+            accessors: FxHashMap::default(),
             normalized: false,
             ast,
         }

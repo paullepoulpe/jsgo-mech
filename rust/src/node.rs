@@ -54,6 +54,8 @@ pub mod flag {
     pub const REFLECTED: u32 = 1 << 28;
     /// The color comes from a cast.
     pub const COLOR_FROM_CAST: u32 = 1 << 29;
+    /// Of a parameter: the function does not use it.
+    pub const UNUSED_PARAMETER: u32 = 1 << 30;
     /// The node has JSDoc: look for it in `Docs` only then.
     pub const HAS_DOC: u32 = 1 << 31;
 }

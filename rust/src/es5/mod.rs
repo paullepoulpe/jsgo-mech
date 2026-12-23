@@ -9,7 +9,6 @@ mod operators;
 mod parameters;
 mod spread;
 use crate::colors::Color;
-use crate::names::Str;
 use crate::node::{Ast, NOWHERE, Node, flag};
 use crate::program::Program;
 use crate::token::Token::*;
@@ -172,36 +171,3 @@ fn wrap(p: &mut Program, n: Node, f: impl FnOnce(&mut Program, Node) -> Node) ->
     new
 }
 
-/// GatherGetterAndSetterProperties: the names of the properties that have a getter somewhere.
-fn getters(p: &Program) -> rustc_hash::FxHashSet<Str> {
-    let a = &p.ast;
-    let mut found = rustc_hash::FxHashSet::default();
-    let mut descriptor = |name: Node, d: Node| {
-        let is_get = |c| matches!(a.token(c), STRING_KEY | MEMBER_FUNCTION_DEF) && a.names.get(a.string(c)) == b"get";
-        if a.token(d) == OBJECTLIT && a.children(d).any(is_get) {
-            found.insert(a.string(name));
-        }
-    };
-    let mut names = vec![];
-    for n in (1..a.len() as u32).map(Node) {
-        match a.token(n) {
-            GETTER_DEF => names.push(n),
-            CALL if a.is_normal_get(a.first(n)) && a.token(a.first(n)) == GETPROP => {
-                let method = a.names.get(a.string(a.first(n)));
-                let arguments: Vec<_> = a.children(n).skip(1).collect();
-                match (method, &arguments[..]) {
-                    (b"defineProperty", [_, name, d]) if a.token(*name) == STRINGLIT => descriptor(*name, *d),
-                    (b"defineProperties" | b"create", [_, all]) if a.token(*all) == OBJECTLIT => {
-                        for k in a.children(*all).filter(|&k| a.token(k) == STRING_KEY) {
-                            descriptor(k, a.first(k));
-                        }
-                    }
-                    _ => {}
-                }
-            }
-            _ => {}
-        }
-    }
-    found.extend(names.into_iter().map(|n| a.string(n)));
-    found
-}

@@ -116,12 +116,13 @@ impl Collector<'_> {
         let r = self.is_of_color(ty, c);
         let ctor = self.t.constructor(ty);
         if !ctor.is_null() {
+            let mut above = vec![];
             for l in [self.t.extended_interfaces(ctor), self.t.own_implemented(ctor)] {
                 for i in 0..l.len() {
-                    let s = self.record(self.t.at(l, i));
-                    self.edges.push((r, s));
+                    above.push((r, self.record(self.t.at(l, i))));
                 }
             }
+            self.edges.extend(above);
         }
         let proto = self.t.implicit_prototype(ty);
         if !proto.is_null() {

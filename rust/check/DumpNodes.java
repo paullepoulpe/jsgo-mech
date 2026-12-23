@@ -170,6 +170,7 @@ public final class DumpNodes {
       flags |= n.getBooleanProp(FLAGS[i]) ? 1 << i : 0;
     }
     flags |= colors != null && n.isColorFromTypeCast() ? 1 << 29 : 0;
+    flags |= n.isUnusedParameter() ? 1 << 30 : 0;
     b.append(depth).append(' ').append(n.getToken()).append(' ').append(n.getLineno()).append(':');
     b.append(n.getCharno()).append(' ').append(n.getLength()).append(' ');
     b.append(Integer.toHexString(flags));

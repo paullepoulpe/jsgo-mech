@@ -100,6 +100,8 @@ pub fn inject_for_transpilation(p: &mut Program) {
     }
 }
 
+const FINDER_WORDS: [&str; 5] = ["String", "Boolean", "goog", "isArrayLike", "isObject"];
+
 struct Polyfill {
     library: &'static str,
     /// A method of the iterators.
@@ -192,7 +194,9 @@ struct Finder<'a> {
     installed: Vec<(Node, u32)>,
     guarded: FxHashMap<u32, u32>,
     words: [Str; 5],
-    found: &'a mut Vec<&'static str>,
+    /// Whether to find the uses with a test, and not those without.
+    with_test: bool,
+    found: Vec<(Node, u32)>,
     disjoint: &'a mut FxHashMap<Color, bool>,
 }
 
@@ -335,16 +339,16 @@ impl Finder<'_> {
         if let Some((i, through_global)) = self.known.find_static(a, n)
             && (through_global || !self.hidden.contains(&n))
         {
-            if !self.is_guarded(i, context) {
-                self.found.push(self.known.all[i as usize].library);
+            if self.is_guarded(i, context) == self.with_test {
+                self.found.push((n, i));
             }
         } else if !is_name && let Some(methods) = self.known.methods.get(&a.string(n)) {
             // The words come after the polyfills.
-            if !self.is_guarded(self.known.all.len() as u32 + a.string(n).0, context) {
+            if self.is_guarded(self.known.all.len() as u32 + a.string(n).0, context) == self.with_test {
                 for &i in methods {
                     let x = &self.known.all[i as usize];
                     if !x.of_iterator || !self.is_no_iterator(self.p.color(a.first(n))) {
-                        self.found.push(x.library);
+                        self.found.push((n, i));
                     }
                 }
             }
@@ -420,7 +424,7 @@ fn is_below(p: &Program, from: Color, to: Color) -> bool {
 /// RewritePolyfills: the libraries with the polyfills that the program uses.
 pub fn inject_polyfills(p: &mut Program) {
     let known = Polyfills::new(&mut p.ast);
-    let words = ["String", "Boolean", "goog", "isArrayLike", "isObject"].map(|s| p.ast.names.add(s.as_bytes()));
+    let words = FINDER_WORDS.map(|s| p.ast.names.add(s.as_bytes()));
 
     // The scripts that have one of the names at all, and names a declaration could hide.
     let a = &p.ast;
@@ -470,26 +474,82 @@ pub fn inject_polyfills(p: &mut Program) {
         Walk::new(&mut p.ast).run(p.js, &mut hidden);
     }
 
-    let (mut found, mut disjoint) = (vec![], FxHashMap::default());
-    for s in p.ast.children(p.js).filter(|s| scripts.contains(s)) {
-        let mut f = Finder {
-            p,
-            known: &known,
-            hidden: &hidden.found,
-            contexts: vec![OUTSIDE],
-            registered: vec![],
-            installed: vec![],
-            guarded: FxHashMap::default(),
-            words,
-            found: &mut found,
-            disjoint: &mut disjoint,
-        };
-        f.walk(s, 0);
-    }
-    for l in found {
+    let scripts: Vec<Node> = p.ast.children(p.js).filter(|s| scripts.contains(s)).collect();
+    for (_, i) in find(p, &known, &hidden.found, words, &scripts, false) {
+        let l = known.all[i as usize].library;
         if !l.is_empty() {
             p.inject(l);
         }
+    }
+}
+
+fn find(
+    p: &Program,
+    known: &Polyfills,
+    hidden: &FxHashSet<Node>,
+    words: [Str; 5],
+    scripts: &[Node],
+    with_test: bool,
+) -> Vec<(Node, u32)> {
+    let mut disjoint = FxHashMap::default();
+    let mut f = Finder {
+        p,
+        known,
+        hidden,
+        contexts: vec![],
+        registered: vec![],
+        installed: vec![],
+        guarded: FxHashMap::default(),
+        words,
+        with_test,
+        found: vec![],
+        disjoint: &mut disjoint,
+    };
+    for &s in scripts {
+        f.contexts = vec![OUTSIDE];
+        f.registered.clear();
+        f.installed.clear();
+        f.guarded.clear();
+        f.walk(s, 0);
+    }
+    f.found
+}
+
+/// The uses of polyfills with one of the names, the last word of each, that come after a test
+/// whether the thing exists.
+pub fn guarded_uses(p: &mut Program, names: &FxHashSet<Str>) -> FxHashSet<Node> {
+    if names.is_empty() {
+        return FxHashSet::default();
+    }
+    let mut known = Polyfills::new(&mut p.ast);
+    known.methods.retain(|s, _| names.contains(s));
+    known.suffixes.retain(|s| names.contains(s));
+    let words = FINDER_WORDS.map(|s| p.ast.names.add(s.as_bytes()));
+    let a = &p.ast;
+    let mut last = Node::NULL;
+    let mut scripts = vec![];
+    let mut is_one = vec![false; a.names.len()];
+    names.iter().for_each(|s| is_one[s.0 as usize] = true);
+    for n in (1..a.len() as u32).map(Node) {
+        if matches!(a.token(n), NAME | GETPROP) && is_one[a.string(n).0 as usize] && p.is_in_js(n) {
+            let mut s = n;
+            while a.token(s) != SCRIPT {
+                s = a.parent(s);
+            }
+            if s != last {
+                scripts.push(s);
+                last = s;
+            }
+        }
+    }
+    scripts.sort_unstable_by_key(|s| s.0);
+    scripts.dedup();
+    find(p, &known, &FxHashSet::default(), words, &scripts, true).into_iter().map(|x| x.0).collect()
+}
+
+impl Program {
+    pub fn is_no_iterator(&self, c: Color) -> bool {
+        c != Color::NULL && is_disjoint_from_iterator(self, c)
     }
 }
 

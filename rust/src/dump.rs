@@ -37,7 +37,7 @@ pub fn text(out: &mut String, b: &[u8]) {
 }
 
 /// The flags that Java has as properties of the node.
-const KNOWN: u32 = (flag::PRIVATE_IDENTIFIER << 1) - 1 | flag::COLOR_FROM_CAST;
+const KNOWN: u32 = (flag::PRIVATE_IDENTIFIER << 1) - 1 | flag::COLOR_FROM_CAST | flag::UNUSED_PARAMETER;
 
 fn write_node(out: &mut String, a: &Ast, n: Node, depth: usize) {
     let [p, len] = a.place(n);

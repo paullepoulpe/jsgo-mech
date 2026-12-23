@@ -1,4 +1,5 @@
 //! The whole compiler: from the flags to the program after the last pass that there is.
+use crate::accessors;
 use crate::checks::{self, Warning, check_jsdoc, check_names, check_references, declare_on_window, metadata, protect};
 use crate::chunks::Chunks;
 use crate::collapse::inline_and_collapse;
@@ -17,6 +18,8 @@ use crate::provides::rewrite_provides;
 use crate::removal::{gather_extern_properties, remove_closure_code, replace_id_generators};
 use crate::token::Token::*;
 use crate::typed::create;
+use crate::disambiguate::disambiguate;
+use crate::unused::remove as remove_unused;
 use crate::variables::{infer_constants, inline};
 use oxc_allocator::Allocator;
 use oxc_parser::Parser;
@@ -255,6 +258,7 @@ pub fn compile(flags: &Flags, builtin: &[String]) -> Compiled {
         ("normalize", |p| {
             normalize(p);
             p.normalized = true;
+            accessors::gather(p);
         }),
         ("rewriteGenerators", es5::convert),
         ("gatherExternProperties", gather_extern_properties),
@@ -268,6 +272,8 @@ pub fn compile(flags: &Flags, builtin: &[String]) -> Compiled {
         ("earlyPeepholeOptimizations", |p| {
             Peepholes { dead_code: true }.run(p, "earlyPeepholeOptimizations")
         }),
+        ("removeUnusedCode", remove_unused),
+        ("disambiguateProperties", disambiguate),
     ];
     let stop = flags.stop_after.as_deref();
     for (name, run) in PASSES {

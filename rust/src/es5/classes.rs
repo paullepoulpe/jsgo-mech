@@ -1,6 +1,7 @@
 //! Classes: Es6NormalizeClasses, Es6ConvertSuper, Es6RewriteClass, Es6ConvertSuperConstructorCalls.
 //! Not in it: private members.
-use super::{Files, feature, getters, wrap};
+use super::{Files, feature, wrap};
+use crate::accessors;
 use crate::colors::Color;
 use crate::decompose::{self, Decomposer, Kind};
 use crate::globals::Globals;
@@ -9,7 +10,6 @@ use crate::names::Str;
 use crate::node::{Node, flag};
 use crate::program::Program;
 use crate::token::Token::{self, *};
-use rustc_hash::FxHashSet;
 
 /// isEs6ConstructorMemberFunctionDef.
 pub fn is_constructor(p: &Program, member: Node) -> bool {
@@ -494,27 +494,26 @@ pub fn arguments(p: &mut Program) -> Node {
 
 /// Es6ConvertSuper.
 pub fn convert_super(p: &mut Program, files: &mut Files) {
-    let mut has_getter: Option<FxHashSet<Str>> = None;
     for s in files.with(feature::SUPERS | feature::CLASSES) {
-        super_in(p, files, s, s, &mut has_getter);
+        super_in(p, files, s, s);
     }
 }
 
-fn super_in(p: &mut Program, files: &mut Files, script: Node, n: Node, getters: &mut Option<FxHashSet<Str>>) {
+fn super_in(p: &mut Program, files: &mut Files, script: Node, n: Node) {
     let mut c = p.ast.first(n);
     while !c.is_null() {
         let next = p.ast.next(c);
-        super_in(p, files, script, c, getters);
+        super_in(p, files, script, c);
         c = next;
     }
     match p.ast.token(n) {
         CLASS => synthesize_constructor(p, files, script, n),
-        SUPER => convert_one_super(p, n, getters),
+        SUPER => convert_one_super(p, n),
         _ => {}
     }
 }
 
-fn convert_one_super(p: &mut Program, n: Node, has_getter: &mut Option<FxHashSet<Str>>) {
+fn convert_one_super(p: &mut Program, n: Node) {
     let a = &p.ast;
     let parent = a.parent(n);
     let is_member = matches!(a.token(parent), GETPROP | GETELEM) && a.first(parent) == n;
@@ -568,7 +567,7 @@ fn convert_one_super(p: &mut Program, n: Node, has_getter: &mut Option<FxHashSet
     }
     if p.ast.token(parent) == GETPROP {
         let property = p.ast.string(parent);
-        if has_getter.get_or_insert_with(|| getters(p)).contains(&property) {
+        if p.accessors.get(&property).is_some_and(|k| k & accessors::GETTER != 0) {
             let reflect = p.new_name("Reflect", Color::UNKNOWN);
             p.set_constant(reflect);
             let f = p.get(reflect, "get", Color::UNKNOWN);
