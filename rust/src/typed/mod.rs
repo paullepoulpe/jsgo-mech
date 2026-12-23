@@ -4,6 +4,7 @@
 //! for what has to wait. Here the variables of all scopes are in the table of `Types`, a flag at a
 //! function says that it returns a value, and what waits is a list of nodes.
 //! Not in it: ES modules.
+pub mod after;
 mod builder;
 mod calls;
 pub mod check;

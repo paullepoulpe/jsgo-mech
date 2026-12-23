@@ -51,8 +51,14 @@ fn sp(start: u32, end: u32) -> Span {
     Span::new(start, end)
 }
 
-/// A number as JavaScript writes it (DToA.numberToString), for keys: `{1.50: x}` has the key 1.5.
+/// A number as JavaScript writes it (DToA.numberToString), as in keys: `{1.50: x}` has the key 1.5.
 pub fn number_to_string(v: f64) -> String {
+    if v.is_nan() {
+        return "NaN".into();
+    }
+    if v < 0.0 {
+        return format!("-{}", number_to_string(-v));
+    }
     if v == 0.0 {
         return "0".into();
     }

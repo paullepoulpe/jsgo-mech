@@ -146,6 +146,12 @@ impl Ast {
 
 impl Cfg {
     pub fn compute(&mut self, a: &Ast, root: Node) {
+        self.build(a, root);
+        self.blocks[RETURN_ROW as usize].position = u32::MAX;
+        self.prioritize();
+    }
+    /// The same without the order of the blocks.
+    pub fn build(&mut self, a: &Ast, root: Node) {
         for v in [&mut self.order, &mut self.made] {
             v.clear();
         }
@@ -163,8 +169,6 @@ impl Cfg {
         self.connected(RETURN_ROW);
         self.connected(self.entry);
         self.walk(a, root);
-        self.blocks[RETURN_ROW as usize].position = u32::MAX;
-        self.prioritize();
     }
     pub fn out_edges(&self, block: u32) -> impl Iterator<Item = u32> {
         let mut e = self.blocks[block as usize].first_out;
@@ -175,6 +179,11 @@ impl Cfg {
                 r
             })
         })
+    }
+
+    /// The rows of the graph's nodes. A block that is not among them has no edges.
+    pub fn rows(&self) -> &[u32] {
+        &self.made
     }
 
     fn row_of(&mut self, n: Node) -> u32 {

@@ -13,4 +13,5 @@ pub mod token;
 pub mod typed;
 pub mod types;
 pub mod util;
+pub mod value;
 pub mod walk;

@@ -16,6 +16,7 @@ The output has to stay the same, byte for byte, as with the Go version.
 | type inference (`cfg.rs`, `typed/infer.rs`, `flow.rs`, `reverse.rs`, `calls.rs`) | port of `ControlFlowAnalysis`, `DataFlowAnalysis`, `TypeInference`, the reverse interpreters, `TypeTransformation`; a flow state is two numbers |
 | type check (`typed/check.rs`, `validate.rs`) | port of `TypeCheck`, `TypeValidator`, `TypeMismatch`, `InferJSDocInfo`, in one walk |
 | checks before the types (`checks/`, `effects.rs`) | port of `VariableReferenceCheck`, `VarCheck`, `StrictModeCheck`, `CheckSuper`, `CheckSideEffects`, `CheckRegExp`, `CheckTypeImportCodeReferences`, `GatherGetterAndSetterProperties`, `GatherModuleMetadata`, `CheckJSDoc`, `Es6CheckModule`, `CheckClosureImports`, `ClosureCheckModule`, `DeclaredGlobalExternsOnWindow`, `ProcessClosurePrimitives`: 15 passes with a walk or two each in Java; here two walks and two looks at the array of nodes |
+| checks after the types (`typed/after.rs`, `value.rs`) | port of `CheckSuspiciousCode`, `CheckDuplicateCase`, `CheckGlobalThis`, `CheckUnreachableCode`, `CheckMissingReturn`, `ConstCheck`, `J2clChecksPass`: one look at the array of nodes, and a walk for the constants; a control flow graph only for a function that can have something to report |
 | other checks, optimizations | to be ported; oxc's own make other choices |
 
 ## State
@@ -56,6 +57,11 @@ programs with 600 warnings: each one that the Rust check can give, but `JSC_INTE
 did not give for a loop either, since it reports the cycle before. `TypeCheck` declares a few more. Those with "Did you
 mean" are never given, since the open-source version does not look for a similar name. `JSC_UNKNOWN_EXPR_TYPE` is not
 in Rust yet: it needs the option to report unknown types.
+
+At the end of the last part are the warnings of the checks after the types, in the order of the program. They are the
+same for the benchmark and the real program, which have none, and for `check/after`, wrong programs with 151. Java runs
+these checks after it has rewritten the modules, the comparison before that, since the rewriting is not in Rust yet.
+`ConstCheck` stops in Java at a name that is not declared; the comparison leaves its warnings out then.
 
 `check/checks.sh JAR FLAGFILE WORK` compares the checks before the types: every warning, also those that are off by
 default, and what they leave for later passes: names added to the externs, double namespaces taken out of them,
@@ -137,6 +143,7 @@ own, and 10 GB; and with the serial one and 8 GB, as above:
 | typed scopes | **0.59 to 0.77 s** | 3.3 s | 1.9 to 2.8 s | 1.6 to 4.1 s |
 | type inference | **0.62 to 0.99 s** | 4.7 s | 2.8 to 3.4 s | 4.2 to 6.5 s |
 | type check | **0.23 to 0.33 s**, once 0.55 s | 1.9 s | 0.93 to 1.2 s | 1.3 to 4.6 s |
+| checks after the types | **0.10 s** | 1.80 s | 1.56 to 1.71 s | not measured |
 
 The times of both vary with what else the machine does. The first runs of this table had only the serial collector and
 so made Java look slower than it can be.
@@ -159,8 +166,8 @@ object say which names it can not have.
 
 1. Features, errors and the other warnings of `Parser` and `IRFactory`. oxc's messages are not Closure's: a file that
    oxc rejects needs Closure's message. A few things oxc accepts and Closure does not (`export {a as "b"}`).
-2. The other passes in the order of the compiler, each compared with Java after it runs: next the checks after
-   the types, then what is rewritten after them (`goog.module`, `goog.provide`, exports). `goog.scope` when a program needs it. A warning
+2. The other passes in the order of the compiler, each compared with Java after it runs: next what is
+   rewritten after the types (`goog.module`, `goog.provide`, exports) with `ProcessDefines` and `RewriteCallerCodeLocation`, then the optimizations. `goog.scope` when a program needs it. A warning
    that no option asks for should not get a text; `Checked::all_warnings` is the switch for it.
 3. The rest of the printer: pretty printing, licenses, source maps.
 4. `@closureUnaware`, and the errors in the text of a `@template T := ... =:`.

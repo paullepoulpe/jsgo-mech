@@ -134,7 +134,7 @@ impl Ast {
     fn is_extern(&self, n: Node, externs_end: u32) -> bool {
         self.place(n)[0] < externs_end
     }
-    fn is_in_program(&self, mut n: Node) -> bool {
+    pub(crate) fn is_in_program(&self, mut n: Node) -> bool {
         while !n.is_null() && self.token(n) != ROOT {
             n = self.parent(n);
         }

@@ -5,6 +5,7 @@ use jsgo_rs::consts::infer_consts;
 use jsgo_rs::convert::convert;
 use jsgo_rs::node::{Ast, File, NOWHERE, Node, flag};
 use jsgo_rs::token::Token::*;
+use jsgo_rs::typed::after::PASSES;
 use jsgo_rs::typed::{Typed, create};
 use jsgo_rs::types::{Type, Types};
 use oxc_allocator::Allocator;
@@ -105,6 +106,24 @@ fn nodes(out: &mut String, t: &mut Types, n: Node) {
     }
 }
 
+/// The warnings of the checks after the types, in the order of the program.
+fn after(x: &mut Typed, out: &mut String) {
+    let mut lines: Vec<_> = x
+        .check_after()
+        .into_iter()
+        .map(|w| {
+            let mut s = format!("{} {}", PASSES[w.pass as usize], w.code);
+            place(&mut s, &x.t.ast, w.node);
+            s.push(' ');
+            text(&mut s, w.text.as_bytes());
+            s.push('\n');
+            (x.t.ast.place(w.node)[0], s)
+        })
+        .collect();
+    lines.sort_unstable();
+    lines.iter().for_each(|(_, l)| out.push_str(l));
+}
+
 fn dump(x: &mut Typed, root: Node, checks: bool) -> String {
     let mut out = String::new();
     let t = &mut x.t;
@@ -163,6 +182,7 @@ fn dump(x: &mut Typed, root: Node, checks: bool) -> String {
             out.push('\n');
         }
         writeln!(out, "{}\n{}\n{}", c.typed, c.untyped, c.unknown).unwrap();
+        after(x, &mut out);
     }
     out
 }
@@ -223,11 +243,14 @@ fn run() {
             x.check();
         }
         let check = t.elapsed().as_secs_f64() * 1e3;
+        let t = Instant::now();
+        let found = if checks && rounds.is_some() { x.check_after().len() } else { 0 };
+        let last = t.elapsed().as_secs_f64() * 1e3;
         if rounds.is_none() {
             std::fs::write(&args[2], dump(&mut x, root, checks)).unwrap();
         } else {
             let (n, m) = (x.t.len(), x.t.memory() >> 20);
-            println!("{consts:.1} ms InferConsts, {ms:.1} ms typed scopes, {infer:.1} ms inference, {check:.1} ms check: {} scopes, {n} types, {m} MB", x.order.len());
+            println!("{consts:.1} ms InferConsts, {ms:.1} ms typed scopes, {infer:.1} ms inference, {check:.1} ms check, {last:.1} ms after it ({found} warnings): {} scopes, {n} types, {m} MB", x.order.len());
         }
     }
 }

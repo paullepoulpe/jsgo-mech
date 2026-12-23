@@ -207,6 +207,59 @@ public final class DumpTypedScopes {
     return check;
   }
 
+  /** The checks after the types; their warnings, in the order of the program, and the time. */
+  static List<String> after(Compiler c) throws Exception {
+    Node externs = c.getRoot().getFirstChild();
+    Node js = c.getRoot().getLastChild();
+    var passes = new java.util.LinkedHashMap<String, CompilerPass>();
+    passes.put(
+        "suspiciousCode",
+        new CombinedCompilerPass(
+            c,
+            List.of(
+                new CheckSuspiciousCode(),
+                new com.google.javascript.jscomp.lint.CheckDuplicateCase(c),
+                new CheckGlobalThis(c))));
+    var reachable = new CheckUnreachableCode(c);
+    var returns = new CheckMissingReturn(c);
+    passes.put("checkControlFlow", new CombinedCompilerPass(c, List.of(reachable, returns)));
+    passes.put("checkConsts", new ConstCheck(c));
+    passes.put("j2clChecksPass", new J2clChecksPass(c));
+    var before = errors;
+    var lines = new ArrayList<Object[]>();
+    for (var pass : passes.entrySet()) {
+      errors = new ArrayList<>();
+      long start = System.nanoTime();
+      try {
+        pass.getValue().process(externs, js);
+      } catch (RuntimeException e) {
+        if (!e.getMessage().contains("Found unexpected undeclared name")) {
+          throw e;
+        }
+        errors.clear(); // ConstCheck needs VarCheck to declare all names
+      }
+      System.out.printf("%s %.1f ms, ", pass.getKey(), (System.nanoTime() - start) / 1e6);
+      for (JSError e : errors) {
+        var w = new java.io.StringWriter();
+        b = new BufferedWriter(w);
+        b.append(pass.getKey()).append(' ').append(e.getType().key).append(' ');
+        b.append(String.valueOf(files.get(e.getSourceName())));
+        b.append(':').append(String.valueOf(e.getLineno()));
+        b.append(':').append(String.valueOf(e.getCharno())).append(' ');
+        text(e.getDescription());
+        b.flush();
+        long at = ((long) files.get(e.getSourceName()) << 40) + ((long) e.getLineno() << 16) + e.getCharno();
+        lines.add(new Object[] {at, w.toString()});
+      }
+    }
+    errors = before;
+    lines.sort(
+        java.util.Comparator.comparing((Object[] x) -> (Long) x[0]).thenComparing(x -> (String) x[1]));
+    var all = new ArrayList<String>();
+    lines.forEach(x -> all.add((String) x[1]));
+    return all;
+  }
+
   public static void main(String[] args) throws Exception {
     Path dir = Path.of(args[2]);
     Files.createDirectories(dir);
@@ -244,6 +297,7 @@ public final class DumpTypedScopes {
       start = System.nanoTime();
       TypeCheck check = checks ? check(c, s) : null;
       double checkMs = (System.nanoTime() - start) / 1e6;
+      List<String> last = checks ? after(c) : List.of();
       if (rounds > 0) {
         System.out.printf(
             "%.1f ms InferConsts, %.1f ms typed scopes, %.1f ms inference, %.1f ms check%n",
@@ -264,6 +318,9 @@ public final class DumpTypedScopes {
               var f = TypeCheck.class.getDeclaredField(name);
               f.setAccessible(true);
               b.append(String.valueOf(f.get(check))).append('\n');
+            }
+            for (String line : last) {
+              b.append(line).append('\n');
             }
           }
         }
