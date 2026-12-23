@@ -140,6 +140,107 @@ impl Docs {
     pub fn ty(&self, d: Doc, p: usize) -> crate::node::Node {
         crate::node::Node(self.get(d, p).unwrap_or(0))
     }
+    /// JSDocSerializer.convertJSDocInfoForOptimizations for all comments: only what the
+    /// optimizations ask for is left, and of a type only that there is one.
+    pub fn simplify(&mut self, names: &mut Names) {
+        use bit::*;
+        use prop::*;
+        const BITS: u64 = FILEOVERVIEW
+            | SASS_GENERATED_CSS_TS
+            | NOCOVERAGE
+            | NOINLINE
+            | ENCOURAGE_INLINING
+            | REQUIRE_INLINING
+            | NOCOLLAPSE
+            | PROVIDE_GOOG
+            | PROVIDE_ALREADY_PROVIDED
+            | TYPE_SUMMARY
+            | PURE_OR_BREAK_MY_CODE
+            | COLLAPSIBLE_OR_BREAK_MY_CODE
+            | DEFINE
+            | bit::CONST
+            | NOSIDEEFFECTS
+            | CONSTRUCTOR
+            | INTERFACE
+            | ABSTRACT
+            | USED_VIA_DOT_CONSTRUCTOR;
+        const KEYS: u64 = 1 << LICENSE
+            | 1 << THIS_TYPE
+            | 1 << ENUM_PARAMETER_TYPE
+            | 1 << ID_GENERATOR
+            | 1 << MODIFIES
+            | 1 << THROWS_ANNOTATIONS
+            | 1 << DESCRIPTION
+            | 1 << ALTERNATE_MESSAGE_ID
+            | 1 << MEANING
+            | 1 << SUPPRESSIONS
+            | 1 << CLOSURE_UNAWARE_CONFIG_VALUE;
+        let [this, arguments] = ["this", "arguments"].map(|s| names.add(s.as_bytes()).0);
+        let kept = ["messageConventions", "partialAlias", "untranspilableFeatures"].map(|s| names.add(s.as_bytes()).0);
+        let mut data = vec![0];
+        let mut infos = Vec::with_capacity(self.infos.len());
+        for i in 0..self.infos.len() as u32 {
+            let d = Doc(i);
+            let old = &self.infos[i as usize];
+            let mut bits = old.bits & BITS;
+            if bits & (INTERFACE | ABSTRACT) == INTERFACE | ABSTRACT {
+                bits &= !ABSTRACT;
+            }
+            let mut keys = old.keys & KEYS | if bits & DEFINE != 0 { 1 << TYPE } else { 0 };
+            if old.keys >> CLOSURE_UNAWARE_CONFIG_VALUE & 1 != 0 {
+                bits |= old.bits & (CLOSURE_UNAWARE_CODE | CLOSURE_UNAWARE_CONFIG);
+            }
+            // Lists first, so that the values are together.
+            let (mut modifies, mut suppressions) = (0, 0);
+            if keys >> MODIFIES & 1 != 0 {
+                let l = self.list(d, MODIFIES);
+                let set = [(arguments, l.iter().any(|&s| s != this)), (this, l.contains(&this))];
+                modifies = data.len() as u32;
+                data.push(set.iter().filter(|x| x.1).count() as u32);
+                data.extend(set.iter().filter(|x| x.1).map(|x| x.0));
+                if l.is_empty() {
+                    keys &= !(1 << MODIFIES);
+                }
+            }
+            if keys >> SUPPRESSIONS & 1 != 0 {
+                let mut has = [false; 3];
+                let mut rest = self.list(d, SUPPRESSIONS);
+                while let Some((&n, tail)) = rest.split_first() {
+                    let (set, tail) = tail.split_at(n as usize);
+                    kept.iter().zip(&mut has).for_each(|(k, h)| *h |= set.contains(k));
+                    rest = tail;
+                }
+                let n = has.iter().filter(|&&h| h).count() as u32;
+                if n == 0 {
+                    keys &= !(1 << SUPPRESSIONS);
+                } else {
+                    suppressions = data.len() as u32;
+                    data.extend([n + 1, n]);
+                    data.extend(kept.iter().zip(has).filter(|x| x.1).map(|x| x.0));
+                }
+            }
+            let values = data.len() as u32;
+            for p in (0..COUNT).filter(|&p| keys >> p & 1 != 0) {
+                data.push(match p {
+                    TYPE | THIS_TYPE | ENUM_PARAMETER_TYPE => 0,
+                    MODIFIES => modifies,
+                    SUPPRESSIONS => suppressions,
+                    _ => self.get(d, p).expect("a value"),
+                });
+            }
+            infos.push(Info { bits, keys, values });
+        }
+        (self.infos, self.data) = (infos, data);
+        self.problems = vec![];
+    }
+    /// NodeUtil.createConstantJsDoc, after `simplify`.
+    pub fn constant(&mut self) -> Doc {
+        self.push(bit::CONST, &[])
+    }
+    /// Whether nothing is in it.
+    pub fn is_blank(&self, d: Doc) -> bool {
+        self.bits(d) == 0 && self.keys(d) == 0
+    }
     fn push(&mut self, bits: u64, values: &[(usize, u32)]) -> Doc {
         let at = self.data.len() as u32;
         self.data.extend(values.iter().map(|v| v.1));

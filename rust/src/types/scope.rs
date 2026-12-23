@@ -1,6 +1,6 @@
 //! TypedScope and TypedVar. All variables of all scopes are in one table, by scope and name.
 use super::*;
-use crate::node::flag;
+use crate::node::{NOWHERE, flag};
 use crate::token::Token;
 
 /// 0 is Java's null.
@@ -258,8 +258,19 @@ impl Types {
             next: 0,
         })
     }
+    /// A name that a pass added to the externs.
+    #[cold]
+    fn is_synthetic_extern(&self, mut n: Node) -> bool {
+        if self.ast.place(n)[0] != NOWHERE {
+            return false;
+        }
+        while !self.ast.parent(n).is_null() && self.ast.token(n) != Token::ROOT {
+            n = self.ast.parent(n);
+        }
+        !self.ast.next(n).is_null()
+    }
     pub fn is_extern(&self, n: Node) -> bool {
-        !n.is_null() && self.ast.place(n)[0] < self.externs_end
+        !n.is_null() && (self.ast.place(n)[0] < self.externs_end || self.is_synthetic_extern(n))
     }
     /// ObjectType.getSuperClassConstructor.
     pub fn superclass_constructor(&mut self, t: Type) -> Type {

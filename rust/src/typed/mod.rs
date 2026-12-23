@@ -236,9 +236,10 @@ impl Ast {
 }
 
 /// The scopes of the program under `root`, whose children are the roots of the externs and of the
-/// program. `infer_consts` ran before.
-pub fn create(ast: Ast, root: Node, externs_end: u32) -> Typed {
+/// program. `infer_consts` ran before. `forward` are the types of goog.forwardDeclare.
+pub fn create(ast: Ast, root: Node, externs_end: u32, forward: &[Str]) -> Typed {
     let mut t = Types::new(ast);
+    forward.iter().for_each(|&s| t.declare_forward(s));
     t.externs_end = externs_end;
     let words = Words::new(&mut t.ast);
     let names = builder::Names::new(&mut t.ast);

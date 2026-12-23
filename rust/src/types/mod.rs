@@ -7,6 +7,7 @@
 //! - `props`: the properties of all objects, with one hash table by object and name.
 //! - `lists`: the parts of unions, parameters, template types. A list never changes.
 //! - `stack`: where a list is while it is made. Who pushes, truncates.
+mod colors;
 pub mod function_type;
 pub mod registry;
 mod relate;
@@ -2218,6 +2219,12 @@ impl Types {
         self.reg.enum_of.insert(e.0, of);
         self.done(e);
         e
+    }
+    pub fn enum_module(&self, e: Type) -> Str {
+        self.reg.enum_module.get(&e.0).copied().unwrap_or(Str(0))
+    }
+    pub fn set_enum_module(&mut self, e: Type, module: Str) {
+        self.reg.enum_module.insert(e.0, module);
     }
     pub fn enum_source(&self, e: Type) -> Node {
         self.reg.enum_source.get(&e.0).copied().unwrap_or(Node::NULL)

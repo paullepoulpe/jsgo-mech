@@ -312,7 +312,7 @@ fn run() {
         infer_consts(&mut ast, js);
         let consts = t.elapsed().as_secs_f64() * 1e3;
         let t = Instant::now();
-        let mut x = create(ast, root, end);
+        let mut x = create(ast, root, end, &[]);
         let ms = t.elapsed().as_secs_f64() * 1e3;
         let t = Instant::now();
         if args.len() > 4 {

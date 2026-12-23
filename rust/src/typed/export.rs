@@ -8,7 +8,7 @@ use crate::checks::Warning;
 use crate::globals::defines_class;
 use crate::jsdoc::bit;
 use crate::names::Str;
-use crate::node::{Ast, File, NOWHERE, Node, flag};
+use crate::node::{Ast, NOWHERE, Node, flag};
 use crate::token::Token::*;
 use crate::types::Native;
 use crate::walk::{Found, Visitor, Walk};
@@ -127,20 +127,9 @@ fn warning(code: &'static str, node: Node, text: impl Into<String>) -> Warning {
 }
 
 impl Typed {
-    /// The script for names that no file declares, before the externs.
     pub(super) fn synthetic_externs(&mut self) -> Node {
         let externs = self.t.ast.first(self.t.scope_root(self.global));
-        let a = &mut self.t.ast;
-        let first = a.first(externs);
-        if !first.is_null() && a.place(first)[0] != NOWHERE && a.file_of(a.place(first)[0]).name == SYNTHETIC {
-            return first;
-        }
-        let base = a.files.last().map_or(0, |f| f.base + f.text.len() as u32 + 1);
-        a.files.push(File::new(SYNTHETIC.into(), String::new(), base));
-        let script = a.make(SCRIPT);
-        a.set_place(script, [base, 0]);
-        if first.is_null() { a.add_back(externs, script) } else { a.insert_before(script, first) }
-        script
+        self.t.ast.synthetic_externs(externs)
     }
 
     /// RewriteCallerCodeLocation.
@@ -332,8 +321,6 @@ impl Typed {
         }
     }
 }
-
-const SYNTHETIC: &str = " [synthetic:externs] ";
 
 fn record_names(a: &Ast, n: Node, out: &mut FxHashSet<Str>) {
     for c in a.children(n) {

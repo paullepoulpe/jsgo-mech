@@ -1,6 +1,7 @@
 package com.google.javascript.rhino;
 
 import com.google.common.collect.ImmutableSet;
+import com.google.javascript.jscomp.colors.Color;
 import com.google.javascript.jscomp.parsing.Config;
 import com.google.javascript.jscomp.parsing.ParserRunner;
 import java.io.BufferedWriter;
@@ -77,6 +78,13 @@ public final class DumpNodes {
     return b.toString();
   }
 
+  /** After ConvertTypesToColors: the types in comments say nothing, and nodes have colors. */
+  public static java.util.function.Consumer<Color> colors;
+
+  public static void tree(StringBuilder b, Node root) {
+    tree(b, root, 0);
+  }
+
   static void tree(StringBuilder b, Node root, int depth) {
     Node n = root;
     while (true) {
@@ -128,8 +136,10 @@ public final class DumpNodes {
   }
 
   static void value(StringBuilder b, Object v) {
-    if (v == null) {
+    if (v == null || colors != null && v instanceof JSTypeExpression) {
       b.append(" none");
+    } else if (colors != null && v instanceof String s && s.startsWith("{!")) {
+      b.append(" ''");
     } else if (v instanceof JSTypeExpression t) {
       value(b, t.getRoot());
     } else if (v instanceof Node n) {
@@ -159,6 +169,7 @@ public final class DumpNodes {
     for (int i = 0; i < FLAGS.length; i++) {
       flags |= n.getBooleanProp(FLAGS[i]) ? 1 << i : 0;
     }
+    flags |= colors != null && n.isColorFromTypeCast() ? 1 << 29 : 0;
     b.append(depth).append(' ').append(n.getToken()).append(' ').append(n.getLineno()).append(':');
     b.append(n.getCharno()).append(' ').append(n.getLength()).append(' ');
     b.append(Integer.toHexString(flags));
@@ -172,7 +183,17 @@ public final class DumpNodes {
     } else if (STRINGS.contains(n.getToken())) {
       text(b, n.getString());
     }
+    if (colors != null && n.getColor() != null) {
+      b.append(' ').append(n.getColor().getId());
+      colors.accept(n.getColor());
+    }
     b.append('\n');
+  }
+
+  public static String quoted(String s) {
+    var b = new StringBuilder();
+    text(b, s);
+    return b.toString();
   }
 
   static void text(StringBuilder b, String s) {

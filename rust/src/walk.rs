@@ -177,6 +177,14 @@ impl<'a> Walk<'a> {
         self.pop(v);
     }
 
+    /// Only fills the global scope.
+    pub fn global_scope(&mut self, root: Node, v: &mut impl Visitor) {
+        self.scopes.clear();
+        self.vars.clear();
+        self.push(root, v);
+        self.pop(v);
+    }
+
     // --- questions about the current scope
 
     /// Scope.getVar.

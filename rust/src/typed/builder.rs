@@ -1016,6 +1016,10 @@ impl Typed {
             let element = self.doc_type(b, d, prop::ENUM_PARAMETER_TYPE);
             e = self.t.make_enum((shown != Str(0)).then_some(shown), element);
             self.t.set_enum_source(e, value);
+            let module = self.module_of[b.scope.0 as usize];
+            if module != Str(0) {
+                self.t.set_enum_module(e, module);
+            }
             if token == OBJECTLIT {
                 let mut k = self.t.ast.first(value);
                 while !k.is_null() {

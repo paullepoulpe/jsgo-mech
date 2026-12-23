@@ -223,6 +223,8 @@ pub(super) struct Registry {
     pub enum_of: FxHashMap<u32, Type>,
     /// The value that an enum was made for.
     pub enum_source: FxHashMap<u32, Node>,
+    /// Only of an enum in a goog.module.
+    pub enum_module: FxHashMap<u32, Str>,
     /// The comments of the types of enum elements.
     pub enum_docs: FxHashMap<u32, crate::jsdoc::Doc>,
     pub open: bool,
@@ -320,6 +322,7 @@ impl Types {
                 covariant: Vec::new(),
                 enum_of: FxHashMap::default(),
                 enum_source: FxHashMap::default(),
+                enum_module: FxHashMap::default(),
                 enum_docs: FxHashMap::default(),
                 open: true,
                 queue: Vec::new(),

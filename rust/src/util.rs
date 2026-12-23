@@ -1,7 +1,7 @@
 //! NodeUtil and the names of nodes: questions that only need the tree.
 use crate::jsdoc::Doc;
 use crate::names::{Names, Str};
-use crate::node::{Ast, Node, flag};
+use crate::node::{Ast, File, NOWHERE, Node, flag};
 use crate::token::Token::{self, *};
 
 /// What NodeUtil.getKnownValueType can tell without types.
@@ -29,6 +29,20 @@ pub struct Target {
 }
 
 impl Ast {
+    /// The script for names that no file declares, before the externs.
+    pub fn synthetic_externs(&mut self, externs: Node) -> Node {
+        const NAME: &str = " [synthetic:externs] ";
+        let first = self.first(externs);
+        if !first.is_null() && self.place(first)[0] != NOWHERE && self.file_of(self.place(first)[0]).name == NAME {
+            return first;
+        }
+        let base = self.files.last().map_or(0, |f| f.base + f.text.len() as u32 + 1);
+        self.files.push(File::new(NAME.into(), String::new(), base));
+        let script = self.make(SCRIPT);
+        self.set_place(script, [base, 0]);
+        if first.is_null() { self.add_back(externs, script) } else { self.insert_before(script, first) }
+        script
+    }
     pub fn is_name_declaration(&self, n: Node) -> bool {
         matches!(self.token(n), VAR | LET | CONST)
     }

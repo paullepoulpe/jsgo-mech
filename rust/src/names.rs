@@ -117,6 +117,10 @@ impl Names {
         Str(i)
     }
 
+    /// How many bytes it has in a file.
+    pub fn utf8_len(&self, s: Str) -> u32 {
+        self.get(s).len() as u32
+    }
     pub fn get(&self, s: Str) -> &[u8] {
         &self.bytes[self.ends[s.0 as usize] as usize..self.ends[s.0 as usize + 1] as usize]
     }

@@ -37,7 +37,7 @@ pub fn text(out: &mut String, b: &[u8]) {
 }
 
 /// The flags that Java has as properties of the node.
-const KNOWN: u32 = (flag::PRIVATE_IDENTIFIER << 1) - 1;
+const KNOWN: u32 = (flag::PRIVATE_IDENTIFIER << 1) - 1 | flag::COLOR_FROM_CAST;
 
 fn write_node(out: &mut String, a: &Ast, n: Node, depth: usize) {
     let [p, len] = a.place(n);
@@ -61,13 +61,19 @@ fn write_node(out: &mut String, a: &Ast, n: Node, depth: usize) {
         _ if a.has_string(n) => text(out, a.names.get(a.string(n))),
         _ => {}
     }
-    out.push('\n');
 }
 
 pub fn write_tree(out: &mut String, a: &Ast, root: Node) {
+    write_tree_with(out, a, root, &mut |_, _| ())
+}
+
+/// With something more at the end of the line of each node.
+pub fn write_tree_with(out: &mut String, a: &Ast, root: Node, more: &mut dyn FnMut(&mut String, Node)) {
     let (mut n, mut depth) = (root, 0);
     loop {
         write_node(out, a, n, depth);
+        more(out, n);
+        out.push('\n');
         if let Some(d) = a.doc(n) {
             write_doc(out, a, d);
         }
