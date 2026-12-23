@@ -190,7 +190,12 @@ impl Visitor for Before {
         if is_name {
             *self.assigned.entry((of, name)).or_insert(0) += 1;
         }
-        if container(w, w.scope) != container(w, owner) {
+        // The traversal's own getClosestContainerScope passes by static blocks.
+        let mut from = w.scope;
+        while from != 0 && w.ast.creates_block_scope(w.scopes[from as usize].root) {
+            from = w.scopes[from as usize].parent;
+        }
+        if container(w, from) != container(w, owner) {
             self.escaped.insert((of, name));
         }
     }

@@ -13,6 +13,7 @@ The output has to stay the same, byte for byte, as with the Go version.
 | scopes (`walk.rs`) | port of `NodeTraversal`, `SyntacticScopeCreator`, `Scope`, `Var`, with one table for all names |
 | types (`types/`) | port of `rhino.jstype` and `TypedScope`: a type is a number, its fields are in a few arrays |
 | typed scopes (`consts.rs`, `typed/`) | port of `InferConsts`, `TypedScopeCreator`, `FunctionTypeBuilder`, `ModuleMapCreator` |
+| type inference (`cfg.rs`, `typed/infer.rs`, `flow.rs`, `reverse.rs`, `calls.rs`) | port of `ControlFlowAnalysis`, `DataFlowAnalysis`, `TypeInference`, the reverse interpreters, `TypeTransformation`; a flow state is two numbers |
 | checks, optimizations | to be ported; oxc's own make other choices |
 
 ## State
@@ -45,8 +46,8 @@ and what `==`, `!=` and `!==` leave of both sides. All answers and all warnings 
 
 `check/typed_scopes.sh JAR FLAGFILE WORK` compares what `TypedScopeCreator` makes of the files together with the
 built-in externs: each scope with its variables, the type of every variable, node, typedef and property of a class
-or namespace, constants, and the warnings. The same for the benchmark (202,728 scopes, 1,006,130 lines) and for
-`check/typed`, which has the rarer things (28 kinds of warnings).
+or namespace, constants, and the warnings. Then the same again after `TypeInference`. Both are the same for the
+benchmark (202,728 scopes, 1,006,130 lines, then 3,149,400) and for `check/typed`, which has the rarer things.
 
 `parsebench FLAGFILE ROUNDS`, one thread, 4,319 files, 43.3 MB, and the same work in Java v20261104 (serial
 collector, 8 GB heap), one after the other on the same machine, 23 December:
@@ -88,18 +89,25 @@ with the same arguments; equality, subtypes both ways, cast, join, meet), 23 Dec
 
 This is the smallest difference so far, about 2.5 times, and random pairs are not what the compiler asks: only the checks will tell.
 The Rust version gets slower with the rounds, because nothing frees the types that a join makes: a round makes 520,000 of
-them, 75 bytes each. Whether to make each union only once is to be measured with type inference.
+them, 75 bytes each. In type inference most joins are the same few, see below.
 
-Typed scopes of the benchmark with the built-in externs (`typed_scopes FLAGFILE ROUNDS EXTERNS`; Java:
-`DumpTypedScopes` with the same arguments), 23 December:
+Typed scopes and type inference of the benchmark with the built-in externs (`typed_scopes FLAGFILE ROUNDS EXTERNS
+infer`; Java: `DumpTypedScopes` with the same arguments), 23 December:
 
 | | Rust, every round | Java, first round | Java, after 1 round |
 |---|---|---|---|
-| `InferConsts` | **0.07 to 0.08 s** | 0.66 s | 0.27 to 0.35 s |
-| typed scopes | **0.66 to 0.78 s** | 3.85 s | 2.0 to 2.6 s |
+| `InferConsts` | **0.07 to 0.09 s** | 0.54 s | 0.24 to 0.43 s |
+| typed scopes | **0.66 to 0.75 s** | 4.5 s | 3.8 to 4.0 s |
+| type inference | **0.72 to 0.78 s** | 6.3 s | 4.7 to 4.9 s |
 
-The 180,129 types with their scopes have 27 MB. The time goes to cache misses in many small look-ups, first those
-that make the text of dotted names (10%): a name could be a pair of numbers, owner and last part, without its text.
+The 291,352 types with their scopes have 54 MB. The time goes to cache misses in many small look-ups, first those
+that look for a property or a name.
+
+A flow state is two numbers, 8 bytes: the scope, and the block with the types that differ from the declared ones.
+Blocks have eight places, 32 bytes, and never change, so states share them, and equal numbers are equal states without
+a look at the types. The columns for blocks and edges are used again for the next function. What two types join to is
+remembered in a table of 64 kB until some property gets another type. Before, the inference took 1.23 to 1.48 s and made
+64,000 more types: almost half of the time went to joining the same types again.
 
 What most questions need of a type is in 20 bytes: its class, its flags and the one type it leads to. All
 properties of all objects are in one array, 24 bytes each, found by object and name in one table; 64 bits in the
@@ -109,7 +117,7 @@ object say which names it can not have.
 
 1. Features, errors and the other warnings of `Parser` and `IRFactory`. oxc's messages are not Closure's: a file that
    oxc rejects needs Closure's message. A few things oxc accepts and Closure does not (`export {a as "b"}`).
-2. Type checking: control flow and data flow, `TypeInference`, `TypeCheck`; then the other passes
+2. `TypeCheck` and `TypeValidator`; then the other passes
    in the order of the compiler, each compared with Java after it runs.
 3. The rest of the printer: pretty printing, licenses, source maps.
 4. `@closureUnaware`, and the errors in the text of a `@template T := ... =:`.
