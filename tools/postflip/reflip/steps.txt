@@ -1204,3 +1204,6 @@ f1bacec7b run t fieldext 'PropertyMap:names_,knownSymbols,cachedKeySet,cachedKno
 6ede52d08 patch 621-6ede52d08-manual.patch
 # 622. postflip (runtime and manual): optimizations: one decomposer for a pass, references of statements in one block, measured conditions shared, no map for plain parameters; port of prep 38
 1488b6f89 patch 622-1488b6f89-manual.patch
+# 623. postflip step: slabs: the records and lattices of the inlining, removal, chunk motion and dataflow passes come from blocks too
+6c04523d8 tools 6c04523d8
+6c04523d8 run t slabs && f
