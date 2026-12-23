@@ -1197,3 +1197,6 @@ f89bb53b3 patch 615-f89bb53b3-manual.patch
 # 619. postflip step: fieldext: fields that few property maps and function types set move to a record made with the first of them
 f1bacec7b tools f1bacec7b
 f1bacec7b run t fieldext PropertyMap:names_,knownSymbols,cachedKeySet,cachedKnownSymbolsKeySet FunctionType:googModuleId,implementedInterfaces=tlistEmptyImm_(tc_p_ObjectType),extendedInterfaces=tlistEmptyImm_(tc_p_ObjectType),canonicalRepresentation && f
+# 620. postflip step: slabs: the other parse trees, type builders and color ids come from blocks too, dropped after the pass
+1e2fc01ec tools 1e2fc01ec
+1e2fc01ec run t slabs && f
