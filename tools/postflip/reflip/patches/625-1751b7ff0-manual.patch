@@ -1,0 +1,849 @@
+diff --git a/go/closure/g_CheckDuplicateCase.go b/go/closure/g_CheckDuplicateCase.go
+index 24046d093..7dab25fd7 100644
+--- a/go/closure/g_CheckDuplicateCase.go
++++ b/go/closure/g_CheckDuplicateCase.go
+@@ -34,6 +34,10 @@ func (this *CheckDuplicateCase) visit_impl(t *NodeTraversal, n Node, parent Node
+ 	if n.isSwitch() {
+ 		var switchBody Node = n.getSecondChild()
+ 		var cases map[string]struct{} = map[string]struct{}{}
++		var plain bool = true // a cast may print as what is in it
++		for curr := switchBody.getFirstChild(); curr != 0; curr = curr.getNext() {
++			plain = plain && (curr.isDefaultCase() || !curr.getFirstChild().isCast())
++		}
+ 		{
+ 			var curr Node = switchBody.getFirstChild()
+ 			for ; curr != 0; curr = curr.getNext() {
+@@ -42,8 +46,8 @@ func (this *CheckDuplicateCase) visit_impl(t *NodeTraversal, n Node, parent Node
+ 				}
+ 				var expr Node = curr.getFirstChild()
+ 				var source string
+-				if expr.isStringLit() {
+-					source = "\x00" + expr.getString() // no source starts so
++				if plain {
++					source = this.plainSource(expr)
+ 				} else {
+ 					source = this.compiler_.toSource_1(expr)
+ 				}
+@@ -55,6 +59,20 @@ func (this *CheckDuplicateCase) visit_impl(t *NodeTraversal, n Node, parent Node
+ 	}
+ }
+ 
++// plainSource is what two expressions have in common just when they print alike; no other source starts so.
++func (this *CheckDuplicateCase) plainSource(expr Node) string {
++	if expr.isStringLit() {
++		return "\x00" + expr.getString()
++	}
++	if expr.isNumber() && expr.getDouble() == float64(f2i_[int32](expr.getDouble())) {
++		return "\x01" + istr_(int64(f2i_[int32](expr.getDouble())))
++	}
++	if expr.isName() && isASCII_(expr.getString()) {
++		return expr.getString()
++	}
++	return this.compiler_.toSource_1(expr)
++}
++
+ var CheckDuplicateCase_DUPLICATE_CASE *DiagnosticType
+ 
+ var CheckDuplicateCase_clinit_done bool
+diff --git a/go/closure/g_CheckJSDoc.go b/go/closure/g_CheckJSDoc.go
+index 4ce605ac0..6dde2b270 100644
+--- a/go/closure/g_CheckJSDoc.go
++++ b/go/closure/g_CheckJSDoc.go
+@@ -117,7 +117,7 @@ func (this *CheckJSDoc) validateSuppress(n Node, info *JSDocInfo) {
+ 
+ func CheckJSDoc_containsOnlySuppressionFor(jsdoc *JSDocInfo, allowedSuppression string) bool {
+ 	var suppressions *TSet[string] = jsdoc.getSuppressions()
+-	return ((suppressions.Len() == 1) && (Iterables_getOnlyElementT_[string](suppressions.asIterable()) == allowedSuppression))
++	return ((suppressions.Len() == 1) && suppressions.Has(allowedSuppression))
+ }
+ 
+ func (this *CheckJSDoc) validateTypedefs(n Node, info *JSDocInfo) {
+diff --git a/go/closure/g_ColorId.go b/go/closure/g_ColorId.go
+index ca15cd81f..5fe62e812 100644
+--- a/go/closure/g_ColorId.go
++++ b/go/closure/g_ColorId.go
+@@ -102,13 +102,13 @@ func (this *ColorId) hashCode() int32 {
+ }
+ 
+ func (this *ColorId) asByteString() *ByteString {
+-	var copy_ int64 = this.rightAligned
+-	var out []int8 = make([]int8, 8)
+-	for i := int32(7); i >= 0; i-- {
+-		out[i] = int8(copy_)
+-		copy_ = int64(uint64(copy_) >> 8)
+-	}
+-	return ByteString_copyFrom(out)
++	out := &struct { // the string and its bytes in one object (post-flip)
++		ByteString
++		room [8]byte
++	}{}
++	binary.BigEndian.PutUint64(out.room[:], uint64(this.rightAligned))
++	out.b_ = out.room[:]
++	return &out.ByteString
+ }
+ 
+ func (this *ColorId) toString() string {
+diff --git a/go/closure/g_Compiler.go b/go/closure/g_Compiler.go
+index 688837a9a..d4916502f 100644
+--- a/go/closure/g_Compiler.go
++++ b/go/closure/g_Compiler.go
+@@ -3028,10 +3028,9 @@ func (this *Compiler) saveState() []int8 {
+ 		var stateProto *JSCompilerStateProto = this.getCompilerStateProtoBuilder().buildLastT_()
+ 		this.stopTracer(tracer, "serializeCompilerState")
+ 		tracer = this.newTracer("serializeTypedAst")
+-		var typedAstList ListT[[]int8] = listAs_(tc___int8, List(new_ArrayList_0()))
+-		SerializeTypedAstPass_createFromConsumer(this.up_AbstractCompiler(), Consumer[[]int8](func(p0 []int8) { typedAstList.add_t(p0) }), SerializationOptions_builder().setRuntimeLibraries(tlistEmptyImm_(tc_string)).setIncludeDebugInfo(this.getOptions().shouldSerializeExtraDebugInfo()).build()).process_2(this.externsRoot, this.jsRoot)
++		var typedAsts *TypedAst_List // written when compressed (post-flip)
++		new_SerializeTypedAstPass(this.up_AbstractCompiler(), Consumer[*TypedAst](func(ast *TypedAst) { typedAsts = TypedAst_List_newBuilder().addTypedAsts(ast).buildLastT_() }), SerializationOptions_builder().setRuntimeLibraries(tlistEmptyImm_(tc_string)).setIncludeDebugInfo(this.getOptions().shouldSerializeExtraDebugInfo()).build()).process_2(this.externsRoot, this.jsRoot)
+ 		this.stopTracer(tracer, "serializeTypedAst")
+-		var typedAsts []int8 = Iterables_getOnlyElementT_[[]int8](typedAstList)
+ 		var stateSize int32 = stateProto.getSerializedSize()
+ 		var head []int8 = make([]int8, CodedOutputStream_computeUInt32SizeNoTag(stateSize)+stateSize)
+ 		var out *CodedOutputStream = CodedOutputStream_newInstance(head)
+@@ -3040,9 +3039,9 @@ func (this *Compiler) saveState() []int8 {
+ 		out.flush()
+ 		var wrapper Function[[]int8, []int8] = this.options_.getStateCompressionWrapper()
+ 		if wrapper != nil {
+-			return wrapper.apply(slices.Concat(head, typedAsts))
++			return wrapper.apply(slices.Concat(head, typedAsts.toByteArray()))
+ 		}
+-		return ioGzipParts_(head, typedAsts) // not copied behind the head first (post-flip)
++		return ioGzipParts_(head, &typedAsts.pbData_) // not copied behind the head first (post-flip)
+ 	})
+ }
+ 
+diff --git a/go/closure/g_JSDocInfo.go b/go/closure/g_JSDocInfo.go
+index a2aaf42b4..abcb364d9 100644
+--- a/go/closure/g_JSDocInfo.go
++++ b/go/closure/g_JSDocInfo.go
+@@ -2,12 +2,16 @@
+ 
+ package closure
+ 
+-import "encoding/binary"
++import (
++	"encoding/binary"
++	"math/bits"
++	"unsafe"
++)
+ 
+ type JSDocInfo struct {
+ 	propertyBits       int64
+ 	propertyKeysBitset int64
+-	propertyValues     any
++	propertyValues     *any // the first of as many as the keys' bits (post-flip)
+ }
+ 
+ var JSDocInfo_slab_ gslab_[JSDocInfo]
+@@ -764,25 +768,20 @@ func (this *JSDocInfo) getPropertyValueByIndex(index int32) any {
+ 	if this.propertyValues == nil {
+ 		panic(new_IllegalArgumentException_String("no property value"))
+ 	}
+-	if array, ok := this.propertyValues.([]any); ok {
+-		return array[index]
+-	}
+-	if index != 0 {
+-		panic(new_ArrayIndexOutOfBoundsException_int(index).self())
+-	}
+-	return this.propertyValues
++	return unsafe.Slice(this.propertyValues, bits.OnesCount64(uint64(this.propertyKeysBitset)))[index]
+ }
+ 
+-func JSDocInfo_packPropertyValues(values []any) any {
++func JSDocInfo_packPropertyValues(values []any) *any {
+ 	if len(values) == 0 {
+ 		return nil
+ 	}
+-	if int32(len(values)) == 1 {
+-		return sliceAt_(values, 0)
+-	}
+-	return any(append([]any(nil), values...))
++	room := jsdocValues_.cut(len(values))
++	copy(room, values)
++	return &room[0]
+ }
+ 
++var jsdocValues_ gslab_[any]
++
+ // JSDocInfo_suppressionsOf is the map of one set of suppressions without a description: one map for
+ // all comments with the same names in the same order.
+ func JSDocInfo_suppressionsOf(suppressions *TSet[string]) any {
+diff --git a/go/closure/g_JSType.go b/go/closure/g_JSType.go
+index 02e2696c2..b42c0362b 100644
+--- a/go/closure/g_JSType.go
++++ b/go/closure/g_JSType.go
+@@ -757,7 +757,7 @@ func (this *JSType) getTemplateTypeMap_impl() *TemplateTypeMap {
+ 
+ func (this *JSType) getTypeParameters() *TList[*TemplateType] {
+ 	var map_ *TemplateTypeMap = this.getTemplateTypeMap()
+-	return tlistImm_(tc_p_TemplateType, cast_[*ErasedImmutableList](map_.getTemplateKeys().asImm().subList((map_.size()-this.getTemplateParamCount()), map_.size())))
++	return subListImm_(map_.getTemplateKeys(), map_.size()-this.getTemplateParamCount(), map_.size())
+ }
+ 
+ func (this *JSType) getTemplateParamCount_impl() int32 {
+diff --git a/go/closure/g_JSTypeColorIdHasher.go b/go/closure/g_JSTypeColorIdHasher.go
+index 55091a1fd..2a522bfeb 100644
+--- a/go/closure/g_JSTypeColorIdHasher.go
++++ b/go/closure/g_JSTypeColorIdHasher.go
+@@ -2,6 +2,8 @@
+ 
+ package closure
+ 
++import "strings"
++
+ type JSTypeColorIdHasher struct {
+ 	standardColorObjectIds *TMap[*ObjectType, *ColorId]
+ }
+@@ -79,6 +81,10 @@ func JSTypeColorIdHasher_sourceRefFor(type_ *ObjectType) JSType_WithSourceRef {
+ }
+ 
+ func JSTypeColorIdHasher_putUtf8(hasher Hasher, s string) {
++	if h, ok := hasher.(*bufferHasher_); ok && strings.IndexByte(s, 0xED) < 0 { // (post-flip) the string holds the bytes
++		h.buf = append(h.buf, s...)
++		return
++	}
+ 	hasher.putBytes(Io_utf8Bytes(s))
+ }
+ 
+diff --git a/go/closure/g_PureFunctionIdentifier.go b/go/closure/g_PureFunctionIdentifier.go
+index fd1de011e..35adb3d9a 100644
+--- a/go/closure/g_PureFunctionIdentifier.go
++++ b/go/closure/g_PureFunctionIdentifier.go
+@@ -670,12 +670,12 @@ func (this *PureFunctionIdentifier_FunctionBodyAnalyzer) exitScope(t *NodeTraver
+ 		}
+ 		for v := range elemsT_(t.getScope().getVarIterable_rIterableOf_Var()) {
+ 			var isFromDestructuring bool = NodeUtil_isLhsByDestructuring(v.getNameNode())
+-			if ((v.isParam() && !isFromDestructuring) && !has_(functionEntry.skiplistedVars, vkey_(v))) && has_(functionEntry.taintedVars, vkey_(v)) {
++			if ((v.isParam() && !isFromDestructuring) && !hasVar_(functionEntry.skiplistedVars, vkey_(v))) && hasVar_(functionEntry.taintedVars, vkey_(v)) {
+ 				sideEffectInfo.setMutatesArgumentAt(PureFunctionIdentifier_getParamIndex(v), v.getNode())
+ 				continue
+ 			}
+ 			if !functionEntry.isLocalVar(v, t.getScope()) {
+-				if has_(functionEntry.taintedVars, vkey_(v)) {
++				if hasVar_(functionEntry.taintedVars, vkey_(v)) {
+ 					sideEffectInfo.setMutatesGlobalStateAndAllOtherFlags(v.getNode())
+ 					break
+ 				}
+@@ -789,7 +789,7 @@ func new_PureFunctionIdentifier_FunctionBodyAnalyzer_FunctionStackEntry(root Nod
+ }
+ 
+ func (this *PureFunctionIdentifier_FunctionBodyAnalyzer_FunctionStackEntry) isLocalVar(v *Var, scope *Scope) bool {
+-	return (((PureFunctionIdentifier_FunctionBodyAnalyzer_isVarDeclaredInSameContainerScope(v, scope) && !has_(this.skiplistedVars, vkey_(v))) && !v.isParam()) && !v.isCatch())
++	return (((PureFunctionIdentifier_FunctionBodyAnalyzer_isVarDeclaredInSameContainerScope(v, scope) && !hasVar_(this.skiplistedVars, vkey_(v))) && !v.isParam()) && !v.isCatch())
+ }
+ 
+ type PureFunctionIdentifier_SideEffectPropagation struct {
+@@ -1109,3 +1109,6 @@ func addVar_(vars *map[varKey_]struct{}, v varKey_) {
+ 	}
+ 	(*vars)[v] = struct{}{}
+ }
++
++// hasVar_ is contains of a set that addVar_ makes: nil is the empty one, not Java's null (has_).
++func hasVar_(vars map[varKey_]struct{}, v varKey_) bool { _, ok := vars[v]; return ok }
+diff --git a/go/closure/g_RenameLabels.go b/go/closure/g_RenameLabels.go
+index 6c091bc79..fbb9cbfde 100644
+--- a/go/closure/g_RenameLabels.go
++++ b/go/closure/g_RenameLabels.go
+@@ -103,7 +103,7 @@ func (this *RenameLabels_ProcessLabels) shouldTraverse(nodeTraversal *NodeTraver
+ 		var currentDepth int32 = (int32(len(current.renameMap)) + 1)
+ 		var name string = node.getFirstChild().getString()
+ 		var li *RenameLabels_LabelInfo = new_RenameLabels_LabelInfo(currentDepth)
+-		if has_(current.renameMap, name) {
++		if _, ok := current.renameMap[name]; ok {
+ 			panic(new_IllegalStateException_0())
+ 		}
+ 		if current.renameMap == nil {
+diff --git a/go/closure/g_SimpleMultiset.go b/go/closure/g_SimpleMultiset.go
+index 885d2b781..1bbb93697 100644
+--- a/go/closure/g_SimpleMultiset.go
++++ b/go/closure/g_SimpleMultiset.go
+@@ -174,6 +174,9 @@ func (this *SimpleMultiset[E]) asList() ListT[E] {
+ }
+ 
+ func (this *SimpleMultiset[E]) iterator_t() IteratorT[E] {
++	if this.frozen && this.totalCount == this.counts.Len() {
++		return (*tkeysView_[E, any])(this.counts).iterator_t()
++	}
+ 	return this.asList().iterator_t()
+ }
+ 
+diff --git a/go/closure/g_TemplateTypeMap.go b/go/closure/g_TemplateTypeMap.go
+index f298a0213..65b904894 100644
+--- a/go/closure/g_TemplateTypeMap.go
++++ b/go/closure/g_TemplateTypeMap.go
+@@ -99,7 +99,8 @@ func (this *TemplateTypeMap) copyFilledWithValues(values *TList[*JSType]) *Templ
+ 		return this
+ 	}
+ 	if !this.templateValues.isEmpty() || requiredUnknownCount > 0 {
+-		var extendedValues *ImmutableList_Builder[*JSType] = immutableListBuilderN_(tc_p_JSType, this.templateKeys.size())
++		extendedValues := &ImmutableList_Builder[*JSType]{c: tc_p_JSType} // (post-flip: on the stack)
++		extendedValues.start(this.templateKeys.size())
+ 		extendedValues.addAllT(this.templateValues)
+ 		extendedValues.addAllT(values)
+ 		for i := this.templateValues.size() + values.size(); i < this.templateKeys.size(); i++ {
+diff --git a/go/closure/g_TemplateTypeReplacer.go b/go/closure/g_TemplateTypeReplacer.go
+index ec2809ac1..7bac690db 100644
+--- a/go/closure/g_TemplateTypeReplacer.go
++++ b/go/closure/g_TemplateTypeReplacer.go
+@@ -41,8 +41,12 @@ func new_TemplateTypeReplacer(registry *JSTypeRegistry, bindings *TemplateTypeMa
+ }
+ 
+ func TemplateTypeReplacer_forInference(registry *JSTypeRegistry, bindings *TMap[*TemplateType, *JSType]) *TemplateTypeReplacer {
+-	var keys *ImmutableList_Builder[*TemplateType] = immutableListBuilderN_(tc_p_TemplateType, bindings.Len())
+-	var values *ImmutableList_Builder[*JSType] = immutableListBuilderN_(tc_p_JSType, bindings.Len())
++	keys := &ImmutableList_Builder[*TemplateType]{c: tc_p_TemplateType} // (post-flip: on the stack)
++	values := &ImmutableList_Builder[*JSType]{c: tc_p_JSType}
++	if n := bindings.Len(); n > 0 {
++		keys.start(n)
++		values.start(n)
++	}
+ 	for key, value := range bindings.All() {
+ 		keys.add(key)
+ 		values.add(func() *JSType {
+diff --git a/go/closure/g_TextFiles.go b/go/closure/g_TextFiles.go
+index bc9cd8c84..92af4eba8 100644
+--- a/go/closure/g_TextFiles.go
++++ b/go/closure/g_TextFiles.go
+@@ -2,6 +2,11 @@
+ 
+ package closure
+ 
++import (
++	"unicode/utf8"
++	"unsafe"
++)
++
+ type TextFiles struct {
+ }
+ 
+@@ -28,6 +33,9 @@ func TextFiles_readStrict(path string, charset string) *Outcome_base[string] {
+ 	if bytes.isErr() {
+ 		return Outcome_base_err[string](bytes.error())
+ 	}
++	if b := bytes.get(); len(b) > 0 && Charsets_name(charset) == Charsets_UTF_8 && utf8.Valid(u8_(b)) {
++		return Outcome_base_ok_Object[string](unsafe.String((*byte)(unsafe.Pointer(&b[0])), len(b))) // nothing else has the bytes (post-flip)
++	}
+ 	var text string = Charsets_decodeStrict(bytes.get(), charset)
+ 	if text == nullstr_ {
+ 		return Outcome_base_err[string](new_TextFiles_DecodingException(("Failed to read: " + sstr_(path) + ", is this input UTF-8 encoded?")).up_Throwable())
+diff --git a/go/closure/g_Timeline.go b/go/closure/g_Timeline.go
+index 4920ebad8..5efbef62f 100644
+--- a/go/closure/g_Timeline.go
++++ b/go/closure/g_Timeline.go
+@@ -6,6 +6,13 @@ type Timeline[T comparable] struct {
+ 	eventsByTime  TMap[*Timeline_Time, *Timeline_Event[any]]
+ 	eventsByValue TMap[T, *Timeline_Event[any]]
+ 	headEvent     *Timeline_Event[any]
++	events_       slab_[Timeline_Event[any]] // (post-flip)
++}
++
++func (this *Timeline[T]) newEvent_(value any) *Timeline_Event[any] {
++	e := this.events_.next()
++	e.init_Timeline_Event(value)
++	return e
+ }
+ 
+ func (this *Timeline[T]) isa_Timeline_() {}
+@@ -33,7 +40,7 @@ func place_new_Timeline[T comparable](this *Timeline[T]) {
+ func (this *Timeline[T]) add(value T) {
+ 	var event *Timeline_Event[any] = this.eventsByValue.Get(value)
+ 	if event == nil {
+-		event = new_Timeline_Event(boxT_(value))
++		event = this.newEvent_(boxT_(value))
+ 		this.eventsByValue.Put(value, event)
+ 	}
+ 	this.addEvent(event)
+@@ -57,7 +64,7 @@ func (this *Timeline[T]) mark(timeName string) {
+ 	var time *Timeline_Time = new_Timeline_Time(timeName)
+ 	var event *Timeline_Event[any] = this.eventsByTime.Get(time)
+ 	if event == nil {
+-		event = new_Timeline_Event(any(time))
++		event = this.newEvent_(any(time))
+ 		this.eventsByTime.Put(time, event)
+ 	}
+ 	this.addEvent(event)
+diff --git a/go/closure/g_TypeCheck.go b/go/closure/g_TypeCheck.go
+index 0cbc6f18a..20a5cb3b6 100644
+--- a/go/closure/g_TypeCheck.go
++++ b/go/closure/g_TypeCheck.go
+@@ -839,7 +839,7 @@ func TypeCheck_isDeclaredLocally(ctorType *FunctionType, propertyName Property_K
+ func (this *TypeCheck) checkDeclaredPropertyAgainstPrototypalInheritance(n Node, receiverType *ObjectType, propertyName Property_Key, info *JSDocInfo, propertyType *JSType) {
+ 	var declaredOverride bool = TypeCheck_declaresOverride(info)
+ 	var supertypeWithProperty *ObjectType = nil
+-	for type_ := range elemsT_(receiverType.getImplicitPrototypeChain()) {
++	for type_ := receiverType.getImplicitPrototype(); type_ != nil; type_ = type_.getImplicitPrototype() {
+ 		if type_.hasOwnPropertyKey(propertyName) {
+ 			supertypeWithProperty = type_
+ 			break
+diff --git a/go/closure/g_TypedAstSerializer.go b/go/closure/g_TypedAstSerializer.go
+index 2e8c871e5..456a701c0 100644
+--- a/go/closure/g_TypedAstSerializer.go
++++ b/go/closure/g_TypedAstSerializer.go
+@@ -210,8 +210,8 @@ func (this *TypedAstSerializer) getTemplateStringValue(n Node) *TemplateStringVa
+ func (this *TypedAstSerializer) getSourceFilePointer(n Node) int32 {
+ 	var sourceFile *SourceFile_jscomp = cast_[*SourceFile_jscomp](n.getStaticSourceFile())
+ 	if sourceFile == nil {
+-		if ok_, a1_, a2_ := slicePeekTop_(tc_p_SourceFile_jscomp, this.subtreeSourceFiles).isExtern(), n.toStringTree(), n.getParent(); !ok_ {
+-			panic(new_IllegalStateException_String(Strings_lenientFormat("Unexpected null SourceFile for node %s with parent %s", a1_, a2_.box_())))
++		if !slicePeekTop_(tc_p_SourceFile_jscomp, this.subtreeSourceFiles).isExtern() {
++			panic(new_IllegalStateException_String(Strings_lenientFormat("Unexpected null SourceFile for node %s with parent %s", n.toStringTree(), n.getParent().box_())))
+ 		}
+ 		return 0
+ 	}
+diff --git a/go/closure/rt_base_format.go b/go/closure/rt_base_format.go
+index 9f59c0469..6a7e37343 100644
+--- a/go/closure/rt_base_format.go
++++ b/go/closure/rt_base_format.go
+@@ -533,6 +533,7 @@ func MessageFormat_format(pattern string, args []any) string {
+ 		panic(new_NullPointerException_0().self())
+ 	}
+ 	var sb strings.Builder
++	sb.Grow(2 * len(pattern))
+ 	inQuote := false
+ 	n := len(pattern)
+ 	for i := 0; i < n; i++ {
+diff --git a/go/closure/rt_base_hash.go b/go/closure/rt_base_hash.go
+index 70fb435e9..21872b12c 100644
+--- a/go/closure/rt_base_hash.go
++++ b/go/closure/rt_base_hash.go
+@@ -6,6 +6,7 @@ package closure
+ import (
+ 	"encoding/binary"
+ 	"math/bits"
++	"sync/atomic"
+ )
+ 
+ type HashCode struct {
+@@ -83,7 +84,15 @@ func (this *bufferHasher_) putUnencodedChars(seq any) PrimitiveSink {
+ 	return this
+ }
+ 
+-func (this *bufferHasher_) hash() *HashCode { return this.finish(this.buf) }
++// hash ends the use of the hasher, as in Guava: the next newHasher takes it.
++func (this *bufferHasher_) hash() *HashCode {
++	h := this.finish(this.buf)
++	this.buf = this.buf[:0]
++	hasherFree_.Store(this)
++	return h
++}
++
++var hasherFree_ atomic.Pointer[bufferHasher_]
+ 
+ type hashFunction_ struct {
+ 	name   string
+@@ -91,7 +100,12 @@ type hashFunction_ struct {
+ }
+ 
+ func (this *hashFunction_) newHasher() Hasher {
+-	h := &bufferHasher_{finish: this.finish}
++	h := hasherFree_.Swap(nil)
++	if h != nil {
++		h.finish = this.finish
++		return h
++	}
++	h = &bufferHasher_{finish: this.finish}
+ 	h.buf = h.room[:0]
+ 	return h
+ }
+diff --git a/go/closure/rt_gzipparts_test.go b/go/closure/rt_gzipparts_test.go
+index c65cbde14..e32fbf38e 100644
+--- a/go/closure/rt_gzipparts_test.go
++++ b/go/closure/rt_gzipparts_test.go
+@@ -5,20 +5,26 @@ import (
+ 	"testing"
+ )
+ 
+-// TestGzipParts: the parts compress to the bytes that one array of them all does.
++// TestGzipParts: a message written into the compressor in pieces, behind a head, compresses to the
++// bytes that one array of head and message does.
+ func TestGzipParts(t *testing.T) {
+ 	data := make([]int8, 300000)
+ 	for i := range data {
+ 		data[i] = int8(i * i >> 7 % 61)
+ 	}
+-	want := Io_gzip(data)
+-	for _, n := range []int{0, 1, 5000, 65535, 65536, 299999, 300000} {
+-		got := ioGzipParts_(data[:n], data[n:])
+-		if !bytes.Equal(u8_(got), u8_(want)) {
+-			t.Fatalf("cut at %d: other bytes", n)
+-		}
++	ast := TypedAst_newBuilder()
++	for _, n := range []int{0, 1, 5000, 32767, 32768, 65536, 200, 299999, 7} {
++		ast.addCodeAst(LazyAst_newBuilder().setScript(ByteString_copyFrom(data[:n])).buildLastT_())
+ 	}
+-	if back := Io_gunzip(want).get(); !bytes.Equal(u8_(back), u8_(data)) {
+-		t.Fatal("not the data")
++	list := TypedAst_List_newBuilder().addTypedAsts(ast.buildLastT_()).buildLastT_()
++	for _, n := range []int{0, 1, 5000, 65535, 300000} {
++		got := ioGzipParts_(data[:n], &list.pbData_)
++		want := append(append([]int8(nil), data[:n]...), list.toByteArray()...)
++		if !bytes.Equal(u8_(got), u8_(Io_gzip(want))) {
++			t.Fatalf("head of %d: other bytes", n)
++		}
++		if back := Io_gunzip(got).get(); !bytes.Equal(u8_(back), u8_(want)) {
++			t.Fatal("not the data")
++		}
+ 	}
+ }
+diff --git a/go/closure/rt_io.go b/go/closure/rt_io.go
+index 475ac0bbb..37733f26d 100644
+--- a/go/closure/rt_io.go
++++ b/go/closure/rt_io.go
+@@ -268,14 +268,21 @@ func Io_inflate(deflated []int8) *Outcome_base[[]int8] {
+ }
+ 
+ // Io_gzip does not produce the bytes Java's zlib does; the contract leaves them to the platform.
+-func Io_gzip(data []int8) []int8 { return ioGzipParts_(data) }
++func Io_gzip(data []int8) []int8 { return ioGzipParts_(data, nil) }
+ 
+-// ioGzipParts_ is Io_gzip of the parts one after the other, without an array of them all.
+-func ioGzipParts_(parts ...[]int8) []int8 {
++// ioGzipParts_ is Io_gzip of head and the bytes of message m, if there is one, behind it, without
++// an array of them all.
++func ioGzipParts_(head []int8, m *pbData_) []int8 {
++	n := len(head)
++	if m != nil {
++		n += pbSizeOf_(m)
++	}
+ 	var out bytes.Buffer
++	out.Grow(n/5 + 64) // (trees shrink to a sixth)
+ 	w, _ := gzip.NewWriterLevel(&out, gzip.BestSpeed)
+-	for _, p := range parts {
+-		w.Write(u8_(p))
++	w.Write(u8_(head))
++	if m != nil {
++		w.Write(pbWriteMsg_(w, make([]byte, 0, min(n, 1<<16)), m))
+ 	}
+ 	w.Close()
+ 	return i8_(out.Bytes())
+diff --git a/go/closure/rt_linestarts.go b/go/closure/rt_linestarts.go
+index c14a9b937..dd7b39306 100644
+--- a/go/closure/rt_linestarts.go
++++ b/go/closure/rt_linestarts.go
+@@ -10,6 +10,9 @@ type lineStarts_ struct {
+ }
+ 
+ func (l *lineStarts_) add(line, start int32) {
++	if l.at == nil {
++		l.at = make([]int32, 0, 256)
++	}
+ 	if int(line) == len(l.at) { // else the scanner was rewound
+ 		l.at = append(l.at, start)
+ 	}
+diff --git a/go/closure/rt_pools.go b/go/closure/rt_pools.go
+index c19698dff..18d5d4e02 100644
+--- a/go/closure/rt_pools.go
++++ b/go/closure/rt_pools.go
+@@ -17,6 +17,7 @@ type tpools_[T any] struct {
+ 	arrays troom_[T]
+ 	sets   any   // *slab_[tset4_[T]] (T has to be comparable for the type)
+ 	maps   []any // *slab_[TMap[T, V]] of the value types met so far
++	exts   []any // *slab_[textH_[T, V]] likewise
+ }
+ 
+ // pools_ are those whose elements refer to other objects; dropSlabs_ lets go of their open blocks.
+@@ -25,6 +26,8 @@ var pools_ = []interface{ drop_() }{
+ 	&tc_p_TemplateType.pools, &tch_p_TemplateType.pools, &tc_p_FunctionType_Parameter.pools,
+ 	&tc_p_Property.pools, &tc_p_Color.pools, &tch_p_Color.pools,
+ 	&tc_p_ParseTree.pools, &tc_p_Comment.pools,
++	&tc_p_TypedVar.pools, &tc_SourcePosition_util.pools, &tc_p_VariableDeclarationTree.pools,
++	&tc_p_JSTypeExpression.pools, &tc_p_JSDocInfo_Marker.pools,
+ 	// what a pass finds and keeps until its end
+ 	&tc_p_GlobalNamespace_Ref.pools, &tc_p_GlobalNamespace_Name.pools, &tc_p_InlineFunctions_Reference.pools,
+ 	&tc_p_InlineFunctions_FunctionState.pools, &tc_p_Reference.pools, &tc_p_Var.pools,
+@@ -105,16 +108,31 @@ func tsetRoom_[K comparable](kc *tconv_[K]) *TSet[K] {
+ 
+ // tmapNext_ is a zero map header.
+ func tmapNext_[K comparable, V any](kc *tconv_[K]) *TMap[K, V] {
+-	for i, x := range kc.pools.maps {
+-		if p, ok := x.(*slab_[TMap[K, V]]); ok {
++	return poolNext_[TMap[K, V]](kc.pools.maps, &kc.pools.maps)
++}
++
++// textH_ is what a small map keyed by equals needs beside its arrays: the hash codes.
++type textH_[K comparable, V any] struct {
++	tmapExt_[K, V]
++	a [4]int32
++}
++
++func textNext_[K comparable, V any](kc *tconv_[K]) *textH_[K, V] {
++	return poolNext_[textH_[K, V]](kc.pools.exts, &kc.pools.exts)
++}
++
++// poolNext_ is a zero X from the block for its type in l, which is *in.
++func poolNext_[X any](l []any, in *[]any) *X {
++	for i, x := range l {
++		if p, ok := x.(*slab_[X]); ok {
+ 			if i > 0 { // the types asked for most stay in front
+-				kc.pools.maps[i], kc.pools.maps[i-1] = kc.pools.maps[i-1], x
++				l[i], l[i-1] = l[i-1], x
+ 			}
+ 			return p.next()
+ 		}
+ 	}
+-	p := &slab_[TMap[K, V]]{}
+-	kc.pools.maps = append(kc.pools.maps, p)
++	p := &slab_[X]{}
++	*in = append(l, p)
+ 	return p.next()
+ }
+ 
+@@ -143,3 +161,12 @@ func strbox_(s string) any {
+ 	(*eface_)(unsafe.Pointer(&v)).data = unsafe.Pointer(p)
+ 	return v
+ }
++
++// reachNothing_ reports whether values of z's type refer to nothing that a block could keep alive.
++func reachNothing_(z any) bool {
++	switch z.(type) {
++	case string, Node, strId_, int32, uint32, bool, float64:
++		return true
++	}
++	return false
++}
+diff --git a/go/closure/rt_proto.go b/go/closure/rt_proto.go
+index a2725070f..919870d0a 100644
+--- a/go/closure/rt_proto.go
++++ b/go/closure/rt_proto.go
+@@ -26,6 +26,7 @@ package closure
+ 
+ import (
+ 	"bytes"
++	"io"
+ 	"math"
+ 	"math/bits"
+ 	"slices"
+@@ -1292,7 +1293,11 @@ func pbValueSize_(f *pbField_, p unsafe.Pointer) int {
+ // pbGoNaN_ is the bit pattern of Go's math.NaN(), which differs from Java's.
+ var pbGoNaN_ = math.Float64bits(math.NaN())
+ 
+-func pbAppendMsg_(b []byte, m *pbData_) []byte {
++func pbAppendMsg_(b []byte, m *pbData_) []byte { return pbWriteMsg_(nil, b, m) }
++
++// pbWriteMsg_ is pbAppendMsg_ that hands b to w, if there is one, whenever it has got long: the
++// bytes of a message of messages are written without an array of them all (post-flip).
++func pbWriteMsg_(w io.Writer, b []byte, m *pbData_) []byte {
+ 	for _, f := range m.d_.sorted {
+ 		p := unsafe.Add(unsafe.Pointer(m), f.off)
+ 		switch f.pm {
+@@ -1312,7 +1317,11 @@ func pbAppendMsg_(b []byte, m *pbData_) []byte {
+ 				for _, e := range unsafe.Slice((**pbData_)(s.p), s.n) {
+ 					b = pbAppendVarint_(b, f.tag)
+ 					b = pbAppendVarint_(b, uint64(pbSizeOf_(e)))
+-					b = pbAppendMsg_(b, e)
++					b = pbWriteMsg_(w, b, e)
++					if w != nil && len(b) >= 1<<15 {
++						w.Write(b)
++						b = b[:0]
++					}
+ 				}
+ 			default:
+ 				for i := 0; i < s.n; i++ {
+diff --git a/go/closure/rt_slab.go b/go/closure/rt_slab.go
+index f27d046a2..289944b15 100644
+--- a/go/closure/rt_slab.go
++++ b/go/closure/rt_slab.go
+@@ -45,7 +45,7 @@ func (s *gslab_[T]) next() *T {
+ // cut is a zeroed list of n elements, its room apart from the next one's.
+ func (s *gslab_[T]) cut(n int) []T {
+ 	if len(s.block)-s.n < n {
+-		if s.block, s.n = make([]T, max(n, 256)), 0; !s.open {
++		if s.block, s.n = make([]T, max(n, 16, min(2*len(s.block), 256))), 0; !s.open {
+ 			s.open = true
+ 			openSlabs_ = append(openSlabs_, s)
+ 		}
+diff --git a/go/closure/rt_string.go b/go/closure/rt_string.go
+index fc2d44912..2d6b82558 100644
+--- a/go/closure/rt_string.go
++++ b/go/closure/rt_string.go
+@@ -211,7 +211,7 @@ func asciiPrefix_(s string, n int) bool {
+ }
+ 
+ func allASCII_(s string) bool {
+-	if len(s) < 256 {
++	if len(s) < 4096 {
+ 		return isASCII_(s)
+ 	}
+ 	return indexOf_(s).ascii
+diff --git a/go/closure/rt_strview.go b/go/closure/rt_strview.go
+index 9cd00c9f2..588c975ab 100644
+--- a/go/closure/rt_strview.go
++++ b/go/closure/rt_strview.go
+@@ -32,7 +32,7 @@ var utf16Long_ = []uint16{}
+ // with the string's index, so that a function called for every token of a text does not read
+ // the text again.
+ func utf16Of_(s string) utf16_ {
+-	if len(s) < 256 {
++	if len(s) < 4096 {
+ 		if asciiPrefix_(s, len(s)) {
+ 			return utf16_{s: s, n: int32(len(s))}
+ 		}
+diff --git a/go/closure/rt_timm.go b/go/closure/rt_timm.go
+index 0181b01b8..f77f770ee 100644
+--- a/go/closure/rt_timm.go
++++ b/go/closure/rt_timm.go
+@@ -255,6 +255,22 @@ func (b *ImmutableList_Builder[T]) build() *ImmutableList[T] {
+ 	return l
+ }
+ 
++// subListImm_ is subList of an immutable list, over the same elements (post-flip).
++func subListImm_[T any](l *ImmutableList[T], from, to int32) *ImmutableList[T] {
++	if from < 0 || to > l.size() || from > to {
++		panic(new_IndexOutOfBoundsException_0().self())
++	}
++	if from == 0 && to == l.size() {
++		return l
++	}
++	if from == to {
++		return tlistEmptyImm_(l.c)
++	}
++	s := newTList_(l.c)
++	s.items, s.imm = l.items[from:to:to], true
++	return s
++}
++
+ // ---- sets
+ 
+ // tsetEmptyImm_ is ImmutableSet.of(): one empty set per element type, whose twin is the
+@@ -1001,7 +1017,7 @@ func tsetAddAllOf_[K comparable](s *TSet[K], c Collection) bool {
+ 		throwUOE_()
+ 	}
+ 	changed := false
+-	for _, x := range toSlice_(c) {
++	for _, x := range readSlice_(c) {
+ 		if s.Add(s.kc.unbox(x)) {
+ 			changed = true
+ 		}
+diff --git a/go/closure/rt_tlist.go b/go/closure/rt_tlist.go
+index 8c61bcf72..88be21203 100644
+--- a/go/closure/rt_tlist.go
++++ b/go/closure/rt_tlist.go
+@@ -581,7 +581,9 @@ func (l *TList[T]) getFirst_() T {
+ // of the class: g_0casts.go.)
+ func tcT_[T any]() *tconv_[T] {
+ 	return single_(&tcT_single_, func() *tconv_[T] {
+-		return &tconv_[T]{box: boxT_[T], unbox: junboxT_[T], null: jnull_[T]()}
++		c := &tconv_[T]{box: boxT_[T], unbox: junboxT_[T], null: jnull_[T]()}
++		c.pools.on = reachNothing_(any(c.null))
++		return c
+ 	})
+ }
+ 
+@@ -593,8 +595,9 @@ func tcT_[T any]() *tconv_[T] {
+ func tchT_[T any]() *tconv_[T] {
+ 	return single_(&tchT_single_, func() *tconv_[T] {
+ 		c := &tconv_[T]{box: boxT_[T], unbox: junboxT_[T], null: jnull_[T]()}
++		c.pools.on = reachNothing_(any(c.null))
+ 		var z T
+-		if !goEquals_(any(z)) {
++		if _, f := any(z).(float64); f || !(c.pools.on || goEquals_(any(z))) {
+ 			c.hash = func(v T) int32 { return objhash_(boxT_(v)) }
+ 			c.eq = func(a, b T) bool { return objequals_(boxT_(a), boxT_(b)) }
+ 		}
+diff --git a/go/closure/rt_tmap.go b/go/closure/rt_tmap.go
+index cc5c9f74d..a21f63040 100644
+--- a/go/closure/rt_tmap.go
++++ b/go/closure/rt_tmap.go
+@@ -37,6 +37,7 @@ type tmapExt_[K comparable, V any] struct {
+ 	hs    []int32
+ 	slots []uint64
+ 	hk    uint8
++	dead8 [8]bool // the first room of dead
+ 	// Of an immutable map or set: the ImmutableMap or ImmutableSet erased code sees (rt_timm.go).
+ 	twin any
+ 	// Of an immutable set: its hash code, once computed (tsetHash_; Guava computes it once).
+@@ -295,10 +296,12 @@ func (m *TMap[K, V]) findH(k K) int32 {
+ // putH records the hash code of the key just appended at position n (keys compared by equals).
+ func (m *TMap[K, V]) putH(n int32) {
+ 	if m.x == nil { // made with room for the hash codes of a small map
+-		x := &struct {
+-			tmapExt_[K, V]
+-			a [4]int32
+-		}{}
++		var x *textH_[K, V]
++		if m.kc.pools.on && m.vc.pools.on {
++			x = textNext_[K, V](m.kc)
++		} else {
++			x = &textH_[K, V]{}
++		}
+ 		x.hs = x.a[:0]
+ 		m.x = &x.tmapExt_
+ 	}
+@@ -486,13 +489,28 @@ func (m *TMap[K, V]) removeAt(i int32) V {
+ 	old := m.vals[i]
+ 	var zk K
+ 	var zv V
+-	x := m.ext()
+-	if x.sort != nil {
++	x := m.x
++	if x != nil && x.sort != nil {
+ 		m.removeSorted(int(i))
+ 		return old
+ 	}
++	if int(i) == len(m.keys)-1 && (x == nil || x.dead == nil && x.slots == nil) { // the last entry of a small map leaves no gap
++		m.keys[i], m.vals[i] = zk, zv
++		m.keys, m.vals = m.keys[:i], m.vals[:i]
++		if x != nil && x.hs != nil {
++			x.hs = x.hs[:i]
++		}
++		m.live--
++		return old
++	}
++	x = m.ext()
+ 	if x.dead == nil {
+-		x.dead = make([]bool, len(m.keys), cap(m.keys))
++		if n := len(m.keys); n <= len(x.dead8) {
++			x.dead8 = [8]bool{}
++			x.dead = x.dead8[:n]
++		} else {
++			x.dead = make([]bool, n, cap(m.keys))
++		}
+ 		x.head = 0
+ 	}
+ 	x.dead[i] = true
+diff --git a/go/closure/rt_tmaplast_test.go b/go/closure/rt_tmaplast_test.go
+new file mode 100644
+index 000000000..a50d8473d
+--- /dev/null
++++ b/go/closure/rt_tmaplast_test.go
+@@ -0,0 +1,40 @@
++package closure
++
++import "testing"
++
++// Removing the last entry of a small map leaves no gap; any other removal marks the position. Either
++// way order, lookup and iteration stay those of LinkedHashMap.
++func TestTMapRemoveLast(t *testing.T) {
++	m := newTMap_[string, string](tc_string, tc_string)
++	for _, k := range []string{"a", "b", "c"} {
++		m.Put(k, k+k)
++	}
++	if m.Delete("c") != "cc" || m.x != nil || m.Len() != 2 || m.Has("c") {
++		t.Fatal("last entry")
++	}
++	m.Put("d", "dd")
++	if m.Delete("a") != "aa" || m.x == nil {
++		t.Fatal("first entry")
++	}
++	m.Put("a", "a2")
++	var got string
++	for k, v := range m.All() {
++		got += k + "=" + v + " "
++	}
++	if got != "b=bb d=dd a=a2 " || m.Get("a") != "a2" {
++		t.Fatal(got)
++	}
++	for k := range m.All() {
++		m.Delete(k)
++	}
++	if !m.IsEmpty() {
++		t.Fatal("not empty")
++	}
++	for i := range 40 { // with an index
++		m.Put(string(rune('A'+i)), "x")
++	}
++	m.Delete(string(rune('A' + 39)))
++	if m.Has(string(rune('A'+39))) || m.Len() != 39 {
++		t.Fatal("indexed")
++	}
++}

@@ -1209,3 +1209,5 @@ f1bacec7b run t fieldext 'PropertyMap:names_,knownSymbols,cachedKeySet,cachedKno
 6c04523d8 run t slabs && f
 # 624. postflip (runtime and manual): Var, Scope, TypedVar and ReferenceCollection packed; functions of a definition without a multimap; small collections of pass records in blocks; chunk motion of a single symbol without merged stacks; port of prep 39
 ea521b4b0 patch 624-ea521b4b0-manual.patch
+# 625. postflip (runtime and manual): fix sets made late (read as empty, not null); small collections of more element types in blocks; JSDoc values without array objects; saved state streamed into the compressor; port of prep 40
+1751b7ff0 patch 625-1751b7ff0-manual.patch
